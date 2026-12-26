@@ -186,3 +186,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Each release: add a `NEWS` line when players should hear about it.
 - `VERSIONS.md` lists every release with a number, Central time and what changed; `release.sh` adds the line and the version number shows at the bottom of the Account screen.
 - Rollback = revert that commit. It does not undo server table changes or saves.
+
+## Done 12/26 (night): Home Screen app
+- The game can be added to the Home Screen: its own icon, opens full screen, one copy. Manifest, icons and Apple tags added; how-to card on the Account screen; What's new line 10.
+- Not a store app. No offline mode. On iPhone the Home Screen copy has its own storage, so the player signs in once there.
+- Unverified: Google sign-in from inside the Home Screen copy on iPhone. Username sign-in does not leave the app.
+- This is also the first step toward notifications on iPhone, which only work for a Home Screen app.

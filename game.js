@@ -441,6 +441,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 10, t: 'Put the game on your Home Screen', d: 'Make it an app with its own icon, so it opens full screen and you stop piling up browser tabs. The steps are on the Account screen, behind the person icon.' },
     { v: 9, t: 'Suggestion box', d: 'Got an idea or found a problem? Tap the person icon and send it, with a picture if you like.' },
     { v: 8, t: 'The ladder', d: 'HQ shows your next unlock and which win opens it. Tap See all for the whole list.' },
     { v: 7, t: 'Time outs', d: 'In Coach it, a point stops once so you can tell one player to push, hold or cover.' },
@@ -460,6 +461,17 @@
     const L = newsList(); if (!L.length) return '';
     return `<div class="card" style="border-color:var(--gold)"><div class="row"><div><div class="eyebrow">What's new</div><h3>${L.length} update${L.length === 1 ? '' : 's'} since you last played</h3></div><button class="btn small go" data-act="news-ok">Got it</button></div>
       ${L.map(x => `<div class="newsrow"><span><b>${x.t}</b><br><span class="muted">${x.d}</span></span></div>`).join('')}</div>`;
+  }
+  /* ---------- An icon on the Home Screen: the game opens like an app, full screen, one copy ---------- */
+  const asApp = () => { try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
+  function appCard() {
+    if (asApp()) return '';
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Make it an app</div><div>Put the game on your Home Screen.</div></div><button class="btn small" data-act="app-open">${ui.appOpen ? 'Hide' : 'Show me how'}</button></div>
+      ${ui.appOpen ? (ios
+        ? '<div><b>1.</b> Open this page in <b>Safari</b>.</div><div><b>2.</b> Tap the <b>Share</b> button, the square with an arrow pointing up.</div><div><b>3.</b> Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</div>'
+        : '<div><b>1.</b> Tap the browser menu, the three dots.</div><div><b>2.</b> Tap <b>Add to Home screen</b> or <b>Install app</b>.</div>')
+        + '<div class="muted">Open the game from the new icon from then on. The first time, sign in again there and your team comes back from your account. Then close the old browser tabs.</div>' : ''}</div>`;
   }
   /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
   const OK_KEY = 'paintball-manager-ok', OK_V = 2;
@@ -838,6 +850,7 @@
       ${acctCard()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${saveCard()}
+      ${appCard()}
       ${boxCard()}
       <button class="btn ghost small" data-act="news-all" style="align-self:center">What's new in the game</button>
       <div class="muted" style="text-align:center">Version ${esc((document.querySelector('meta[name=build]') || {}).content || '?')}</div>
@@ -1914,6 +1927,7 @@
       case 'idea-st': ideaSet(d.id, { status: d.k }); return;
       case 'idea-rk': { const it = (own.ideas || []).find(x => String(x.id) === String(d.id)); if (it) ideaSet(d.id, { rank: (it.rank || 0) + (+d.d) }); return; }
       case 'idea-rp': { const el = $('#rp-' + d.id); ideaSet(d.id, { reply: el ? el.value.trim().slice(0, 400) : '' }); return; }
+      case 'app-open': ui.appOpen = !ui.appOpen; break;
       case 'news-ok': newsMark(); ui.newsAll = false; break;
       case 'news-all': ui.newsAll = true; go('hq'); return;
       case 'ok-yes': setConsent(true); render(); return;

@@ -41,3 +41,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 33 | Dec 26 16:59 | The unlock ladder, team name filter and the before-you-play click-through |
 | 34 | Dec 26 17:07 | Usage counting, suggestion box and the cautious click-through |
 | 35 | Dec 26 17:12 | What's new list for players and a numbered version list |
+| 36 | Dec 26 17:18 | Home Screen app: icon, full screen, how-to card |
