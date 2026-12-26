@@ -40,3 +40,5 @@ Done Dec 26: **Different fields per tournament.** Every tournament gets a new fi
 2. Fans and merchandise
 3. Own a field and host tournaments, then build-your-own-field (sandbox)
 4. Challenge a friend (sim), then live PvP
+
+Done Dec 26: Account screen behind the person icon in the header (sign-in, saving, save codes, team color, lesson, start over); sign out now takes two taps; 12 CPU teams on the leaderboard, tagged CPU.

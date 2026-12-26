@@ -153,7 +153,7 @@
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
     if (u) return `<div class="card soft"><div class="eyebrow">Account</div><div>Signed in as <b>${esc(u.name)}</b>. ${cloud.state === 'on' ? 'Your team saves to your account and comes back on any phone.' : cloud.state === 'checking' ? 'Checking your account…' : 'The server did not answer, so the team is saving on this phone for now.'}</div>
-      <button class="btn small ghost" data-act="acct-out" style="align-self:flex-start">Sign out</button></div>`;
+      <button class="btn small ghost" data-act="acct-out" style="align-self:flex-start">${ui.armed === 'out' ? 'Tap again to sign out' : 'Sign out'}</button></div>`;
     return `<div class="card" style="border-color:var(--you)"><div class="eyebrow">Keep your team safe</div>
       <div>Sign in and your team is saved to your account. It comes back on any phone, with no save code.</div>
       ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button><div class="muted" style="text-align:center">or use a username</div>' : ''}
@@ -170,6 +170,10 @@
     return { name: String(S.name || 'Team').slice(0, 24), color: S.color, wins: S.wins || 0, losses: S.losses || 0, titles: (S.trophies || []).reduce((a, n) => a + (n || 0), 0), tier: best + 1, rating, week: S.week || 1 };
   }
   const board = { open: false, state: '', rows: [] };
+  // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
+  const CPU = [['Mud Hornets', 0, 0, 4, 9, 36], ['Zip Tie Crew', 0, 0, 7, 8, 40], ['Splat Pack', 1, 1, 12, 9, 46], ['Chrono Kids', 1, 2, 15, 11, 50], ['Gravel Gators', 2, 3, 21, 12, 56], ['Tarp City', 2, 4, 24, 14, 60],
+    ['Lane Wreckers', 3, 5, 31, 15, 66], ['Hopper Heads', 3, 6, 35, 16, 70], ['Snake Charmers', 4, 8, 44, 17, 78], ['Paint Vipers', 4, 9, 48, 19, 82], ['Back Line Bruisers', 5, 11, 57, 20, 88], ['Bunker Kings', 6, 14, 68, 21, 95]]
+    .map((b, i) => ({ cpu: true, user_id: 'cpu' + i, name: b[0], tier: b[1], titles: b[2], wins: b[3], losses: b[4], rating: b[5], color: ['#8b9196', '#6b7280', '#a16207', '#7c3aed', '#0f766e', '#b91c1c'][i % 6] }));
   async function boardLoad() {
     const A = window.PBAuth; if (!A || !A.user()) return;
     board.state = 'loading'; render();
@@ -179,12 +183,13 @@
   function boardCard() {
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
-    if (!u) return `<div class="card soft"><div class="eyebrow">Leaderboard</div><div class="muted">Sign in below to see how your team ranks against other players.</div></div>`;
-    const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${board.open && board.state === 'ok' ? board.rows.length + ' team' + (board.rows.length === 1 ? '' : 's') : 'See how you rank'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Hide' : 'Open'}</button></div>`;
+    if (!u) return `<div class="card soft"><div class="eyebrow">Leaderboard</div><div class="muted">Sign in to see how your team ranks against other players.</div></div>`;
+    const all = board.rows.concat(CPU).sort((a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating);
+    const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${board.open && board.state === 'ok' ? board.rows.length + ' player' + (board.rows.length === 1 ? '' : 's') + ' · ' + CPU.length + ' CPU teams' : 'See how you rank'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Hide' : 'Open'}</button></div>`;
     if (!board.open) return `<div class="card soft">${head}</div>`;
     const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
-      : board.rows.map((r, i) => `<div class="lbrow${r.user_id === u.id ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b><br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('') || '<div class="muted">No teams yet.</div>';
-    return `<div class="card soft">${head}<div class="muted">Ranked by biggest title won, then titles, then wins. Your team updates every time it saves.</div>${body}</div>`;
+      : all.map((r, i) => `<div class="lbrow${r.user_id === u.id ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
+    return `<div class="card soft">${head}<div class="muted">Ranked by biggest title won, then titles, then wins. Teams marked CPU are computer teams.</div>${body}</div>`;
   }
   function acctRecheck() { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }
   async function acctDo(kind) {
@@ -424,11 +429,17 @@
       </div>
       ${achCard()}
       <div class="card soft"><div class="eyebrow">Trophy shelf</div><div class="trophies">${trophies || '<span class="muted">Empty for now. Win a tournament to put one here.</span>'}</div></div>
-      ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
-      <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       ${boardCard()}
+      ${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`;
+  }
+
+  // Account screen (the person icon in the header): sign-in, saving, team colour, the lesson, starting over.
+  function viewAccount() {
+    return `<div class="row"><h2>Account</h2><button class="btn small ghost" data-tab="hq">Back to HQ</button></div>
       ${acctCard()}
       ${saveCard()}
+      <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
+      ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
       <button class="btn ghost small" data-act="reset" style="align-self:center">${ui.armed === 'reset' ? 'Tap again to erase this team' : 'Start over'}</button>`;
   }
 
@@ -1129,10 +1140,11 @@
       shop: ideas.some(free),
       events: (!S.tour && S.day > PB.PREP_DAYS) || (S.tour && !S.tour.done)
     };
+    const me = $('#me'); if (me) { me.hidden = !S || !!match || !!S.ob; me.classList.toggle('dot', !!(window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user())); me.setAttribute('aria-current', String(tab === 'acct')); }
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : tab === 'acct' ? viewAccount() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast();
@@ -1269,13 +1281,13 @@
     if (b.dataset.tab) { if (S && !match) go(b.dataset.tab); return; }
     const act = b.dataset.act; if (!act) return;
     const d = b.dataset;
-    if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go') ui.armed = '';
+    if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out') ui.armed = '';
     switch (act) {
       case 'board-toggle': board.open = !board.open; if (board.open) boardLoad(); else render(); return;
       case 'acct-in': acctDo('in'); return;
       case 'acct-up': acctDo('up'); return;
       case 'acct-google': window.PBAuth.googleStart(); return;
-      case 'acct-out': window.PBAuth.signOut(); cloud.state = 'off'; cloud.remote = null; render(); return;
+      case 'acct-out': if (ui.armed !== 'out') { ui.armed = 'out'; render(); return; } ui.armed = ''; window.PBAuth.signOut(); cloud.state = 'off'; cloud.remote = null; render(); return;
       case 'color': ui.setupName = $('#team-name').value; ui.setupColor = d.c; break;
       case 'ob-plan': ui.obPlan = d.k; render(); return;
       case 'ob-play': obPlay(); return;
@@ -1300,7 +1312,7 @@
       case 'tour-next': tourTo(ui.tour + 1); return;
       case 'tour-back': tourTo(ui.tour - 1); return;
       case 'tour-skip': tourTo(-1); return;
-      case 'tour-start': tourTo(0); return;
+      case 'tour-start': tab = 'hq'; tourTo(0); return;
       case 'recolor': if (COLORS.includes(d.c)) S.color = d.c; break;
       case 'backup': doBackup(); return;
       case 'backup-later': S.bkSkip = S.week; break;

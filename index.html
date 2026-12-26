@@ -35,6 +35,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #1b7fd4;outline-offse
 /* Scoreboard header */
 #top{background:var(--ink);color:var(--paper);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:5px solid var(--you)}
 #top .tn{min-width:0}
+.topr{display:flex;align-items:center;gap:10px}
+#me{position:relative;width:40px;height:40px;border-radius:50%;border:2px solid var(--paper);background:transparent;color:var(--paper);display:grid;place-items:center;padding:0;cursor:pointer}
+#me[aria-current=true]{background:var(--you);border-color:var(--you)}
+#me.dot::after{content:'';position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--gold,#f2b705);border:2px solid var(--ink)}
 #tname{font:400 18px/1.1 var(--display);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #trec{font:600 13px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:#aab1b5}
 #cash{font:400 17px/1 var(--display);color:var(--ink);background:var(--gold);padding:7px 10px;border-radius:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -191,7 +195,7 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
 <div id="app">
   <header id="top">
     <div class="tn"><span id="tname">Paintball manager</span><span id="trec">3 v 3 tournament team</span></div>
-    <div id="cash" class="num">$0</div>
+    <div class="topr"><div id="cash" class="num">$0</div><button id="me" data-tab="acct" aria-label="Account" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.700 2.400 8.500 7z" fill="currentColor"/></svg></button></div>
   </header>
   <main id="view"></main>
   <div id="toast" hidden aria-live="polite"></div>
@@ -203,10 +207,10 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="events">Events</button>
   </nav>
 </div>
-<script src="engine.js?v=1798319971"></script>
-<script src="advice.js?v=1798319971"></script>
-<script src="storage.js?v=1798319971"></script>
-<script src="cloud.js?v=1798319971"></script>
-<script src="game.js?v=1798319971"></script>
+<script src="engine.js?v=1798320264"></script>
+<script src="advice.js?v=1798320264"></script>
+<script src="storage.js?v=1798320264"></script>
+<script src="cloud.js?v=1798320264"></script>
+<script src="game.js?v=1798320264"></script>
 </body>
 </html>
