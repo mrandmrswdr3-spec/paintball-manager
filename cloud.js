@@ -72,7 +72,7 @@
     },
     googleStart() {
       const back = root.location.origin + root.location.pathname;
-      root.location.href = URL0 + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+      root.location.href = URL0 + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(back);   // always let the player pick which Google account
     },
     // Coming back from Google: the session arrives in the address after the #.
     async finishRedirect() {
