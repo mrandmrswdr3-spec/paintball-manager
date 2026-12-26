@@ -163,7 +163,7 @@
       <button class="btn small ghost" data-act="acct-out" style="align-self:flex-start">${ui.armed === 'out' ? 'Tap again to sign out' : 'Sign out'}</button></div>`;
     return `<div class="card" style="border-color:var(--you)"><div class="eyebrow">Keep your team safe</div>
       <div>Sign in and your team is saved to your account. It comes back on any phone, with no save code.</div>
-      ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button><div class="muted" style="text-align:center">or use a username</div>' : ''}
+      ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button><div class="muted" style="text-align:center">or use a username. A username needs no email, so it is the one for kids.</div>' : ''}
       <label for="acct-name">Username<input type="text" id="acct-name" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(acct.name)}"></label>
       <label for="acct-pw">Password<input type="password" id="acct-pw" maxlength="72" autocomplete="current-password" value="${esc(acct.pw)}"></label>
       ${acct.err ? '<div style="color:var(--bad)">' + esc(acct.err) + '</div>' : ''}
@@ -244,15 +244,118 @@
     }, 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') playFlush(); });
   }
-  const own = { state: '', rows: null };
+  // Usage: which screen he is on and how far a new player got. Sent with the play-time report, signed in or not,
+  // and only if he agreed to it. Signed out it carries a random device id and no name.
+  const STEPS = ['Opened the game', 'Reached the team form', 'Played the practice match', 'Met the team', 'Picked the free player', 'Ran a prep day', 'Entered a tournament', 'Played a real match', 'Finished a tournament', 'Won a tournament', 'Won the County Open or better'];
+  const use = { tabs: {}, secs: 0, last: '', dirty: false };
+  function devId() {
+    try { let d = localStorage.getItem('paintball-manager-dev'); if (!d) { d = 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)); localStorage.setItem('paintball-manager-dev', d); } return d; } catch (e) { return null; }
+  }
+  const useRef = () => { try { let r = localStorage.getItem('paintball-manager-ref'); if (r == null) { r = ((/[?&]from=([a-z0-9_-]{1,24})/i.exec(location.search) || [])[1] || ''); localStorage.setItem('paintball-manager-ref', r); } return r; } catch (e) { return ''; } };
+  function useStep() {
+    if (!S) return 1;
+    if (S.ob === 'match') return 1;
+    if (S.ob === 'team') return 2;
+    if (S.ob === 'pick') return 3;
+    if ((S.trophies || []).some((n, i) => i >= 1 && n > 0)) return 10;
+    if ((S.trophies || []).some(n => n > 0)) return 9;
+    if ((S.week || 1) > 1) return 8;
+    if ((S.wins || 0) + (S.losses || 0) > 0) return 7;
+    if (S.tour) return 6;
+    if ((S.day || 1) > 1) return 5;
+    return 4;
+  }
+  function useScreen() { return !S ? (tab === 'own' ? 'owner' : 'setup') : match ? 'match' : S.ob ? 'ob-' + S.ob : tab; }
+  function useNote() {
+    if (!(consent() || {}).track) return;
+    const k = useScreen(); if (k === use.last) return;
+    use.last = k; use.tabs[k] = (use.tabs[k] || 0) + 1; use.dirty = true;
+  }
+  function useFlush() {
+    const A = window.PBAuth; if (!A || !A.enabled || !A.logUse || !(consent() || {}).track) return;
+    const d = devId(); if (!d) return;
+    if (!use.dirty && use.secs < 5) return;
+    const t = use.tabs, n = use.secs; use.tabs = {}; use.secs = 0; use.dirty = false;
+    A.logUse(d, use.last || useScreen(), useStep(), t, Math.min(n, 180), useRef()).catch(() => {});
+  }
+  let useTimer = 0;
+  function useClock() {
+    const A = window.PBAuth; if (useTimer || !A || !A.enabled || !A.logUse) return;
+    useTimer = setInterval(() => { if (document.visibilityState === 'visible' && (consent() || {}).track) { use.secs++; if (use.secs >= 60) useFlush(); } }, 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') useFlush(); });
+  }
+  /* ---------- Suggestion box ---------- */
+  const box = { text: '', img: '', busy: false, msg: '', mine: null, open: false };
+  async function boxLoad() { const A = window.PBAuth; if (!A || !A.enabled || !A.user()) return; try { box.mine = await A.myIdeas(); } catch (e) { box.mine = box.mine || []; } if (tab === 'acct' && !match) render(); }
+  // A screenshot from his photos, shrunk in the browser so it is small enough to send.
+  function boxPick(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 520 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); box.img = c.toDataURL('image/jpeg', 0.6); URL.revokeObjectURL(url); const t = $('#box-text'); if (t) box.text = t.value; render(); };
+    img.src = url;
+  }
+  async function boxSend() {
+    const A = window.PBAuth, t = $('#box-text'); if (t) box.text = t.value;
+    const body = box.text.trim(); if (!A || !A.user() || box.busy) return;
+    if (body.length < 3) { box.msg = 'Write a few words first.'; render(); return; }
+    box.busy = true; box.msg = ''; render();
+    try { await A.sendIdea({ team: S ? String(S.name).slice(0, 24) : null, body: body.slice(0, 600), screen: ui.boxFrom || tab, img: box.img && box.img.length < 290000 ? box.img : null }); box.text = ''; box.img = ''; box.msg = 'Sent. Thank you.'; boxLoad(); }
+    catch (e) { box.msg = 'That did not send. Try again.'; }
+    box.busy = false; render();
+  }
+  const IDEA_TAG = { 'new': 'Sent', planned: 'Planned', built: 'Built', later: 'Not now' };
+  function boxCard() {
+    const A = window.PBAuth; if (!A || !A.enabled) return '';
+    if (!A.user()) return `<div class="card soft"><div class="eyebrow">Suggestion box</div><div class="muted">Sign in to send an idea or report a problem.</div></div>`;
+    const mine = (box.mine || []).map(i => `<div class="rung ok" style="grid-template-columns:1fr"><span><span class="tag ${i.status === 'built' ? 'gold' : i.status === 'planned' ? 'you' : 'line'}">${IDEA_TAG[i.status] || 'Sent'}</span> ${esc(i.body.slice(0, 140))}${i.reply ? '<br><b>Reply:</b> ' + esc(i.reply) : ''}</span></div>`).join('');
+    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Suggestion box</div><div>Got an idea, or something broken?</div></div><button class="btn small" data-act="box-open">${box.open ? 'Close' : 'Write one'}</button></div>
+      ${box.open ? `<label for="box-text">Your idea<textarea id="box-text" rows="4" maxlength="600" placeholder="What should change?">${esc(box.text)}</textarea></label>
+        ${box.img ? `<img src="${box.img}" alt="Your screenshot" style="max-width:120px;border-radius:8px;border:2px solid var(--ink)">` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn small ghost" style="cursor:pointer">${box.img ? 'Change picture' : 'Add a screenshot'}<input type="file" id="box-file" accept="image/*" hidden></label><button class="btn small go" data-act="box-send" ${box.busy ? 'disabled' : ''}>${box.busy ? 'Sending…' : 'Send'}</button></div>` : ''}
+      ${box.msg ? `<div class="muted">${esc(box.msg)}</div>` : ''}${mine}</div>`;
+  }
+  const own = { state: '', rows: null, use: null, ideas: null };
   async function ownLoad(show) {
     const A = window.PBAuth; if (!A || !A.enabled || !A.user()) return;
     if (show) { own.state = 'loading'; render(); }
     try { const r = await A.ownerReport(); own.rows = Array.isArray(r) ? r : null; own.state = own.rows ? 'ok' : 'no'; } catch (e) { own.state = own.rows ? 'ok' : 'err'; }
+    if (own.rows && show) { try { own.use = await A.ownerUsage(); } catch (e) { /* keep the last one */ } try { own.ideas = await A.ownerIdeas(); } catch (e) { /* keep the last one */ } }
     if (!match && (tab === 'own' || tab === 'acct' || !S)) render();
   }
   const hm = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
   const dayNum = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
+  // Where new players stop, and which screens get opened. One line per device that agreed to usage counting.
+  function ownFunnel() {
+    const U = own.use; if (!Array.isArray(U)) return '';
+    if (!U.length) return `<div class="card soft"><div class="eyebrow">Where players stop</div><div class="muted">No devices have reported yet. This fills in as people open the game.</div></div>`;
+    const n = U.length, rows = STEPS.map((name, i) => { const got = U.filter(u => u.step >= i).length, here = U.filter(u => u.step === i).length; return `<div class="row"><span>${name}</span><span><b>${got}</b>${here && i < STEPS.length - 1 ? ' <span class="muted">· ' + here + ' stopped here</span>' : ''}</span></div>`; }).join('');
+    const tabs = {}; U.forEach(u => Object.keys(u.tabs || {}).forEach(k => { tabs[k] = (tabs[k] || 0) + (+u.tabs[k] || 0); }));
+    const NAME = { hq: 'HQ', team: 'Team', shop: 'Gear', events: 'Events', cx: 'Complex', acct: 'Account', match: 'Match', setup: 'New-team screen', 'ob-match': 'Practice match', 'ob-team': 'Meet your team', 'ob-pick': 'Free player', owner: 'Owner page', own: 'Owner page' };
+    const tabRows = Object.keys(tabs).sort((a, b) => tabs[b] - tabs[a]).map(k => `<div class="row"><span>${NAME[k] || esc(k)}</span><b>${tabs[k]}</b></div>`).join('');
+    const refs = {}; U.forEach(u => { if (u.ref) refs[u.ref] = (refs[u.ref] || 0) + 1; });
+    return `<div class="card"><div class="eyebrow">Where players stop · ${n} device${n === 1 ? '' : 's'}, ${U.filter(u => u.signed).length} signed in</div>${rows}
+        <div class="muted">Each line counts devices that got at least that far. Counted from the day this shipped, and only for players who agreed to usage counting.</div></div>
+      <div class="card soft"><div class="eyebrow">Screens opened</div>${tabRows || '<div class="muted">Nothing yet.</div>'}${Object.keys(refs).length ? '<div class="muted">Came from: ' + Object.keys(refs).map(k => esc(k) + ' ' + refs[k]).join(' · ') + '</div>' : ''}</div>`;
+  }
+  // The suggestion queue: rank them, mark them planned / built / not now, and send a short reply back.
+  function ownIdeas() {
+    const I = own.ideas; if (!Array.isArray(I)) return '';
+    if (!I.length) return `<div class="card soft"><div class="eyebrow">Suggestions</div><div class="muted">None yet. Players send them from the Account screen.</div></div>`;
+    const when = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `<h3>Suggestions · ${I.length}</h3>` + I.map(i => `<div class="card${i.status === 'new' ? '' : ' soft'}">
+        <div class="row"><div><b>${esc(i.name || 'Player')}</b> <span class="muted">· ${esc(i.team || 'no team')} · ${when(i.at)}${i.screen ? ' · from ' + esc(i.screen) : ''}</span></div><span class="tag ${i.status === 'built' ? 'gold' : i.status === 'planned' ? 'you' : 'line'}">${IDEA_TAG[i.status] || 'New'}</span></div>
+        <div>${esc(i.body)}</div>
+        ${i.img && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(i.img) ? `<img src="${i.img}" alt="Screenshot from the player" style="max-width:100%;border-radius:8px;border:2px solid var(--ink)">` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${['planned', 'built', 'later', 'new'].map(k => `<button class="btn small ${i.status === k ? 'go' : 'ghost'}" data-act="idea-st" data-id="${i.id}" data-k="${k}">${IDEA_TAG[k] === 'Sent' ? 'New' : IDEA_TAG[k]}</button>`).join('')}</div>
+        <div class="row"><span>Priority <b>${i.rank}</b></span><div style="display:flex;gap:6px"><button class="btn small" data-act="idea-rk" data-id="${i.id}" data-d="1" aria-label="Higher priority">▲</button><button class="btn small" data-act="idea-rk" data-id="${i.id}" data-d="-1" aria-label="Lower priority">▼</button></div></div>
+        <label for="rp-${i.id}">Reply to the player<input type="text" id="rp-${i.id}" maxlength="400" value="${esc(i.reply || '')}" autocomplete="off"></label>
+        <button class="btn small" data-act="idea-rp" data-id="${i.id}">Save reply</button></div>`).join('');
+  }
+  async function ideaSet(id, patch) {
+    const A = window.PBAuth, i = (own.ideas || []).find(x => String(x.id) === String(id)); if (!A || !i) return;
+    Object.assign(i, patch); own.ideas.sort((a, b) => b.rank - a.rank || Date.parse(b.at) - Date.parse(a.at)); render();
+    try { await A.ownerIdeaSet(+i.id, i.status, i.rank, i.reply || ''); } catch (e) { ownLoad(true); }
+  }
   function viewOwner() {
     const rows = own.rows || [];
     const today = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10), t0 = dayNum(today);   // the server counts days in Central time
@@ -271,6 +374,8 @@
       : `<div class="card"><div class="statgrid" style="grid-template-columns:repeat(2,1fr)">${cell('Accounts', rows.length)}${cell('Played today', todayN)}${cell('Played this week', weekN)}${cell('Total time', hm(P.reduce((s, p) => s + p.total, 0)))}</div>
           <div><b>Came back the next day:</b> ${pc(d1back, d1)}</div><div><b>Still playing a week later:</b> ${pc(d7back, d7)}</div>
           <div class="muted">Time played is counted from the day this page shipped, only while the game is on screen and signed in. Days are Central time.</div></div>
+        ${ownIdeas()}${ownFunnel()}
+        <h3>Players</h3>
         ${P.slice().sort((a, b) => b.today - a.today || b.total - a.total).map(card).join('')}`;
     return `<div class="row"><h2>Owner's page</h2><div style="display:flex;gap:8px"><button class="btn small" data-act="own-load">Refresh</button><button class="btn small ghost" data-tab="acct">Back</button></div></div>${body}`;
   }
@@ -334,26 +439,28 @@
   // A team that existed before achievements gets credit for what it has already done, with no rewards or pop-ups.
   function baselineAch() { if (S && !S.ach) { S.ach = {}; ACH.forEach(a => { try { if (a.ok()) S.ach[a.k] = 0; } catch (e) { /* ignore */ } }); } }
   /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
-  const OK_KEY = 'paintball-manager-ok', OK_V = 1;
+  const OK_KEY = 'paintball-manager-ok', OK_V = 2;
   function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
   function setConsent(track) {
     const c = { v: OK_V, t: new Date().toISOString(), track: !!track };
     try { localStorage.setItem(OK_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
+    if (!c.track) { try { localStorage.removeItem('paintball-manager-dev'); } catch (e) { /* ignore */ } }   // no counting, no device id
     if (S) { S.ok = c; save(); }
     return c;
   }
   const PRIVACY = `<div><b>Free, no ads.</b> Nothing here is sold or shared.</div>
-      <div><b>Not signed in:</b> your team is saved only in this browser.</div>
+      <div><b>Not signed in:</b> your team is saved only in this browser. No name or email is collected.</div>
       <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
       <div><b>Leaderboard:</b> your team name and record are shown to other signed-in players.</div>
-      <div><b>Play time and usage:</b> how many minutes you play each day and which parts of the game you open, so the people making it can see what is working. You can turn this off.</div>
+      <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. You can turn this off.</div>
+      <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
-      <div><b>Under 13?</b> Ask a parent before you sign in.</div>`;
+      <div><b>Under 13?</b> A parent should read this and make the choice with you. Sign in with a username: it needs no email.</div>`;
   function viewPrivacy() {
     return `<div class="title">Before you <em>play</em>.</div>
       <div class="card">${PRIVACY}</div>
-      <button class="btn go wide" data-act="ok-yes">I agree. Let's play</button>
-      <button class="btn ghost wide" data-act="ok-notrack">Play, but don't count my play time</button>`;
+      <div class="card soft"><div><b>Please help us make the game better.</b> If you say yes, the game counts how long you play and which screens you use. That is all. The game works the same either way, and you can change your mind on the Account screen.</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn wide" data-act="ok-yes">Yes, count it</button><button class="btn wide" data-act="ok-notrack">No thanks</button></div>`;
   }
   /* ---------- Team names everyone can see: keep them clean ---------- */
   // Reads through spacing, symbols and number-for-letter swaps. "Anywhere" words are blocked inside any name;
@@ -707,6 +814,7 @@
       ${acctCard()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${saveCard()}
+      ${boxCard()}
       <div class="card soft"><div class="row"><div><div class="eyebrow">Privacy</div><div>Play time counting is <b>${(consent() || {}).track ? 'on' : 'off'}</b>.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="track-toggle">Turn ${(consent() || {}).track ? 'off' : 'on'}</button><button class="btn small ghost" data-act="priv-toggle">${ui.privOpen ? 'Hide' : 'What is kept'}</button></div></div>${ui.privOpen ? PRIVACY : ''}</div>
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
@@ -1443,10 +1551,12 @@
     const view = $('#view');
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
     PB.setSeason(S ? S.season || 1 : 1);
+    useNote(); useClock();
     if (S && cxTick()) { S.t = Date.now(); saveLocal(); cloudPush(); }
     cxClock();
     const tn = $('#team-name'), lc = $('#load-code');   // keep anything being typed across a redraw
     if (tn) ui.setupName = tn.value;
+    const bt = $('#box-text'); if (bt) box.text = bt.value;
     if (lc) ui.loadText = lc.value;
     const an = $('#acct-name'), aw = $('#acct-pw');
     if (an) acct.name = an.value;
@@ -1672,7 +1782,7 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') slotsLoad(); if (b.dataset.tab === 'own') ownLoad(true); } return; }
+    if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') { slotsLoad(); boxLoad(); } if (b.dataset.tab === 'own') ownLoad(true); } return; }
     const act = b.dataset.act; if (!act) return;
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out') ui.armed = '';
@@ -1773,6 +1883,11 @@
       case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
+      case 'box-open': { const t = $('#box-text'); if (t) box.text = t.value; box.open = !box.open; box.msg = ''; if (box.open && box.mine == null) boxLoad(); break; }
+      case 'box-send': boxSend(); return;
+      case 'idea-st': ideaSet(d.id, { status: d.k }); return;
+      case 'idea-rk': { const it = (own.ideas || []).find(x => String(x.id) === String(d.id)); if (it) ideaSet(d.id, { rank: (it.rank || 0) + (+d.d) }); return; }
+      case 'idea-rp': { const el = $('#rp-' + d.id); ideaSet(d.id, { reply: el ? el.value.trim().slice(0, 400) : '' }); return; }
       case 'ok-yes': setConsent(true); render(); return;
       case 'ok-notrack': setConsent(false); render(); return;
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
@@ -1902,6 +2017,8 @@
       const el = $('#cxclock'); if (el) el.textContent = clock(j.to - Date.now());
     }, 1000);
   }
+
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'box-file' && e.target.files && e.target.files[0]) boxPick(e.target.files[0]); });
 
   /* ---------- Match playback ---------- */
   const TICK_MS = 170;

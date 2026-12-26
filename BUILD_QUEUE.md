@@ -171,3 +171,12 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Notifications ("your build is done"): a browser page on iPhone cannot send these unless the game is added to the Home Screen and a push service is set up. Belongs with the App Store version. Not built; no consent button for it yet.
 - Training mini-games (optional buttons), gear research, breakdowns and injuries, see the team, hosting, staff as people, own plays, build-your-own-field, challenge a friend, transfer market, live PvP.
 - Before testers: one fresh team played start to finish; server-side name check; publish Google sign-in or use usernames.
+
+## Done 12/26 (night): usage counting, suggestion box, the cautious click-through
+- Click-through v2 (everyone is asked again): an honest "please help us make the game better", two equal buttons (Yes, count it / No thanks), parent line for under 13, username sign-in pointed out as needing no email. No counting and no device id unless the answer is yes.
+- Usage (only with a yes): which screens are opened and how far a new player got, sent with the play-time report. Signed out it uses a random device id with no name. Optional `?from=tag` on the link is recorded once.
+- Owner's page: "Where players stop" (11 steps), "Screens opened", and the suggestion queue with status (Planned / Built / Not now), priority up/down and a short reply.
+- Suggestion box on the Account screen for signed-in players, with an optional picture shrunk in the browser. The player sees his own suggestions with status and reply.
+- Server: table `usage` + `log_use` (callable signed out) + `owner_usage`; table `ideas` (insert/select own) + `owner_ideas` + `owner_idea_set`.
+- Tray's rulings: keep it as legal as possible, Claude's judgment; link goes to parents; no chat in the game (kids have their own).
+- Still open: written privacy policy; a lawyer's look at under-13 rules before it goes past families he knows; server-side name check; anyone can call `log_use` signed out, so junk rows are possible.

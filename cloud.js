@@ -89,6 +89,14 @@
     async teams() { return call('/rest/v1/saves?select=slot,name:data->>name,wins:data->>wins,losses:data->>losses,week:data->>week&order=slot', {}, await token()); },
     // Time played: adds seconds to today's line for this account. The server caps each report.
     async logPlay(secs) { if (!sess) return; return call('/rest/v1/rpc/log_play', { method: 'POST', body: { s: Math.round(secs) } }, await token()); },
+    // Usage: which screens this device opened and how far it got. Works signed out too; no name is attached then.
+    async logUse(dev, screen, step, tabs, secs, ref) { return call('/rest/v1/rpc/log_use', { method: 'POST', body: { d: dev, screen, st: step, t: tabs, s: Math.round(secs), r: ref || null } }, sess ? await token() : undefined); },
+    async ownerUsage() { if (!sess) return null; return call('/rest/v1/rpc/owner_usage', { method: 'POST', body: {} }, await token()); },
+    // Suggestion box: a signed-in player sends an idea and sees his own back with its status and any reply.
+    async sendIdea(row) { return call('/rest/v1/ideas', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: Object.assign({ user_id: sess.id }, row) }, await token()); },
+    async myIdeas() { if (!sess) return []; return call('/rest/v1/ideas?select=id,body,at,status,reply&order=at.desc&limit=20', {}, await token()); },
+    async ownerIdeas() { if (!sess) return null; return call('/rest/v1/rpc/owner_ideas', { method: 'POST', body: {} }, await token()); },
+    async ownerIdeaSet(i, st, rk, rp) { return call('/rest/v1/rpc/owner_idea_set', { method: 'POST', body: { i, st, rk, rp: rp || null } }, await token()); },
     // The owner's report. Comes back null for everyone but the owner's account.
     async ownerReport() { if (!sess) return null; return call('/rest/v1/rpc/owner_report', { method: 'POST', body: {} }, await token()); },
     async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
