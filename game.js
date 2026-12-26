@@ -93,7 +93,7 @@
       cloud.timer = 0;
       if (!S) return;
       cloud.writing = true; cloud.dirty = false;
-      try { await cloud.remote.write(JSON.stringify(S), { t: S.t, gid: S.gid }); cloud.failed = false; }
+      try { await cloud.remote.write(JSON.stringify(S), { t: S.t, gid: S.gid, board: boardRow() }); cloud.failed = false; }
       catch (e) { cloud.failed = true; }
       cloud.writing = false;
       if (cloud.dirty) cloudPush();
@@ -162,6 +162,29 @@
       ${acct.err ? '<div style="color:var(--bad)">' + esc(acct.err) + '</div>' : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small go" data-act="acct-in" ${acct.busy ? 'disabled' : ''}>${acct.busy ? 'Working…' : 'Sign in'}</button><button class="btn small" data-act="acct-up" ${acct.busy ? 'disabled' : ''}>Create account</button></div>
       <div class="muted">New here? Pick a username and password, then tap Create account. Write the password down: there is no reset by email.</div></div>`;
+  }
+  // Leaderboard: one public line per account (team name, record, titles). Sent along with every save.
+  function boardRow() {
+    let best = -1; (S.trophies || []).forEach((n, i) => { if (n > 0) best = i; });
+    let rating = 0; try { rating = Math.round(teamRating(3)); } catch (e) { rating = 0; }
+    return { name: String(S.name || 'Team').slice(0, 24), color: S.color, wins: S.wins || 0, losses: S.losses || 0, titles: (S.trophies || []).reduce((a, n) => a + (n || 0), 0), tier: best + 1, rating, week: S.week || 1 };
+  }
+  const board = { open: false, state: '', rows: [] };
+  async function boardLoad() {
+    const A = window.PBAuth; if (!A || !A.user()) return;
+    board.state = 'loading'; render();
+    try { board.rows = await A.board(); board.state = 'ok'; } catch (e) { board.state = 'err'; }
+    render();
+  }
+  function boardCard() {
+    const A = window.PBAuth; if (!A || !A.enabled) return '';
+    const u = A.user();
+    if (!u) return `<div class="card soft"><div class="eyebrow">Leaderboard</div><div class="muted">Sign in below to see how your team ranks against other players.</div></div>`;
+    const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${board.open && board.state === 'ok' ? board.rows.length + ' team' + (board.rows.length === 1 ? '' : 's') : 'See how you rank'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Hide' : 'Open'}</button></div>`;
+    if (!board.open) return `<div class="card soft">${head}</div>`;
+    const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
+      : board.rows.map((r, i) => `<div class="lbrow${r.user_id === u.id ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b><br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('') || '<div class="muted">No teams yet.</div>';
+    return `<div class="card soft">${head}<div class="muted">Ranked by biggest title won, then titles, then wins. Your team updates every time it saves.</div>${body}</div>`;
   }
   function acctRecheck() { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }
   async function acctDo(kind) {
@@ -395,6 +418,7 @@
       <div class="card soft"><div class="eyebrow">Trophy shelf</div><div class="trophies">${trophies || '<span class="muted">Empty for now. Win a tournament to put one here.</span>'}</div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
+      ${boardCard()}
       ${acctCard()}
       ${saveCard()}
       <button class="btn ghost small" data-act="reset" style="align-self:center">${ui.armed === 'reset' ? 'Tap again to erase this team' : 'Start over'}</button>`;
@@ -1216,6 +1240,7 @@
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go') ui.armed = '';
     switch (act) {
+      case 'board-toggle': board.open = !board.open; if (board.open) boardLoad(); else render(); return;
       case 'acct-in': acctDo('in'); return;
       case 'acct-up': acctDo('up'); return;
       case 'acct-google': window.PBAuth.googleStart(); return;

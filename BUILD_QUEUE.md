@@ -13,7 +13,7 @@ Ideas waiting their turn. The login and server save come first.
 5. **Auto equip.** A button on the player's gear tab that equips the best gear currently unused ("Equip best unused").
 
 ## Order set by Tray, Dec 26 (evening)
-1. **Leaderboard.** Players see each other's teams, records and titles.
+1. ~~Leaderboard.~~ Built Dec 26: one line per signed-in account (team name, record, titles, rating), on HQ. Needs a live check with two real accounts.
 2. **Challenge a friend (sim).** Your team plays a copy of his team, simulated, so he does not need to be online.
 3. **Live PvP mode.** Both players calling plays at the same time. Later, bigger build.
 Then: different fields, weather, auto equip (above).

@@ -84,6 +84,7 @@
       const u = await call('/auth/v1/user', {}, p.get('access_token'));
       return take({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
     },
+    async board() { return call('/rest/v1/board?select=user_id,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
     async signOut() {
       const t = sess && sess.at; sess = null; keep();
       if (t) { try { await call('/auth/v1/logout', { method: 'POST' }, t); } catch (e) { /* already gone */ } }
@@ -104,6 +105,7 @@
         async write(json, meta) {
           await call('/rest/v1/saves?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
             body: { user_id: sess.id, data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, await token());
+          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: sess.id, updated_at: new Date().toISOString() }, meta.board) }, await token()); } catch (e) { /* the leaderboard line can wait for the next save */ } }
         },
         async clear() { await call('/rest/v1/saves?user_id=eq.' + sess.id, { method: 'DELETE' }, await token()); }
       };
