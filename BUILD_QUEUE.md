@@ -149,3 +149,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Owner's page (Account screen, or the new-team screen if the owner has no team): accounts, played today, played this week, total time, came back next day, still playing a week later, and a card per player with teams.
 - Server: tables `owners` and `play` (no direct access), functions `log_play` and `owner_report` (returns null unless the caller is in `owners`). Owner = the owner's own Google account.
 - Time played only exists from this release on.
+
+## Queued 12/26: training mini-games (Tray: "Optional buttons")
+- Optional button on a training day. Skip it and training works as now. Play it and a good score earns a bonus.
+- Accuracy first: a ten-second target range, tap the targets. Speed (a dodge run) and Stamina (keep pace) to follow.
+- Must stay optional so it does not become a chore.
+- Top-down take-over of one player is the reachable hands-on mode; a first-person shooter is a separate game.
+- Onboarding: "Meet your team" is one full page now (done). Strength, Teamwork and Communication stay hidden until unlocked (Tray).
