@@ -46,6 +46,7 @@
     if (!s.staff) s.staff = { coach: 0, tech: 0, scout: 0 };
     PB.STAFF_ORDER.forEach(k => { if (!s.staff[k]) s.staff[k] = 0; });
     if (!s.hired) s.hired = Object.assign({}, s.staff);
+    if (s.fans == null) { s.fans = (s.wins || 0) * 8 + (s.trophies || []).reduce((a, n, i) => a + (n || 0) * (i + 1) * 40, 0); s.merch = 0; }
     if (!s.wk) s.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: s.cash };
     if (!s.sponsors) s.sponsors = [];
     if (!s.week) s.week = 1;
@@ -364,6 +365,19 @@
   const tally = (k, v) => { if (!S.wk) S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash }; S.wk[k] = (S.wk[k] || 0) + v; };
   // The week's ledger behind the profit and loss statement: every dollar in or out, by category and by who or what.
   const book = (dir, cat, label, v) => { if (!v) return; if (!S.wk) tally('work', 0); const L = S.wk.items || (S.wk.items = []); const hit = L.find(x => x.d === dir && x.c === cat && x.l === label); if (hit) hit.v += v; else L.push({ d: dir, c: cat, l: label, v }); };
+  // Fans and merchandise. Winning brings fans, titles bring a lot of them, losing costs a few. Fans only turn into
+  // money once you sell them something: each step up in merchandise earns more per fan, every week.
+  const MERCH = [{ name: 'Nothing for sale', per: 0, cost: 0 }, { name: 'Merch table', per: 0.5, cost: 500 }, { name: 'Online store', per: 1, cost: 3000 }, { name: 'Team shop', per: 2, cost: 12000 }];
+  const fansOn = () => (S.fans || 0) > 0 || (S.trophies || []).some(n => n > 0);
+  const merchPay = () => Math.round((S.fans || 0) * MERCH[S.merch || 0].per / 10) * 10;
+  const addFans = n => { S.fans = Math.max(0, Math.round((S.fans || 0) + n)); };
+  function fansCard() {
+    if (!fansOn()) return '';
+    const lv = S.merch || 0, next = MERCH[lv + 1];
+    return `<div class="card"><div class="row"><div><div class="eyebrow">Fans</div><div class="ovr">${(S.fans || 0).toLocaleString('en-US')}</div></div><div style="text-align:right"><div class="eyebrow">Merchandise</div><b>${lv ? money(merchPay()) + ' a week' : 'Not selling yet'}</b></div></div>
+      <div class="muted">Wins bring fans and titles bring a crowd. Losing sends a few home. <b>${MERCH[lv].name}</b>${lv ? ': ' + money(MERCH[lv].per * 100) + ' a week for every 100 fans.' : '. Fans are worth nothing until you sell them something.'}</div>
+      ${next ? `<button class="btn wide ${S.cash >= next.cost ? 'go' : ''}" data-act="merch" ${S.cash < next.cost ? 'disabled' : ''}>${esc(next.name)} · ${money(next.cost)} · ${money(next.per * 100)} per 100 fans</button>` : '<div class="muted">Your merchandise is as big as it gets.</div>'}</div>`;
+  }
   // Start of a week: pay everyone who can be paid, in order. Anyone unpaid sits out until next payday.
   function payroll() {
     let paid = 0; const out = [];
@@ -606,9 +620,9 @@
   }
   function viewTeam() {
     if (ui.player && byId(ui.player)) return viewPlayer(byId(ui.player));
-    const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['recruits', 'Recruits'], ['staff', 'Staff'], ['sponsors', 'Sponsors']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
+    const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['recruits', 'Recruits'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
     if (ui.teamTab === 'staff') return seg + viewStaff();
-    if (ui.teamTab === 'sponsors') return seg + viewSponsors();
+    if (ui.teamTab === 'sponsors') return seg + fansCard() + viewSponsors();
     if (ui.teamTab === 'recruits') return seg + shopPlayers();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
     return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating()}</span></div>
@@ -709,14 +723,14 @@
   function pnlCard() {
     const p = S.pnl; if (!p || !staffOpen() || S.tour) return '';
     const it = p.items || null, sum = d => it.filter(x => x.d === d).reduce((a, x) => a + x.v, 0);
-    const inn = it ? sum('in') : p.work + p.prize + p.ach + p.spon, out = it ? sum('out') : p.wage + p.fee + p.buys, net = inn - out;
+    const inn = it ? sum('in') : p.work + p.prize + p.ach + p.spon + (p.merch || 0), out = it ? sum('out') : p.wage + p.fee + p.buys, net = inn - out;
     const row = (l, v) => v ? `<div class="row"><span class="muted">${l}</span><span>${money(v)}</span></div>` : '';
     const group = d => { const cats = []; it.filter(x => x.d === d).forEach(x => { if (!cats.includes(x.c)) cats.push(x.c); });
       return cats.map(c => { const rows = it.filter(x => x.d === d && x.c === c).sort((a, b) => b.v - a.v), tot = rows.reduce((a, x) => a + x.v, 0);
         return `<div class="row"><b>${esc(c)}</b><b>${money(tot)}</b></div>` + rows.map(x => `<div class="row pnlrow"><span class="muted">${esc(x.l)}</span><span class="muted">${money(x.v)}</span></div>`).join(''); }).join(''); };
     const detail = !ui.pnlOpen ? '' : it
       ? `<div class="eyebrow">Revenue · ${money(inn)}</div>${group('in') || '<div class="muted">Nothing came in.</div>'}<div class="eyebrow">Expenses · ${money(out)}</div>${group('out') || '<div class="muted">Nothing went out.</div>'}<div class="row" style="border-top:2px solid var(--ink);padding-top:8px"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}">${money(Math.abs(net))}</b></div>`
-      : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
+      : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Merchandise', p.merch) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
     return `<div class="card soft"><div class="row"><div><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><b>Revenue ${money(inn)} · Expenses ${money(out)}</b><div style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit ' : 'Net loss '}${money(Math.abs(net))}</b></div></div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
       ${detail}</div>`;
@@ -1273,13 +1287,13 @@
     t.rounds.push(round);
     let cash = 0;
     if (m.won) {
-      S.wins++; cash += Math.round(prize * PB.MATCH_BONUS);
+      S.wins++; addFans((t.tier + 1) * 4); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; S.lostTo = null; S.lossRun = 0;
+        cash += prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40); S.lostTo = null; S.lossRun = 0;
         S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
     } else {
-      S.losses++; t.done = true; t.result = rn;
+      S.losses++; addFans(-Math.ceil((S.fans || 0) * 0.02)); t.done = true; t.result = rn;
       S.lostTo = { name: opp.name, rating: opp.rating, mine: teamRating(), tier: t.tier }; S.lossRun = (S.lossRun || 0) + 1;
       if (E.length === 2) cash += Math.round(prize * PB.RUNNER_UP);
       let F = [opp].concat(rest), r = t.round + 1;
@@ -1314,9 +1328,10 @@
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
+    const merch = merchPay(); S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, merch);
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
-    const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
-    S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
+    const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
+    S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, merch, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6;
   }
@@ -1415,6 +1430,7 @@
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
+      case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }
       case 'bay-mk': ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
       case 'bay-seg': ui.baySeg = d.k; ui.giveMk = 0; break;
       case 'mk-slot': ui.mkSlot = d.k; ui.baySeg = ''; break;

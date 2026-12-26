@@ -71,3 +71,5 @@ Done Dec 26: **Gear room rebuilt as a maintenance bay** (dark screen, rack of ma
 2. Paused calls during a point (it has to pause; a limited number, growing with the coach and upgrades)
 3. Your own plays, set before a match
 Claude's view: this ranks highest of everything in the queue, because it is what turns watching a match into playing one.
+
+Done Dec 26: **Fans and merchandise.** Wins and titles bring fans, losses cost a few. Three merchandise steps (table, online store, team shop) turn fans into weekly income, shown on Team > Fans and as a Merchandise line on the profit and loss statement.
