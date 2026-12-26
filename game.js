@@ -147,6 +147,31 @@
     if (navigator.share) { try { navigator.share({ title: S.name + ' save code', text: code }).then(() => done('Backed up. Keep that message.'), copy); return; } catch (e) { /* fall through */ } }
     copy();
   }
+  // Game account (only when hosted outside Claude): Google or a username and password.
+  const acct = { busy: false, err: '', name: '', pw: '' };
+  function acctCard() {
+    const A = window.PBAuth; if (!A || !A.enabled) return '';
+    const u = A.user();
+    if (u) return `<div class="card soft"><div class="eyebrow">Account</div><div>Signed in as <b>${esc(u.name)}</b>. ${cloud.state === 'on' ? 'Your team saves to your account and comes back on any phone.' : cloud.state === 'checking' ? 'Checking your account…' : 'The server did not answer, so the team is saving on this phone for now.'}</div>
+      <button class="btn small ghost" data-act="acct-out" style="align-self:flex-start">Sign out</button></div>`;
+    return `<div class="card" style="border-color:var(--you)"><div class="eyebrow">Keep your team safe</div>
+      <div>Sign in and your team is saved to your account. It comes back on any phone, with no save code.</div>
+      ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button><div class="muted" style="text-align:center">or use a username</div>' : ''}
+      <label for="acct-name">Username<input type="text" id="acct-name" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(acct.name)}"></label>
+      <label for="acct-pw">Password<input type="password" id="acct-pw" maxlength="72" autocomplete="current-password" value="${esc(acct.pw)}"></label>
+      ${acct.err ? '<div style="color:var(--bad)">' + esc(acct.err) + '</div>' : ''}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small go" data-act="acct-in" ${acct.busy ? 'disabled' : ''}>${acct.busy ? 'Working…' : 'Sign in'}</button><button class="btn small" data-act="acct-up" ${acct.busy ? 'disabled' : ''}>Create account</button></div>
+      <div class="muted">New here? Pick a username and password, then tap Create account. Write the password down: there is no reset by email.</div></div>`;
+  }
+  function acctRecheck() { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }
+  async function acctDo(kind) {
+    const A = window.PBAuth; if (!A || acct.busy) return;
+    const n = $('#acct-name'), w = $('#acct-pw');
+    if (n) acct.name = n.value; if (w) acct.pw = w.value;
+    acct.busy = true; acct.err = ''; render();
+    try { await (kind === 'up' ? A.signUp(acct.name, acct.pw) : A.signIn(acct.name, acct.pw)); acct.pw = ''; acct.busy = false; acctRecheck(); }
+    catch (e) { acct.busy = false; acct.err = A.friendly(e); render(); }
+  }
   function saveCard() {
     const where = cloud.state === 'on' ? (cloud.failed ? '<b>Could not reach ' + cloud.remote.name + ' just now.</b> Your team is still saved on this device and will sync on the next change.' : '<b>Saved to ' + cloud.remote.name + '.</b> Your team comes back on any device where you are signed in.')
       : cloud.state === 'checking' ? 'Checking for a saved team…'
@@ -336,6 +361,7 @@
         <div class="swatches">${COLORS.map(c => `<button data-act="color" data-c="${c}" aria-pressed="${c === ui.setupColor}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div>
         <button class="btn go wide" data-act="start" ${cloud.state === 'checking' ? 'disabled' : ''}>${cloud.state === 'checking' ? 'Checking for a saved team…' : 'Start the team'}</button>
       </div>
+      ${acctCard()}
       <div class="card soft"><div class="eyebrow">Already have a team?</div>
         <div class="muted">${cloud.state === 'on' ? 'No team is saved to ' + cloud.remote.name + ' yet. If you played before without signing in, that team is still in the browser: sign out and open the game the same way to find it.' : cloud.state === 'checking' ? 'Looking for a saved team…' : 'No account save on this device.'} You can also bring one back with a save code.</div>
         <button class="btn small ghost" data-act="load-open" style="align-self:flex-start">${ui.loadOpen ? 'Close' : 'Load a save code'}</button>
@@ -367,6 +393,7 @@
       <div class="card soft"><div class="eyebrow">Trophy shelf</div><div class="trophies">${trophies || '<span class="muted">Empty for now. Win a tournament to put one here.</span>'}</div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
+      ${acctCard()}
       ${saveCard()}
       <button class="btn ghost small" data-act="reset" style="align-self:center">${ui.armed === 'reset' ? 'Tap again to erase this team' : 'Start over'}</button>`;
   }
@@ -1013,6 +1040,9 @@
     const tn = $('#team-name'), lc = $('#load-code');   // keep anything being typed across a redraw
     if (tn) ui.setupName = tn.value;
     if (lc) ui.loadText = lc.value;
+    const an = $('#acct-name'), aw = $('#acct-pw');
+    if (an) acct.name = an.value;
+    if (aw) acct.pw = aw.value;
     document.documentElement.style.setProperty('--you', S ? S.color : ui.setupColor);
     document.documentElement.style.setProperty('--them', themColor());
     document.documentElement.style.setProperty('--them-light', themLight());
@@ -1171,6 +1201,10 @@
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go') ui.armed = '';
     switch (act) {
+      case 'acct-in': acctDo('in'); return;
+      case 'acct-up': acctDo('up'); return;
+      case 'acct-google': window.PBAuth.googleStart(); return;
+      case 'acct-out': window.PBAuth.signOut(); cloud.state = 'off'; cloud.remote = null; render(); return;
       case 'color': ui.setupName = $('#team-name').value; ui.setupColor = d.c; break;
       case 'ob-plan': ui.obPlan = d.k; render(); return;
       case 'ob-play': obPlay(); return;
@@ -1525,5 +1559,6 @@
   if (hot && hot.snapshot) hot.snapshot(() => ({ S, tab }));
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ }
-  cloudInit();
+  if (window.PBAuth && window.PBAuth.enabled) window.PBAuth.finishRedirect().catch(e => { acct.err = window.PBAuth.friendly(e); }).then(cloudInit);
+  else cloudInit();
 })();
