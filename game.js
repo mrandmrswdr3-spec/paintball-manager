@@ -47,6 +47,11 @@
     PB.STAFF_ORDER.forEach(k => { if (!s.staff[k]) s.staff[k] = 0; });
     if (!s.hired) s.hired = Object.assign({}, s.staff);
     if (s.fans == null) { s.fans = (s.wins || 0) * 8 + (s.trophies || []).reduce((a, n, i) => a + (n || 0) * (i + 1) * 40, 0); s.merch = 0; }
+    if (!s.season) {   // seasons arrived later: every World Cup already won counts as a finished season
+      const cups = (s.trophies && s.trophies[PB.TIERS.length - 1]) || 0;
+      s.cups = []; for (let i = 1; i <= cups; i++) s.cups.push({ s: i });
+      s.season = cups + 1; s.s0 = { w: s.wins || 0, l: s.losses || 0, wk: s.week || 1 };
+    }
     if (!s.wk) s.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: s.cash };
     if (!s.sponsors) s.sponsors = [];
     if (!s.week) s.week = 1;
@@ -264,6 +269,8 @@
     { k: 't3', n: 'Regional champs', d: 'Win the Regional Major', r: 1000, ok: () => S.trophies[3] > 0 },
     { k: 't4', n: 'National champs', d: 'Win the National Championship', r: 2000, ok: () => S.trophies[4] > 0 },
     { k: 't5', n: 'World champs', d: 'Win the World Cup', r: 5000, ok: () => S.trophies[5] > 0 },
+    { k: 's2', n: 'Back to back', d: 'Win two season cups', r: 10000, ok: () => (S.cups || []).length >= 2, p: () => [Math.min((S.cups || []).length, 2), 2] },
+    { k: 's3', n: 'Dynasty', d: 'Win three season cups', r: 25000, ok: () => (S.cups || []).length >= 3, p: () => [Math.min((S.cups || []).length, 3), 3] },
     { k: 'five', n: 'Five alive', d: 'Win a 5-player tournament', r: 300, ok: () => !!S.won5 },
     { k: 'cash1', n: 'Payday', d: 'Have $1,000 in the bank', r: 50, ok: () => S.cash >= 1000, p: () => [Math.min(S.cash, 1000), 1000, true] },
     { k: 'cash10', n: 'Big money', d: 'Have $10,000 in the bank', r: 500, ok: () => S.cash >= 10000, p: () => [Math.min(S.cash, 10000), 10000, true] },
@@ -455,6 +462,11 @@
       </div>`;
   }
 
+  // A season cup. Each season's cup gets its own metal and ribbon, so the case fills with different ones.
+  function cupArt(n) {
+    const metal = ['#d9a520', '#b8c2c8', '#c77b3b', '#7fd4c1', '#e2528a', '#8a6be0'][(n - 1) % 6], rib = ['#c8102e', '#1b7fd4', '#2e9e4f', '#7b3fe4', '#e06a00', '#222'][(n - 1) % 6];
+    return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
+  }
   function viewHQ() {
     const t = S.tour, tier = PB.TIERS[t ? t.tier : S.unlocked];
     const next = t
@@ -476,7 +488,9 @@
         <button class="btn ghost wide" data-tab="team">Players and staff</button>
       </div>
       ${achCard()}
-      <div class="card soft"><div class="eyebrow">Trophy shelf</div><div class="trophies">${trophies || '<span class="muted">Empty for now. Win a tournament to put one here.</span>'}</div></div>
+      <div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
+        ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here. Every season has its own.</div>'}
+        <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>
       ${boardCard()}
       ${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`;
   }
@@ -1002,7 +1016,7 @@
       const unlockedNew = champ && t.tier < PB.TIERS.length - 1 && S.trophies[t.tier] === 1;
       return `<div class="eyebrow">${esc(tier.name)}</div>
         <div class="title">${champ ? '<em>Champions!</em>' : 'Out in the ' + esc(t.result.toLowerCase())}</div>
-        ${champ ? `<p style="margin:0">${money(prizeOf(t.tier, t.n))} prize money is in the bank.${unlockedNew ? ' <b>' + esc(PB.TIERS[t.tier + 1].name) + '</b> is now unlocked.' : ''}${t.tier === PB.TIERS.length - 1 ? ' You won the biggest event in paintball.' : ''}</p>` : `<p style="margin:0">${esc(t.champ)} took the title. Upgrade, train, and come back.</p>`}
+        ${champ ? `<p style="margin:0">${money(t.paid != null ? t.paid : prizeOf(t.tier, t.n))} prize money is in the bank.${unlockedNew ? ' <b>' + esc(PB.TIERS[t.tier + 1].name) + '</b> is now unlocked.' : ''}${t.tier === PB.TIERS.length - 1 ? ' You won the biggest event in paintball.' : ''}</p>${t.cup ? `<div class="card" style="border-color:var(--gold)"><div class="cup">${cupArt(t.cup)}</div><div class="eyebrow" style="text-align:center">Season ${t.cup} champions</div><div style="text-align:center">The cup is in your trophy case. <b>Season ${t.cup + 1}</b> starts now: every team is better and the prize money is bigger.</div></div>` : ''}` : `<p style="margin:0">${esc(t.champ)} took the title. Upgrade, train, and come back.</p>`}
         ${lastCard()}
         <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}</div></div>
         <button class="btn go wide" data-act="finish">Back to HQ</button>`;
@@ -1217,6 +1231,7 @@
 
   function render() {
     const view = $('#view');
+    PB.setSeason(S ? S.season || 1 : 1);
     const tn = $('#team-name'), lc = $('#load-code');   // keep anything being typed across a redraw
     if (tn) ui.setupName = tn.value;
     if (lc) ui.loadText = lc.value;
@@ -1352,7 +1367,8 @@
     if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40); S.lostTo = null; S.lossRun = 0;
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40); S.lostTo = null; S.lossRun = 0;
+        if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
         S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
     } else {

@@ -464,6 +464,15 @@
     { name: 'National Championship', size: 8, fee: 2000, prize: 15000, rating: 86 },
     { name: 'World Cup', size: 8, fee: 5000, prize: 35000, rating: 94 }
   ];
+  // Seasons: every World Cup title starts a new season. Each season the whole field is a little better and the money is bigger.
+  PB.TIERS0 = PB.TIERS.map(t => Object.assign({}, t));
+  PB.SEASON_RATING = 1.5; PB.SEASON_RATING_MAX = 6; PB.SEASON_MONEY = 0.2; PB.SEASON_MONEY_MAX = 3;
+  PB.setSeason = function (n) {
+    n = Math.max(1, n | 0);
+    const bump = Math.min(PB.SEASON_RATING_MAX, Math.round(PB.SEASON_RATING * (n - 1))), mult = Math.min(PB.SEASON_MONEY_MAX, 1 + PB.SEASON_MONEY * (n - 1));
+    PB.TIERS.forEach((t, i) => { const b = PB.TIERS0[i]; t.rating = Math.min(98, b.rating + bump); t.prize = Math.round(b.prize * mult / 50) * 50; t.fee = Math.round(b.fee * mult / 10) * 10; });
+    PB.season = n;
+  };
   PB.RUNNER_UP = 0.35;
   PB.MATCH_BONUS = 0.15;
   PB.roundName = function (size, round) {

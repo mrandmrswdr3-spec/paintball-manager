@@ -105,3 +105,15 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 1. Seasons after the World Cup, a trophy per season and a trophy case.
 2. Complex and hosting (the tycoon half): own a field, then gym, pro shop, bleachers, each visible and earning; host events starting at Backyard.
 3. See the team: each player gets a face and body, shown on a field with their gear and loadout, drag and drop to place them.
+
+## Done 12/26: seasons and the trophy case
+- Winning the World Cup ends the season, puts that season's cup in the trophy case (HQ), and starts the next season.
+- Each season: every event's field is stronger (+1.5 rating a season, capped at +6) and fees and prizes are 20% bigger (capped at 3x). `PB.setSeason`.
+- Old saves: each World Cup already won counts as a finished season.
+- Achievements: Back to back (2 cups), Dynasty (3 cups).
+- Not yet: unlocks per title (staff as people, more staff seats, hosting). Difficulty rise is gentle and untuned.
+
+## Order agreed on the call 12/26
+1. Calls during a point: one pause at the moment that matters, tap a player, push / hold / cover. One call a point at first; coach earns more; communication decides whether players obey.
+2. Complex and hosting (the tycoon half).
+3. See the team: face and body per player, gear shown on him, drag onto front / mid / back to set the lineup.
