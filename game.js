@@ -1270,13 +1270,13 @@
     const wants = `${meters(p)}${(moodOn() ? p.wants || [] : []).map(k => { const w = extra ? {} : PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b>${extra ? '' : `<span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span>`}</div>${extra ? '' : '<div class="muted">' + esc(w.note) + '</div>'}</div>`; }).join('')}`;
     return `<div class="card">${extra || head}${step === 0 ? stats : step === 1 ? job : step === 2 ? wants : stats + job + wants}</div>`;
   }
+  // One page: every starter with his stats, his job and his health together.
   function viewObTeam() {
-    const i = Math.min(2, Math.max(0, ui.obStep || 0)), st = OB_STEPS[i];
-    return `<div class="eyebrow">Step 2 of 3 · Meet your team · ${i + 1} of 3</div>
-      <div class="title">${st.h}</div>
-      <div class="card soft"><div>${st.t}</div></div>
-      ${S.lineup.map(id => obCard(byId(id), i)).join('')}
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px">${i ? '<button class="btn ghost" data-act="ob-back">Back</button>' : '<span></span>'}<button class="btn go" data-act="ob-next">${i === 2 ? 'Pick your free player' : 'Next'}</button></div>`;
+    return `<div class="eyebrow">Step 2 of 3 · Meet your team</div>
+      <div class="title">Your three <em>starters</em>.</div>
+      <div class="card soft"><div><b>Stats:</b> Speed gets him to cover and makes him hard to hit, Accuracy lands his shots, Stamina keeps him sharp late.</div><div><b>Day job:</b> in prep week he works for cash, trains a stat or rests. Steady work earns raises.</div><div><b>Health:</b> work, training and matches wear him down. A rest day brings it back.</div></div>
+      ${S.lineup.map(id => obCard(byId(id), 3)).join('')}
+      <button class="btn go wide" data-act="ob-next">Pick your free player</button>`;
   }
   function viewObPick() {
     const cards = (S.obPick || []).map((p, i) => obCard(p, 3, `<div class="row"><span class="tag gold">${OB_LABEL[i]}</span><span class="ovr">${PB.ovr(p)}</span></div><div class="pname">${esc(p.name)}</div>`).replace(/<\/div>$/, `<button class="btn go wide" data-act="ob-pick" data-id="${p.id}">Sign ${esc(first(p.name))} for free</button></div>`)).join('');
@@ -1615,7 +1615,7 @@
       case 'ob-plan': ui.obPlan = d.k; render(); return;
       case 'ob-play': obPlay(); return;
       case 'ob-skip': S.ob = 'pick'; S.last = null; save(); go('hq'); return;
-      case 'ob-next': if ((ui.obStep || 0) >= 2) S.ob = 'pick'; else ui.obStep = (ui.obStep || 0) + 1; save(); go('hq'); return;
+      case 'ob-next': S.ob = 'pick'; save(); go('hq'); return;
       case 'ob-back': ui.obStep = Math.max(0, (ui.obStep || 0) - 1); go('hq'); return;
       case 'ob-pick': {
         const p = (S.obPick || []).find(q => q.id === +d.id); if (!p || S.ob !== 'pick') return;
