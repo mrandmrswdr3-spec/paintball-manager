@@ -17,6 +17,7 @@
   const prepping = S => !S.tour && S.day <= PB.PREP_DAYS;
   const benefit = sp => sp.pay ? money(sp.pay) + ' every week' : Math.round(sp.disc * 100) + '% off markers and parts';
   const worth = sp => sp.pay || sp.disc * 10000;
+  PB.wageFor = (S, lv) => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.STAFF_WAGE[lv - 1] / 10) * 10 : 0;
   PB.feeFor = (S, i) => Math.round(PB.TIERS[i].fee * (1 - 0.1 * S.staff.mgr) / 10) * 10;
   PB.teamScore = S => S.lineup.reduce((a, id, i) => a + score(eff(S, byId(S, id), PB.SLOTS[i])), 0) / S.lineup.length;
 
@@ -207,7 +208,13 @@
 
   PB.staffMeeting = function (S) {
     const items = [locker(S), coach(S), tech(S), scout(S), manager(S), pit(S)].filter(Boolean);
-    const empty = ['coach', 'tech', 'scout', 'mgr', 'pit'].filter(k => !S.staff[k]).map(k => PB.STAFF[k].name);
+    // Hired but unpaid this week: say so plainly, and let the owner pay the missed wage to bring them back today.
+    const under = k => (S.hired && S.hired[k]) || 0;
+    ['coach', 'tech', 'scout', 'mgr', 'pit'].filter(k => under(k) > 0 && !S.staff[k]).forEach(k => {
+      const w = PB.wageFor(S, under(k)), can = S.cash >= w;
+      items.push({ role: PB.STAFF[k].name, who: 'Sitting out', text: `${PB.STAFF[k].levels[under(k) - 1]} is still on the payroll but sat out this week because the wage was missed at the start of the week. ${can ? `Pay ${money(w)} and he is back at work today.` : `It takes ${money(w)} to bring him back, and we have ${money(S.cash)}.`}`, label: can ? 'Pay ' + money(w) : '', act: can ? { type: 'paywage', k } : null });
+    });
+    const empty = ['coach', 'tech', 'scout', 'mgr', 'pit'].filter(k => !S.staff[k] && !under(k)).map(k => PB.STAFF[k].name);
     if (empty.length) items.push({ role: 'Empty chairs', who: '', text: `Nobody is in the ${empty.join(', ').toLowerCase()} seat${empty.length > 1 ? 's' : ''}, so nobody is bringing you ideas there.`, label: 'Hire staff', act: { type: 'goto', tab: 'team', sub: 'staff' } });
     return items;
   };

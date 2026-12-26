@@ -11,3 +11,11 @@ Ideas waiting their turn. The login and server save come first.
 3. **Different fields per tournament.** Random size, shape, obstacles and gaps between obstacles, so each field looks and plays differently. A bigger field is simply bigger.
 4. **Weather at tournaments.** Rain and mud slow players, wind hurts accuracy, and heat or cold can burst paintballs or change the feed speed.
 5. **Auto equip.** A button on the player's gear tab that equips the best gear currently unused ("Equip best unused").
+
+## Order set by Tray, Dec 26 (evening)
+1. **Leaderboard.** Players see each other's teams, records and titles.
+2. **Challenge a friend (sim).** Your team plays a copy of his team, simulated, so he does not need to be online.
+3. **Live PvP mode.** Both players calling plays at the same time. Later, bigger build.
+Then: different fields, weather, auto equip (above).
+
+Fixed Dec 26: a hired staff member who missed a wage now shows as "Sitting out" in the staff meeting with a button to pay the missed wage, instead of "nobody is in the seat".

@@ -1094,6 +1094,7 @@
     else if (x.type === 'sponsor') { const sp = PB.SPONSORS.find(q => q.id === x.id); if (sp && S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id) && S.sponsors.length < S.staff.mgr) S.sponsors.push(sp.id); }
     else if (x.type === 'sponsorswap') { const at = S.sponsors.indexOf(x.drop); if (at >= 0 && !S.sponsors.includes(x.add)) S.sponsors.splice(at, 1, x.add); }
     else if (x.type === 'player') { ui.player = x.id; ui.teamTab = 'players'; ui.pickMk = false; tab = 'team'; }
+    else if (x.type === 'paywage') { const lv = hired(x.k), w = wageOf(lv); if (lv && !S.staff[x.k] && S.cash >= w) { S.cash -= w; S.staff[x.k] = lv; tally('back', w); } }
     else if (x.type === 'enter') { enter(x.tier, 3); if (S.tour) tab = 'events'; }
     else if (x.type === 'goto') { go(x.tab); if (x.sub) { ui.teamTab = x.sub; render(); } }
   }
@@ -1188,8 +1189,8 @@
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
-    const inn = k.work + k.prize + k.ach + S.weekPay, buys = Math.max(0, k.start + inn - k.fee - pr.paid - S.cash);
-    S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, wage: pr.paid, fee: k.fee, buys, out: pr.out };
+    const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
+    S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, wage: pr.paid + back, fee: k.fee, buys, out: pr.out };
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6;
   }
