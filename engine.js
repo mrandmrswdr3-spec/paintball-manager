@@ -1,0 +1,528 @@
+/* Paintball manager engine: pure game logic, no DOM. Loaded by index.html and testable in Node. */
+(function (root) {
+  'use strict';
+  const PB = {};
+
+  PB.rng = function (seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const ri = (rand, lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+  const pick = (rand, arr) => arr[Math.floor(rand() * arr.length)];
+  PB.clamp = clamp;
+
+  /* ---------- Field ---------- */
+  // x: 0 (snake side) to 1 (dorito side). y: 1 = your start gate, 0 = their start gate.
+  PB.LANES = [0.2, 0.5, 0.8];
+  PB.SLOTS = ['F', 'M', 'B'];
+  PB.SLOT_NAME = { F: 'Front', M: 'Mid', B: 'Back' };
+  PB.LANE_OF = { F: 0, B: 1, M: 2 };
+  PB.DEPTH = { start: 0.95, back: 0.85, mid: 0.70, front: 0.57, deep: 0.44 };
+  PB.PLANS = {
+    hold: { F: 'mid', M: 'back', B: 'back' },
+    rush: { F: 'front', M: 'front', B: 'mid' },
+    flank: { F: 'deep', M: 'mid', B: 'back' }
+  };
+  PB.PLAN_INFO = {
+    rush: { name: 'Rush', blurb: 'Sprint to the 50 and shoot from close range.', beats: 'flank', loses: 'hold' },
+    hold: { name: 'Hold', blurb: 'Stay back and lane the runners.', beats: 'rush', loses: 'flank' },
+    flank: { name: 'Flank', blurb: 'Send your Front deep down the snake for side shots.', beats: 'hold', loses: 'rush' }
+  };
+  PB.MAX_TICKS = 55;
+  // Team sizes. Each slot has a role and a lane across the field (0 = snake side, 1 = dorito side).
+  PB.FORMATS = {
+    3: { roles: ['F', 'M', 'B'], x: [0.2, 0.8, 0.5] },
+    5: { roles: ['F', 'F', 'M', 'B', 'B'], x: [0.1, 0.9, 0.5, 0.3, 0.7] }
+  };
+  PB.rolesFor = n => PB.FORMATS[n === 5 ? 5 : 3].roles;
+
+  function makeSimPlayer(team, slot, st, plan, fmt) {
+    const role = fmt.roles[slot];
+    const lx = fmt.x[slot], lane = lx;
+    let dk = PB.PLANS[plan][role];
+    if (dk === 'deep' && lx > 0.5) dk = 'mid';      // with two Fronts, only the snake-side one goes deep
+    const wide = dk === 'deep';
+    let tx = wide ? (lx < 0.5 ? 0.07 : 0.93) : lx;
+    let ty = PB.DEPTH[dk];
+    let y = PB.DEPTH.start;
+    const x = 0.3 + lx * 0.4;
+    if (team === 1) { y = 1 - y; ty = 1 - ty; }
+    return { team, slot, role, lane, st, x, y, tx, ty, alive: true, moving: true, settled: 0, wide, plan };
+  }
+
+  // Every stat effect below is centred on 50, so a stat of 50 (or one that is switched off) changes nothing.
+  const rel = v => ((v == null ? 50 : v) - 50) / 99;
+  function hitChance(s, g, own, opp, C) {
+    const d = Math.abs(s.y - g.y);
+    // Accuracy: long shots lean on it hard, close shots much less.
+    const mix = clamp(0.1 + 1.8 * d, 0.25, 1.3);
+    let p = 0.0226 + 0.08 * clamp(50 + (s.st.acc - 50) * mix, 1, 115) / 99;
+    p *= clamp(1.35 - 0.9 * d, 0.5, 1.3);
+    const angle = !s.moving && Math.abs(s.x - g.x) > 0.15 && d < 0.3;
+    const T = PB.TUNE, tw = C.tw, com = C.com;
+    if (g.moving) {
+      p *= g.wide ? (s.plan === 'rush' ? T.rushVsWide : T.wideRun * (1 + T.comFlank * rel(com[s.team]))) : T.moving;
+      p *= clamp(1 - T.dodge * rel(g.st.spd), 0.5, 1.5);          // Speed: a fast runner is harder to hit
+      p *= 1 - T.cover * rel(tw[g.team]);                          // Teamwork: cover fire protects a moving teammate
+    } else {
+      p *= angle ? (s.wide ? T.flankAngle : 0.95) : 0.4 * (1 + T.comSpot * rel(com[s.team]));   // Communication: knowing where they sit
+    }
+    if (s.moving) p *= (s.st.run || 0.3);
+    else if (s.settled >= 2) p *= 1.15;
+    if (s.plan === 'hold' && g.moving && !g.wide) p *= T.holdLane;
+    if (s.plan === 'rush' && !s.moving && g.plan === 'hold') p *= T.rushVsHold;
+    if (s.plan === 'rush' && g.plan === 'flank') p *= T.rushVsFlank;
+    if (s.plan === 'flank' && g.plan === 'hold') p *= T.flankVsHold;
+    if (own < opp) p *= 0.876 * (1 + T.shortHand * rel(tw[s.team]));   // Teamwork: a short-handed side holds together
+    if (own === 1) p *= 1.05;
+    if (C.hot[C.gi]) p *= 1 + T.focus * rel(tw[s.team]);              // Teamwork: two players on one target
+    if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
+    p *= (s.st.rof || 1);
+    return Math.min(p, 0.6);
+  }
+  PB.TUNE = { moving: 1.2, wideRun: 0.25, rushVsWide: 2.6, flankAngle: 3.0, holdLane: 1.17, rushVsHold: 1.25, rushVsFlank: 1.15, flankVsHold: 1.05,
+    dodge: 1.8, wind: 1.8, cover: 0.6, shortHand: 0.5, focus: 0.7, comFlank: 1.2, comSpot: 0.5, comAim: 60 };
+  // How hard a point is on each position (Front runs the most), and who carries each team skill.
+  PB.ROLE_TIRE = { F: 1.4, M: 1.0, B: 0.6 };
+  PB.TEAM_KEY = { tw: 'M', com: 'B' };   // Mid ties the team together; Back sees the field and calls it
+  const teamSkill = (T, k, roles) => {
+    if (T.some(x => x[k] == null)) return 50;
+    const avg = a => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
+    return 0.5 * avg(T.filter((x, i) => roles[i] === PB.TEAM_KEY[k]).map(x => x[k])) + 0.5 * avg(T.filter((x, i) => roles[i] !== PB.TEAM_KEY[k]).map(x => x[k]));
+  };
+
+  // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
+  PB.simulatePoint = function (A, B, planA, planB, rand) {
+    const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3];
+    for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt));
+    for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt));
+    const frames = [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }];
+    const shots = [];
+    const outs = [];
+    let winner = -1, reason = 'elim';
+    const count = t => ps.filter(p => p.alive && p.team === t).length;
+    const C = { t: 0, gi: 0, hot: {}, tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] };
+
+    for (let t = 1; t <= PB.MAX_TICKS && winner < 0; t++) {
+      for (const p of ps) {
+        if (!p.alive) continue;
+        if (p.moving) {
+          const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
+          const step = 0.032 + 0.036 * p.st.spd / 99;
+          if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
+          else { p.x += dx / dist * step; p.y += dy / dist * step; }
+        } else p.settled++;
+      }
+      C.t = t; C.hot = {};
+      const order = ps.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1)); const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+      }
+      for (const si of order) {
+        const s = ps[si];
+        if (!s.alive) continue;
+        const targets = [];
+        let total = 0;
+        for (let gi = 0; gi < ps.length; gi++) {
+          const g = ps[gi];
+          if (!g.alive || g.team === s.team) continue;
+          let w = 1;
+          if (g.moving) w += 1.5;
+          if (g.lane === s.lane) w += 1;
+          if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
+          w = Math.pow(w, clamp(1 + (C.com[s.team] - 50) / PB.TUNE.comAim, 0.4, 2));   // Communication: the right target gets picked more often
+          targets.push([gi, w]); total += w;
+        }
+        if (!targets.length) break;
+        let r = rand() * total, gi = targets[0][0];
+        for (const [idx, w] of targets) { r -= w; if (r <= 0) { gi = idx; break; } }
+        const g = ps[gi];
+        C.gi = s.team + ':' + gi;
+        const hit = rand() < hitChance(s, g, count(s.team), count(g.team), C);
+        C.hot[C.gi] = 1;
+        shots.push({ t, from: si, to: gi, hit });
+        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); }
+      }
+      frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
+      const a = count(0), b = count(1);
+      if (a === 0 || b === 0) winner = a > 0 ? 0 : 1;
+    }
+    if (winner < 0) {
+      reason = 'time';
+      const a = count(0), b = count(1);
+      if (a !== b) winner = a > b ? 0 : 1;
+      else {
+        const pow = t => ps.filter(p => p.alive && p.team === t).reduce((s, p) => s + p.st.acc + p.st.sta, 0);
+        winner = pow(0) + rand() * 60 >= pow(1) + rand() * 60 ? 0 : 1;
+      }
+    }
+    return { winner, reason, frames, shots, outs, left: [count(0), count(1)] };
+  };
+
+  // First to 2 points.
+  // opts.dropA / opts.dropB: stat points a team loses for every point already played (tired, low on paint, dirty
+  // markers). A pit crew brings that down.
+  PB.FATIGUE = 3;
+  PB.simulateMatch = function (A, B, planA, planB, rand, opts) {
+    const points = [];
+    const score = [0, 0];
+    const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
+    // Stamina decides how much of that a player actually feels, and the Front feels the most.
+    const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
+    while (score[0] < 2 && score[1] < 2) {
+      const k = points.length;
+      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand);
+      points.push(pt); score[pt.winner]++;
+    }
+    return { points, score, won: score[0] > score[1] };
+  };
+
+  // Rating gap to win chance, fitted to the match sim: +10 rating is about 68%, +20 about 83%.
+  PB.ELO_DIV = 29;
+  PB.ratingOdds = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / PB.ELO_DIV));
+  PB.quickWin = function (ra, rb, rand) { return rand() < PB.ratingOdds(ra, rb); };
+
+  // Your chance to win a match with each plan, given the scouted style (they follow it 65% of the time).
+  PB.matchOdds = function (A, B, weights, rand, N, opts) {
+    const plans = ['rush', 'hold', 'flank'], out = {};
+    plans.forEach(pa => {
+      let tot = 0;
+      plans.forEach(pb => {
+        let w = 0;
+        for (let i = 0; i < N; i++) if (PB.simulateMatch(A, B, pa, pb, rand, opts).won) w++;
+        tot += (w / N) * weights[pb];
+      });
+      out[pa] = tot;
+    });
+    return out;
+  };
+  // Chance each remaining team wins the title. ratings[0] is you; pFirst is your chance in the match about to be played.
+  PB.titleOdds = function (ratings, pFirst, rand, N) {
+    const wins = ratings.map(() => 0);
+    for (let n = 0; n < N; n++) {
+      let F = ratings.map((_, i) => i), first = true;
+      while (F.length > 1) {
+        const nx = [];
+        for (let i = 0; i < F.length; i += 2) {
+          const a = F[i], b = F[i + 1];
+          const pa = first && i === 0 ? pFirst : PB.ratingOdds(ratings[a], ratings[b]);
+          nx.push(rand() < pa ? a : b);
+        }
+        F = nx; first = false;
+      }
+      wins[F[0]]++;
+    }
+    return wins.map(w => w / N);
+  };
+
+  /* ---------- Players, teams, economy ---------- */
+  const FIRST = ['Jax', 'Rook', 'Milo', 'Tess', 'Dash', 'Remy', 'Kit', 'Nova', 'Bo', 'Zeke', 'Lena', 'Cruz', 'Ivy', 'Finn', 'Skye', 'Otto', 'Juno', 'Wes', 'Pax', 'Ruby', 'Colt', 'Mae', 'Gus', 'Nell', 'Ty', 'Vee', 'Hank', 'Sol', 'Indy', 'Beck'];
+  const LAST = ['Maddox', 'Flores', 'Okafor', 'Lindqvist', 'Tanaka', 'Brandt', 'Castillo', 'Hale', 'Novak', 'Reyes', 'Byrne', 'Sato', 'Dupree', 'Kowalski', 'Amari', 'Whitlock', 'Ferro', 'Zhang', 'Abara', 'Holt'];
+  const TEAMS = ['Mud Hornets', 'Splat Pack', 'Bunker Kings', 'Gravel Gators', 'Neon Possums', 'Tarp City', 'Lane Wreckers', 'Hopper Heads', 'Dorito Dust', 'Snake Charmers', 'Fifty Dogs', 'Paint Vipers', 'Squeegee Squad', 'Barrel Sock Bandits', 'Back Line Bruisers', 'Chrono Kids', 'Pod Rippers', 'Zip Tie Crew'];
+
+  PB.ovr = p => Math.round((p.spd + p.acc + p.sta) / 3);
+
+  PB.genPlayer = function (rand, target, id) {
+    const pref = pick(rand, PB.SLOTS);
+    const s = () => clamp(target + ri(rand, -9, 9), 20, 97);
+    const p = { id, name: pick(rand, FIRST) + ' ' + pick(rand, LAST), pref, spd: s(), acc: s(), sta: s(), str: s(), tw: s(), com: s(), job: PB.makeJob(Math.floor(rand() * PB.JOBS.length)), mood: 60, health: 100, rested: 0, wants: PB.assignWants ? PB.assignWants(rand) : [] };
+    if (pref === 'F') p.spd = clamp(p.spd + 6, 20, 97);
+    if (pref === 'M') { p.acc = clamp(p.acc + 3, 20, 97); p.sta = clamp(p.sta + 3, 20, 97); }
+    if (pref === 'B') p.acc = clamp(p.acc + 6, 20, 97);
+    return p;
+  };
+
+  // Team-wide gear.
+  PB.GEAR = {
+    cleats: { name: 'Cleats', stat: 'spd', levels: ['Old sneakers', 'Turf shoes', 'Field cleats', 'Speed cleats', 'Pro cleats'] },
+    mask: { name: 'Masks', stat: 'sta', levels: ['Rental masks', 'Anti-fog masks', 'Thermal masks', 'Wide-view masks', 'Pro thermal masks'] }
+  };
+  PB.GEAR_COST = [200, 600, 1500, 4000];
+  PB.GEAR_STEP = 4;
+  // Markers and parts belong to the team. A marker is a body plus four parts; every piece has a weight.
+  PB.CATALOG = {
+    body: [
+      { id: 'm0', name: 'Rental Pump', price: 100, acc: 0, rof: 0, wt: 3.0 },
+      { id: 'm1', name: 'Trailhead Mech', price: 350, acc: 2, rof: 6, wt: 3.2 },
+      { id: 'm2', name: 'Volt E1', price: 900, acc: 3, rof: 14, wt: 2.6 },
+      { id: 'm3', name: 'Featherlite', price: 1600, acc: 2, rof: 10, wt: 1.9 },
+      { id: 'm4', name: 'Anvil HX', price: 2200, acc: 6, rof: 18, wt: 3.4 },
+      { id: 'm5', name: 'Apex Pro', price: 5000, acc: 7, rof: 22, wt: 2.3 }
+    ],
+    barrel: [
+      { id: 'b0', name: 'Stock barrel', price: 0, acc: 0, wt: 0.4 },
+      { id: 'b1', name: 'Two-piece 12-inch', price: 150, acc: 4, wt: 0.4 },
+      { id: 'b2', name: 'Long bore 16-inch', price: 400, acc: 8, wt: 0.7 },
+      { id: 'b3', name: 'Carbon 14-inch', price: 900, acc: 8, wt: 0.3 },
+      { id: 'b4', name: 'Pro bore kit', price: 2000, acc: 12, wt: 0.5 }
+    ],
+    feeder: [
+      { id: 'f0', name: 'Gravity hopper', price: 0, run: 0, rof: 0, wt: 0.6 },
+      { id: 'f1', name: 'Agitator hopper', price: 150, run: 0.12, rof: 0, wt: 0.9 },
+      { id: 'f2', name: 'Force-feed loader', price: 500, run: 0.25, rof: 4, wt: 1.2 },
+      { id: 'f3', name: 'Slim speed loader', price: 1200, run: 0.25, rof: 4, wt: 0.8 },
+      { id: 'f4', name: 'Pro loader', price: 2400, run: 0.4, rof: 8, wt: 1.0 }
+    ],
+    trigger: [
+      { id: 't0', name: 'Stock trigger', price: 0, rof: 0, wt: 0 },
+      { id: 't1', name: 'Roller trigger', price: 150, rof: 5, wt: 0 },
+      { id: 't2', name: 'Tuned switch trigger', price: 500, rof: 10, wt: 0 },
+      { id: 't3', name: 'Pro mag trigger', price: 1400, rof: 16, wt: 0 }
+    ],
+    tank: [
+      { id: 'k0', name: 'Steel tank', price: 0, sta: 0, wt: 2.6 },
+      { id: 'k1', name: 'Aluminum tank', price: 150, sta: 0, wt: 2.0 },
+      { id: 'k2', name: 'Carbon 68 tank', price: 600, sta: 4, wt: 1.9 },
+      { id: 'k3', name: 'Carbon shorty tank', price: 700, sta: 0, wt: 1.2 },
+      { id: 'k4', name: 'Pro ultralight 68 tank', price: 2000, sta: 5, wt: 1.3 }
+    ]
+  };
+  PB.PART_SLOTS = ['barrel', 'feeder', 'trigger', 'tank'];
+  PB.SLOT_LABEL = { body: 'Marker', barrel: 'Barrel', feeder: 'Feeder', trigger: 'Trigger', tank: 'Air tank' };
+  PB.STOCK = { barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0' };
+  PB.ITEM = {};
+  Object.keys(PB.CATALOG).forEach(slot => PB.CATALOG[slot].forEach(it => { it.slot = slot; PB.ITEM[it.id] = it; }));
+  PB.STOCK_WT = 6.6;          // rental pump with all stock parts
+  PB.SPEED_PER_LB = 4;        // each pound lighter than stock is +4 Speed, each pound heavier is -4
+  PB.MAX_MARKERS = 8;
+  PB.newMarker = (id, pid, model) => ({ id, pid: pid || 0, model: model || 'm0', barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0' });
+  PB.markerStats = function (m) {
+    const out = { acc: 0, rof: 0, run: 0, sta: 0, wt: 0, spd: 0 };
+    if (!m) { out.wt = PB.STOCK_WT; return out; }
+    [m.model].concat(PB.PART_SLOTS.map(k => m[k])).forEach(id => {
+      const it = PB.ITEM[id] || {};
+      out.acc += it.acc || 0; out.rof += it.rof || 0; out.run += it.run || 0; out.sta += it.sta || 0; out.wt += it.wt || 0;
+    });
+    out.wt = Math.round(out.wt * 10) / 10;
+    out.spd = Math.round((PB.STOCK_WT - out.wt) * PB.SPEED_PER_LB);
+    return out;
+  };
+  PB.ROLE_BONUS = 4;
+  PB.MAX_ROSTER = 8;
+  PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
+
+  // mk: the team marker this player is carrying, or nothing for a rental.
+  // on: which later stats are unlocked for this team ({ str, tw, com }). A stat that is off is left out, which the
+  // match engine reads as neutral.
+  PB.effective = function (p, slotRole, gear, mk, tech, on) {
+    const b = p.pref === slotRole ? PB.ROLE_BONUS : 0, m = PB.markerStats(mk);
+    if (mk && tech) m.rof += 2 * tech;   // the gear specialist keeps every marker tuned
+    const c = PB.formDelta ? PB.formDelta(p) : 0;   // mood and health
+    on = on || {};
+    if (on.str && m.spd < 0) m.spd = Math.round(m.spd * clamp(1 - 1.6 * rel(p.str), 0.2, 1.8));   // Strength: heavy gear slows a strong player less
+    const out = {
+      spd: clamp(p.spd + b + c + gear.cleats * PB.GEAR_STEP + m.spd, 1, 99),
+      acc: clamp(p.acc + b + c + m.acc, 1, 99),
+      sta: clamp(p.sta + b + c + gear.mask * PB.GEAR_STEP + m.sta, 1, 99),
+      rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
+    };
+    if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
+    if (on.com) out.com = clamp(p.com + b + c, 1, 99);
+    return out;
+  };
+  // Health a day of training or work, or a match, takes out of a player. Stamina softens it.
+  PB.energyCost = (p, kind) => Math.min(-1, Math.round(PB.ENERGY[kind] * clamp(1 - 0.8 * rel(p.sta), 0.6, 1.4)));
+
+  // Day jobs: each player has a skill outside paintball, so a day of work pays differently.
+  PB.JOBS = [['Dog walker', 0.6], ['Lawn mowing', 0.7], ['Grocery bagger', 0.8], ['Pizza delivery', 0.9], ['Lifeguard', 1.0], ['Barista', 1.0], ['Field referee', 1.1], ['Bike mechanic', 1.2], ['Carpenter helper', 1.4], ['Apprentice electrician', 1.6], ['Welder', 1.8], ['Web coder', 2.0]];
+  PB.RAISE_EVERY = 5; PB.RAISE_STEP = 0.1; PB.MAX_RAISES = 5;
+  PB.makeJob = i => { const j = PB.JOBS[((i % PB.JOBS.length) + PB.JOBS.length) % PB.JOBS.length]; return { n: j[0], m: j[1], r: 0, d: 0 }; };
+  PB.payFor = (p, tierIdx) => Math.round(PB.workPay(tierIdx) * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) : 1));
+  PB.rating = stats => Math.round(stats.reduce((s, p) => s + (p.spd + p.acc + p.sta) / 3 + (p.fp || 0) * 1.5 + ((p.tw == null ? 0 : p.tw - 50) + (p.com == null ? 0 : p.com - 50)) * 0.12, 0) / stats.length);
+
+  PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) / 10) * 10;
+  // Prep week: a day of work pays this much; a day of training has this chance of +1.
+  PB.workPay = tierIdx => Math.round(PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].prize * 0.04);
+  // Training gets harder as a stat climbs. A coach lifts every chance; a home field lifts the floor for high stats.
+  PB.trainChance = function (v, coach, field) {
+    if (v >= 97) return 0;
+    const f = field || 0, easy = 50 + 5 * f;
+    const base = v < easy ? 1 : Math.max(0.25 + 0.15 * f, 1 - (v - easy) / 45);
+    return Math.min(1, base * (1 + 0.2 * (coach || 0)));
+  };
+
+  // Support staff, hired for the whole team.
+  PB.STAFF_COST = [400, 1500, 5000];
+  PB.SCOUT_ACC = [0, 0.55, 0.75, 0.92];
+  // Staff can be hired once this tournament has been won (0 = Backyard Brawl). Each hired level draws a weekly wage;
+  // a staff member who cannot be paid sits out that week.
+  PB.STAFF_TIER = 3;
+  PB.STAFF_WAGE = [1, 3, 7];     // weekly wage per level, in days of one player's work pay at the top tournament open
+  PB.STAFF = {
+    coach: { name: 'Coach', levels: ['Volunteer parent', 'Former division player', 'Former pro'], blurb: 'Runs practice so training days pay off more often.',
+      now: lv => `Training works ${20 * lv}% more often, and players are ${10 * lv} points likelier to improve after a match.` },
+    tech: { name: 'Gear specialist', levels: ['Field tech', 'Certified airsmith', 'Factory tech'], blurb: 'Keeps the markers tuned and finds deals on gear.',
+      now: lv => `Markers and parts cost ${8 * lv}% less and sell back for ${50 + 10 * lv}%. Every marker shoots ${2 * lv}% faster.` },
+    pit: { name: 'Pit crew', levels: ['Friends and family', 'Trained pit crew', 'Pro pit crew'], blurb: 'Refills pods and air, wipes hits and fixes markers between points.',
+      now: lv => lv >= 3 ? 'Your team loses nothing between points. Late points are played as fresh as the first.' : `Your team loses ${PB.FATIGUE - lv} off every stat for each point already played, instead of ${PB.FATIGUE}.` },
+    mgr: { name: 'Team manager', levels: ['Team parent', 'Part-time manager', 'Full-time general manager'], blurb: 'Signs sponsors, negotiates entry fees, and looks after the players: hiring one turns on player mood.',
+      now: lv => `Lets you sign ${lv} sponsor${lv > 1 ? 's' : ''} and takes ${10 * lv}% off every entry fee.` },
+    field: { name: 'Home field', cost: [1000, 4000, 12000], levels: ['Rented practice time', 'Leased home field', 'Your own turf field'], blurb: 'A place to practice. Makes training keep working when stats get high.',
+      now: lv => `Training is certain up to ${50 + 5 * lv} and never drops below ${25 + 15 * lv}% (it bottoms out at 25% with no field).` },
+    scout: { name: 'Scout', levels: ['Friend with a camera', 'Tape scout', 'Pro scout'], blurb: 'Watches the other team and calls their plan before each match.',
+      now: lv => `Calls the other team's plan before each match and is right about ${Math.round(PB.SCOUT_ACC[lv] * 100)}% of the time. Finds ${lv} more free agent${lv > 1 ? 's' : ''}.` }
+  };
+  PB.priceFor = (it, tech, disc) => Math.round(it.price * (1 - 0.08 * (tech || 0)) * (1 - (disc || 0)) / 10) * 10;
+  PB.STAFF_ORDER = ['coach', 'tech', 'scout', 'pit', 'mgr', 'field'];
+  // Sponsors: win a tournament to qualify, then your manager can sign the deal. Paid once a week.
+  PB.SPONSORS = [
+    { id: 's0', name: 'Corner Slice Pizza', tier: 0, pay: 60 },
+    { id: 's1', name: 'Ridgeline Sports', tier: 1, pay: 160 },
+    { id: 's2', name: 'Splatline Paint Co.', tier: 2, pay: 450 },
+    { id: 's3', name: 'Ironbark Markers', tier: 3, disc: 0.15 },
+    { id: 's4', name: 'Voltage Energy', tier: 4, pay: 2200 },
+    { id: 's5', name: 'Summit Tour', tier: 5, pay: 5500 }
+  ];
+  PB.sellFor = (it, tech) => Math.round(it.price * (0.5 + 0.1 * (tech || 0)));
+  // How likely each plan is, from the team's usual style and (if there is one) the scout's call for this match.
+  PB.planWeights = function (style, report, q) {
+    const plans = ['rush', 'hold', 'flank'], w = {};
+    let tot = 0;
+    plans.forEach(p => { let v = p === style ? 0.65 + 0.35 / 3 : 0.35 / 3; if (report && q) v *= p === report ? q : (1 - q) / 2; w[p] = v; tot += v; });
+    plans.forEach(p => { w[p] /= tot; });
+    return w;
+  };
+  PB.scoutReport = function (rand, plan, q) {
+    if (!q) return null;
+    if (rand() < q) return plan;
+    const others = ['rush', 'hold', 'flank'].filter(p => p !== plan);
+    return others[Math.floor(rand() * 2)];
+  };
+  PB.PREP_DAYS = 5;
+  PB.trainCost = v => Math.round((30 + v * v / 8) / 10) * 10;
+  PB.TRAIN_STEP = 2;
+
+  PB.TIERS = [
+    { name: 'Backyard Brawl', size: 4, fee: 0, prize: 400, rating: 38 },
+    { name: 'County Open', size: 4, fee: 100, prize: 1000, rating: 51 },
+    { name: 'State Cup', size: 8, fee: 300, prize: 2600, rating: 64 },
+    { name: 'Regional Major', size: 8, fee: 800, prize: 6500, rating: 76 },
+    { name: 'National Championship', size: 8, fee: 2000, prize: 15000, rating: 86 },
+    { name: 'World Cup', size: 8, fee: 5000, prize: 35000, rating: 94 }
+  ];
+  PB.RUNNER_UP = 0.35;
+  PB.MATCH_BONUS = 0.15;
+  PB.roundName = function (size, round) {
+    const left = size / Math.pow(2, round);
+    return left === 2 ? 'Final' : left === 4 ? 'Semifinal' : 'Quarterfinal';
+  };
+
+  PB.genOpponents = function (rand, tier, n, size) {
+    const names = TEAMS.slice();
+    const out = [];
+    const lv = PB.TIERS.indexOf(tier); // tougher fields carry better markers
+    for (let i = 0; i < n; i++) {
+      const name = names.splice(Math.floor(rand() * names.length), 1)[0];
+      const target = tier.rating + ri(rand, -3, 3);
+      const players = PB.rolesFor(size).map(r => {
+        const p = PB.genPlayer(rand, target, 0); p.pref = r;
+        return { name: p.name, spd: p.spd, acc: p.acc, sta: p.sta, rof: 1 + 0.09 * lv, run: 0.3 + 0.08 * lv, fp: 2 * lv };
+      });
+      const drop = PB.FATIGUE - Math.min(3, Math.ceil(lv * 0.6));   // better fields bring better pit crews
+      out.push({ name, style: pick(rand, ['rush', 'hold', 'flank']), players, rating: PB.rating(players), drop });
+    }
+    return out;
+  };
+  // Opponents follow their style 65% of the time.
+  PB.oppPlan = function (rand, style) {
+    return rand() < 0.65 ? style : pick(rand, ['rush', 'hold', 'flank']);
+  };
+
+  PB.genMarket = function (rand, tierIdx, nextId, extra) {
+    const base = PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].rating;
+    const out = [];
+    for (let i = 0; i < 3 + (extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8), nextId + i));
+    return out;
+  };
+
+
+  /* ---------- What players want, mood and health ---------- */
+  // Every player has two or three things he plays for besides money. Meeting them lifts his mood each week;
+  // ignoring them drags it down. Health is energy: training, work and matches use it, rest days restore it.
+  PB.WANT_KEYS = ['play', 'pos', 'win', 'gear', 'train', 'stage', 'rest'];
+  PB.WANT_NAME = { play: 'Playing time', pos: 'His position', win: 'Winning', gear: 'Good gear', train: 'Serious practice', stage: 'The big stage', rest: 'Time off' };
+  PB.GEAR_WANT = [100, 400, 1200, 2500, 5000, 9000];      // marker value a gear-minded player expects, by top tournament open
+  PB.ENERGY = { train: -6, work: -4, rest: 30, match: -5 };
+  PB.MOOD_STEP = { met: 4, unmet: -8, champion: 5, settle: 0.2 };   // settle: each week mood drifts a fifth of the way back toward 60
+  PB.WEEKEND_REST = 15;                                             // health everyone gets back between weeks
+  const cash = n => '$' + Math.round(n).toLocaleString('en-US');
+  PB.assignWants = function (rand) {
+    const pool = PB.WANT_KEYS.slice(), out = [], n = rand() < 0.5 ? 2 : 3;
+    while (out.length < n && pool.length) {
+      const k = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+      if ((k === 'play' && out.includes('pos')) || (k === 'pos' && out.includes('play'))) continue;   // too alike to pair
+      out.push(k);
+    }
+    return out;
+  };
+  PB.markerValue = m => m ? PB.ITEM[m.model].price + PB.PART_SLOTS.reduce((s, k) => s + PB.ITEM[m[k]].price, 0) : 0;
+  PB.wantStatus = function (S, p, k) {
+    const sl = S.lineup.indexOf(p.id), role = sl >= 0 ? PB.SLOTS[sl] : null, top = Math.min(S.unlocked, PB.TIERS.length - 1);
+    if (k === 'play') return sl >= 0 ? { ok: true, note: 'In the lineup.' } : { ok: false, note: 'On the bench. He wants a starting spot.' };
+    if (k === 'pos') return role === p.pref ? { ok: true, note: 'Playing ' + PB.SLOT_NAME[p.pref] + ', his best spot.' }
+      : { ok: false, note: 'Best at ' + PB.SLOT_NAME[p.pref] + ', but ' + (role ? 'playing ' + PB.SLOT_NAME[role] : 'on the bench') + '.' };
+    if (k === 'win') {
+      const f = (S.form || []).slice(-5), w = f.reduce((a, b) => a + b, 0);
+      if (f.length < 2) return { ok: true, note: 'Too early to judge.' };
+      return w * 2 >= f.length ? { ok: true, note: 'Won ' + w + ' of the last ' + f.length + ' matches.' } : { ok: false, note: 'Won only ' + w + ' of the last ' + f.length + '. He wants to win at least half.' };
+    }
+    if (k === 'gear') {
+      const v = PB.markerValue(S.markers.find(m => m.pid === p.id)), need = PB.GEAR_WANT[top];
+      return v >= need ? { ok: true, note: 'Carries a marker worth ' + cash(v) + '.' } : { ok: false, note: 'Wants a marker worth ' + cash(need) + ' or more. His is worth ' + cash(v) + '.' };
+    }
+    if (k === 'train') {
+      const have = S.staff.coach + S.staff.field, need = 1 + Math.floor(top / 2);
+      return have >= need ? { ok: true, note: 'Coach and home field are good enough for now.' } : { ok: false, note: 'Wants better practice: coach and home field levels adding up to ' + need + '. Now ' + have + '.' };
+    }
+    if (k === 'stage') {
+      if (S.lastTier == null) return { ok: true, note: 'No tournament played yet.' };
+      return S.lastTier >= top ? { ok: true, note: 'Last tournament was the biggest one open to you.' } : { ok: false, note: 'Wants the ' + PB.TIERS[top].name + ', not smaller events.' };
+    }
+    const r = p.rested || 0;
+    return r > 0 ? { ok: true, note: 'Had ' + r + ' rest day' + (r > 1 ? 's' : '') + ' this week.' } : { ok: false, note: 'No rest day yet this week.' };
+  };
+  PB.moodLevel = m => m >= 75 ? { name: 'Fired up', d: 2, train: 1.1, cls: 'good' } : m >= 40 ? { name: 'Steady', d: 0, train: 1, cls: 'ok' } : m >= 25 ? { name: 'Unhappy', d: -2, train: 0.85, cls: 'bad' } : { name: 'Wants out', d: -4, train: 0.85, cls: 'bad' };
+  PB.healthLevel = h => h >= 60 ? { name: 'Fresh', d: 0, cls: 'good' } : h >= 40 ? { name: 'Tired', d: -2, cls: 'ok' } : h >= 20 ? { name: 'Worn down', d: -5, cls: 'bad' } : { name: 'Exhausted', d: -9, cls: 'bad' };
+  // Points added to (or taken off) every stat in a match because of mood and health.
+  PB.formDelta = p => (p.mood == null ? 0 : PB.moodLevel(p.mood).d) + (p.health == null ? 0 : PB.healthLevel(p.health).d);
+  PB.moodTrain = p => p.mood == null ? 1 : PB.moodLevel(p.mood).train;
+  // End of week: every want is checked once and mood moves. Returns what changed, for the locker-room report.
+  PB.weekMood = function (S, champion) {
+    return S.players.map(p => {
+      let d = champion ? PB.MOOD_STEP.champion : 0;
+      const unmet = [];
+      (p.wants || []).forEach(k => { const ok = PB.wantStatus(S, p, k).ok; d += ok ? PB.MOOD_STEP.met : PB.MOOD_STEP.unmet; if (!ok) unmet.push(PB.WANT_NAME[k]); });
+      const was = p.mood == null ? 60 : p.mood;
+      d += Math.round((60 - was) * PB.MOOD_STEP.settle);
+      p.mood = clamp(was + d, 0, 100);
+      p.health = Math.min(100, (p.health == null ? 100 : p.health) + PB.WEEKEND_REST);
+      p.rested = 0;
+      return { n: p.name, d, mood: p.mood, unmet };
+    });
+  };
+
+  PB.newGame = function (rand, name, color) {
+    const players = PB.SLOTS.map((r, i) => {
+      const p = PB.genPlayer(rand, 40, i + 1); p.pref = r;
+      p.spd = clamp(p.spd, 32, 50); p.acc = clamp(p.acc, 32, 50); p.sta = clamp(p.sta, 32, 50);
+      return p;
+    });
+    return {
+      v: 1, name, color, cash: 300, players, lineup: players.map(p => p.id),
+      gear: { cleats: 0, mask: 0 }, unlocked: 0, trophies: PB.TIERS.map(() => 0),
+      wins: 0, losses: 0, plan: 'hold', market: PB.genMarket(rand, 0, 10), nextId: 20, tour: null, last: null, day: 1, jobs: {}, dayLog: null,
+      markers: players.map((p, i) => PB.newMarker(i + 1, p.id)), nextMk: 4, bag: {},
+      staff: { coach: 0, tech: 0, scout: 0, pit: 0, mgr: 0, field: 0 }, sponsors: [], weekPay: 0, week: 1, form: [], lastTier: null, moodLog: null, jobBack: {},
+      gid: Math.floor(rand() * 1e9).toString(36) + Date.now().toString(36), t: 0
+    };
+  };
+
+  root.PB = PB;
+  if (typeof module !== 'undefined' && module.exports) module.exports = PB;
+})(typeof window !== 'undefined' ? window : globalThis);

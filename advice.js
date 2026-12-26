@@ -1,0 +1,185 @@
+/* Staff meeting: each hired staff member looks at the team and brings one concrete suggestion.
+   Pure logic, no screen code: PB.staffMeeting(S) returns [{role, who, text, label?, act?}] for a saved game S.
+   `act` describes what the button does; the screen code carries it out. Same state in, same advice out. */
+(function (root) {
+  'use strict';
+  const PB = root.PB || (typeof require !== 'undefined' ? require('./engine.js') : null);
+  const first = n => String(n).split(' ')[0];
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  const LONG = { spd: 'Speed', acc: 'Accuracy', sta: 'Stamina' };
+  const KEY_STAT = { F: 'spd', M: 'sta', B: 'acc' };
+  const byId = (S, id) => S.players.find(p => p.id === id);
+  const mkOf = (S, p) => S.markers.find(m => m.pid === p.id) || null;
+  const eff = (S, p, role, mk) => PB.effective(p, role, S.gear, mk === undefined ? mkOf(S, p) : mk, S.staff.tech);
+  const score = st => (st.spd + st.acc + st.sta) / 3 + (st.fp || 0) * 1.5;
+  const disc = S => S.sponsors.reduce((a, id) => a + ((PB.SPONSORS.find(x => x.id === id) || {}).disc || 0), 0);
+  const price = (S, it) => PB.priceFor(it, S.staff.tech, disc(S));
+  const prepping = S => !S.tour && S.day <= PB.PREP_DAYS;
+  const benefit = sp => sp.pay ? money(sp.pay) + ' every week' : Math.round(sp.disc * 100) + '% off markers and parts';
+  const worth = sp => sp.pay || sp.disc * 10000;
+  PB.feeFor = (S, i) => Math.round(PB.TIERS[i].fee * (1 - 0.1 * S.staff.mgr) / 10) * 10;
+  PB.teamScore = S => S.lineup.reduce((a, id, i) => a + score(eff(S, byId(S, id), PB.SLOTS[i])), 0) / S.lineup.length;
+
+  function partEffect(now, next) {
+    const b = [], d = k => (next[k] || 0) - (now[k] || 0);
+    if (d('acc')) b.push('+' + d('acc') + ' Accuracy');
+    if (d('rof')) b.push('+' + d('rof') + '% fire rate');
+    if (d('run')) b.push('shoots better on the run');
+    if (d('sta')) b.push('+' + d('sta') + ' Stamina');
+    const w = Math.round(((now.wt || 0) - (next.wt || 0)) * 10) / 10;
+    if (w > 0) b.push(w.toFixed(1) + ' lb lighter'); else if (w < 0) b.push((-w).toFixed(1) + ' lb heavier');
+    return b.join(', ') || 'a small edge';
+  }
+
+  function coach(S) {
+    const lv = S.staff.coach; if (!lv) return null;
+    const who = PB.STAFF.coach.levels[lv - 1], out = { role: 'Coach', who };
+    const cur = S.lineup.map((id, i) => score(eff(S, byId(S, id), PB.SLOTS[i])));
+    // 1. A bench player who would be clearly better in a starting spot.
+    let best = null;
+    S.players.forEach(q => {
+      if (S.lineup.includes(q.id)) return;
+      S.lineup.forEach((id, i) => { const g = score(eff(S, q, PB.SLOTS[i])) - cur[i]; if (g >= 2 && (!best || g > best.g)) best = { g, q, i, outP: byId(S, id) }; });
+    });
+    if (best) return Object.assign(out, { text: `Put ${best.q.name} at ${PB.SLOT_NAME[PB.SLOTS[best.i]]}. ${first(best.q.name)} rates ${Math.round(cur[best.i] + best.g)} there and ${first(best.outP.name)} rates ${Math.round(cur[best.i])}.`, label: 'Make the change', act: { type: 'slot', id: best.q.id, slot: best.i } });
+    // 2. Two starters who would both be better off trading places.
+    for (let i = 0; i < S.lineup.length; i++) for (let j = i + 1; j < S.lineup.length; j++) {
+      const a = byId(S, S.lineup[i]), b = byId(S, S.lineup[j]);
+      const g = score(eff(S, a, PB.SLOTS[j])) + score(eff(S, b, PB.SLOTS[i])) - cur[i] - cur[j];
+      if (g >= 2) return Object.assign(out, { text: `${first(a.name)} and ${first(b.name)} are in each other's spots. Swap them: ${first(b.name)} to ${PB.SLOT_NAME[PB.SLOTS[i]]}, ${first(a.name)} to ${PB.SLOT_NAME[PB.SLOTS[j]]}.`, label: 'Swap them', act: { type: 'slot', id: b.id, slot: i } });
+    }
+    if (!prepping(S)) return Object.assign(out, { text: 'Lineup looks right to me. Practice plan comes at the start of the week.' });
+    // 3. The practice plan. A better coach trains what each position needs most.
+    const plan = {}, back = {}, lines = [];
+    S.players.forEach(p => {
+      const sl = S.lineup.indexOf(p.id), h = p.health == null ? 100 : p.health;
+      if (sl < 0) { plan[p.id] = h < 40 ? 'rest' : 'work'; back[p.id] = 'work'; return; }
+      const key = KEY_STAT[PB.SLOTS[sl]];
+      let pick = null;
+      ['spd', 'acc', 'sta'].forEach(k => { if (p[k] >= 97) return; const v = p[k] - (lv >= 2 && k === key ? 6 : 0); if (!pick || v < pick.v) pick = { k, v }; });
+      const train = pick ? pick.k : 'work';
+      back[p.id] = train;
+      const owed = lv >= 2 && S.staff.mgr > 0 && (p.wants || []).includes('rest') && !(p.rested > 0);   // a better coach remembers who asked for a day off
+      if (h < 60 || owed) { plan[p.id] = 'rest'; lines.push(`${first(p.name)} takes today off (${h < 60 ? 'health ' + h : 'he asked for a day'})`); return; }
+      plan[p.id] = train;
+      if (pick) lines.push(`${first(p.name)} trains ${LONG[pick.k]} (${p[pick.k]})`);
+    });
+    const bench = S.players.length > S.lineup.length ? ' The bench goes to work.' : '';
+    const same = S.players.every(p => (S.jobs[p.id] || 'work') === plan[p.id]);
+    if (same) return Object.assign(out, { text: `The week is set the way I would run it: ${lines.join(', ')}.${bench}` });
+    return Object.assign(out, { text: `My plan: ${lines.join(', ')}.${bench}`, label: "Use the coach's plan", act: { type: 'jobs', plan, back } });
+  }
+
+  function tech(S) {
+    const lv = S.staff.tech; if (!lv) return null;
+    const out = { role: 'Gear specialist', who: PB.STAFF.tech.levels[lv - 1] };
+    const starters = S.lineup.map((id, i) => ({ p: byId(S, id), role: PB.SLOTS[i] }));
+    // 1. A starter on a rental while a marker sits unused.
+    const spare = S.markers.filter(m => !m.pid).sort((a, b) => PB.ITEM[b.model].price - PB.ITEM[a.model].price)[0];
+    const bare = starters.find(x => !mkOf(S, x.p));
+    if (spare && bare) return Object.assign(out, { text: `${bare.p.name} is shooting a rental while the ${PB.ITEM[spare.model].name} #${spare.id} sits in the gear bag.`, label: 'Hand it over', act: { type: 'givemk', mk: spare.id, pid: bare.p.id } });
+    // 2. A better part already paid for and sitting in the bag.
+    let fit = null;
+    starters.forEach(x => {
+      const m = mkOf(S, x.p); if (!m) return;
+      PB.PART_SLOTS.forEach(k => PB.CATALOG[k].forEach(it => {
+        const gain = it.price - PB.ITEM[m[k]].price;
+        if (S.bag[it.id] > 0 && gain > 0 && (!fit || gain > fit.gain)) fit = { gain, m, k, it, p: x.p };
+      }));
+    });
+    if (fit) return Object.assign(out, { text: `There is a ${fit.it.name} sitting in the gear bag. It belongs on ${first(fit.p.name)}'s marker.`, label: 'Fit it', act: { type: 'fit', mk: fit.m.id, k: fit.k, part: fit.it.id } });
+    // 3. The best thing to buy with what is left after the next entry fee.
+    const budget = S.cash - PB.feeFor(S, S.unlocked), cands = [];
+    starters.forEach(x => {
+      const m = mkOf(S, x.p); if (!m) return;
+      const base = score(eff(S, x.p, x.role, m));
+      PB.PART_SLOTS.forEach(k => {
+        const now = PB.ITEM[m[k]];
+        const next = PB.CATALOG[k].filter(it => it.price > now.price).sort((a, b) => a.price - b.price)[0];
+        if (!next) return;
+        const gain = score(eff(S, x.p, x.role, Object.assign({}, m, { [k]: next.id }))) - base;
+        if (gain > 0) cands.push({ cost: price(S, next), gain, text: `a ${next.name} on ${first(x.p.name)}'s marker: ${partEffect(now, next)}`, label: 'Buy and fit', act: { type: 'fit', mk: m.id, k, part: next.id } });
+      });
+    });
+    Object.keys(PB.GEAR).forEach(k => {
+      const g = PB.GEAR[k], glv = S.gear[k];
+      if (glv >= PB.GEAR_COST.length) return;
+      cands.push({ cost: PB.GEAR_COST[glv], gain: PB.GEAR_STEP * starters.length / 3, text: `${g.levels[glv + 1].toLowerCase()}: +${PB.GEAR_STEP} ${LONG[g.stat]} for everyone`, label: 'Buy', act: { type: 'gear', k } });
+    });
+    if (!cands.length) return Object.assign(out, { text: 'Every marker is fully built and the team gear is maxed. Nothing left for me to ask for.' });
+    const can = cands.filter(c => c.cost <= budget).sort((a, b) => b.gain / b.cost - a.gain / a.cost)[0];
+    if (can) return Object.assign(out, { text: `I need ${money(can.cost)} for ${can.text}.`, label: `${can.label} · ${money(can.cost)}`, act: can.act });
+    const cheap = cands.sort((a, b) => a.cost - b.cost)[0];
+    return Object.assign(out, { text: `Nothing I can do with ${money(Math.max(0, budget))} left after the entry fee. Next on my list: ${money(cheap.cost)} for ${cheap.text}.` });
+  }
+
+  function scout(S) {
+    const lv = S.staff.scout; if (!lv) return null;
+    const out = { role: 'Scout', who: PB.STAFF.scout.levels[lv - 1] };
+    const mine = PB.teamScore(S);
+    const chance = i => Math.pow(PB.ratingOdds(mine, PB.TIERS[i].rating), Math.log2(PB.TIERS[i].size));
+    let rec = 0;
+    for (let i = 0; i <= S.unlocked; i++) if (chance(i) >= 0.2) rec = i;
+    const t = PB.TIERS[rec];
+    let text = `I would enter the ${t.name}. The field is around ${t.rating}, we are ${Math.round(mine)}, and I make it about ${Math.round(chance(rec) * 100)}% to win the whole thing.`;
+    if (rec < S.unlocked) text += ` The ${PB.TIERS[S.unlocked].name} is a long shot at ${Math.round(chance(S.unlocked) * 100)}%.`;
+    // A free agent who would start for us, compared marker for marker.
+    let tip = null;
+    (S.market || []).forEach(q => S.lineup.forEach((id, i) => {
+      const role = PB.SLOTS[i], a = score(eff(S, q, role, null)), b = score(eff(S, byId(S, id), role, null));
+      if (a - b >= 3 && (!tip || a - b > tip.g)) tip = { g: a - b, q, i, a, b };
+    }));
+    if (tip && S.players.length < PB.MAX_ROSTER) {
+      text += ` Also, free agent ${tip.q.name} would start at ${PB.SLOT_NAME[PB.SLOTS[tip.i]]} for us (${Math.round(tip.a)} against ${Math.round(tip.b)}) for ${money(PB.recruitCost(tip.q))}.`;
+      return Object.assign(out, { text, label: 'See recruits', act: { type: 'goto', tab: 'team', sub: 'recruits' } });
+    }
+    return Object.assign(out, { text, label: prepping(S) ? '' : 'Pick a tournament', act: prepping(S) ? null : { type: 'goto', tab: 'events' } });
+  }
+
+  function manager(S) {
+    const lv = S.staff.mgr; if (!lv) return null;
+    const out = { role: 'Team manager', who: PB.STAFF.mgr.levels[lv - 1] };
+    const open = lv - S.sponsors.length;
+    const ready = PB.SPONSORS.filter(sp => S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id)).sort((a, b) => worth(b) - worth(a));
+    if (ready.length && open > 0) return Object.assign(out, { text: `${ready[0].name} wants in: ${benefit(ready[0])}. We have an open slot.`, label: 'Sign the deal', act: { type: 'sponsor', id: ready[0].id } });
+    const signed = S.sponsors.map(id => PB.SPONSORS.find(x => x.id === id)).filter(Boolean).sort((a, b) => worth(a) - worth(b));
+    if (ready.length && signed.length && worth(ready[0]) > worth(signed[0])) return Object.assign(out, { text: `I would drop ${signed[0].name} (${benefit(signed[0])}) and sign ${ready[0].name} (${benefit(ready[0])}).`, label: 'Make the switch', act: { type: 'sponsorswap', drop: signed[0].id, add: ready[0].id } });
+    const fee = PB.feeFor(S, S.unlocked);
+    if (S.cash < fee) return Object.assign(out, { text: `We are ${money(fee - S.cash)} short of the ${PB.TIERS[S.unlocked].name} entry fee. Somebody needs to work this week.` });
+    const next = PB.SPONSORS.find(sp => !(S.trophies[sp.tier] > 0));
+    if (next) return Object.assign(out, { text: `Win the ${PB.TIERS[next.tier].name} and ${next.name} will offer ${benefit(next)}.${open > 0 ? '' : ' I would need a bigger role to sign another sponsor.'}` });
+    return Object.assign(out, { text: 'Every sponsor in the sport has made us an offer. The books are in good shape.' });
+  }
+
+  function pit(S) {
+    const lv = S.staff.pit; if (!lv) return null;
+    const mine = PB.FATIGUE - lv, theirs = PB.FATIGUE - Math.min(3, Math.ceil(S.unlocked * 0.6)), t = PB.TIERS[S.unlocked];
+    const text = mine <= theirs ? `Between points we lose ${mine} off every stat and ${t.name} teams lose ${theirs}. We are as fresh as anyone there.`
+      : `Between points we lose ${mine} off every stat. Teams at the ${t.name} only lose ${theirs}. Their crews are better than ours.`;
+    return { role: 'Pit crew', who: PB.STAFF.pit.levels[lv - 1], text, label: mine > theirs ? 'See staff' : '', act: mine > theirs ? { type: 'goto', tab: 'team', sub: 'staff' } : null };
+  }
+
+  // The unhappiest (or most worn out) player says what is bothering him.
+  const SAY = { play: 'I did not join this team to sit on the bench.', pos: 'Put me where I play best.', win: 'I am tired of losing.', gear: 'I cannot keep up with this marker.', train: 'We do not practice like a real team.', stage: 'I want to play the big events.', rest: 'I need a day off.' };
+  function locker(S) {
+    const worn = S.players.filter(p => S.lineup.includes(p.id) && p.health != null && p.health < 40).sort((a, b) => a.health - b.health)[0];
+    if (worn) return { role: 'Locker room', who: worn.name, text: `"I am running on empty." ${first(worn.name)} is ${PB.healthLevel(worn.health).name.toLowerCase()} (health ${worn.health}) and plays ${-PB.healthLevel(worn.health).d} points worse. A rest day gives back ${PB.ENERGY.rest}.`, label: 'See ' + first(worn.name), act: { type: 'player', id: worn.id } };
+    let low = null;
+    S.players.forEach(p => {
+      if (p.mood == null || p.mood >= 60) return;
+      const unmet = (p.wants || []).filter(k => !PB.wantStatus(S, p, k).ok);
+      if (unmet.length && (!low || p.mood < low.p.mood)) low = { p, k: unmet[0] };
+    });
+    if (low) return { role: 'Locker room', who: low.p.name, text: `"${SAY[low.k]}" ${first(low.p.name)} cares about ${PB.WANT_NAME[low.k].toLowerCase()}. His mood is ${low.p.mood} (${PB.moodLevel(low.p.mood).name.toLowerCase()}).`, label: 'See ' + first(low.p.name), act: { type: 'player', id: low.p.id } };
+    return null;
+  }
+
+  PB.staffMeeting = function (S) {
+    const items = [locker(S), coach(S), tech(S), scout(S), manager(S), pit(S)].filter(Boolean);
+    const empty = ['coach', 'tech', 'scout', 'mgr', 'pit'].filter(k => !S.staff[k]).map(k => PB.STAFF[k].name);
+    if (empty.length) items.push({ role: 'Empty chairs', who: '', text: `Nobody is in the ${empty.join(', ').toLowerCase()} seat${empty.length > 1 ? 's' : ''}, so nobody is bringing you ideas there.`, label: 'Hire staff', act: { type: 'goto', tab: 'team', sub: 'staff' } });
+    return items;
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = PB;
+})(typeof window !== 'undefined' ? window : globalThis);
