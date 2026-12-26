@@ -143,3 +143,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Engine: `pointInit / pointRun / pointEnd / pointOrder`. Uncoached points are bit-for-bit the same as before (400/400 matches).
 - Measured, equal teams, call always heard: the right call is worth about 3 to 5 points of win chance; pushing the front man at even numbers costs about 5. First-guess tuning.
 - Not yet: opponents never make calls; nothing on the field shows who is dug in or covering; pre-match odds ignore calls.
+
+## Done 12/26: time played and the owner's page
+- The game counts seconds while it is on screen, signed in, with a team loaded, and reports about once a minute (`log_play`, capped at 180 s a report). Days are Central time.
+- Owner's page (Account screen, or the new-team screen if the owner has no team): accounts, played today, played this week, total time, came back next day, still playing a week later, and a card per player with teams.
+- Server: tables `owners` and `play` (no direct access), functions `log_play` and `owner_report` (returns null unless the caller is in `owners`). Owner = the owner's own Google account.
+- Time played only exists from this release on.

@@ -87,6 +87,10 @@
     },
     // The teams saved under this account, one line per slot.
     async teams() { return call('/rest/v1/saves?select=slot,name:data->>name,wins:data->>wins,losses:data->>losses,week:data->>week&order=slot', {}, await token()); },
+    // Time played: adds seconds to today's line for this account. The server caps each report.
+    async logPlay(secs) { if (!sess) return; return call('/rest/v1/rpc/log_play', { method: 'POST', body: { s: Math.round(secs) } }, await token()); },
+    // The owner's report. Comes back null for everyone but the owner's account.
+    async ownerReport() { if (!sess) return null; return call('/rest/v1/rpc/owner_report', { method: 'POST', body: {} }, await token()); },
     async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
     async signOut() {
       const t = sess && sess.at; sess = null; keep();

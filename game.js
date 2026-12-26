@@ -125,7 +125,7 @@
       const json = await remote.read();          // rejects when it cannot tell, so we never overwrite on a guess
       cloud.remote = remote; cloud.state = 'on';
       mergeCloud(json);
-      slotsLoad();
+      slotsLoad(); playClock(); ownLoad();
     } catch (e) { cloud.state = 'off'; }
     clearTimeout(giveUp);
     if (!match) render();
@@ -228,6 +228,51 @@
       ? `<label for="rename-input">New team name<input type="text" id="rename-input" maxlength="18" value="${esc(S.name)}" autocomplete="off"></label><div style="display:flex;gap:8px"><button class="btn small go" data-act="rename-go">Save name</button><button class="btn small ghost" data-act="rename-open">Cancel</button></div>`
       : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="rename-open">Rename ${esc(S.name)}</button><button class="btn small ghost" data-act="reset">${ui.armed === 'reset' ? 'Tap again to delete ' + esc(S.name) + ' for good' : 'Delete ' + esc(S.name)}</button></div>`;
     return `<div class="card"><div class="eyebrow">Your teams</div>${rows.join('')}<div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px">${manage}<div class="muted">Rename and delete work on the team you are playing. To change another team, tap Play on it first.</div></div></div>`;
+  }
+  /* ---------- Time played, and the owner's page ---------- */
+  // Counts seconds only while the game is on screen with a team loaded, and reports them about once a minute.
+  const clockT = { secs: 0, timer: 0 };
+  function playFlush() {
+    const A = window.PBAuth, n = clockT.secs; if (!A || !A.enabled || !A.user() || n < 5) return;
+    clockT.secs = 0; A.logPlay(Math.min(n, 180)).catch(() => {});
+  }
+  function playClock() {
+    const A = window.PBAuth; if (clockT.timer || !A || !A.enabled || !A.user()) return;
+    clockT.timer = setInterval(() => {
+      if (!window.PBAuth.user()) { clearInterval(clockT.timer); clockT.timer = 0; return; }
+      if (S && document.visibilityState === 'visible') { clockT.secs++; if (clockT.secs >= 60) playFlush(); }
+    }, 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') playFlush(); });
+  }
+  const own = { state: '', rows: null };
+  async function ownLoad(show) {
+    const A = window.PBAuth; if (!A || !A.enabled || !A.user()) return;
+    if (show) { own.state = 'loading'; render(); }
+    try { const r = await A.ownerReport(); own.rows = Array.isArray(r) ? r : null; own.state = own.rows ? 'ok' : 'no'; } catch (e) { own.state = own.rows ? 'ok' : 'err'; }
+    if (!match && (tab === 'own' || tab === 'acct' || !S)) render();
+  }
+  const hm = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+  const dayNum = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
+  function viewOwner() {
+    const rows = own.rows || [];
+    const today = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10), t0 = dayNum(today);   // the server counts days in Central time
+    const P = rows.map(r => { const d = (r.days || []).filter(x => x.secs > 0), ds = d.map(x => dayNum(x.day)); return { r, d, ds, first: ds[0], total: d.reduce((s, x) => s + x.secs, 0), today: (d.find(x => x.day === today) || {}).secs || 0 }; });
+    const everPlayed = P.filter(p => p.d.length), todayN = P.filter(p => p.today > 0).length, weekN = P.filter(p => p.ds.some(x => x > t0 - 7)).length;
+    const d1 = everPlayed.filter(p => p.first <= t0 - 1), d1back = d1.filter(p => p.ds.includes(p.first + 1));
+    const d7 = everPlayed.filter(p => p.first <= t0 - 7), d7back = d7.filter(p => p.ds.some(x => x >= p.first + 7));
+    const pc = (a, b) => b.length ? Math.round(100 * a.length / b.length) + '% (' + a.length + ' of ' + b.length + ')' : 'no one old enough yet';
+    const cell = (k, v) => `<div class="cell"><span>${k}</span><b>${v}</b></div>`;
+    const when = t => t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'never';
+    const card = p => `<div class="card soft"><div class="row"><h3>${esc(p.r.name || 'Player')}</h3><span class="tag ${p.today ? 'gold' : 'line'}">${p.today ? 'Today · ' + hm(p.today) : 'Not today'}</span></div>
+      <div class="muted">Joined ${when(p.r.created_at)} · last sign-in ${when(p.r.last_sign_in_at)}</div>
+      <div><b>${hm(p.total)}</b> played over <b>${p.d.length}</b> day${p.d.length === 1 ? '' : 's'}${p.d.length ? ' · last played ' + when(p.d[p.d.length - 1].day + 'T12:00:00Z') : ''}</div>
+      ${(p.r.teams || []).map(t => `<div class="muted">Slot ${t.slot}: <b>${esc(t.team || 'Team')}</b> · ${t.wins || 0}–${t.losses || 0} · week ${t.week || 1}</div>`).join('') || '<div class="muted">No team saved.</div>'}</div>`;
+    const body = own.state === 'loading' && !own.rows ? '<div class="muted">Loading…</div>' : own.state === 'err' ? '<div class="muted">Could not reach the server. Try again.</div>' : own.state === 'no' ? '<div class="muted">This page is only for the owner account.</div>'
+      : `<div class="card"><div class="statgrid" style="grid-template-columns:repeat(2,1fr)">${cell('Accounts', rows.length)}${cell('Played today', todayN)}${cell('Played this week', weekN)}${cell('Total time', hm(P.reduce((s, p) => s + p.total, 0)))}</div>
+          <div><b>Came back the next day:</b> ${pc(d1back, d1)}</div><div><b>Still playing a week later:</b> ${pc(d7back, d7)}</div>
+          <div class="muted">Time played is counted from the day this page shipped, only while the game is on screen and signed in. Days are Central time.</div></div>
+        ${P.slice().sort((a, b) => b.today - a.today || b.total - a.total).map(card).join('')}`;
+    return `<div class="row"><h2>Owner's page</h2><div style="display:flex;gap:8px"><button class="btn small" data-act="own-load">Refresh</button><button class="btn small ghost" data-tab="acct">Back</button></div></div>${body}`;
   }
   function acctRecheck() { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }
   async function acctDo(kind) {
@@ -454,6 +499,7 @@
         <button class="btn go wide" data-act="start" ${cloud.state === 'checking' ? 'disabled' : ''}>${cloud.state === 'checking' ? 'Checking for a saved team…' : 'Start the team'}</button>
       </div>
       ${otherTeams()}
+      ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${acctCard()}
       <div class="card soft"><div class="eyebrow">Already have a team?</div>
         <div class="muted">${cloud.state === 'on' ? 'No team is saved to ' + cloud.remote.name + ' yet. If you played before without signing in, that team is still in the browser: sign out and open the game the same way to find it.' : cloud.state === 'checking' ? 'Looking for a saved team…' : 'No account save on this device.'} You can also bring one back with a save code.</div>
@@ -590,6 +636,7 @@
     return `<div class="row"><h2>Account</h2><button class="btn small ghost" data-tab="hq">Back to HQ</button></div>
       ${slotsCard()}
       ${acctCard()}
+      ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${saveCard()}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
@@ -1335,7 +1382,7 @@
     document.documentElement.style.setProperty('--them', themColor());
     document.documentElement.style.setProperty('--them-light', themLight());
     $('#tabs').hidden = !S || !!match || !!S.ob;
-    if (!S) { $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewSetup(); paintTour(); return; }
+    if (!S) { $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = tab === 'own' && own.rows ? viewOwner() : viewSetup(); paintTour(); return; }
     $('#tname').textContent = S.name;
     $('#trec').textContent = `Rating ${teamRating()} · ${S.wins}–${S.losses}`;
     $('#cash').style.visibility = 'visible';
@@ -1355,7 +1402,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast();
@@ -1552,7 +1599,7 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.tab) { if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') slotsLoad(); } return; }
+    if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') slotsLoad(); if (b.dataset.tab === 'own') ownLoad(true); } return; }
     const act = b.dataset.act; if (!act) return;
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out') ui.armed = '';
@@ -1648,6 +1695,7 @@
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
       case 'sfx-test': sfx('bolt'); return;
+      case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
       case 'rename-open': ui.renameOpen = !ui.renameOpen; break;
