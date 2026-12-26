@@ -32,3 +32,11 @@ Done Dec 26: **Auto equip** ("Equip best unused" on the player's gear card: best
 3. **Fans and merchandise** (a new income stream; "he needs money")
 4. **Own a field and host tournaments**, then let the player lay out his own field (builds on the fields work)
 5. Challenge a friend (sim), then live PvP
+
+Done Dec 26: **Different fields per tournament.** Every tournament gets a new field each week (size, width, bunker count, gap size, snake length, turf). The field changes the match sim and the win chances on each plan, is named on the Tournaments list and the pre-match card, and is drawn to shape in the match. The field is one small data record, which is what a build-your-own-field screen would edit later.
+
+## Current order
+1. Weather
+2. Fans and merchandise
+3. Own a field and host tournaments, then build-your-own-field (sandbox)
+4. Challenge a friend (sim), then live PvP

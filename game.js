@@ -337,7 +337,15 @@
   const sponsorDisc = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).disc || 0), 0);
   const sponsorPay = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).pay || 0), 0);
   const feeFor = (i, n) => Math.round(PB.TIERS[i].fee * (n === 5 ? PB.FIVE_PRIZE : 1) * (1 - 0.1 * S.staff.mgr) / 10) * 10;
-  const fatigue = opp => ({ dropA: PB.FATIGUE - S.staff.pit, dropB: opp.drop != null ? opp.drop : PB.FATIGUE });
+  // Every tournament has its own field, new each week. The one you enter is kept with the tournament.
+  const fieldOf = i => PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i);
+  const tourField = () => (S.tour && S.tour.field) || null;
+  const fieldLine = f => f ? `<b>${esc(f.name)}</b> · ${PB.fieldTraits(f).join(' · ')}` : '';
+  const FIELD_TIP = { Small: 'Small: fights happen at close range.', 'Mid-size': '', Big: 'Big: long shots and a long run to cover, so Accuracy and Speed matter more.', wide: '', narrow: '',
+    'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
+    'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
+    'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
+  const fatigue = opp => { const o = { dropA: PB.FATIGUE - S.staff.pit, dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); return o; };
   const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
@@ -856,6 +864,7 @@
       return `<div class="card ${locked ? 'soft' : ''}">
         <div class="row"><h3>${esc(t.name)}</h3>${S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, 3) ? 'Entry ' + money(feeFor(i, 3)) + (locked ? '' : ' or ' + money(feeFor(i, 5))) : 'Free entry'}</div>
+        ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
         ${locked ? `<button class="btn wide" disabled>Win ${esc(PB.TIERS[i - 1].name)} first</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
     }).join('');
   }
@@ -900,7 +909,9 @@
       return `<button class="planbtn" data-act="plan" data-k="${k}" aria-pressed="${S.plan === k}"><b>${p.name}</b><span class="pct">${pct(odds[k])}</span><small>beats ${PB.PLAN_INFO[p.beats].name}</small>${k === bestPlan ? '<span class="tag gold">Best</span>' : ''}</button>`;
     }).join('');
     const habit = t.report ? `Scout says they will <b>${PB.PLAN_INFO[t.report].name}</b>.` : `They usually <b>${PB.PLAN_INFO[opp.style].name}</b>.`;
+    const fld = tourField(), tips = fld ? PB.fieldTraits(fld).map(k => FIELD_TIP[k]).filter(Boolean) : [];
     const more = ui.tourMore ? `
+      ${fld ? `<div class="card soft"><div class="eyebrow">The field · ${esc(fld.name)}</div>${tips.length ? tips.map(x => '<div>' + x + '</div>').join('') : '<div>A plain field. Nothing here favors one plan.</div>'}<div class="muted">The win chances on each plan already count the field.</div></div>` : ''}
       <div class="card soft"><div class="eyebrow">${esc(opp.name)}</div>
         ${opp.players.map((p, i) => `<div class="row" style="align-items:flex-start"><span style="flex:0 0 96px"><span class="eyebrow">${PB.SLOT_NAME[PB.rolesFor(opp.players.length)[i]]}</span><br>${esc(first(p.name))}</span><span style="flex:1">${statRows(p, null, { them: true })}</span></div>`).join('')}
         ${t.report ? '<div class="muted">Your scout is right about ' + Math.round(t.q * 100) + '% of the time.</div>' : ''}</div>
@@ -910,6 +921,7 @@
       ${t.rounds.length && S.last ? `<div class="muted">Last round: ${S.last.won ? 'won' : 'lost'} ${S.last.score[0]}–${S.last.score[1]} vs ${esc(S.last.opp)}${S.last.cash ? ', earned ' + money(S.last.cash) : ''}.</div>` : ''}
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
+        ${fld ? '<div class="muted">Field: ' + fieldLine(fld) + '</div>' : ''}
         <div style="text-align:center">${habit}</div>
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
         <div class="planrow">${plans}</div>
@@ -1161,7 +1173,7 @@
     const tier = PB.TIERS[i]; n = n === 5 ? 5 : 3;
     if (i > S.unlocked || S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && !five())) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
-    S.tour = { tier: i, n, round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
+    S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; S.lastTier = i;
     rollRound();
   }
@@ -1451,7 +1463,7 @@
       p.byTick = {}; p.shots.forEach(s => (p.byTick[s.t] = p.byTick[s.t] || []).push(s));
       p.outsAt = {}; p.outs.forEach(o => (p.outsAt[o.t] = p.outsAt[o.t] || []).push(o));
     });
-    match = { m, opp, names, n: names.length / 2, pt: 0, tick: 0, frac: 0, phase: 'intro', timer: 900, speed: 1, score: [0, 0], splats: [], last: 0, banner: 'Point 1' };
+    match = { m, opp, names, n: names.length / 2, pt: 0, tick: 0, frac: 0, phase: 'intro', timer: 900, speed: 1, score: [0, 0], splats: [], last: 0, banner: 'Point 1', field: tourField() };
     render();
     $('#view').scrollTop = 0;
     setTicker('10 seconds… go!');
@@ -1540,15 +1552,20 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const m = 12, fx = x => m + x * (W - 2 * m), fy = y => m + y * (H - 2 * m), u = W / 100;
+    const F = M.field || PB.FIELD0, plain = !M.field, u = W / 100, m = 12;
+    // The field is drawn to size inside the canvas: a big field fills it, a small or narrow one sits inside a border.
+    const pw = (W - 2 * m) * (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))), ph = (H - 2 * m) * (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
+    const ox = (W - pw) / 2, oy = (H - ph) / 2, fx = x => ox + x * pw, fy = y => oy + y * ph;
+    const TURF = [['#2e7a4d', '#2a7147'], ['#3f6d3a', '#386434'], ['#8a6a45', '#80623f'], ['#b99c62', '#af935a'], ['#2f6f73', '#2a666a']][F.theme || 0];
 
-    // Turf
-    for (let i = 0; i < 10; i++) { ctx.fillStyle = i % 2 ? '#2e7a4d' : '#2a7147'; ctx.fillRect(0, i * H / 10, W, H / 10 + 1); }
+    // Ground outside the field, then the turf
+    ctx.fillStyle = plain ? TURF[1] : '#1c2420'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 10; i++) { ctx.fillStyle = i % 2 ? TURF[0] : TURF[1]; ctx.fillRect(ox - m / 2, oy - m / 2 + i * (ph + m) / 10, pw + m, (ph + m) / 10 + 1); }
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
-    ctx.strokeRect(m / 2, m / 2, W - m, H - m);
-    ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(m / 2, H / 2); ctx.lineTo(W - m / 2, H / 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeRect(ox - m / 2, oy - m / 2, pw + m, ph + m);
+    ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(ox - m / 2, H / 2); ctx.lineTo(ox + pw + m / 2, H / 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = `400 ${3.6 * u}px Bungee, Arial Black, sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-    ctx.fillText('50', W - m - 2, H / 2 - 2);
+    ctx.fillText('50', ox + pw - 2, H / 2 - 2);
 
     // Bunkers: snake beams (left), cans and temples (center), doritos (right)
     const bunker = (x, y, kind) => {
@@ -1560,15 +1577,19 @@
       else { ctx.rect(px - r * 0.8, py - r * 0.8, r * 1.6, r * 1.6); }
       ctx.fill(); ctx.stroke();
     };
-    const LN = PB.FORMATS[M.n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2;
+    const LN = PB.FORMATS[M.n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, LX = lx => PB.laneX(lx, F);
+    const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4;   // each field has its own mix of bunker shapes
     const shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
+    const spots = [];
     ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => {
-      const y = PB.DEPTH[k] - 0.055, kind = li === mid ? (di === 1 ? 3 : 1) : shape(li);
-      bunker(lx, y, kind); bunker(lx, 1 - y, kind);
+      const y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di);
+      bunker(LX(lx), y, kind); bunker(LX(lx), 1 - y, kind); spots.push([LX(lx), y]);
     }));
-    LN.forEach((lx, li) => bunker(lx, 0.5, li === mid ? 3 : shape(li))); // shared bunkers on the 50
+    LN.forEach((lx, li) => { bunker(LX(lx), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2)); spots.push([LX(lx), 0.5]); }); // shared bunkers on the 50
+    (F.extra || []).forEach(e => { if (spots.some(q => Math.abs(q[0] - e[0]) < 0.1 && Math.abs(q[1] - e[1]) < 0.07)) return; spots.push([e[0], e[1]]); bunker(e[0], e[1], e[2]); bunker(1 - e[0], 1 - e[1], e[2]); });
     ctx.fillStyle = '#f2b705'; ctx.strokeStyle = '#14171a';
-    for (let i = 0; i < 5; i++) { const y0 = 0.34 + i * 0.066; ctx.beginPath(); ctx.rect(fx(0.0), fy(y0), 2.4 * u, fy(y0 + 0.058) - fy(y0)); ctx.fill(); ctx.stroke(); }
+    const beams = plain ? 5 : Math.max(3, Math.min(8, Math.round(5 * F.snake)));
+    for (let i = 0; i < beams; i++) { const y0 = 0.5 - beams * 0.033 + 0.004 + i * 0.066; ctx.beginPath(); ctx.rect(fx(0.0), fy(y0), 2.4 * u, fy(y0 + 0.058) - fy(y0)); ctx.fill(); ctx.stroke(); }
 
     const P = M.m.points[M.pt], L = P.frames.length, t0 = Math.min(M.tick, L - 1), t1 = Math.min(M.tick + 1, L - 1), f = M.phase === 'play' ? M.frac : 0;
     const A = P.frames[t0], B = P.frames[t1];

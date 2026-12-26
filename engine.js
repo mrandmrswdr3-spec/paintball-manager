@@ -42,16 +42,48 @@
   };
   PB.rolesFor = n => PB.FORMATS[n === 5 ? 5 : 3].roles;
 
-  function makeSimPlayer(team, slot, st, plan, fmt) {
+  /* ---------- Fields ----------
+     Every tournament is played on its own field. A field changes the sim in five plain ways, the same for both teams:
+       len   how long it is: longer shots, and a longer run to your bunker
+       wid   how wide it is: the lanes sit closer together or further apart
+       cover how many bunkers there are: more cover makes a player who has stopped harder to hit
+       gaps  how big the gaps between bunkers are: bigger gaps make a runner easier to hit
+       snake how long the snake is: a long snake hides the player going wide
+     FIELD0 is the plain field (every number 1) and plays exactly as the game always did. */
+  PB.FIELD0 = { name: 'Home turf', len: 1, wid: 1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 0, extra: [] };
+  const FIELD_A = ['Rusty', 'Muddy', 'Dusty', 'Frozen', 'Sunny', 'Windy', 'Old', 'Twin', 'Red', 'Blue', 'Iron', 'Cedar', 'Gravel', 'Thunder', 'Copper', 'Shady'];
+  const FIELD_B = ['Ridge', 'Hollow', 'Yard', 'Quarry', 'Flats', 'Depot', 'Creek', 'Pines', 'Arena', 'Barn', 'Mill', 'Junction', 'Point', 'Bowl', 'Meadow', 'Works'];
+  PB.genField = function (rand, tier) {
+    const r2 = (lo, hi) => Math.round((lo + rand() * (hi - lo)) * 100) / 100;
+    const f = { name: pick(rand, FIELD_A) + ' ' + pick(rand, FIELD_B), len: r2(0.86, 1.0) + Math.round(Math.min(5, tier || 0) * 4) / 100 + (rand() < 0.3 ? 0.08 : 0),
+      wid: r2(0.84, 1.14), cover: r2(0.8, 1.25), gaps: r2(0.8, 1.25), snake: r2(0.7, 1.4), theme: Math.floor(rand() * 5), seed: Math.floor(rand() * 1e9), extra: [] };
+    f.len = Math.round(f.len * 100) / 100;
+    const n = Math.round(2 + (f.cover - 0.8) / 0.45 * 6);            // extra bunkers to draw, per half
+    for (let i = 0; i < n; i++) f.extra.push([r2(0.12, 0.88), r2(0.56, 0.9), Math.floor(rand() * 4)]);
+    return f;
+  };
+  // What a player would say about a field, in a few words.
+  PB.fieldTraits = function (f) {
+    f = f || PB.FIELD0; const t = [];
+    t.push(f.len < 0.97 ? 'Small' : f.len < 1.09 ? 'Mid-size' : 'Big');
+    if (f.wid >= 1.07) t.push('wide'); else if (f.wid <= 0.91) t.push('narrow');
+    if (f.cover >= 1.1) t.push('packed with bunkers'); else if (f.cover <= 0.9) t.push('wide open');
+    if (f.gaps >= 1.1) t.push('big gaps'); else if (f.gaps <= 0.9) t.push('tight gaps');
+    if (f.snake >= 1.15) t.push('long snake'); else if (f.snake <= 0.85) t.push('short snake');
+    return t;
+  };
+  PB.laneX = (lx, f) => clamp(0.5 + (lx - 0.5) * ((f && f.wid) || 1), 0.06, 0.94);
+
+  function makeSimPlayer(team, slot, st, plan, fmt, field) {
     const role = fmt.roles[slot];
-    const lx = fmt.x[slot], lane = lx;
+    const lane = fmt.x[slot], lx = PB.laneX(lane, field);
     let dk = PB.PLANS[plan][role];
-    if (dk === 'deep' && lx > 0.5) dk = 'mid';      // with two Fronts, only the snake-side one goes deep
+    if (dk === 'deep' && lane > 0.5) dk = 'mid';      // with two Fronts, only the snake-side one goes deep
     const wide = dk === 'deep';
-    let tx = wide ? (lx < 0.5 ? 0.07 : 0.93) : lx;
+    let tx = wide ? (lane < 0.5 ? 0.07 : 0.93) : lx;
     let ty = PB.DEPTH[dk];
     let y = PB.DEPTH.start;
-    const x = 0.3 + lx * 0.4;
+    const x = 0.3 + lane * 0.4;
     if (team === 1) { y = 1 - y; ty = 1 - ty; }
     return { team, slot, role, lane, st, x, y, tx, ty, alive: true, moving: true, settled: 0, wide, plan };
   }
@@ -59,7 +91,7 @@
   // Every stat effect below is centred on 50, so a stat of 50 (or one that is switched off) changes nothing.
   const rel = v => ((v == null ? 50 : v) - 50) / 99;
   function hitChance(s, g, own, opp, C) {
-    const d = Math.abs(s.y - g.y);
+    const F = C.field || PB.FIELD0, d = Math.abs(s.y - g.y) * F.len;
     // Accuracy: long shots lean on it hard, close shots much less.
     const mix = clamp(0.1 + 1.8 * d, 0.25, 1.3);
     let p = 0.0226 + 0.08 * clamp(50 + (s.st.acc - 50) * mix, 1, 115) / 99;
@@ -67,11 +99,11 @@
     const angle = !s.moving && Math.abs(s.x - g.x) > 0.15 && d < 0.3;
     const T = PB.TUNE, tw = C.tw, com = C.com;
     if (g.moving) {
-      p *= g.wide ? (s.plan === 'rush' ? T.rushVsWide : T.wideRun * (1 + T.comFlank * rel(com[s.team]))) : T.moving;
+      p *= g.wide ? (s.plan === 'rush' ? T.rushVsWide : T.wideRun * (1 + T.comFlank * rel(com[s.team]))) / F.snake : T.moving * F.gaps;   // a long snake hides the wide runner; big gaps expose everyone else
       p *= clamp(1 - T.dodge * rel(g.st.spd), 0.5, 1.5);          // Speed: a fast runner is harder to hit
       p *= 1 - T.cover * rel(tw[g.team]);                          // Teamwork: cover fire protects a moving teammate
     } else {
-      p *= angle ? (s.wide ? T.flankAngle : 0.95) : 0.4 * (1 + T.comSpot * rel(com[s.team]));   // Communication: knowing where they sit
+      p *= (angle ? (s.wide ? T.flankAngle : 0.95) : 0.4 * (1 + T.comSpot * rel(com[s.team]))) / F.cover;   // Communication: knowing where they sit. More bunkers, more cover
     }
     if (s.moving) p *= (s.st.run || 0.3);
     else if (s.settled >= 2) p *= 1.15;
@@ -98,23 +130,23 @@
   };
 
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
-  PB.simulatePoint = function (A, B, planA, planB, rand) {
-    const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3];
-    for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt));
-    for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt));
+  PB.simulatePoint = function (A, B, planA, planB, rand, field) {
+    const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3], F = field || PB.FIELD0, ticks = Math.round(PB.MAX_TICKS * F.len);
+    for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt, F));
+    for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt, F));
     const frames = [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }];
     const shots = [];
     const outs = [];
     let winner = -1, reason = 'elim';
     const count = t => ps.filter(p => p.alive && p.team === t).length;
-    const C = { t: 0, gi: 0, hot: {}, tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] };
+    const C = { t: 0, gi: 0, hot: {}, field: F, tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] };
 
-    for (let t = 1; t <= PB.MAX_TICKS && winner < 0; t++) {
+    for (let t = 1; t <= ticks && winner < 0; t++) {
       for (const p of ps) {
         if (!p.alive) continue;
         if (p.moving) {
           const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
-          const step = 0.032 + 0.036 * p.st.spd / 99;
+          const step = (0.032 + 0.036 * p.st.spd / 99) / F.len;   // a longer field is a longer run
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
@@ -177,7 +209,7 @@
     const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
     while (score[0] < 2 && score[1] < 2) {
       const k = points.length;
-      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand);
+      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field);
       points.push(pt); score[pt.winner]++;
     }
     return { points, score, won: score[0] > score[1] };
