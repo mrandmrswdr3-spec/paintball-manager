@@ -171,9 +171,9 @@
   }
   const board = { open: false, state: '', rows: [] };
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
-  const CPU = [['Mud Hornets', 0, 0, 4, 9, 36], ['Zip Tie Crew', 0, 0, 7, 8, 40], ['Splat Pack', 1, 1, 12, 9, 46], ['Chrono Kids', 1, 2, 15, 11, 50], ['Gravel Gators', 2, 3, 21, 12, 56], ['Tarp City', 2, 4, 24, 14, 60],
-    ['Lane Wreckers', 3, 5, 31, 15, 66], ['Hopper Heads', 3, 6, 35, 16, 70], ['Snake Charmers', 4, 8, 44, 17, 78], ['Paint Vipers', 4, 9, 48, 19, 82], ['Back Line Bruisers', 5, 11, 57, 20, 88], ['Bunker Kings', 6, 14, 68, 21, 95]]
-    .map((b, i) => ({ cpu: true, user_id: 'cpu' + i, name: b[0], tier: b[1], titles: b[2], wins: b[3], losses: b[4], rating: b[5], color: ['#8b9196', '#6b7280', '#a16207', '#7c3aed', '#0f766e', '#b91c1c'][i % 6] }));
+  const CPU = ['Zip Tie Crew', 'Pod Rippers', 'Mud Hornets', 'Chrono Kids', 'Splat Pack', 'Squeegee Squad', 'Gravel Gators', 'Tarp City', 'Neon Possums', 'Lane Wreckers', 'Hopper Heads', 'Barrel Sock Bandits',
+    'Fifty Dogs', 'Snake Charmers', 'Paint Vipers', 'Back Line Bruisers', 'Dorito Dust', 'Bunker Kings']     // every team you can meet in a tournament
+    .map((n, i) => { const tier = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6][i]; return { cpu: true, user_id: 'cpu' + i, name: n, tier, titles: tier * 2 + i % 3, wins: 4 + i * 4, losses: 8 + i, rating: 36 + Math.round(i * 3.5), color: ['#8b9196', '#6b7280', '#a16207', '#7c3aed', '#0f766e', '#b91c1c'][i % 6] }; });
   async function boardLoad() {
     const A = window.PBAuth; if (!A || !A.user()) return;
     board.state = 'loading'; render();
@@ -440,6 +440,7 @@
       ${acctCard()}
       ${saveCard()}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
+      <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
       <button class="btn ghost small" data-act="reset" style="align-self:center">${ui.armed === 'reset' ? 'Tap again to erase this team' : 'Start over'}</button>`;
   }
@@ -733,21 +734,50 @@
   }
 
   /* ---------- Marker builder: one marker, always in view, with what every part would change ---------- */
+  // The marker, drawn from its parts. Every barrel, feeder, trigger and tank has its own shape, and every marker
+  // model its own body, so fitting a part changes what you see.
   function markerArt(m, sel) {
-    const up = k => m[k] !== PB.STOCK[k], col = k => up(k) ? 'var(--you)' : '#b4baae';
-    const st = k => `fill="${col(k)}" stroke="#14171a" stroke-width="${sel === k ? 4 : 1.5}"`;
-    const lab = (x, y, k, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="12" fill="${sel === k ? '#14171a' : '#575e64'}" letter-spacing=".06em">${t}</text>`;
-    return `<svg viewBox="0 0 320 132" role="img" aria-label="Diagram of the marker with its barrel, feeder, trigger and air tank" style="height:108px;width:auto;max-width:100%;display:block;margin:0 auto">
-      <rect x="12" y="50" width="142" height="11" rx="3" ${st('barrel')}/>
-      <path d="M170 44 L176 30 L214 30 L220 44 Z" fill="#14171a"/>
-      <ellipse cx="195" cy="21" rx="34" ry="15" ${st('feeder')}/>
-      <rect x="150" y="42" width="92" height="27" rx="6" fill="#14171a"/>
-      <text x="196" y="60" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="11" fill="#fff" letter-spacing=".04em">${esc(PB.ITEM[m.model].name.toUpperCase())}</text>
-      <path d="M206 69 L228 69 L236 108 L214 108 Z" fill="#14171a"/>
-      <path d="M186 69 L200 69 L198 86 Q190 88 186 80 Z" ${st('trigger')}/>
-      <rect x="240" y="72" width="70" height="24" rx="11" transform="rotate(16 240 72)" ${st('tank')}/>
-      ${lab(80, 80, 'barrel', 'BARREL')}${lab(118, 22, 'feeder', 'FEEDER')}${lab(168, 104, 'trigger', 'TRIGGER')}${lab(276, 126, 'tank', 'AIR TANK')}
-    </svg>`;
+    const ix = k => Math.max(0, PB.CATALOG[k].findIndex(x => x.id === m[k])), bi = Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model));
+    const hot = k => sel === k ? 'stroke="var(--you)" stroke-width="3.5"' : 'stroke="#0b0d0f" stroke-width="1.6"';
+    const METAL = ['#aab1b8', '#c9ced3', '#6f7780', '#2b3036', '#e7c14b'];
+    const b = ix('barrel'), f = ix('feeder'), t = ix('trigger'), k = ix('tank');
+    // Barrel: longer, slimmer, ported or two-tone as it gets better
+    const bl = [96, 108, 142, 124, 134][b], bx = 152 - bl, bcol = ['#9aa1a8', '#c9ced3', '#8e969e', '#2b3036', '#e7c14b'][b], bh = [12, 11, 10, 9, 9][b];
+    let barrel = `<rect x="${bx}" y="${55 - bh / 2}" width="${bl}" height="${bh}" rx="3" fill="${bcol}" ${hot('barrel')}/>`;
+    if (b === 1 || b === 4) barrel += `<rect x="${bx + bl * 0.55}" y="${55 - bh / 2 - 1.5}" width="${bl * 0.45}" height="${bh + 3}" rx="3" fill="${b === 4 ? '#2b3036' : '#7b838b'}" stroke="#0b0d0f" stroke-width="1.2"/>`;
+    if (b >= 2) barrel += [0, 1, 2, 3, 4].slice(0, b === 2 ? 5 : 4).map(i => `<circle cx="${bx + 10 + i * 9}" cy="55" r="1.7" fill="#0b0d0f"/>`).join('');
+    if (b === 3) barrel += `<path d="M${bx + 50} ${55 - bh / 2} l10 ${bh} M${bx + 66} ${55 - bh / 2} l10 ${bh} M${bx + 82} ${55 - bh / 2} l10 ${bh}" stroke="#565d65" stroke-width="1.4"/>`;
+    // Feeder: round gravity hopper up to a low, sharp pro loader
+    const feeder = [
+      `<ellipse cx="196" cy="22" rx="30" ry="15" fill="#3b4148" ${hot('feeder')}/><rect x="186" y="6" width="20" height="5" rx="2" fill="#6f7780"/>`,
+      `<ellipse cx="196" cy="21" rx="35" ry="16" fill="#4a525b" ${hot('feeder')}/><circle cx="210" cy="24" r="5" fill="#e7c14b" stroke="#0b0d0f"/><rect x="184" y="4" width="24" height="5" rx="2" fill="#8e969e"/>`,
+      `<path d="M160 34 L166 8 L224 6 L234 22 L226 36 Z" fill="#2b3036" ${hot('feeder')}/><circle cx="200" cy="22" r="8" fill="none" stroke="#e7c14b" stroke-width="2.5"/><circle cx="200" cy="22" r="2.5" fill="#e7c14b"/>`,
+      `<path d="M162 34 L170 14 L222 12 L232 26 L226 36 Z" fill="#c9ced3" ${hot('feeder')}/><path d="M176 20 H222" stroke="#0b0d0f" stroke-width="1.5"/><circle cx="184" cy="27" r="3" fill="var(--you)"/>`,
+      `<path d="M158 35 L172 12 L230 14 L240 28 L230 36 Z" fill="#14171a" ${hot('feeder')}/><path d="M176 17 L226 19" stroke="#e7c14b" stroke-width="2.5"/><path d="M180 26 L222 27" stroke="#e7c14b" stroke-width="1.5"/>`
+    ][f];
+    // Body: each model has its own colour, cut-outs and stripe
+    const BODY = [['#5b6168', '#3b4148'], ['#4b5a48', '#2e3a2c'], ['#1f4f8a', '#143660'], ['#b9c0c7', '#8e969e'], ['#7a1f1f', '#4d1212'], ['#14171a', '#e7c14b']][bi];
+    let body = `<path d="M150 42 H236 Q244 42 244 50 V62 Q244 70 236 70 H150 Q146 70 146 66 V46 Q146 42 150 42 Z" fill="${BODY[0]}" stroke="#0b0d0f" stroke-width="1.6"/><rect x="150" y="62" width="92" height="5" rx="2" fill="${BODY[1]}"/>`;
+    for (let i = 0; i < Math.min(5, bi + 1); i++) body += `<rect x="${158 + i * 9}" y="47" width="5" height="10" rx="1.5" fill="${BODY[1]}"/>`;
+    body += `<text x="222" y="59" text-anchor="end" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="9.5" fill="${bi === 3 ? '#14171a' : '#fff'}" letter-spacing=".04em">${esc(PB.ITEM[m.model].name.toUpperCase())}</text>`;
+    const grip = `<path d="M206 70 L230 70 L238 110 L216 110 Z" fill="#14171a" stroke="#0b0d0f" stroke-width="1.6"/><path d="M212 80 l14 0 M214 88 l14 0 M216 96 l14 0" stroke="#3b4148" stroke-width="2"/>`;
+    // Trigger: single blade, roller, long two-finger switch, magnetic blade
+    const trigger = [
+      `<path d="M190 70 L199 70 L198 84 Q192 86 190 80 Z" fill="#8e969e" ${hot('trigger')}/>`,
+      `<path d="M188 70 L199 70 L198 86 Q190 89 188 81 Z" fill="#c9ced3" ${hot('trigger')}/><circle cx="193" cy="78" r="2.4" fill="#0b0d0f"/>`,
+      `<path d="M178 70 L199 70 L198 88 Q184 94 180 84 Z" fill="#e7c14b" ${hot('trigger')}/><path d="M184 76 q7 4 12 0" stroke="#0b0d0f" stroke-width="1.5" fill="none"/>`,
+      `<path d="M176 70 L199 70 L198 90 Q182 97 178 85 Z" fill="var(--you)" ${hot('trigger')}/><circle cx="188" cy="80" r="3" fill="#fff" stroke="#0b0d0f"/>`
+    ][t];
+    const guard = `<path d="M172 70 Q170 100 204 98" fill="none" stroke="#0b0d0f" stroke-width="2.2"/>`;
+    // Tank: big steel bottle down to a short carbon one
+    const tk = [[78, 28, '#8e969e'], [70, 25, '#c9ced3'], [70, 23, '#1d2126'], [48, 22, '#1d2126'], [62, 20, '#14171a']][k];
+    let tank = `<g transform="rotate(16 240 72)"><rect x="240" y="${84 - tk[1] / 2}" width="${tk[0]}" height="${tk[1]}" rx="${tk[1] / 2}" fill="${tk[2]}" ${hot('tank')}/>`;
+    if (k >= 2) tank += [0, 1, 2, 3].slice(0, k === 3 ? 2 : 4).map(i => `<path d="M${256 + i * 12} ${84 - tk[1] / 2 + 2} l8 ${tk[1] - 4}" stroke="#4a525b" stroke-width="1.6"/>`).join('');
+    if (k === 4) tank += `<rect x="${240 + tk[0] - 20}" y="${84 - tk[1] / 2}" width="7" height="${tk[1]}" fill="#e7c14b"/>`;
+    if (k === 1) tank += `<rect x="252" y="${84 - tk[1] / 2}" width="5" height="${tk[1]}" fill="#8e969e"/>`;
+    tank += `<rect x="234" y="79" width="10" height="10" rx="2" fill="#6f7780" stroke="#0b0d0f"/></g>`;
+    return `<svg viewBox="0 0 320 124" role="img" aria-label="The marker with its barrel, feeder, trigger and air tank" style="height:112px;width:auto;max-width:100%;display:block;margin:0 auto">
+      ${tank}${barrel}<path d="M170 44 L176 32 L216 32 L222 44 Z" fill="#14171a"/>${feeder}${body}${grip}${guard}${trigger}</svg>`;
   }
 
   function partDelta(m, k, x) {
@@ -764,28 +794,56 @@
     return out.join(' ') || '<span class="chip">no change</span>';
   }
 
-  function viewMarker(m) {
-    const s = PB.markerStats(m), owner = m.pid ? byId(m.pid) : null, k = ui.mkSlot, cur = PB.ITEM[m[k]];
-    const upgraded = PB.PART_SLOTS.filter(x => m[x] !== PB.STOCK[x]).length;
-    if (owner && S.staff.tech) s.rof += 2 * S.staff.tech;
-    const cell = (label, val, sub) => `<div class="cell"><span>${label}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const tabs = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${PB.PART_SLOTS.map(x => `<button data-act="mk-slot" data-k="${x}" aria-pressed="${k === x}">${PB.SLOT_LABEL[x]}<small>${m[x] === PB.STOCK[x] ? 'stock' : 'upgraded'}</small></button>`).join('')}</div>`;
-    const head = `<div class="mkhead">
-      <div class="row"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? esc(owner.name) : 'In the gear bag'}</div></div><button class="btn small ghost" data-act="mk-close">Done</button></div>
-      ${markerArt(m, k)}
-      <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>
-      ${tabs}
-    </div>`;
-    const rows = PB.CATALOG[k].map(x => {
-      const fitted = x.id === cur.id, stock = x.id === PB.STOCK[k], have = S.bag[x.id] > 0, cost = PB.priceFor(x, S.staff.tech, sponsorDisc());
-      const btn = fitted ? '<span class="tag you">Fitted</span>'
-        : (stock || have) ? `<button class="btn small" data-act="mk-fit" data-part="${x.id}">Fit${have ? ' · in bag' : ''}</button>`
-        : `<button class="btn small" data-act="mk-fit" data-part="${x.id}" ${S.cash < cost ? 'disabled' : ''}>Buy and fit · ${money(cost)}</button>`;
-      return `<div class="card ${fitted ? '' : 'soft'}"><div class="row"><div><b>${esc(x.name)}</b><div class="muted">${itemBits(x)}</div></div>${btn}</div>
-        ${fitted ? '' : '<div>' + partDelta(m, k, x) + '</div>'}</div>`;
-    }).join('');
-    return `${head}${rows}`;
+  // Sounds are made on the spot (no sound files): a ratchet and a clank when a part goes on.
+  let actx = null;
+  function sfx(kind) {
+    if (!S || S.mute) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
+      const t = actx.currentTime;
+      const blip = (at, f, dur, vol, type) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * 0.5), at + dur); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur); o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + dur + 0.03); };
+      if (kind === 'bolt') { for (let i = 0; i < 5; i++) blip(t + i * 0.045, 900 + i * 70, 0.03, 0.1, 'square'); blip(t + 0.27, 210, 0.2, 0.28, 'triangle'); blip(t + 0.27, 1500, 0.09, 0.07, 'sine'); }
+      else if (kind === 'cash') { blip(t, 700, 0.07, 0.12, 'sine'); blip(t + 0.08, 1050, 0.12, 0.12, 'sine'); }
+    } catch (e) { /* no sound on this device */ }
   }
+
+  // The gear room is a maintenance bay: the rack of markers across the top, the one on the bench drawn from its
+  // parts, and one row of part types. Tap a type and only those parts show.
+  const bayMk = () => S.markers.find(x => x.id === (ui.marker || ui.bayMk)) || S.markers[0] || null;
+  function viewBay(m) {
+    const seg = ui.baySeg === 'gear' || ui.baySeg === 'new' || !m ? (m ? ui.baySeg : 'new') : ui.mkSlot;
+    const rack = `<div class="rack">${S.markers.map(x => { const o = x.pid ? byId(x.pid) : null; return `<button data-act="bay-mk" data-id="${x.id}" aria-pressed="${!!m && x.id === m.id && seg !== 'new'}"><b>#${x.id} ${esc(PB.ITEM[x.model].name)}</b><small>${o ? esc(first(o.name)) : 'on the rack'}</small></button>`; }).join('')}<button data-act="bay-seg" data-k="new" aria-pressed="${seg === 'new'}"><b>+ New</b><small>buy a marker</small></button></div>`;
+    const top = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>${rack}`;
+    if (seg === 'new') {
+      const full = S.markers.length >= PB.MAX_MARKERS;
+      return `<div class="bay">${top}<div class="muted">A new marker comes with four stock parts and goes on the rack until you hand it to a player.</div>` + PB.CATALOG.body.map(it => { const cost = PB.priceFor(it, S.staff.tech, sponsorDisc());
+        return `<div class="bayrow"><div><b>${esc(it.name)}</b><div class="muted">${itemBits(it)}</div></div><button class="btn small" data-act="buy-marker" data-model="${it.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Rack is full' : 'Buy · ' + money(cost)}</button></div>`; }).join('') + '</div>';
+    }
+    const s = PB.markerStats(m), owner = m.pid ? byId(m.pid) : null, giving = ui.giveMk === m.id;
+    if (owner && S.staff.tech) s.rof += 2 * S.staff.tech;
+    const cell = (label, val) => `<div class="cell"><span>${label}</span><b>${val}</b></div>`;
+    const give = giving ? `<div class="pick"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div>${S.players.map(q => { const qm = mkOf(q); return `<button data-act="mk-assign" data-id="${q.id}"><span><b>${esc(q.name)}</b> <span class="muted">· ${slotOf(q.id) >= 0 ? PB.SLOT_NAME[PB.SLOTS[slotOf(q.id)]] : 'Bench'}</span></span><span class="muted">${qm ? (qm.id === m.id ? 'has it now' : 'swaps #' + qm.id) : 'has a rental'}</span></button>`; }).join('')}${owner ? '<button data-act="mk-assign" data-id="0"><span><b>Put it on the rack</b></span><span class="muted">nobody</span></button>' : ''}</div>` : '';
+    const bench = `<div class="bench"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
+      ${markerArt(m, seg === 'gear' ? '' : seg)}
+      <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>${give}
+      ${!owner && !giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech))}</button>` : ''}</div>`;
+    const tabs = `<div class="seg" style="grid-template-columns:repeat(5,1fr)">${PB.PART_SLOTS.map(x => `<button data-act="mk-slot" data-k="${x}" aria-pressed="${seg === x}">${x === 'tank' ? 'Tank' : PB.SLOT_LABEL[x]}<small>${m[x] === PB.STOCK[x] ? 'stock' : 'upgraded'}</small></button>`).join('')}<button data-act="bay-seg" data-k="gear" aria-pressed="${seg === 'gear'}">Team<small>cleats, masks</small></button></div>`;
+    let list;
+    if (seg === 'gear') list = shopGear();
+    else {
+      const cur = PB.ITEM[m[seg]];
+      list = PB.CATALOG[seg].map(x => {
+        const fitted = x.id === cur.id, stock = x.id === PB.STOCK[seg], have = S.bag[x.id] > 0, cost = PB.priceFor(x, S.staff.tech, sponsorDisc());
+        const btn = fitted ? '<span class="tag you">Fitted</span>'
+          : (stock || have) ? `<button class="btn small go" data-act="mk-fit" data-part="${x.id}">Fit${have ? ' · have ' + S.bag[x.id] : ''}</button>`
+          : `<button class="btn small" data-act="mk-fit" data-part="${x.id}" ${S.cash < cost ? 'disabled' : ''}>${money(cost)}</button>`;
+        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech))}</button>` : ''}</div>${btn}</div>`;
+      }).join('');
+    }
+    return `<div class="bay">${top}${bench}${tabs}${list}</div>`;
+  }
+  function viewMarker(m) { return viewBay(m); }
 
   function partsPanel(m) {
     return PB.PART_SLOTS.map(k => {
@@ -801,19 +859,7 @@
   }
 
   // The Gear room: every piece of equipment is bought, upgraded and handed out here. Run by the gear specialist.
-  function viewShop() {
-    const st = ui.shopTab === 'players' ? 'markers' : ui.shopTab;
-    const d = PB.STAFF.tech, lv = hired('tech'), max = lv >= PB.STAFF_COST.length, cost = max ? 0 : PB.STAFF_COST[lv];
-    const spare = Object.keys(S.bag).reduce((a, id) => a + (S.bag[id] > 0 ? S.bag[id] : 0), 0);
-    const boss = !staffOpen() ? '' : `<div class="card"><div class="row"><div><div class="eyebrow">Run by your gear specialist</div><h3>${lv ? d.levels[lv - 1] : 'Nobody yet'}</h3></div><span class="pips">${PB.STAFF_COST.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>
-      <div class="muted">${lv ? d.now(lv) : 'With nobody running the room you pay full price and sell at half. A gear specialist gets you cheaper gear, better resale and faster markers.'}${max ? '' : '<br><b>Next: ' + d.levels[lv] + '.</b> ' + d.now(lv + 1)}</div>
-      ${max ? '' : `<button class="btn small" data-act="hire" data-k="tech" ${S.cash < cost ? 'disabled' : ''} style="align-self:flex-start">${lv ? 'Upgrade' : 'Hire'} · ${money(cost)}</button>`}</div>`;
-    const tabs = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['markers', 'Markers', S.markers.length + ' owned'], ['parts', 'Parts', spare + ' spare'], ['gear', 'Team gear', 'cleats, masks']].map(([k, l, sub]) => `<button data-act="shop-tab" data-k="${k}" aria-pressed="${st === k}">${l}<small>${sub}</small></button>`).join('')}</div>`;
-    const head = `<h2>Gear room</h2><p class="muted" style="margin:0">All equipment is bought, upgraded and handed out here. Players only show what they carry.</p>${boss}${tabs}`;
-    if (st === 'parts') return head + shopParts();
-    if (st === 'gear') return head + shopGear();
-    return head + shopMarkers();
-  }
+  function viewShop() { return viewBay(bayMk()); }
 
   function shopMarkers() {
     const mine = S.markers.map(m => {
@@ -1367,9 +1413,12 @@
       }
       case 'slot-pick': ui.slotPick = ui.slotPick === d.k ? '' : d.k; break;
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
-      case 'mk-close': ui.marker = 0; break;
-      case 'mk-slot': ui.mkSlot = d.k; break;
-      case 'mk-fit': fitPart(S.markers.find(x => x.id === ui.marker), ui.mkSlot, PB.ITEM[d.part]); break;
+      case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
+      case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
+      case 'bay-mk': ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
+      case 'bay-seg': ui.baySeg = d.k; ui.giveMk = 0; break;
+      case 'mk-slot': ui.mkSlot = d.k; ui.baySeg = ''; break;
+      case 'mk-fit': if (fitPart(bayMk(), ui.mkSlot, PB.ITEM[d.part])) sfx('bolt'); break;
       case 'advice': { let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }
       case 'meet-toggle': { const open = ui.meetOpen === null ? S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen; ui.meetOpen = !open; break; }
       case 'open-player': ui.player = +d.id; ui.teamTab = 'players'; ui.pickMk = false; ui.slotPick = ''; tab = 'team'; render(); $('#view').scrollTop = 0; return;
@@ -1425,7 +1474,7 @@
         const cost = it ? PB.priceFor(it, S.staff.tech, sponsorDisc()) : 0;
         if (it && it.slot === 'body' && S.markers.length < PB.MAX_MARKERS && S.cash >= cost) {
           S.cash -= cost; book('out', 'Markers and parts', it.name, cost);
-          const m = PB.newMarker(S.nextMk++, 0, it.id); S.markers.push(m); ui.openMk = 0; ui.giveMk = m.id;
+          const m = PB.newMarker(S.nextMk++, 0, it.id); S.markers.push(m); ui.openMk = 0; ui.giveMk = m.id; ui.bayMk = m.id; ui.baySeg = ''; if (ui.marker) ui.marker = m.id; sfx('cash');
         }
         break;
       }

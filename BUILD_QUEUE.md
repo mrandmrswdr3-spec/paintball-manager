@@ -50,3 +50,18 @@ Done Dec 26: **Weather** (clear, rain, wind, hot, cold) on every tournament fiel
 2. Own a field and host tournaments, then build-your-own-field
 3. **Staff as people** (Tray, Dec 26): every staff member is a person with his own stats, and can be swapped out like a player, so you can see what each is good at
 4. Challenge a friend (sim), then live PvP
+
+Done Dec 26: **Gear room rebuilt as a maintenance bay** (dark screen, rack of markers across the top, the marker drawn from its actual parts, one row of part types, bolt-on sound; sound switch on the Account screen). Every tournament team (Dorito Dust included) is on the leaderboard as a CPU team.
+
+## Direction set by Tray (Dec 26, late). He asked to be kept honest: push back on anything that makes the game clunky.
+- **Seasons / life after the World Cup.** The game must not stall. Win the World Cup, a new season starts, the field gets tougher, and each title defended unlocks the next thing. A second season should be a shorter run at the top levels, not all the tournaments again.
+- **Staff as people is a World Cup unlock**, not an early-game feature: each staff member a person with stats, swappable. More staff seats unlock with repeat titles.
+- **Hosting your own tournaments** is on the same ladder: start by hosting Backyard events and work up the ranks. You do not start by hosting a World Cup.
+- **Player contracts and a transfer market between real players** (idea from Tray and his son). Guardrails discussed: a buyout price on every contract with the money going to the team that loses the player; only teams at the same tournament level can deal; starters are protected, only the bench is available. Not designed in detail yet.
+- Open risk: nobody has played the first twenty minutes from a fresh team since tonight's features went in. Tray is starting a new team to check.
+
+## Current order
+1. Fans and merchandise
+2. Seasons (life after the World Cup), with staff-as-people and hosting as its unlocks
+3. Own a field and host tournaments (Backyard first), then build-your-own-field
+4. Challenge a friend (sim), then transfer market, then live PvP
