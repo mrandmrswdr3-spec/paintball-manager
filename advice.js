@@ -177,7 +177,7 @@
     const signed = S.sponsors.map(id => PB.SPONSORS.find(x => x.id === id)).filter(Boolean).sort((a, b) => worth(a) - worth(b));
     if (ready.length && signed.length && worth(ready[0]) > worth(signed[0])) return Object.assign(out, { text: `I would drop ${signed[0].name} (${benefit(signed[0])}) and sign ${ready[0].name} (${benefit(ready[0])}).`, label: 'Make the switch', act: { type: 'sponsorswap', drop: signed[0].id, add: ready[0].id } });
     const fee = PB.feeFor(S, S.unlocked);
-    if (S.cash < fee) return Object.assign(out, { text: `We are ${money(fee - S.cash)} short of the ${PB.TIERS[S.unlocked].name} entry fee. Somebody needs to work this week.` });
+    if (S.cash < fee) return Object.assign(out, { warn: true, text: `We are ${money(fee - S.cash)} short of the ${PB.TIERS[S.unlocked].name} entry fee. Somebody needs to work this week.` });
     const next = PB.SPONSORS.find(sp => !(S.trophies[sp.tier] > 0));
     if (next) return Object.assign(out, { text: `Win the ${PB.TIERS[next.tier].name} and ${next.name} will offer ${benefit(next)}.${open > 0 ? '' : ' I would need a bigger role to sign another sponsor.'}` });
     return Object.assign(out, { text: 'Every sponsor in the sport has made us an offer. The books are in good shape.' });
@@ -207,15 +207,14 @@
   }
 
   PB.staffMeeting = function (S) {
-    const items = [locker(S), coach(S), tech(S), scout(S), manager(S), pit(S)].filter(Boolean);
+    // A staff member only takes a line in the meeting when there is something to do, or a warning worth hearing.
+    const items = [locker(S), coach(S), tech(S), scout(S), manager(S), pit(S)].filter(a => a && (a.act || a.warn));
     // Hired but unpaid this week: say so plainly, and let the owner pay the missed wage to bring them back today.
     const under = k => (S.hired && S.hired[k]) || 0;
     ['coach', 'tech', 'scout', 'mgr', 'pit'].filter(k => under(k) > 0 && !S.staff[k]).forEach(k => {
       const w = PB.wageFor(S, under(k)), can = S.cash >= w;
-      items.push({ role: PB.STAFF[k].name, who: 'Sitting out', text: `${PB.STAFF[k].levels[under(k) - 1]} is still on the payroll but sat out this week because the wage was missed at the start of the week. ${can ? `Pay ${money(w)} and he is back at work today.` : `It takes ${money(w)} to bring him back, and we have ${money(S.cash)}.`}`, label: can ? 'Pay ' + money(w) : '', act: can ? { type: 'paywage', k } : null });
+      items.push({ role: PB.STAFF[k].name, who: 'Sitting out', text: `${PB.STAFF[k].levels[under(k) - 1]} is still on the payroll but sat out this week because the wage was missed at the start of the week. ${can ? `Pay ${money(w)} and he is back at work today.` : `It takes ${money(w)} to bring him back, and we have ${money(S.cash)}.`}`, label: can ? 'Pay ' + money(w) : '', act: can ? { type: 'paywage', k } : null, warn: true });
     });
-    const empty = ['coach', 'tech', 'scout', 'mgr', 'pit'].filter(k => !S.staff[k] && !under(k)).map(k => PB.STAFF[k].name);
-    if (empty.length) items.push({ role: 'Empty chairs', who: '', text: `Nobody is in the ${empty.join(', ').toLowerCase()} seat${empty.length > 1 ? 's' : ''}, so nobody is bringing you ideas there.`, label: 'Hire staff', act: { type: 'goto', tab: 'team', sub: 'staff' } });
     return items;
   };
 

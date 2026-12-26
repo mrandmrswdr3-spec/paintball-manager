@@ -345,7 +345,8 @@
   // Every tournament has its own field, new each week. The one you enter is kept with the tournament.
   const fieldOf = i => PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i);
   const tourField = () => (S.tour && S.tour.field) || null;
-  const fieldLine = f => f ? `<b>${esc(f.name)}</b> · ${PB.fieldTraits(f).join(' · ')}` : '';
+  const wxOf = f => PB.WX[(f && f.wx) || 'clear'] || PB.WX.clear;
+  const fieldLine = f => f ? `<b>${esc(f.name)}</b> · ${PB.fieldTraits(f).join(' · ')}${f.wx && f.wx !== 'clear' ? ' · <b>' + wxOf(f).name + '</b>' : ''}` : '';
   const FIELD_TIP = { Small: 'Small: fights happen at close range.', 'Mid-size': '', Big: 'Big: long shots and a long run to cover, so Accuracy and Speed matter more.', wide: '', narrow: '',
     'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
@@ -451,7 +452,7 @@
     const body = open ? items.map((a, i) => `<div class="advice"><div class="row"><span class="tag ${a.act ? 'you' : ''}">${esc(a.role)}</span><span class="muted">${esc(a.who)}</span></div>
         <div>${esc(a.text)}</div>${a.opts ? a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small" data-act="advice" data-i="${i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') : a.act && a.label ? `<button class="btn small" data-act="advice" data-i="${i}" style="justify-self:start">${esc(a.label)}</button>` : ''}</div>`).join('') : '';
     return `<div class="card" data-tour="meeting"><div class="row"><div><div class="eyebrow">Week ${S.week || 1}</div><h2>Staff meeting</h2></div><button class="btn small ghost" data-act="meet-toggle">${open ? 'Hide' : (todo ? todo + ' idea' + (todo > 1 ? 's' : '') : 'Open')}</button></div>
-      ${open ? '<div class="muted">Your staff bring ideas. Some come with choices, and not every choice is a good one.</div>' : ''}
+      ${open ? '<div class="muted">' + (items.length ? 'Your staff bring ideas. Some come with choices, and not every choice is a good one.' : 'Nobody has anything for you right now.') + '</div>' : ''}
       ${open && S.moodLog ? '<div class="advice"><div class="row"><span class="tag">Last week in the locker room</span></div><div>' + S.moodLog.map(x => '<b>' + esc(first(x.n)) + '</b> ' + (x.d > 0 ? '+' : '') + x.d + ' mood' + (x.unmet.length ? ' <span class="muted">(missing: ' + esc(x.unmet.join(', ').toLowerCase()) + ')</span>' : '')).join('<br>') + '</div></div>' : ''}${body}</div>`;
   }
 
@@ -671,7 +672,7 @@
       ${picker}
       ${m ? markerArt(m, '') : ''}
       <div class="muted">${m ? mkSummary(m) : 'No upgrades · ' + lb(PB.STOCK_WT) + ' carried'}</div>
-      ${(() => { const c = autoEquip(p, false); return c.length ? `<button class="btn small go" data-act="p-auto" data-id="${p.id}" style="justify-self:start">Equip best unused</button><div class="muted">Would equip: ${esc(c.join(', '))}. Nothing is bought.</div>` : '<div class="muted">Nothing unused would make ' + esc(first(p.name)) + ' better.</div>'; })()}
+      ${(() => { const c = autoEquip(p, false); return `<button class="btn small ${c.length ? 'go' : ''}" data-act="p-auto" data-id="${p.id}" style="justify-self:start" ${c.length ? '' : 'disabled'}>Equip best unused</button><div class="muted">${c.length ? 'Would equip: ' + esc(c.join(', ')) + '. Nothing is bought.' : 'Already carrying the best unused gear.'}</div>`; })()}
       ${m ? '<div class="muted">' + PB.PART_SLOTS.map(k => PB.SLOT_LABEL[k] + ': <b>' + esc(PB.ITEM[m[k]].name) + '</b>').join('<br>') + '</div>' : ''}
       <div class="muted">Team gear: <b>${PB.GEAR.cleats.levels[S.gear.cleats]}</b>, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
       <button class="btn small ghost" data-act="go-shop" style="align-self:flex-start">Upgrades happen in the Gear room ›</button></div>`;
@@ -920,9 +921,9 @@
       return `<button class="planbtn" data-act="plan" data-k="${k}" aria-pressed="${S.plan === k}"><b>${p.name}</b><span class="pct">${pct(odds[k])}</span><small>beats ${PB.PLAN_INFO[p.beats].name}</small>${k === bestPlan ? '<span class="tag gold">Best</span>' : ''}</button>`;
     }).join('');
     const habit = t.report ? `Scout says they will <b>${PB.PLAN_INFO[t.report].name}</b>.` : `They usually <b>${PB.PLAN_INFO[opp.style].name}</b>.`;
-    const fld = tourField(), tips = fld ? PB.fieldTraits(fld).map(k => FIELD_TIP[k]).filter(Boolean) : [];
+    const fld = tourField(), tips = fld ? PB.fieldTraits(fld).map(k => FIELD_TIP[k]).concat(wxOf(fld).tip).filter(Boolean) : [];
     const more = ui.tourMore ? `
-      ${fld ? `<div class="card soft"><div class="eyebrow">The field · ${esc(fld.name)}</div>${tips.length ? tips.map(x => '<div>' + x + '</div>').join('') : '<div>A plain field. Nothing here favors one plan.</div>'}<div class="muted">The win chances on each plan already count the field.</div></div>` : ''}
+      ${fld ? `<div class="card soft"><div class="eyebrow">The field · ${esc(fld.name)}${fld.wx && fld.wx !== 'clear' ? ' · ' + wxOf(fld).name : ''}</div>${tips.length ? tips.map(x => '<div>' + x + '</div>').join('') : '<div>A plain field on a clear day. Nothing here favors one plan.</div>'}<div class="muted">The win chances on each plan already count the field.</div></div>` : ''}
       <div class="card soft"><div class="eyebrow">${esc(opp.name)}</div>
         ${opp.players.map((p, i) => `<div class="row" style="align-items:flex-start"><span style="flex:0 0 96px"><span class="eyebrow">${PB.SLOT_NAME[PB.rolesFor(opp.players.length)[i]]}</span><br>${esc(first(p.name))}</span><span style="flex:1">${statRows(p, null, { them: true })}</span></div>`).join('')}
         ${t.report ? '<div class="muted">Your scout is right about ' + Math.round(t.q * 100) + '% of the time.</div>' : ''}</div>
@@ -1602,6 +1603,16 @@
     ctx.fillStyle = '#f2b705'; ctx.strokeStyle = '#14171a';
     const beams = plain ? 5 : Math.max(3, Math.min(8, Math.round(5 * F.snake)));
     for (let i = 0; i < beams; i++) { const y0 = 0.5 - beams * 0.033 + 0.004 + i * 0.066; ctx.beginPath(); ctx.rect(fx(0.0), fy(y0), 2.4 * u, fy(y0 + 0.058) - fy(y0)); ctx.fill(); ctx.stroke(); }
+
+    // Weather over the turf: rain streaks, wind lines, a warm or cold tint
+    const wx = F.wx || 'clear';
+    if (wx !== 'clear') {
+      const tick = Math.floor((M.tick || 0) + (M.frac || 0) * 3), rr = PB.rng((F.seed || 1) + tick * 7919);
+      if (wx === 'hot' || wx === 'cold') { ctx.fillStyle = wx === 'hot' ? 'rgba(255,150,40,.16)' : 'rgba(150,200,255,.22)'; ctx.fillRect(ox - m / 2, oy - m / 2, pw + m, ph + m); }
+      if (wx === 'rain') { ctx.fillStyle = 'rgba(40,60,80,.18)'; ctx.fillRect(ox - m / 2, oy - m / 2, pw + m, ph + m); ctx.strokeStyle = 'rgba(210,230,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i < 46; i++) { const x = ox + rr() * pw, y = oy + rr() * ph; ctx.moveTo(x, y); ctx.lineTo(x - 2.2 * u, y + 5 * u); } ctx.stroke(); }
+      if (wx === 'wind') { ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 12; i++) { const x = ox + rr() * pw * 0.8, y = oy + rr() * ph, w = (6 + rr() * 10) * u; ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w / 2, y - 1.4 * u, x + w, y); } ctx.stroke(); }
+      if (wx === 'cold') { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 30; i++) { ctx.beginPath(); ctx.arc(ox + rr() * pw, oy + rr() * ph, 0.7 * u, 0, 7); ctx.fill(); } }
+    }
 
     const P = M.m.points[M.pt], L = P.frames.length, t0 = Math.min(M.tick, L - 1), t1 = Math.min(M.tick + 1, L - 1), f = M.phase === 'play' ? M.frac : 0;
     const A = P.frames[t0], B = P.frames[t1];

@@ -42,3 +42,11 @@ Done Dec 26: **Different fields per tournament.** Every tournament gets a new fi
 4. Challenge a friend (sim), then live PvP
 
 Done Dec 26: Account screen behind the person icon in the header (sign-in, saving, save codes, team color, lesson, start over); sign out now takes two taps; 12 CPU teams on the leaderboard, tagged CPU.
+
+Done Dec 26: **Weather** (clear, rain, wind, hot, cold) on every tournament field: changes the sim, shown with the field, drawn over the match. Auto equip button now always sits in the same spot (greyed out when nothing to equip). Staff only take a line in the meeting when there is something to do or a real warning; the "empty chairs" line is gone.
+
+## Current order
+1. Fans and merchandise
+2. Own a field and host tournaments, then build-your-own-field
+3. **Staff as people** (Tray, Dec 26): every staff member is a person with his own stats, and can be swapped out like a player, so you can see what each is good at
+4. Challenge a friend (sim), then live PvP

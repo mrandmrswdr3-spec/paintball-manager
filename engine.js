@@ -50,7 +50,19 @@
        gaps  how big the gaps between bunkers are: bigger gaps make a runner easier to hit
        snake how long the snake is: a long snake hides the player going wide
      FIELD0 is the plain field (every number 1) and plays exactly as the game always did. */
-  PB.FIELD0 = { name: 'Home turf', len: 1, wid: 1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 0, extra: [] };
+  PB.FIELD0 = { name: 'Home turf', len: 1, wid: 1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 0, extra: [], wx: 'clear' };
+  // Weather on the day, the same for both teams.
+  //   rain  everyone runs slower and a runner is easier to hit
+  //   wind  long shots drift
+  //   hot   paint bursts in the marker (fewer clean shots) and legs go sooner
+  //   cold  paint bounces instead of breaking and the feed runs slow (fewer hits all round)
+  PB.WX = {
+    clear: { name: 'Clear', tip: '' },
+    rain: { name: 'Rain', tip: 'Rain and mud: everyone runs slower and runners are easier to hit. Speed matters more.' },
+    wind: { name: 'Windy', tip: 'Wind: long shots drift, so the fight is won up close.' },
+    hot: { name: 'Hot', tip: 'Heat: paint bursts in the marker and players tire sooner. Stamina matters more.' },
+    cold: { name: 'Cold', tip: 'Cold: paint bounces instead of breaking and the feed runs slow. Fewer hits, longer points.' }
+  };
   const FIELD_A = ['Rusty', 'Muddy', 'Dusty', 'Frozen', 'Sunny', 'Windy', 'Old', 'Twin', 'Red', 'Blue', 'Iron', 'Cedar', 'Gravel', 'Thunder', 'Copper', 'Shady'];
   const FIELD_B = ['Ridge', 'Hollow', 'Yard', 'Quarry', 'Flats', 'Depot', 'Creek', 'Pines', 'Arena', 'Barn', 'Mill', 'Junction', 'Point', 'Bowl', 'Meadow', 'Works'];
   PB.genField = function (rand, tier) {
@@ -60,6 +72,7 @@
     f.len = Math.round(f.len * 100) / 100;
     const n = Math.round(2 + (f.cover - 0.8) / 0.45 * 6);            // extra bunkers to draw, per half
     for (let i = 0; i < n; i++) f.extra.push([r2(0.12, 0.88), r2(0.56, 0.9), Math.floor(rand() * 4)]);
+    const w = rand(); f.wx = w < 0.45 ? 'clear' : w < 0.6 ? 'rain' : w < 0.75 ? 'wind' : w < 0.875 ? 'hot' : 'cold';
     return f;
   };
   // What a player would say about a field, in a few words.
@@ -105,6 +118,11 @@
     } else {
       p *= (angle ? (s.wide ? T.flankAngle : 0.95) : 0.4 * (1 + T.comSpot * rel(com[s.team]))) / F.cover;   // Communication: knowing where they sit. More bunkers, more cover
     }
+    const wx = F.wx || 'clear';
+    if (wx === 'rain' && g.moving) p *= 1.12;
+    else if (wx === 'wind') p *= clamp(1 - 0.5 * d, 0.55, 1);
+    else if (wx === 'hot') p *= 0.93;
+    else if (wx === 'cold') p *= 0.87;
     if (s.moving) p *= (s.st.run || 0.3);
     else if (s.settled >= 2) p *= 1.15;
     if (s.plan === 'hold' && g.moving && !g.wide) p *= T.holdLane;
@@ -114,7 +132,7 @@
     if (own < opp) p *= 0.876 * (1 + T.shortHand * rel(tw[s.team]));   // Teamwork: a short-handed side holds together
     if (own === 1) p *= 1.05;
     if (C.hot[C.gi]) p *= 1 + T.focus * rel(tw[s.team]);              // Teamwork: two players on one target
-    if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
+    if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * (wx === 'hot' ? 1.6 : 1) * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
     p *= (s.st.rof || 1);
     return Math.min(p, 0.6);
   }
@@ -146,7 +164,8 @@
         if (!p.alive) continue;
         if (p.moving) {
           const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
-          const step = (0.032 + 0.036 * p.st.spd / 99) / F.len;   // a longer field is a longer run
+          const mud = F.wx === 'rain' ? 0.6 + 0.4 * p.st.spd / 99 : 1;   // in the mud a slow player bogs down much more than a fast one
+          const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len;   // a longer field is a longer run
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
