@@ -117,3 +117,7 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 1. Calls during a point: one pause at the moment that matters, tap a player, push / hold / cover. One call a point at first; coach earns more; communication decides whether players obey.
 2. Complex and hosting (the tycoon half).
 3. See the team: face and body per player, gear shown on him, drag onto front / mid / back to set the lineup.
+
+## Pacing ruling 12/26 (Tray)
+- "Real clock on both. We've got to slow down the progression so he doesn't run through the game in 3 hours."
+- Which two things "both" covers is NOT confirmed (the question was asked on the call). Working reading: in the complex, building time and income both run on real time, not game weeks. Confirm before building.
