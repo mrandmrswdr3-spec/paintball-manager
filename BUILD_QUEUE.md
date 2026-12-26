@@ -23,3 +23,12 @@ Fixed Dec 26: a hired staff member who missed a wage now shows as "Sitting out" 
 Done Dec 26: weekly money card is now a Profit and loss statement (revenue, expenses, net profit), itemized by player, sponsor, staff member and purchase.
 
 **Order to confirm with Tray:** he said leaderboard, challenge (sim), then PvP; and separately auto equip, then fields, then weather. Which group goes first is open.
+
+Done Dec 26: **Auto equip** ("Equip best unused" on the player's gear card: best spare marker for his position, then spare parts from the bag; nothing bought).
+
+## Current order (Tray, Dec 26 late)
+1. Different fields per tournament
+2. Weather
+3. **Fans and merchandise** (a new income stream; "he needs money")
+4. **Own a field and host tournaments**, then let the player lay out his own field (builds on the fields work)
+5. Challenge a friend (sim), then live PvP

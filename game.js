@@ -604,6 +604,24 @@
     const bench = S.players.filter(q => slotOf(q.id) < 0 && q.id !== p.id);
     return bench.sort((a, b) => (b.pref === PB.SLOTS[sl]) - (a.pref === PB.SLOTS[sl]) || PB.ovr(b) - PB.ovr(a))[0] || null;
   }
+  // Auto equip: the best gear nobody is using, judged by this player's rating in his own position. First the best
+  // spare marker (his old one goes back on the rack), then any spare parts in the bag that make his marker better.
+  // Nothing is bought. With go=false it only reports what would change.
+  function autoEquip(p, go) {
+    const sl = slotOf(p.id), role = sl >= 0 ? PB.SLOTS[sl] : null;
+    const rate = (mk) => { const e = PB.effective(p, role, S.gear, mk, S.staff.tech); return (e.spd + e.acc + e.sta) / 3 + (e.fp || 0) * 1.5; };
+    const changes = []; let m = mkOf(p);
+    let best = null; S.markers.filter(x => !x.pid).forEach(x => { const r = rate(x); if (r > rate(m) + 0.05 && (!best || r > best.r)) best = { x, r }; });
+    if (best) { changes.push(mkName(best.x)); if (go) { if (m) m.pid = 0; best.x.pid = p.id; } m = best.x; }
+    if (m) {
+      const trial = Object.assign({}, m);
+      PB.PART_SLOTS.forEach(k => {
+        let top = null; PB.CATALOG[k].forEach(it => { if (!(S.bag[it.id] > 0) || it.id === trial[k]) return; const r = rate(Object.assign({}, trial, { [k]: it.id })); if (r > rate(trial) + 0.05 && (!top || r > top.r)) top = { it, r }; });
+        if (top) { changes.push(top.it.name); trial[k] = top.it.id; if (go) fitPart(m, k, top.it); }
+      });
+    }
+    return changes;
+  }
   function viewPlayer(p) {
     const sl = slotOf(p.id), role = sl >= 0 ? PB.SLOTS[sl] : null, m = mkOf(p), eff = PB.effective(p, role, S.gear, m, S.staff.tech), ms = PB.markerStats(m);
     const pos = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${PB.SLOTS.map((r, i) => `<button data-act="p-slot" data-id="${p.id}" data-slot="${i}" aria-pressed="${sl === i}">${PB.SLOT_NAME[r]}<small>${sl === i ? 'here now' : esc(first(byId(S.lineup[i]).name))}</small></button>`).join('')}</div>`;
@@ -634,6 +652,7 @@
       ${picker}
       ${m ? markerArt(m, '') : ''}
       <div class="muted">${m ? mkSummary(m) : 'No upgrades · ' + lb(PB.STOCK_WT) + ' carried'}</div>
+      ${(() => { const c = autoEquip(p, false); return c.length ? `<button class="btn small go" data-act="p-auto" data-id="${p.id}" style="justify-self:start">Equip best unused</button><div class="muted">Would equip: ${esc(c.join(', '))}. Nothing is bought.</div>` : '<div class="muted">Nothing unused would make ' + esc(first(p.name)) + ' better.</div>'; })()}
       ${m ? '<div class="muted">' + PB.PART_SLOTS.map(k => PB.SLOT_LABEL[k] + ': <b>' + esc(PB.ITEM[m[k]].name) + '</b>').join('<br>') + '</div>' : ''}
       <div class="muted">Team gear: <b>${PB.GEAR.cleats.levels[S.gear.cleats]}</b>, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
       <button class="btn small ghost" data-act="go-shop" style="align-self:flex-start">Upgrades happen in the Gear room ›</button></div>`;
@@ -1338,6 +1357,7 @@
         if (j !== i) { if (j >= 0) S.lineup[j] = S.lineup[i]; S.lineup[i] = id; }
         break;
       }
+      case 'p-auto': { const q = byId(+d.id); if (q) autoEquip(q, true); ui.pickMk = false; break; }
       case 'p-marker': {
         const pid = +d.id, cur = S.markers.find(x => x.pid === pid), m = S.markers.find(x => x.id === +d.mk);
         if (!m) { if (cur) cur.pid = 0; }                       // go back to a rental
