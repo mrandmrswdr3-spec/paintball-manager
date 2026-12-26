@@ -73,3 +73,9 @@ Done Dec 26: **Gear room rebuilt as a maintenance bay** (dark screen, rack of ma
 Claude's view: this ranks highest of everything in the queue, because it is what turns watching a match into playing one.
 
 Done Dec 26: **Fans and merchandise.** Wins and titles bring fans, losses cost a few. Three merchandise steps (table, online store, team shop) turn fans into weekly income, shown on Team > Fans and as a Merchandise line on the profit and loss statement.
+
+Dec 26: bolt-on sound rebuilt to play as a media clip (the first version was silent on the phone, likely the silent switch); Test button on the Account screen. Not yet confirmed on a phone.
+
+Added to queue: **team slots under one account** (one login, several teams).
+Stopped mid-start, nothing changed: **change the plan between points** (Tray picked this as next).
+his son has hit the ceiling (everything maxed), so **seasons** is the next priority after that.

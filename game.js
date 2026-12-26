@@ -454,7 +454,7 @@
       ${acctCard()}
       ${saveCard()}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
-      <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div>
+      <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
       <button class="btn ghost small" data-act="reset" style="align-self:center">${ui.armed === 'reset' ? 'Tap again to erase this team' : 'Start over'}</button>`;
   }
@@ -808,18 +808,24 @@
     return out.join(' ') || '<span class="chip">no change</span>';
   }
 
-  // Sounds are made on the spot (no sound files): a ratchet and a clank when a part goes on.
-  let actx = null;
+  // Sounds are built in the browser (no sound files) and played the way music is, so a phone's silent switch
+  // does not mute them: a ratchet and a clank when a part goes on, a chime when something is bought.
+  const SFX = {};
+  function sfxClip(kind) {
+    if (SFX[kind]) return SFX[kind];
+    const rate = 22050, dur = kind === 'bolt' ? 0.55 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
+    const tone = (at, f, d, vol, shape) => { const a = Math.floor(at * rate), len = Math.floor(d * rate); for (let i = 0; i < len && a + i < n; i++) { const t = i / rate, ph = 2 * Math.PI * f * Math.pow(0.6, t / d) * t; const w = shape === 'square' ? (Math.sin(ph) > 0 ? 1 : -1) : shape === 'noise' ? Math.sin(ph) * 0.4 + (((i * 9301 + 49297) % 233280) / 116640 - 1) * 0.6 : Math.sin(ph); buf[a + i] += w * vol * Math.exp(-6 * t / d); } };
+    if (kind === 'bolt') { for (let i = 0; i < 5; i++) tone(i * 0.05, 1100 + i * 90, 0.035, 0.45, 'square'); tone(0.29, 190, 0.24, 0.9, 'noise'); tone(0.29, 1700, 0.12, 0.3, 'sine'); }
+    else { tone(0, 780, 0.1, 0.5, 'sine'); tone(0.1, 1170, 0.18, 0.5, 'sine'); }
+    const bytes = new Uint8Array(44 + n * 2), v = new DataView(bytes.buffer), str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i])) * 32000, true);
+    let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return (SFX[kind] = 'data:audio/wav;base64,' + btoa(bin));
+  }
   function sfx(kind) {
-    if (!S || S.mute) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
-      const t = actx.currentTime;
-      const blip = (at, f, dur, vol, type) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * 0.5), at + dur); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur); o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + dur + 0.03); };
-      if (kind === 'bolt') { for (let i = 0; i < 5; i++) blip(t + i * 0.045, 900 + i * 70, 0.03, 0.1, 'square'); blip(t + 0.27, 210, 0.2, 0.28, 'triangle'); blip(t + 0.27, 1500, 0.09, 0.07, 'sine'); }
-      else if (kind === 'cash') { blip(t, 700, 0.07, 0.12, 'sine'); blip(t + 0.08, 1050, 0.12, 0.12, 'sine'); }
-    } catch (e) { /* no sound on this device */ }
+    if (!S || S.mute || typeof Audio === 'undefined') return;
+    try { const a = new Audio(sfxClip(kind === 'bolt' ? 'bolt' : 'cash')); a.volume = 1; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* no sound on this device */ }
   }
 
   // The gear room is a maintenance bay: the rack of markers across the top, the one on the bench drawn from its
@@ -1429,6 +1435,7 @@
       case 'slot-pick': ui.slotPick = ui.slotPick === d.k ? '' : d.k; break;
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
+      case 'sfx-test': sfx('bolt'); return;
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
       case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }
       case 'bay-mk': ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
