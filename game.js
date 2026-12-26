@@ -1428,23 +1428,62 @@
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const names = lineupIds().map(id => first(byId(id).name)).concat(opp.players.map(p => first(p.name)));
     const m = { points: [], score: [t.live.sa, t.live.sb], won: false, live: !full, shown: [t.live.sa, t.live.sb] };
-    livePoint(m, opp);
-    if (full) while (!decided(m)) livePoint(m, opp);
+    livePoint(m, opp, full);
+    if (full) while (!decided(m)) livePoint(m, opp, true);
     startPlayback(m, opp, names);
   }
   const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
-  function livePoint(m, opp) {
+  // How many calls he gets in one point: one, and a second once the coach is a former division player or better.
+  const callsPer = () => 1 + ((S.staff.coach || 0) >= 2 ? 1 : 0);
+  const indexPt = pt => { pt.byTick = {}; pt.shots.forEach(x => (pt.byTick[x.t] = pt.byTick[x.t] || []).push(x)); pt.outsAt = {}; pt.outs.forEach(o => (pt.outsAt[o.t] = pt.outsAt[o.t] || []).push(o)); };
+  // One live point. Its dice (seed), the opponent's plan and any calls already made are saved before it is played,
+  // so reloading in the middle replays the very same point instead of dealing a new one.
+  // auto = no stops (Sim it, Skip to result). Otherwise it stops for the coach's call and returns with pt.X set.
+  function livePoint(m, opp, auto) {
     const t = S.tour, lv = t.live;
-    const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
-    const pt = PB.simPointK(lineupStats(), opp.players, S.plan, oppPlan, R, fatigue(opp), lv.k);
-    pt.planA = S.plan; pt.planB = oppPlan;
-    pt.byTick = {}; pt.shots.forEach(x => (pt.byTick[x.t] = pt.byTick[x.t] || []).push(x));
-    pt.outsAt = {}; pt.outs.forEach(o => (pt.outsAt[o.t] = pt.outsAt[o.t] || []).push(o));
-    m.points.push(pt); m.score[pt.winner]++;
-    lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = oppPlan;
+    if (!lv.cur) {
+      const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
+      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto };
+      save();
+    }
+    const cur = lv.cur; if (auto) cur.auto = true;
+    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, fatigue(opp), lv.k);
+    const pt = { X, rng, planA: cur.plan, planB: cur.opp, frames: X.frames, shots: X.shots, outs: X.outs, winner: -1, said: [], asks: 0, seen: 0 };
+    m.points.push(pt);
+    runLive(m, opp, pt);
+  }
+  // Run the point on from where it stands. Stops at the next moment for a call unless one is already on file.
+  function runLive(m, opp, pt) {
+    const lv = S.tour.live, cur = lv.cur, X = pt.X;
+    for (;;) {
+      const stop = cur.auto || pt.asks >= callsPer() ? null : pt.asks === 0 ? (x => x.outs.length > 0 || x.t >= 10) : (x => x.outs.length > pt.seen);
+      const paused = PB.pointRun(X, pt.rng, stop);
+      if (!paused) break;
+      pt.seen = X.outs.length;
+      const c = cur.calls[pt.asks];
+      if (c === undefined) { indexPt(pt); pt.waiting = true; return; }     // wait for the coach
+      applyCall(pt, c);
+    }
+    const res = PB.pointEnd(X, pt.rng);
+    pt.winner = res.winner; pt.reason = res.reason; pt.left = res.left; pt.waiting = false; pt.X = null; indexPt(pt);
+    m.score[pt.winner]++;
+    lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = cur.opp; lv.cur = null;
     if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); } else save();
   }
-  function finishLive() { const M = match; if (M && M.m.live) while (!decided(M.m)) livePoint(M.m, M.opp); }
+  // c = [slot, kind] or null for "no call". Says what happened so the ticker can tell him.
+  function applyCall(pt, c) {
+    pt.asks++;
+    if (!c) { pt.said.push({ t: pt.X.t, text: 'No call. They play on.' }); return; }
+    const who = first(byId(lineupIds()[c[0]]).name), r = PB.pointOrder(pt.X, 0, c[0], c[1], pt.rng);
+    pt.said.push({ t: pt.X.t, text: r.ok ? ({ push: who + ' pushes up!', hold: who + ' digs in.', cover: who + ' lays down cover fire.' })[c[1]] : who + " didn't hear the call." });
+  }
+  // Skip to result: finish the point in hand with no more calls, then play out the rest of the match the same way.
+  function finishLive() {
+    const M = match; if (!M || !M.m.live) return;
+    const last = M.m.points[M.m.points.length - 1];
+    if (last && last.X && S.tour && S.tour.live && S.tour.live.cur) { S.tour.live.cur.auto = true; last.waiting = false; runLive(M.m, M.opp, last); }
+    while (!decided(M.m)) livePoint(M.m, M.opp, true);
+  }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
     const tier = PB.TIERS[t.tier], E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
@@ -1715,6 +1754,8 @@
       case 'skip': if (match) { finishLive(); endPlayback(); } return;
       case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; coachPanel(); } return;
       case 'coach-go': coachGo(); return;
+      case 'call-who': if (match && match.phase === 'call') { match.callWho = +d.i; callPanel(); } return;
+      case 'call-go': callGo(d.k || ''); return;
       case 'match-close': match = null; go(S.ob ? 'hq' : 'events'); return;
     }
     if (S) save();
@@ -1767,7 +1808,9 @@
           M.splats.push({ x: pos[0], y: pos[1], c: o.by < M.n ? S.color : themColor(), seed: o.who * 7 + M.tick });
           setTicker(`${M.names[o.by]} tags ${M.names[o.who]}!`);
         });
+        (P.said || []).forEach(x => { if (x.t === M.tick - 1 && !x.shown) { x.shown = true; setTicker(x.text); } });
       }
+      if (M.tick >= L - 1 && P.waiting) { M.tick = L - 1; M.frac = 0; M.phase = 'call'; draw(); callPanel(); return; }   // mid-point: the coach's call
       if (M.tick >= L - 1) {
         M.tick = L - 1; M.frac = 0; M.phase = 'pause'; M.timer = 1300;
         M.score[P.winner]++; setScore();
@@ -1797,6 +1840,34 @@
       <div class="planrow">${['rush', 'hold', 'flank'].map(k => `<button class="planbtn" data-act="coach-plan" data-k="${k}" aria-pressed="${S.plan === k}"><b>${PB.PLAN_INFO[k].name}</b><small>beats ${PB.PLAN_INFO[PB.PLAN_INFO[k].beats].name}</small></button>`).join('')}</div>
       <button class="btn go wide" data-act="coach-go">Play point ${n}</button>`;
     setTicker('Point ' + n + ' is next. Keep your plan or change it.');
+  }
+  // In the middle of a point: one player, one order. Push, hold or cover, or let them play.
+  function callPanel() {
+    const M = match, ctl = $('#mctl'); if (!M || !ctl) return;
+    const P = M.m.points[M.pt], X = P.X, ids = lineupIds();
+    const mine = ids.map((id, i) => ({ i, p: byId(id), alive: X.ps[i].alive })), up = mine.filter(x => x.alive).length, them = X.ps.filter(q => q.team === 1 && q.alive).length;
+    if (M.callWho == null || !mine[M.callWho] || !mine[M.callWho].alive) M.callWho = mine.find(x => x.alive).i;
+    const why = up > them ? 'You are a player up.' : up < them ? 'You are a player down.' : P.outs.length ? 'One down each.' : 'Everyone is in position.';
+    const hear = Math.round(PB.hearOdds(X.C.com[0]) * 100), left = callsPer() - P.asks;
+    ctl.style.display = 'grid'; ctl.style.gridTemplateColumns = '1fr';
+    ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Time out · ${up} v ${them}${left > 1 ? ' · ' + left + ' calls left' : ''}</div><div>${why} One player, one order. He hears it ${hear}% of the time.</div></div>
+      <div class="planrow" style="grid-template-columns:repeat(${mine.length > 3 ? 3 : mine.length},1fr)">${mine.map(x => `<button class="planbtn" data-act="call-who" data-i="${x.i}" aria-pressed="${x.i === M.callWho}" ${x.alive ? '' : 'disabled'}><b>${esc(first(x.p.name))}</b><small>${x.alive ? PB.SLOT_NAME[PB.rolesFor(ids.length)[x.i]] : 'Out'}</small></button>`).join('')}</div>
+      <div class="planrow">${['push', 'hold', 'cover'].map(k => `<button class="planbtn" data-act="call-go" data-k="${k}"><b>${PB.CALL[k].name}</b><small>${PB.CALL[k].does}</small></button>`).join('')}</div>
+      <button class="btn ghost wide" data-act="call-go" data-k="">No call, play on</button>`;
+    setTicker('Time out. Your call.');
+    const v = $('#view'); if (v) v.scrollTop = v.scrollHeight;      // bring the orders into reach; the field stays in view above
+  }
+  function callGo(kind) {
+    const M = match, ctl = $('#mctl'); if (!M || M.phase !== 'call') return;
+    const P = M.m.points[M.pt], lv = S.tour && S.tour.live; if (!P.X || !lv || !lv.cur) return;
+    const c = kind ? [M.callWho, kind] : null;
+    lv.cur.calls[P.asks] = c; save();                 // on file before it plays, so a reload cannot take it back
+    P.waiting = false; applyCall(P, c);
+    runLive(M.m, M.opp, P);
+    M.phase = 'play'; M.last = 0;
+    if (ctl) { ctl.style.gridTemplateColumns = '1fr 1fr'; ctl.innerHTML = `<button class="btn ghost" data-act="speed" id="spd">Speed ×${M.speed}</button><button class="btn" data-act="skip">Skip to result</button>`; }
+    setTicker(P.said[P.said.length - 1].text); P.said[P.said.length - 1].shown = true;
+    requestAnimationFrame(loop);
   }
   function coachGo() {
     const M = match, ctl = $('#mctl'); if (!M || M.phase !== 'coach') return;

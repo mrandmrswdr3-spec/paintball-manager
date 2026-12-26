@@ -135,3 +135,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - See the team: faces, bodies, gear shown, drag onto front / mid / back.
 - Calls during a point: one pause at the key moment; push / hold / cover.
 - My advice, given on the call: finish the queue, then freeze features and put 5 to 10 kids on a fresh team; watch next-day and one-week return.
+
+## Done 12/26: calls during a point
+- Coach it only. The point stops once at the first tag (or when everyone is set) for a time out: pick a player, then Push, Hold or Cover, or No call.
+- A second time out per point once the coach is level 2 or better. Communication decides whether the player hears it (50% to 97%).
+- The point's dice, the opponent's plan and each call are saved before they play, so a reload replays the same point and cannot take a call back.
+- Engine: `pointInit / pointRun / pointEnd / pointOrder`. Uncoached points are bit-for-bit the same as before (400/400 matches).
+- Measured, equal teams, call always heard: the right call is worth about 3 to 5 points of win chance; pushing the front man at even numbers costs about 5. First-guess tuning.
+- Not yet: opponents never make calls; nothing on the field shows who is dug in or covering; pre-match odds ignore calls.

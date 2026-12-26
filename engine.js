@@ -134,6 +134,12 @@
     if (C.hot[C.gi]) p *= 1 + T.focus * rel(tw[s.team]);              // Teamwork: two players on one target
     if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * (wx === 'hot' ? 1.6 : 1) * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
     p *= (s.st.rof || 1);
+    // Coach's calls. None of these flags exist unless a call was made, so an uncoached point is untouched.
+    if (g.dug) p *= PB.CALL_TUNE.dug;
+    if (s.dug) p *= PB.CALL_TUNE.dugAim;
+    if (s.pushed && !s.moving) p *= PB.CALL_TUNE.pushAim;
+    if (C.cov && C.cov[g.team] > 0 && !g.cover) p *= PB.CALL_TUNE.cover;
+    if (s.cover) p *= PB.CALL_TUNE.coverAim;
     return Math.min(p, 0.6);
   }
   PB.TUNE = { moving: 1.2, wideRun: 0.25, rushVsWide: 2.6, flankAngle: 3.0, holdLane: 1.17, rushVsHold: 1.25, rushVsFlank: 1.15, flankVsHold: 1.05,
@@ -148,18 +154,22 @@
   };
 
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
-  PB.simulatePoint = function (A, B, planA, planB, rand, field) {
-    const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3], F = field || PB.FIELD0, ticks = Math.round(PB.MAX_TICKS * F.len);
+  // A point is built in three steps so a coach can stop it and make a call: pointInit, pointRun (as many times as
+  // needed), pointEnd. simulatePoint runs all three straight through and is unchanged for everyone who makes no call.
+  PB.pointInit = function (A, B, planA, planB, field) {
+    const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3], F = field || PB.FIELD0;
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt, F));
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt, F));
-    const frames = [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }];
-    const shots = [];
-    const outs = [];
-    let winner = -1, reason = 'elim';
+    return { ps, n, F, ticks: Math.round(PB.MAX_TICKS * F.len), t: 0, winner: -1, reason: 'elim', done: false,
+      frames: [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }], shots: [], outs: [],
+      C: { t: 0, gi: 0, hot: {}, field: F, cov: [0, 0], tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] } };
+  };
+  // Runs ticks until the point is decided, time runs out, or stop(X) says to pause after a tick. Returns true when paused.
+  PB.pointRun = function (X, rand, stop) {
+    const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
     const count = t => ps.filter(p => p.alive && p.team === t).length;
-    const C = { t: 0, gi: 0, hot: {}, field: F, tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] };
-
-    for (let t = 1; t <= ticks && winner < 0; t++) {
+    while (X.t < X.ticks && X.winner < 0) {
+      const t = ++X.t;
       for (const p of ps) {
         if (!p.alive) continue;
         if (p.moving) {
@@ -198,22 +208,51 @@
         const hit = rand() < hitChance(s, g, count(s.team), count(g.team), C);
         C.hot[C.gi] = 1;
         shots.push({ t, from: si, to: gi, hit });
-        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); }
+        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
       }
-      frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
+      X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
       const a = count(0), b = count(1);
-      if (a === 0 || b === 0) winner = a > 0 ? 0 : 1;
+      if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
+      else if (stop && stop(X)) return true;
     }
-    if (winner < 0) {
-      reason = 'time';
+    return false;
+  };
+  PB.pointEnd = function (X, rand) {
+    const ps = X.ps, count = t => ps.filter(p => p.alive && p.team === t).length;
+    if (X.winner < 0) {
+      X.reason = 'time';
       const a = count(0), b = count(1);
-      if (a !== b) winner = a > b ? 0 : 1;
+      if (a !== b) X.winner = a > b ? 0 : 1;
       else {
         const pow = t => ps.filter(p => p.alive && p.team === t).reduce((s, p) => s + p.st.acc + p.st.sta, 0);
-        winner = pow(0) + rand() * 60 >= pow(1) + rand() * 60 ? 0 : 1;
+        X.winner = pow(0) + rand() * 60 >= pow(1) + rand() * 60 ? 0 : 1;
       }
     }
-    return { winner, reason, frames, shots, outs, left: [count(0), count(1)] };
+    X.done = true;
+    return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, left: [count(0), count(1)] };
+  };
+  // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
+  PB.simulatePoint = function (A, B, planA, planB, rand, field) {
+    const X = PB.pointInit(A, B, planA, planB, field);
+    PB.pointRun(X, rand);
+    return PB.pointEnd(X, rand);
+  };
+  // A coach's call in the middle of a point: one player, one order. Whether he hears it depends on the team's
+  // Communication. push: break cover and run up the field. hold: dig in where he is. cover: lay down fire so
+  // teammates are harder to hit.
+  PB.CALL = { push: { name: 'Push', does: 'Runs up the field for a close shot. Exposed while he runs.' }, hold: { name: 'Hold', does: 'Digs in. Much harder to hit, but his own aim drops.' }, cover: { name: 'Cover', does: 'Lays down fire. Teammates are harder to hit; his own aim drops.' } };
+  PB.CALL_TUNE = { push: 0.2, pushAim: 1.5, dug: 0.7, dugAim: 0.85, cover: 0.72, coverAim: 0.93 };
+  PB.hearOdds = com => clamp(0.45 + 0.5 * (com == null ? 50 : com) / 99, 0.5, 0.97);
+  PB.pointOrder = function (X, team, slot, kind, rand) {
+    const p = X.ps[team * X.n + slot];
+    if (!p || !p.alive || !PB.CALL[kind]) return { ok: false, dead: true };
+    if (rand() >= PB.hearOdds(X.C.com[team])) return { ok: false };
+    if (p.cover) { p.cover = false; X.C.cov[team]--; }
+    p.dug = false; p.pushed = false;
+    if (kind === 'push') { p.ty = clamp(p.ty + (team === 0 ? 1 : -1) * PB.CALL_TUNE.push, 0.05, 0.95); p.moving = true; p.settled = 0; p.pushed = true; }
+    else if (kind === 'hold') { p.tx = p.x; p.ty = p.y; p.moving = false; p.dug = true; }
+    else { p.cover = true; X.C.cov[team]++; }
+    return { ok: true };
   };
 
   // First to 2 points.
@@ -239,6 +278,12 @@
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
     return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field);
+  };
+  // The same k-th point, but opened for a coach: returns the paused-able state instead of a finished point.
+  PB.pointInitK = function (A, B, planA, planB, opts, k) {
+    const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
+    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
+    return PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
   };
 
   // Rating gap to win chance, fitted to the match sim: +10 rating is about 68%, +20 about 83%.
