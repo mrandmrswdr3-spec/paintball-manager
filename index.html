@@ -45,8 +45,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #1b7fd4;outline-offse
 #cash{font:400 17px/1 var(--display);color:var(--ink);background:var(--gold);padding:7px 10px;border-radius:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 #view{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink)}
-#tabs button{background:none;border:0;color:#aab1b5;font:700 15px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;padding:15px 4px 13px;border-top:4px solid transparent}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink)}
+#tabs button{background:none;border:0;color:#aab1b5;font:700 14px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;padding:15px 4px 13px;border-top:4px solid transparent}
 #tabs button[aria-current="true"]{color:var(--paper);border-top-color:var(--you)}
 #tabs[hidden]{display:none}
 
@@ -190,6 +190,10 @@ h3{font:700 17px/1.2 var(--body)}
 .cupbox{display:flex;flex-direction:column;align-items:center;gap:2px;background:#f4efe2;border-radius:8px;padding:8px 4px;text-align:center}
 .cupbox small{font-size:12px;color:#555}
 .cup{display:flex;justify-content:center}
+.site{flex:none;position:relative;border-radius:14px;overflow:hidden;border:2.5px solid var(--ink);line-height:0;background:#0b1220}
+.site svg{display:block}
+.lotbtn{position:absolute;background:none;border:2px solid transparent;border-radius:8px;padding:0}
+.lotbtn[aria-pressed="true"]{border-color:#f2b705;box-shadow:0 0 0 2px rgba(242,183,5,.25)}
 .banner{background:var(--ink);color:var(--paper);border-radius:12px;padding:16px;display:grid;gap:6px;border-left:10px solid var(--gold)}
 .banner h2{font-size:24px}
 .swatches{display:flex;gap:10px}
@@ -226,12 +230,13 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="team">Team</button>
     <button data-tab="shop">Gear</button>
     <button data-tab="events">Events</button>
+    <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798322794"></script>
-<script src="advice.js?v=1798322794"></script>
-<script src="storage.js?v=1798322794"></script>
-<script src="cloud.js?v=1798322794"></script>
-<script src="game.js?v=1798322794"></script>
+<script src="engine.js?v=1798323298"></script>
+<script src="advice.js?v=1798323298"></script>
+<script src="storage.js?v=1798323298"></script>
+<script src="cloud.js?v=1798323298"></script>
+<script src="game.js?v=1798323298"></script>
 </body>
 </html>

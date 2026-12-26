@@ -121,3 +121,17 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 ## Pacing ruling 12/26 (Tray)
 - "Real clock on both. We've got to slow down the progression so he doesn't run through the game in 3 hours."
 - Which two things "both" covers is NOT confirmed (the question was asked on the call). Working reading: in the complex, building time and income both run on real time, not game weeks. Confirm before building.
+
+## Done 12/26: the complex, first version
+- New Complex tab. Five buildings, three levels each: Home turf (fans every week), Seating (wins bring more fans), Concessions (weekly money per fan), Gym (energy back each prep day), Pro shop (merchandise pays more).
+- Opens after the first tournament title. Field first; nothing outgrows the field. One crew, one job at a time.
+- Build time is on the real clock (2 min up to 12 h) and keeps running with the game closed. Income runs with the game week (Tray: "income needs to run with game seasons, or games played").
+- Not yet: hosting events; skip button; folding the old Home field upgrade and the merch stand into the complex. Costs and times are a first guess. Changing the phone's clock finishes a build.
+
+## Design rulings 12/26 (Tray), not built
+- Research and development: a new tab under Sponsors. A marker sponsor opens research on every marker part. Tracks: weight, rate of fire, accuracy, reliability, air efficiency, gentle on paint. Real-clock timers.
+- Things breaking and players getting injured do not exist yet; reliability needs that first.
+- Owner's page: who signed up, who played today, who came back, and time played. Time played is not recorded yet.
+- See the team: faces, bodies, gear shown, drag onto front / mid / back.
+- Calls during a point: one pause at the key moment; push / hold / cover.
+- My advice, given on the call: finish the queue, then freeze features and put 5 to 10 kids on a fresh team; watch next-day and one-week return.

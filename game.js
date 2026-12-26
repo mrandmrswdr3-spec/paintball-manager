@@ -408,7 +408,7 @@
   // money once you sell them something: each step up in merchandise earns more per fan, every week.
   const MERCH = [{ name: 'Nothing for sale', per: 0, cost: 0 }, { name: 'Merch table', per: 0.5, cost: 500 }, { name: 'Online store', per: 1, cost: 3000 }, { name: 'Team shop', per: 2, cost: 12000 }];
   const fansOn = () => (S.fans || 0) > 0 || (S.trophies || []).some(n => n > 0);
-  const merchPay = () => Math.round((S.fans || 0) * MERCH[S.merch || 0].per / 10) * 10;
+  const merchPay = () => Math.round((S.fans || 0) * MERCH[S.merch || 0].per * cxMerch() / 10) * 10;
   const addFans = n => { S.fans = Math.max(0, Math.round((S.fans || 0) + n)); };
   function fansCard() {
     if (!fansOn()) return '';
@@ -460,6 +460,96 @@
         <button class="btn small ghost" data-act="load-open" style="align-self:flex-start">${ui.loadOpen ? 'Close' : 'Load a save code'}</button>
         ${ui.loadOpen ? `<label for="load-code">Paste a save code<textarea id="load-code" rows="4" placeholder="PB1.…">${esc(ui.loadText)}</textarea></label>${ui.loadErr ? '<div style="color:var(--bad)">' + esc(ui.loadErr) + '</div>' : ''}<button class="btn small" data-act="load-go" style="align-self:flex-start">Load this team</button>` : ''}
       </div>`;
+  }
+
+  /* ---------- The complex: buildings he owns. Each one takes real time to build, one crew at a time. ---------- */
+  const CX = {
+    field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [1500, 9000, 45000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${[0, 4, 12, 30][l]} fans a week` },
+    stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [4000, 22000, 100000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `Wins bring ${[0, 25, 50, 100][l]}% more fans` },
+    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [1500, 9000, 40000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by how many fans you have.', fx: l => `$${[0, 0.15, 0.3, 0.5][l].toFixed(2)} a fan each week` },
+    gym: { name: 'Gym', lv: ['Weight shed', 'Team gym', 'Performance center'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'Players recover faster during prep week.', fx: l => `+${[0, 2, 4, 6][l]} energy back per player each day` },
+    shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${[0, 20, 40, 60][l]}% more` }
+  };
+  const CX_ORDER = ['field', 'stands', 'conc', 'gym', 'shop'];
+  const cx = () => (S.cx || (S.cx = { lv: {}, job: null }));
+  const cxLv = k => (S && S.cx && S.cx.lv[k]) || 0;
+  const cxOpen = () => (S.trophies || []).some(n => n > 0) || CX_ORDER.some(k => cxLv(k) > 0) || !!(S.cx && S.cx.job);
+  const cxFans = () => [0, 4, 12, 30][cxLv('field')];
+  const cxWinFans = () => 1 + [0, 0.25, 0.5, 1][cxLv('stands')];
+  const cxConc = () => Math.round((S.fans || 0) * [0, 0.15, 0.3, 0.5][cxLv('conc')] / 10) * 10;
+  const cxRest = () => [0, 2, 4, 6][cxLv('gym')];
+  const cxMerch = () => 1 + [0, 0.2, 0.4, 0.6][cxLv('shop')];
+  const clock = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); if (ms <= 0) return 'done'; if (ms < 60000) return Math.ceil(ms / 1000) + ' sec'; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
+  const span = min => min < 60 ? min + ' min' : (min / 60) + ' h';
+  // A finished build is collected the next time the game draws, even if he was away.
+  function cxTick() {
+    const j = S && S.cx && S.cx.job; if (!j || Date.now() < j.to) return false;
+    S.cx.lv[j.k] = j.lv; S.cx.job = null; ui.cxDone = CX[j.k].lv[j.lv - 1]; ui.cxSel = j.k; return true;
+  }
+  function cxWhyNot(k) {
+    const l = cxLv(k);
+    if (l >= 3) return 'Fully built';
+    if (!cxOpen()) return 'Win a tournament first';
+    if (S.cx && S.cx.job) return S.cx.job.k === k ? 'Building now' : 'The crew is busy';
+    if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
+    if (k !== 'field' && l >= cxLv('field')) return 'Upgrade the field first';
+    if (S.cash < CX[k].cost[l]) return 'Need ' + money(CX[k].cost[l]);
+    return '';
+  }
+  function cxBuild(k) {
+    if (!CX[k] || cxWhyNot(k)) return;
+    const l = cxLv(k), c = CX[k].cost[l];
+    S.cash -= c; book('out', 'Complex', CX[k].lv[l], c);
+    cx().job = { k, lv: l + 1, at: Date.now(), to: Date.now() + CX[k].min[l] * 60000 };
+    ui.cxDone = '';
+  }
+  // The site, drawn. Empty lots, scaffolding while the crew works, and buildings that grow with each level.
+  function cxArt() {
+    const C = S.color, ink = '#14171a', job = S.cx && S.cx.job, lit = cxLv('stands') >= 3 || cxLv('field') >= 3;
+    const lot = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="#f4efe2" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#f4efe2" fill-opacity=".7" font-family="sans-serif">${t}</text>`;
+    const scaf = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f2b705" fill-opacity=".18" stroke="#f2b705" stroke-width="1.5"/>${[.25, .5, .75].map(f => `<line x1="${x + w * f}" y1="${y}" x2="${x + w * f}" y2="${y + h}" stroke="#f2b705" stroke-width="1.2"/>`).join('')}<line x1="${x}" y1="${y + h / 2}" x2="${x + w}" y2="${y + h / 2}" stroke="#f2b705" stroke-width="1.2"/><path d="M${x + w - 6} ${y}v-26h-22m22 0l-8 9" fill="none" stroke="#f2b705" stroke-width="2"/><line x1="${x + w - 24}" y1="${y - 26}" x2="${x + w - 24}" y2="${y - 12}" stroke="#f2b705" stroke-width="1"/>`;
+    const win = (x, y, n, on) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * 9}" y="${y}" width="6" height="6" fill="${on ? '#ffe9a8' : '#2a3338'}"/>`).join('');
+    const part = (k, x, y, w, h, t, draw) => (job && job.k === k ? (cxLv(k) ? draw(cxLv(k)) : '') + scaf(x, y, w, h) : cxLv(k) ? draw(cxLv(k)) : lot(x, y, w, h, t));
+    const field = l => `<rect x="96" y="150" width="168" height="78" rx="5" fill="${['', '#3f8f4a', '#3a9a4e', '#2fa653'][l]}" stroke="#f4efe2" stroke-width="2"/>${l >= 2 ? [0, 1, 2, 3, 4, 5].map(i => `<rect x="${96 + i * 28}" y="150" width="14" height="78" fill="#fff" fill-opacity=".06"/>`).join('') : ''}<line x1="180" y1="150" x2="180" y2="228" stroke="#f4efe2" stroke-opacity=".6"/>${[[122, 170], [122, 208], [150, 189], [210, 189], [238, 170], [238, 208]].concat(l >= 2 ? [[180, 165], [180, 213]] : []).map(([x, y], i) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="${i % 2 ? 5 : 2}" fill="${i < 3 ? C : '#f4efe2'}" stroke="${ink}"/>`).join('')}${l >= 3 ? `<rect x="92" y="146" width="176" height="86" rx="7" fill="none" stroke="${C}" stroke-width="2.5"/>` : ''}`;
+    const stands = l => l === 1 ? `<path d="M120 142h120l-8-22h-104z" fill="#8d99a0" stroke="${ink}" stroke-width="2"/><path d="M124 135h112M127 128h106" stroke="${ink}"/>`
+      : l === 2 ? `<path d="M104 142h152l-10-34h-132z" fill="#9aa6ad" stroke="${ink}" stroke-width="2"/><path d="M108 132h144M111 122h138M114 113h132" stroke="${ink}"/><path d="M100 108h160l-6-10h-148z" fill="${C}" stroke="${ink}" stroke-width="2"/>`
+      : `<path d="M84 142h192l-14-52h-164z" fill="#a9b4ba" stroke="${ink}" stroke-width="2"/><path d="M88 130h184M92 118h176M95 106h170M98 96h164" stroke="${ink}"/><path d="M78 90h204l-8-14h-188z" fill="${C}" stroke="${ink}" stroke-width="2"/><rect x="130" y="78" width="100" height="10" fill="${ink}"/><text x="180" y="86.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#f4efe2" font-family="sans-serif">${esc(S.name.toUpperCase().slice(0, 18))}</text>${[70, 290].map(x => `<line x1="${x}" y1="142" x2="${x}" y2="52" stroke="#c9d1d5" stroke-width="3"/><rect x="${x - 9}" y="44" width="18" height="10" fill="#fff6c9" stroke="${ink}"/><path d="M${x} 54l${x < 180 ? 60 : -60} 90h${x < 180 ? -44 : 44}z" fill="#fff6c9" fill-opacity=".13"/>`).join('')}`;
+    const box = (x, y, w, h, l, sign, roof) => `<rect x="${x}" y="${y + (3 - l) * h * .18}" width="${w}" height="${h - (3 - l) * h * .18}" fill="#e9e2d0" stroke="${ink}" stroke-width="2"/><rect x="${x - 3}" y="${y + (3 - l) * h * .18 - 7}" width="${w + 6}" height="8" fill="${roof}" stroke="${ink}" stroke-width="2"/>${win(x + 6, y + h - 26, Math.floor((w - 10) / 9), lit || l >= 2)}${l >= 2 ? win(x + 6, y + h - 40, Math.floor((w - 10) / 9), true) : ''}<rect x="${x + w / 2 - 5}" y="${y + h - 13}" width="10" height="13" fill="${ink}"/><text x="${x + w / 2}" y="${y + (3 - l) * h * .18 - .5}" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fff" font-family="sans-serif">${sign}</text>`;
+    const gym = l => box(14, 150, 62, 70, l, 'GYM', '#3a4a52');
+    const shop = l => box(284, 150, 62, 70, l, 'PRO SHOP', C);
+    const conc = l => `<rect x="${146 - l * 6}" y="244" width="${68 + l * 12}" height="${14 + l * 3}" fill="#e9e2d0" stroke="${ink}" stroke-width="2"/><path d="M${142 - l * 6} 244h${76 + l * 12}l-5-9h-${66 + l * 12}z" fill="#c8102e" stroke="${ink}" stroke-width="2"/>${Array.from({ length: 3 + l * 2 }, (_, i) => `<rect x="${146 - l * 6 + i * 12}" y="235.5" width="6" height="8" fill="#fff" fill-opacity=".85"/>`).join('')}`;
+    const crowd = Math.min(40, Math.floor((S.fans || 0) / 60)), ppl = cxLv('stands') ? Array.from({ length: crowd }, (_, i) => `<circle cx="${128 + (i * 37 % 104)}" cy="${139 - (i % 3) * 7}" r="1.8" fill="${i % 4 ? '#f4efe2' : C}"/>`).join('') : '';
+    return `<svg viewBox="0 0 360 280" width="100%" role="img" aria-label="Your complex">
+      <defs><linearGradient id="cxsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset=".55" stop-color="#1c2b45"/><stop offset="1" stop-color="#3b3350"/></linearGradient></defs>
+      <rect width="360" height="280" fill="url(#cxsky)"/>${[[30, 22], [88, 40], [150, 16], [214, 34], [276, 20], [330, 46], [58, 62], [300, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#fff" fill-opacity=".7"/>`).join('')}
+      <path d="M0 120q60-34 120-12t120-10 120 8v174H0z" fill="#16261c"/><rect y="138" width="360" height="142" fill="#1f3a26"/>
+      <path d="M0 262h360v18H0z" fill="#2b3035"/><path d="M0 271h360" stroke="#f2b705" stroke-dasharray="12 10"/>
+      ${part('stands', 104, 104, 152, 38, 'SEATING', stands)}${ppl}${part('field', 96, 150, 168, 78, 'FIELD LOT', field)}${part('gym', 14, 150, 62, 70, 'GYM', gym)}${part('shop', 284, 150, 62, 70, 'PRO SHOP', shop)}${part('conc', 146, 240, 68, 18, 'FOOD', conc)}
+    </svg>`;
+  }
+  function viewComplex() {
+    const open = cxOpen(), job = S.cx && S.cx.job, sel = CX[ui.cxSel] ? ui.cxSel : (job ? job.k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
+    const spots = { stands: [29, 37, 42, 14], field: [27, 53, 46, 29], gym: [4, 53, 17, 26], shop: [79, 53, 17, 26], conc: [38, 85, 24, 8] };
+    const hot = CX_ORDER.map(k => `<button class="lotbtn" data-act="cx-sel" data-k="${k}" aria-label="${CX[k].name}" aria-pressed="${k === sel}" style="left:${spots[k][0]}%;top:${spots[k][1]}%;width:${spots[k][2]}%;height:${spots[k][3]}%"></button>`).join('');
+    const banner = job ? `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Crew at work</div><div><b>${CX[job.k].lv[job.lv - 1]}</b> is ready in <b id="cxclock">${clock(job.to - Date.now())}</b>. Building keeps going while you play, and while the game is closed.</div></div>`
+      : ui.cxDone ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished. The crew is free for the next job.</div></div>`
+      : !open ? `<div class="banner"><div class="eyebrow">Not yet</div><div>Win your first tournament and the land is yours to build on.</div></div>` : '';
+    const row = k => {
+      const l = cxLv(k), b = CX[k], why = cxWhyNot(k), mine = job && job.k === k;
+      return `<div class="card${k === sel ? '' : ' soft'}" ${k === sel ? 'style="border-color:var(--you)"' : ''}>
+        <div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div><span class="tag ${l ? 'gold' : 'line'}">Level ${l} of 3</span></div>
+        <div class="muted">${b.what}</div>
+        ${l ? `<div><b>Now:</b> ${b.fx(l)}</div>` : ''}
+        ${l < 3 ? `<div><b>${l ? 'Next' : 'Build'}: ${b.lv[l]}</b> · ${b.fx(l + 1)}</div><div class="row"><span class="muted">${money(b.cost[l])} · takes ${span(b.min[l])}</span><button class="btn small ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${mine ? 'Building…' : why || 'Build'}</button></div>` : '<div class="muted">Fully built.</div>'}
+      </div>`;
+    };
+    const weekly = cxConc(), bits = [cxFans() ? '+' + cxFans() + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
+    return `<div class="row"><h2>Complex</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
+      <div class="site">${cxArt()}${hot}</div>
+      ${banner}
+      ${bits ? `<div class="muted" style="text-align:center">Every week the complex brings in ${bits}.</div>` : ''}
+      ${row(sel)}${CX_ORDER.filter(k => k !== sel).map(row).join('')}
+      <div class="muted">One crew, one job at a time. Tap a spot on the site to see it.</div>`;
   }
 
   // A season cup. Each season's cup gets its own metal and ribbon, so the case fills with different ones.
@@ -615,6 +705,7 @@
     const from = S.day, rows = {};
     for (let d = 0; d < n && S.day <= PB.PREP_DAYS; d++) {
       S.players.forEach(p => {
+        if (cxRest()) p.health = Math.min(100, p.health + cxRest());
         const r = rows[p.id] || (rows[p.id] = { n: p.name, cash: 0, spd: 0, acc: 0, sta: 0, miss: 0, raise: 0, rest: 0 });
         const j = S.jobs[p.id] || 'work';
         if (j === 'rest') { p.health = Math.min(100, p.health + PB.ENERGY.rest); p.rested = (p.rested || 0) + 1; r.rest++; S.jobs[p.id] = S.jobBack[p.id] || 'work'; return; }
@@ -1232,6 +1323,8 @@
   function render() {
     const view = $('#view');
     PB.setSeason(S ? S.season || 1 : 1);
+    if (S && cxTick()) { S.t = Date.now(); saveLocal(); cloudPush(); }
+    cxClock();
     const tn = $('#team-name'), lc = $('#load-code');   // keep anything being typed across a redraw
     if (tn) ui.setupName = tn.value;
     if (lc) ui.loadText = lc.value;
@@ -1255,13 +1348,14 @@
       hq: !S.tour && S.day <= PB.PREP_DAYS,
       team: ideas.some(a => ['slot', 'sponsor', 'sponsorswap'].includes(a.act.type)),
       shop: ideas.some(free),
-      events: (!S.tour && S.day > PB.PREP_DAYS) || (S.tour && !S.tour.done)
+      events: (!S.tour && S.day > PB.PREP_DAYS) || (S.tour && !S.tour.done),
+      cx: !!ui.cxDone
     };
     const me = $('#me'); if (me) { me.hidden = !S || !!match || !!S.ob; me.classList.toggle('dot', !!(window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user())); me.setAttribute('aria-current', String(tab === 'acct')); }
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : tab === 'acct' ? viewAccount() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast();
@@ -1365,9 +1459,9 @@
     t.rounds.push(round);
     let cash = 0;
     if (m.won) {
-      S.wins++; addFans((t.tier + 1) * 4); cash += Math.round(prize * PB.MATCH_BONUS);
+      S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40); S.lostTo = null; S.lossRun = 0;
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
         if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
         S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
@@ -1406,7 +1500,8 @@
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
-    const merch = merchPay(); S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, merch);
+    addFans(cxFans());
+    const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], food);
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
     S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, merch, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
@@ -1514,6 +1609,8 @@
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
       case 'sfx-test': sfx('bolt'); return;
+      case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
+      case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
       case 'rename-open': ui.renameOpen = !ui.renameOpen; break;
       case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; S.name = v; ui.renameOpen = false; save(); break; }
       case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); const leave = () => location.reload(); if (PBStore.setSlot(n)) (clearing || Promise.resolve()).then(leave, leave); return; }
@@ -1623,6 +1720,19 @@
     if (S) save();
     render();
   });
+
+  // The build clock: runs only while something is being built. Ticks the countdown and finishes the build when it is due.
+  let cxTimer = 0;
+  function cxClock() {
+    if (cxTimer || !(S && S.cx && S.cx.job)) return;
+    cxTimer = setInterval(() => {
+      const j = S && S.cx && S.cx.job;
+      if (!j) { clearInterval(cxTimer); cxTimer = 0; return; }
+      if (match) return;
+      if (Date.now() >= j.to) { render(); return; }
+      const el = $('#cxclock'); if (el) el.textContent = clock(j.to - Date.now());
+    }, 1000);
+  }
 
   /* ---------- Match playback ---------- */
   const TICK_MS = 170;
