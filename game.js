@@ -438,6 +438,29 @@
   ];
   // A team that existed before achievements gets credit for what it has already done, with no rewards or pop-ups.
   function baselineAch() { if (S && !S.ach) { S.ach = {}; ACH.forEach(a => { try { if (a.ok()) S.ach[a.k] = 0; } catch (e) { /* ignore */ } }); } }
+  /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
+  // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
+  const NEWS = [
+    { v: 9, t: 'Suggestion box', d: 'Got an idea or found a problem? Tap the person icon and send it, with a picture if you like.' },
+    { v: 8, t: 'The ladder', d: 'HQ shows your next unlock and which win opens it. Tap See all for the whole list.' },
+    { v: 7, t: 'Time outs', d: 'In Coach it, a point stops once so you can tell one player to push, hold or cover.' },
+    { v: 6, t: 'The complex', d: 'A new tab. Build a field, seating, a food stand, a gym and a pro shop. Building takes real time.' },
+    { v: 5, t: 'Seasons and the trophy case', d: 'Winning the World Cup ends the season, puts a cup in your case on HQ and starts a tougher one.' },
+    { v: 4, t: 'Sim it or Coach it', d: 'Sim it runs the whole match. Coach it stops after every point so you can change the plan.' },
+    { v: 3, t: 'More than one team', d: 'Tap the person icon to start a second or third team, or rename or delete one.' },
+    { v: 2, t: 'Fans and merchandise', d: 'Wins bring fans. Sell merchandise to them from Team, then Fans.' },
+    { v: 1, t: 'New fields and weather', d: 'Events move to different fields, and rain, wind, heat and cold change how a match plays.' }
+  ];
+  const NEWS_KEY = 'paintball-manager-news';
+  const newsSeen = () => { try { const n = localStorage.getItem(NEWS_KEY); return n == null ? null : +n || 0; } catch (e) { return NEWS[0].v; } };
+  const newsMark = () => { try { localStorage.setItem(NEWS_KEY, String(NEWS[0].v)); } catch (e) { /* ignore */ } };
+  // What to show: nothing for a brand-new team (it is all new to him), otherwise every line he has not seen.
+  function newsList() { const n = newsSeen(); return ui.newsAll ? NEWS : n == null ? NEWS : NEWS.filter(x => x.v > n); }
+  function newsCard() {
+    const L = newsList(); if (!L.length) return '';
+    return `<div class="card" style="border-color:var(--gold)"><div class="row"><div><div class="eyebrow">What's new</div><h3>${L.length} update${L.length === 1 ? '' : 's'} since you last played</h3></div><button class="btn small go" data-act="news-ok">Got it</button></div>
+      ${L.map(x => `<div class="newsrow"><span><b>${x.t}</b><br><span class="muted">${x.d}</span></span></div>`).join('')}</div>`;
+  }
   /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
   const OK_KEY = 'paintball-manager-ok', OK_V = 2;
   function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
@@ -786,6 +809,7 @@
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
     return `
+      ${S.ob || ui.tour >= 0 ? '' : newsCard()}
       ${backupCard()}
       ${moneyCard()}
       ${pnlCard()}
@@ -815,6 +839,8 @@
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${saveCard()}
       ${boxCard()}
+      <button class="btn ghost small" data-act="news-all" style="align-self:center">What's new in the game</button>
+      <div class="muted" style="text-align:center">Version ${esc((document.querySelector('meta[name=build]') || {}).content || '?')}</div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Privacy</div><div>Play time counting is <b>${(consent() || {}).track ? 'on' : 'off'}</b>.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="track-toggle">Turn ${(consent() || {}).track ? 'off' : 'on'}</button><button class="btn small ghost" data-act="priv-toggle">${ui.privOpen ? 'Hide' : 'What is kept'}</button></div></div>${ui.privOpen ? PRIVACY : ''}</div>
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
@@ -1842,7 +1868,7 @@
         const name = ($('#team-name').value || '').trim().slice(0, 18) || 'Paint Crew';
         if (nameBad(name)) { ui.nameErr = true; render(); return; }
         ui.nameErr = false;
-        S = PB.newGame(R, name, ui.setupColor); S.ok = consent(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
+        S = PB.newGame(R, name, ui.setupColor); S.ok = consent(); newsMark(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
         S.ob = 'match'; S.obPick = obCandidates(); break;
       }
       case 'reset':
@@ -1888,6 +1914,8 @@
       case 'idea-st': ideaSet(d.id, { status: d.k }); return;
       case 'idea-rk': { const it = (own.ideas || []).find(x => String(x.id) === String(d.id)); if (it) ideaSet(d.id, { rank: (it.rank || 0) + (+d.d) }); return; }
       case 'idea-rp': { const el = $('#rp-' + d.id); ideaSet(d.id, { reply: el ? el.value.trim().slice(0, 400) : '' }); return; }
+      case 'news-ok': newsMark(); ui.newsAll = false; break;
+      case 'news-all': ui.newsAll = true; go('hq'); return;
       case 'ok-yes': setConsent(true); render(); return;
       case 'ok-notrack': setConsent(false); render(); return;
       case 'track-toggle': setConsent(!(consent() || {}).track); break;

@@ -180,3 +180,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Server: table `usage` + `log_use` (callable signed out) + `owner_usage`; table `ideas` (insert/select own) + `owner_ideas` + `owner_idea_set`.
 - Tray's rulings: keep it as legal as possible, Claude's judgment; link goes to parents; no chat in the game (kids have their own).
 - Still open: written privacy policy; a lawyer's look at under-13 rules before it goes past families he knows; server-side name check; anyone can call `log_use` signed out, so junk rows are possible.
+
+## Done 12/26 (night): What's new and the version list
+- What's new card on HQ after an update: lists only what the player has not seen (`NEWS` in game.js, newest first, numbered). New teams skip it. Reopen from the Account screen.
+- Each release: add a `NEWS` line when players should hear about it.
+- `VERSIONS.md` lists every release with a number, Central time and what changed; `release.sh` adds the line and the version number shows at the bottom of the Account screen.
+- Rollback = revert that commit. It does not undo server table changes or saves.
