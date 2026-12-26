@@ -437,7 +437,7 @@
   const KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
   function weekPlans() {
     const daily = S.players.reduce((s, p) => s + PB.payFor(p, S.unlocked), 0), all = j => { const o = {}; S.players.forEach(p => { o[p.id] = typeof j === 'function' ? j(p) : j; }); return o; };
-    const stat = p => { const sl = slotOf(p.id); if (sl >= 0) return KEYSTAT[PB.SLOTS[sl]]; return ['spd', 'acc', 'sta'].sort((a, b) => p[a] - p[b])[0]; };
+    const stat = p => { const open = ['spd', 'acc', 'sta'].filter(k => p[k] < 97).sort((a, b) => p[a] - p[b]); if (!open.length) return 'work'; const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : ''; return open.includes(key) ? key : open[0]; };   // never train a maxed stat
     const benchPay = S.players.filter(p => slotOf(p.id) < 0).reduce((s, p) => s + PB.payFor(p, S.unlocked), 0);
     const pool = [
       { k: 'work', name: 'Earn', big: '+' + money(daily), small: 'a day, all work', plan: all('work') },
@@ -446,7 +446,8 @@
       { k: 'rest', name: 'Rest', big: '+' + PB.ENERGY.rest, small: 'health, today', plan: all('rest') }
     ];
     const r = PB.rng(hashStr((S.gid || 'x') + ':' + (S.week || 1))), drop = Math.floor(r() * 3) + 1;   // Earn is always offered
-    const three = pool.filter((_, i) => i !== drop);
+    const trains = o => Object.keys(o.plan).some(id => o.plan[id] !== 'work' && o.plan[id] !== 'rest');
+    const three = pool.filter((o, i) => i !== drop && !((o.k === 'train' || o.k === 'split') && !trains(o)));   // nothing left to train: no training plan
     let coach = '';
     if (S.staff.coach > 0) {
       const tired = S.lineup.some(id => byId(id).health < 60), poor = S.cash < PB.ITEM.m1.price;
