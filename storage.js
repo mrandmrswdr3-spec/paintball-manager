@@ -6,13 +6,22 @@
    it cannot tell (offline, cached answer), so the game never mistakes "could not check" for "nothing saved". */
 (function (root) {
   'use strict';
-  const KEY = 'paintball-manager-v1';
+  const BASE = 'paintball-manager-v1', SLOTS = 3;
+  // Team slots: one player can keep several teams. Slot 1 uses the original key, so an existing team stays put.
+  let slot = 1;
+  try { const n = +localStorage.getItem('paintball-manager-slot'); if (n >= 1 && n <= SLOTS) slot = n; } catch (e) { slot = 1; }
+  const keyOf = n => n === 1 ? BASE : BASE + '-s' + n;
   const PBStore = {
-    key: KEY,
-    loadLocal() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } },
-    saveLocal(obj) { try { localStorage.setItem(KEY, JSON.stringify(obj)); return true; } catch (e) { return false; } },
-    clearLocal() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } },
-    backup(obj) { try { localStorage.setItem(KEY + '-backup', JSON.stringify(obj)); } catch (e) { /* ignore */ } },
+    get key() { return keyOf(slot); },
+    slots: SLOTS,
+    get slot() { return slot; },
+    // Takes effect on the next page load, so a save already on its way to the server still lands in the slot it came from.
+    setSlot(n) { n = +n; if (!(n >= 1 && n <= SLOTS)) return false; try { localStorage.setItem('paintball-manager-slot', String(n)); return true; } catch (e) { return false; } },
+    peekLocal(n) { try { return JSON.parse(localStorage.getItem(keyOf(n))); } catch (e) { return null; } },
+    loadLocal() { try { return JSON.parse(localStorage.getItem(keyOf(slot))); } catch (e) { return null; } },
+    saveLocal(obj) { try { localStorage.setItem(keyOf(slot), JSON.stringify(obj)); return true; } catch (e) { return false; } },
+    clearLocal() { try { localStorage.removeItem(keyOf(slot)); } catch (e) { /* ignore */ } },
+    backup(obj) { try { localStorage.setItem(keyOf(slot) + '-backup', JSON.stringify(obj)); } catch (e) { /* ignore */ } },
     remotes: [],
     // Quick yes/no with no waiting: is there any remote worth checking on this device?
     mayHaveRemote() { return !!(root.claude && root.claude.use); },

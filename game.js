@@ -120,6 +120,7 @@
       const json = await remote.read();          // rejects when it cannot tell, so we never overwrite on a guess
       cloud.remote = remote; cloud.state = 'on';
       mergeCloud(json);
+      slotsLoad();
     } catch (e) { cloud.state = 'off'; }
     clearTimeout(giveUp);
     if (!match) render();
@@ -189,8 +190,35 @@
     const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${board.open && board.state === 'ok' ? board.rows.length + ' player' + (board.rows.length === 1 ? '' : 's') + ' · ' + CPU.length + ' CPU teams' : 'See how you rank'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Hide' : 'Open'}</button></div>`;
     if (!board.open) return `<div class="card soft">${head}</div>`;
     const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
-      : all.map((r, i) => `<div class="lbrow${r.user_id === u.id ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
+      : all.map((r, i) => `<div class="lbrow${r.user_id === u.id && (+r.slot || 1) === PBStore.slot ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
     return `<div class="card soft">${head}<div class="muted">Ranked by biggest title won, then titles, then wins. Teams marked CPU are computer teams.</div>${body}</div>`;
+  }
+  // Team slots: one player, up to three teams. Switching saves this team, then loads the other one.
+  const slots = { state: '', rows: [] };
+  async function slotsLoad() {
+    const A = window.PBAuth; if (!A || !A.enabled || !A.user()) return;
+    slots.state = 'loading';
+    try { slots.rows = await A.teams(); slots.state = 'ok'; } catch (e) { slots.state = 'err'; }
+    if ((tab === 'acct' || !S) && !match) render();
+  }
+  // On the new-team screen: a way back to a team in another slot, so an empty slot is never a dead end.
+  function otherTeams() {
+    const rows = [];
+    for (let n = 1; n <= PBStore.slots; n++) {
+      if (n === PBStore.slot) continue;
+      const t = PBStore.peekLocal(n) || slots.rows.find(r => +r.slot === n);
+      if (t && t.name) rows.push(`<button class="btn small" data-act="slot-go" data-n="${n}">Back to ${esc(t.name)}</button>`);
+    }
+    return rows.length ? `<div class="card soft"><div class="eyebrow">Your other teams</div><div class="muted">This is team slot ${PBStore.slot} of ${PBStore.slots}. Your other teams are untouched.</div>${rows.join('')}</div>` : '';
+  }
+  function slotsCard() {
+    const cur = PBStore.slot, rows = [];
+    for (let n = 1; n <= PBStore.slots; n++) {
+      const local = n === cur ? S : PBStore.peekLocal(n), remote = slots.rows.find(r => +r.slot === n);
+      const t = local && local.name ? { name: local.name, rec: (local.wins || 0) + '–' + (local.losses || 0), week: local.week || 1 } : remote && remote.name ? { name: remote.name, rec: (remote.wins || 0) + '–' + (remote.losses || 0), week: remote.week || 1 } : null;
+      rows.push(`<div class="row" style="padding:8px 0;border-top:1px dashed var(--line)"><div><b>${t ? esc(t.name) : 'Empty slot'}</b><br><span class="muted">${t ? 'Record ' + t.rec + ' · week ' + t.week : 'Start a second team here without touching your others.'}</span></div>${n === cur ? '<span class="tag you">Playing</span>' : `<button class="btn small" data-act="slot-go" data-n="${n}">${t ? 'Play' : 'New team'}</button>`}</div>`);
+    }
+    return `<div class="card"><div class="eyebrow">Your teams</div>${rows.join('')}<div class="muted">Each team has its own save, money and record.</div></div>`;
   }
   function acctRecheck() { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }
   async function acctDo(kind) {
@@ -414,6 +442,7 @@
         <div class="swatches">${COLORS.map(c => `<button data-act="color" data-c="${c}" aria-pressed="${c === ui.setupColor}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div>
         <button class="btn go wide" data-act="start" ${cloud.state === 'checking' ? 'disabled' : ''}>${cloud.state === 'checking' ? 'Checking for a saved team…' : 'Start the team'}</button>
       </div>
+      ${otherTeams()}
       ${acctCard()}
       <div class="card soft"><div class="eyebrow">Already have a team?</div>
         <div class="muted">${cloud.state === 'on' ? 'No team is saved to ' + cloud.remote.name + ' yet. If you played before without signing in, that team is still in the browser: sign out and open the game the same way to find it.' : cloud.state === 'checking' ? 'Looking for a saved team…' : 'No account save on this device.'} You can also bring one back with a save code.</div>
@@ -451,6 +480,7 @@
   // Account screen (the person icon in the header): sign-in, saving, team colour, the lesson, starting over.
   function viewAccount() {
     return `<div class="row"><h2>Account</h2><button class="btn small ghost" data-tab="hq">Back to HQ</button></div>
+      ${slotsCard()}
       ${acctCard()}
       ${saveCard()}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
@@ -1365,7 +1395,7 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.tab) { if (S && !match) go(b.dataset.tab); return; }
+    if (b.dataset.tab) { if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') slotsLoad(); } return; }
     const act = b.dataset.act; if (!act) return;
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out') ui.armed = '';
@@ -1455,6 +1485,7 @@
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
       case 'sfx-test': sfx('bolt'); return;
+      case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); if (PBStore.setSlot(n)) location.reload(); return; }
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
       case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }
       case 'bay-mk': ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;

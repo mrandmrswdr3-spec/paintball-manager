@@ -88,3 +88,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 3. Own a field and host, Backyard first
 4. Team slots under one account
 5. Challenge a friend, transfer market, live PvP
+
+
+## Done 12/26: team slots
+- Three team slots per player. Slot 1 is the original save, so existing teams did not move.
+- Account screen lists the teams with Play / New team. Each slot has its own phone save, server row and leaderboard row.
+- Server: `slot` column added to `saves` and `board`, primary key is now (user_id, slot).
+- Not yet: deleting or renaming a team in a slot; more than three slots.

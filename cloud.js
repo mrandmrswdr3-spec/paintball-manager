@@ -11,6 +11,7 @@
   const host = (root.location && root.location.hostname) || '';
   const enabled = !(root.claude && root.claude.use) && !/claude/.test(host) && typeof fetch === 'function';
 
+  const slotNow = () => (root.PBStore && root.PBStore.slot) || 1;
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(STORE)); } catch (e) { sess = null; }
   const keep = () => { try { if (sess) localStorage.setItem(STORE, JSON.stringify(sess)); else localStorage.removeItem(STORE); } catch (e) { /* ignore */ } };
@@ -84,7 +85,9 @@
       const u = await call('/auth/v1/user', {}, p.get('access_token'));
       return take({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
     },
-    async board() { return call('/rest/v1/board?select=user_id,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
+    // The teams saved under this account, one line per slot.
+    async teams() { return call('/rest/v1/saves?select=slot,name:data->>name,wins:data->>wins,losses:data->>losses,week:data->>week&order=slot', {}, await token()); },
+    async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
     async signOut() {
       const t = sess && sess.at; sess = null; keep();
       if (t) { try { await call('/auth/v1/logout', { method: 'POST' }, t); } catch (e) { /* already gone */ } }
@@ -99,15 +102,15 @@
       return {
         name: 'your game account',
         async read() {
-          const rows = await call('/rest/v1/saves?select=data', {}, await token());
+          const rows = await call('/rest/v1/saves?select=data&slot=eq.' + slotNow(), {}, await token());
           return rows && rows.length ? JSON.stringify(rows[0].data) : null;
         },
         async write(json, meta) {
-          await call('/rest/v1/saves?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-            body: { user_id: sess.id, data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, await token());
-          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: sess.id, updated_at: new Date().toISOString() }, meta.board) }, await token()); } catch (e) { /* the leaderboard line can wait for the next save */ } }
+          await call('/rest/v1/saves?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: { user_id: sess.id, slot: slotNow(), data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, await token());
+          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: sess.id, slot: slotNow(), updated_at: new Date().toISOString() }, meta.board) }, await token()); } catch (e) { /* the leaderboard line can wait for the next save */ } }
         },
-        async clear() { await call('/rest/v1/saves?user_id=eq.' + sess.id, { method: 'DELETE' }, await token()); }
+        async clear() { await call('/rest/v1/saves?user_id=eq.' + sess.id + '&slot=eq.' + slotNow(), { method: 'DELETE' }, await token()); }
       };
     });
   }
