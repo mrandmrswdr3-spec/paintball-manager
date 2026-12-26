@@ -133,7 +133,7 @@
   }
   // A team that only lives in this browser can be lost. Every couple of weeks, offer a one-tap backup: the save
   // code goes to the phone's share sheet (text it to a parent, drop it in Notes) or to the clipboard.
-  const needsBackup = () => cloud.state !== 'on' && !S.tour && (S.week || 1) >= 2 && (S.week || 1) - (S.bk || 0) >= 2 && S.bkSkip !== S.week;
+  const needsBackup = () => cloud.state === 'off' && !S.tour && (S.week || 1) >= 2 && (S.week || 1) - (S.bk || 0) >= 2 && S.bkSkip !== S.week;
   function backupCard() {
     if (!needsBackup()) return '';
     return `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Back up your team</div>

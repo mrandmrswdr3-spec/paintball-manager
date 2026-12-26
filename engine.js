@@ -353,7 +353,7 @@
   // Staff can be hired once this tournament has been won (0 = Backyard Brawl). Each hired level draws a weekly wage;
   // a staff member who cannot be paid sits out that week.
   PB.STAFF_TIER = 3;
-  PB.STAFF_WAGE = [1, 3, 7];     // weekly wage per level, in days of one player's work pay at the top tournament open
+  PB.STAFF_WAGE = [1, 2.5, 5];     // weekly wage per level, in days of one player's work pay at the top tournament open
   PB.STAFF = {
     coach: { name: 'Coach', levels: ['Volunteer parent', 'Former division player', 'Former pro'], blurb: 'Runs practice so training days pay off more often.',
       now: lv => `Training works ${20 * lv}% more often, and players are ${10 * lv} points likelier to improve after a match.` },
