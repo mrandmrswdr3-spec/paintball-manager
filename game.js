@@ -1264,7 +1264,9 @@
     const sl = slotOf(p.id);
     const head = `<div class="row"><span class="pname">${esc(p.name)}</span><span class="tag ${sl >= 0 ? 'you' : 'line'}">${sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench'}</span></div>`;
     const stats = `<div>${prefTag(p)}</div>${statRows(p, null)}`;
-    const job = `<div class="row"><span><b>${esc(p.job.n)}</b></span><span class="tag gold">${money(PB.payFor(p, S.unlocked))} a day</span></div>`;
+    const top = Math.round(PB.workPay(S.unlocked) * p.job.m * (1 + PB.RAISE_STEP * PB.MAX_RAISES)), left = PB.MAX_RAISES - (p.job.r || 0);
+    const job = `<div class="row"><span><b>${esc(p.job.n)}</b></span><span class="tag gold">${money(PB.payFor(p, S.unlocked))} a day</span></div>
+      <div class="muted">${left > 0 ? `Early in this job: ${left} raise${left === 1 ? '' : 's'} still to come, one for every ${PB.RAISE_EVERY} days worked. Tops out at <b>${money(top)} a day</b>.` : 'At the top of this job. No more raises.'} Pay also steps up each time you unlock a bigger tournament.</div>`;
     const wants = `${meters(p)}${(moodOn() ? p.wants || [] : []).map(k => { const w = extra ? {} : PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b>${extra ? '' : `<span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span>`}</div>${extra ? '' : '<div class="muted">' + esc(w.note) + '</div>'}</div>`; }).join('')}`;
     return `<div class="card">${extra || head}${step === 0 ? stats : step === 1 ? job : step === 2 ? wants : stats + job + wants}</div>`;
   }
@@ -1280,7 +1282,7 @@
     const cards = (S.obPick || []).map((p, i) => obCard(p, 3, `<div class="row"><span class="tag gold">${OB_LABEL[i]}</span><span class="ovr">${PB.ovr(p)}</span></div><div class="pname">${esc(p.name)}</div>`).replace(/<\/div>$/, `<button class="btn go wide" data-act="ob-pick" data-id="${p.id}">Sign ${esc(first(p.name))} for free</button></div>`)).join('');
     return `<div class="eyebrow">Step 3 of 3 · Your first signing</div>
       <div class="title">Pick one <em>free</em> player.</div>
-      <p class="muted" style="margin:0">Your first signing costs nothing. He starts on the bench as your fourth player: a substitute for a tired starter, and one more paycheck in prep week. Compare the stats and the day job. The number top right is his overall rating.</p>
+      <p class="muted" style="margin:0">Your first signing costs nothing. He starts on the bench as your fourth player: a substitute for a tired starter, and one more paycheck in prep week. Each card shows his three stats, his day job, what it pays now and what it tops out at. The number top right is his overall rating.</p>
       ${cards}`;
   }
 
