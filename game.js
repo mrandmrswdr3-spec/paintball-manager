@@ -404,9 +404,9 @@
     const items = PB.staffMeeting(S), todo = items.filter(a => a.act).length;
     const open = ui.meetOpen === null ? S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen;
     const body = open ? items.map((a, i) => `<div class="advice"><div class="row"><span class="tag ${a.act ? 'you' : ''}">${esc(a.role)}</span><span class="muted">${esc(a.who)}</span></div>
-        <div>${esc(a.text)}</div>${a.act && a.label ? `<button class="btn small" data-act="advice" data-i="${i}" style="justify-self:start">${esc(a.label)}</button>` : ''}</div>`).join('') : '';
+        <div>${esc(a.text)}</div>${a.opts ? a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small" data-act="advice" data-i="${i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') : a.act && a.label ? `<button class="btn small" data-act="advice" data-i="${i}" style="justify-self:start">${esc(a.label)}</button>` : ''}</div>`).join('') : '';
     return `<div class="card" data-tour="meeting"><div class="row"><div><div class="eyebrow">Week ${S.week || 1}</div><h2>Staff meeting</h2></div><button class="btn small ghost" data-act="meet-toggle">${open ? 'Hide' : (todo ? todo + ' idea' + (todo > 1 ? 's' : '') : 'Open')}</button></div>
-      ${open ? '<div class="muted">Each staff member brings one idea.</div>' : ''}
+      ${open ? '<div class="muted">Your staff bring ideas. Some come with choices, and not every choice is a good one.</div>' : ''}
       ${open && S.moodLog ? '<div class="advice"><div class="row"><span class="tag">Last week in the locker room</span></div><div>' + S.moodLog.map(x => '<b>' + esc(first(x.n)) + '</b> ' + (x.d > 0 ? '+' : '') + x.d + ' mood' + (x.unmet.length ? ' <span class="muted">(missing: ' + esc(x.unmet.join(', ').toLowerCase()) + ')</span>' : '')).join('<br>') + '</div></div>' : ''}${body}</div>`;
   }
 
@@ -1094,6 +1094,7 @@
     else if (x.type === 'sponsor') { const sp = PB.SPONSORS.find(q => q.id === x.id); if (sp && S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id) && S.sponsors.length < S.staff.mgr) S.sponsors.push(sp.id); }
     else if (x.type === 'sponsorswap') { const at = S.sponsors.indexOf(x.drop); if (at >= 0 && !S.sponsors.includes(x.add)) S.sponsors.splice(at, 1, x.add); }
     else if (x.type === 'player') { ui.player = x.id; ui.teamTab = 'players'; ui.pickMk = false; tab = 'team'; }
+    else if (x.type === 'enter') { enter(x.tier, 3); if (S.tour) tab = 'events'; }
     else if (x.type === 'goto') { go(x.tab); if (x.sub) { ui.teamTab = x.sub; render(); } }
   }
   function go(t) {
@@ -1287,7 +1288,7 @@
       case 'mk-close': ui.marker = 0; break;
       case 'mk-slot': ui.mkSlot = d.k; break;
       case 'mk-fit': fitPart(S.markers.find(x => x.id === ui.marker), ui.mkSlot, PB.ITEM[d.part]); break;
-      case 'advice': { const a = PB.staffMeeting(S)[+d.i]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }
+      case 'advice': { let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }
       case 'meet-toggle': { const open = ui.meetOpen === null ? S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen; ui.meetOpen = !open; break; }
       case 'open-player': ui.player = +d.id; ui.teamTab = 'players'; ui.pickMk = false; ui.slotPick = ''; tab = 'team'; render(); $('#view').scrollTop = 0; return;
       case 'close-player': ui.player = 0; ui.pickMk = false; ui.slotPick = ''; break;

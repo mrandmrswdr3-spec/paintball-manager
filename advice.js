@@ -1,5 +1,5 @@
-/* Staff meeting: each hired staff member looks at the team and brings one concrete suggestion.
-   Pure logic, no screen code: PB.staffMeeting(S) returns [{role, who, text, label?, act?}] for a saved game S.
+/* Staff meeting: each hired staff member looks at the team and brings an idea, often as two or three choices.
+   Pure logic, no screen code: PB.staffMeeting(S) returns [{role, who, text, label?, act?, opts?: [{text, label, act}]}] for a saved game S.
    `act` describes what the button does; the screen code carries it out. Same state in, same advice out. */
 (function (root) {
   'use strict';
@@ -19,6 +19,15 @@
   const worth = sp => sp.pay || sp.disc * 10000;
   PB.feeFor = (S, i) => Math.round(PB.TIERS[i].fee * (1 - 0.1 * S.staff.mgr) / 10) * 10;
   PB.teamScore = S => S.lineup.reduce((a, id, i) => a + score(eff(S, byId(S, id), PB.SLOTS[i])), 0) / S.lineup.length;
+
+  // Turn a staff idea into two or three choices. They are not all good ideas: the staff member's own pick is
+  // in there, but it is not marked and not always first. Same week, same order.
+  function choices(S, out, lead, list) {
+    const seen = {}, opts = list.filter(o => o && !seen[o.label + o.text] && (seen[o.label + o.text] = 1)).slice(0, 3);
+    if (opts.length < 2) return null;
+    const turn = ((S.week || 1) + out.role.length) % opts.length;
+    return Object.assign(out, { text: lead, label: opts[0].label, act: opts[0].act, opts: opts.slice(turn).concat(opts.slice(0, turn)) });
+  }
 
   function partEffect(now, next) {
     const b = [], d = k => (next[k] || 0) - (now[k] || 0);
@@ -67,6 +76,14 @@
     const bench = S.players.length > S.lineup.length ? ' The bench goes to work.' : '';
     const same = S.players.every(p => (S.jobs[p.id] || 'work') === plan[p.id]);
     if (same) return Object.assign(out, { text: `The week is set the way I would run it: ${lines.join(', ')}.${bench}` });
+    const all = j => { const o = {}; S.players.forEach(p => { o[p.id] = j; }); return o; };
+    const pay = S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0);
+    const picked = choices(S, out, 'Three ways to run practice today. Your call.', [
+      { text: `${lines.join(', ')}.${bench}`, label: 'Train like this', act: { type: 'jobs', plan, back } },
+      { text: `Everyone works a shift. ${money(pay)} today, nobody improves.`, label: 'All work', act: { type: 'jobs', plan: all('work') } },
+      { text: `Everyone takes the day off. +${PB.ENERGY.rest} health each, no pay, no training.`, label: 'All rest', act: { type: 'jobs', plan: all('rest') } }
+    ]);
+    if (picked) return picked;
     return Object.assign(out, { text: `My plan: ${lines.join(', ')}.${bench}`, label: "Use the coach's plan", act: { type: 'jobs', plan, back } });
   }
 
@@ -107,7 +124,14 @@
       cands.push({ cost: PB.GEAR_COST[glv], gain: PB.GEAR_STEP * starters.length / 3, text: `${g.levels[glv + 1].toLowerCase()}: +${PB.GEAR_STEP} ${LONG[g.stat]} for everyone`, label: 'Buy', act: { type: 'gear', k } });
     });
     if (!cands.length) return Object.assign(out, { text: 'Every marker is fully built and the team gear is maxed. Nothing left for me to ask for.' });
-    const can = cands.filter(c => c.cost <= budget).sort((a, b) => b.gain / b.cost - a.gain / a.cost)[0];
+    const afford = cands.filter(c => c.cost <= budget).sort((a, b) => b.gain / b.cost - a.gain / a.cost);
+    const can = afford[0];
+    if (afford.length > 1) {
+      const dear = afford.slice().sort((a, b) => b.cost - a.cost)[0], weak = afford[afford.length - 1];
+      const opt = c => ({ text: `${money(c.cost)} for ${c.text}.`, label: `${c.label} · ${money(c.cost)}`, act: c.act });
+      const picked = choices(S, out, `We have ${money(Math.max(0, budget))} after the entry fee. Here is what I could do with it.`, [opt(can), opt(dear), opt(weak)]);
+      if (picked) return picked;
+    }
     if (can) return Object.assign(out, { text: `I need ${money(can.cost)} for ${can.text}.`, label: `${can.label} · ${money(can.cost)}`, act: can.act });
     const cheap = cands.sort((a, b) => a.cost - b.cost)[0];
     return Object.assign(out, { text: `Nothing I can do with ${money(Math.max(0, budget))} left after the entry fee. Next on my list: ${money(cheap.cost)} for ${cheap.text}.` });
@@ -129,10 +153,13 @@
       const role = PB.SLOTS[i], a = score(eff(S, q, role, null)), b = score(eff(S, byId(S, id), role, null));
       if (a - b >= 3 && (!tip || a - b > tip.g)) tip = { g: a - b, q, i, a, b };
     }));
-    if (tip && S.players.length < PB.MAX_ROSTER) {
-      text += ` Also, free agent ${tip.q.name} would start at ${PB.SLOT_NAME[PB.SLOTS[tip.i]]} for us (${Math.round(tip.a)} against ${Math.round(tip.b)}) for ${money(PB.recruitCost(tip.q))}.`;
-      return Object.assign(out, { text, label: 'See recruits', act: { type: 'goto', tab: 'team', sub: 'recruits' } });
+    const tipLine = tip && S.players.length < PB.MAX_ROSTER ? ` Also, free agent ${tip.q.name} would start at ${PB.SLOT_NAME[PB.SLOTS[tip.i]]} for us (${Math.round(tip.a)} against ${Math.round(tip.b)}) for ${money(PB.recruitCost(tip.q))}.` : '';
+    if (!prepping(S) && !S.tour) {
+      const ev = i => ({ text: `${PB.TIERS[i].name}: about ${Math.round(chance(i) * 100)}% to win it, ${money(PB.TIERS[i].prize)} to the winner, ${money(PB.feeFor(S, i))} to enter.`, label: 'Enter the ' + PB.TIERS[i].name, act: { type: 'enter', tier: i } });
+      const picked = choices(S, out, `We rate ${Math.round(mine)}. Here are the events I would look at.${tipLine}`, [ev(rec), rec < S.unlocked ? ev(S.unlocked) : null, rec > 0 ? ev(rec - 1) : null].filter(o => o && S.cash >= PB.feeFor(S, o.act.tier)));
+      if (picked) return picked;
     }
+    if (tipLine) return Object.assign(out, { text: text + tipLine, label: 'See recruits', act: { type: 'goto', tab: 'team', sub: 'recruits' } });
     return Object.assign(out, { text, label: prepping(S) ? '' : 'Pick a tournament', act: prepping(S) ? null : { type: 'goto', tab: 'events' } });
   }
 
@@ -141,6 +168,10 @@
     const out = { role: 'Team manager', who: PB.STAFF.mgr.levels[lv - 1] };
     const open = lv - S.sponsors.length;
     const ready = PB.SPONSORS.filter(sp => S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id)).sort((a, b) => worth(b) - worth(a));
+    if (ready.length > 1 && open > 0) {
+      const picked = choices(S, out, `We have one open sponsor slot and ${ready.length} offers on the table.`, ready.slice(0, 3).map(sp => ({ text: `${sp.name}: ${benefit(sp)}.`, label: 'Sign ' + sp.name, act: { type: 'sponsor', id: sp.id } })));
+      if (picked) return picked;
+    }
     if (ready.length && open > 0) return Object.assign(out, { text: `${ready[0].name} wants in: ${benefit(ready[0])}. We have an open slot.`, label: 'Sign the deal', act: { type: 'sponsor', id: ready[0].id } });
     const signed = S.sponsors.map(id => PB.SPONSORS.find(x => x.id === id)).filter(Boolean).sort((a, b) => worth(a) - worth(b));
     if (ready.length && signed.length && worth(ready[0]) > worth(signed[0])) return Object.assign(out, { text: `I would drop ${signed[0].name} (${benefit(signed[0])}) and sign ${ready[0].name} (${benefit(ready[0])}).`, label: 'Make the switch', act: { type: 'sponsorswap', drop: signed[0].id, add: ready[0].id } });
