@@ -223,7 +223,7 @@
   function checkAch() {
     if (!S || S.ob) return;
     if (!S.ach) baselineAch();
-    ACH.forEach(a => { if (S.ach[a.k] == null && a.ok()) { S.ach[a.k] = S.week || 1; S.cash += a.r; tally('ach', a.r); ui.toasts.push(a.k); } });
+    ACH.forEach(a => { if (S.ach[a.k] == null && a.ok()) { S.ach[a.k] = S.week || 1; S.cash += a.r; tally('ach', a.r); book('in', 'Achievements', a.n, a.r); ui.toasts.push(a.k); } });
   }
   function achCard() {
     const got = ACH.filter(a => S.ach && S.ach[a.k] != null).length;
@@ -325,10 +325,12 @@
   const wageOf = lv => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.STAFF_WAGE[lv - 1] / 10) * 10 : 0;
   const wageBill = () => PB.STAFF_ORDER.reduce((s, k) => s + wageOf(hired(k)), 0);
   const tally = (k, v) => { if (!S.wk) S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash }; S.wk[k] = (S.wk[k] || 0) + v; };
+  // The week's ledger behind the profit and loss statement: every dollar in or out, by category and by who or what.
+  const book = (dir, cat, label, v) => { if (!v) return; if (!S.wk) tally('work', 0); const L = S.wk.items || (S.wk.items = []); const hit = L.find(x => x.d === dir && x.c === cat && x.l === label); if (hit) hit.v += v; else L.push({ d: dir, c: cat, l: label, v }); };
   // Start of a week: pay everyone who can be paid, in order. Anyone unpaid sits out until next payday.
   function payroll() {
     let paid = 0; const out = [];
-    PB.STAFF_ORDER.forEach(k => { const lv = hired(k); if (!lv) return; const w = wageOf(lv); if (S.cash >= w) { S.cash -= w; paid += w; S.staff[k] = lv; } else { S.staff[k] = 0; out.push(PB.STAFF[k].name); } });
+    PB.STAFF_ORDER.forEach(k => { const lv = hired(k); if (!lv) return; const w = wageOf(lv); if (S.cash >= w) { S.cash -= w; paid += w; S.staff[k] = lv; book('out', 'Staff wages', PB.STAFF[k].name, w); } else { S.staff[k] = 0; out.push(PB.STAFF[k].name); } });
     return { paid, out };
   }
   const moodOn = () => hired('mgr') > 0;
@@ -511,7 +513,7 @@
         const j = S.jobs[p.id] || 'work';
         if (j === 'rest') { p.health = Math.min(100, p.health + PB.ENERGY.rest); p.rested = (p.rested || 0) + 1; r.rest++; S.jobs[p.id] = S.jobBack[p.id] || 'work'; return; }
         if (j === 'work') {
-          const pay = PB.payFor(p, S.unlocked); S.cash += pay; r.cash += pay; p.job.d++; tally('work', pay);
+          const pay = PB.payFor(p, S.unlocked); S.cash += pay; r.cash += pay; p.job.d++; tally('work', pay); book('in', 'Day jobs', p.name, pay);
           p.health = Math.max(0, p.health + PB.energyCost(p, 'work'));
           if (p.job.d % PB.RAISE_EVERY === 0 && p.job.r < PB.MAX_RAISES) { p.job.r++; r.raise++; }
           return;
@@ -638,13 +640,22 @@
   }
 
   // Last week's money in one line, with the breakdown one tap away. Shown once there are wages to think about.
+  // Profit and loss statement for the week just finished: revenue and expenses by category, and under each one
+  // who or what the money was. Older saves have totals only.
   function pnlCard() {
     const p = S.pnl; if (!p || !staffOpen() || S.tour) return '';
-    const inn = p.work + p.prize + p.ach + p.spon, out = p.wage + p.fee + p.buys, net = inn - out;
+    const it = p.items || null, sum = d => it.filter(x => x.d === d).reduce((a, x) => a + x.v, 0);
+    const inn = it ? sum('in') : p.work + p.prize + p.ach + p.spon, out = it ? sum('out') : p.wage + p.fee + p.buys, net = inn - out;
     const row = (l, v) => v ? `<div class="row"><span class="muted">${l}</span><span>${money(v)}</span></div>` : '';
-    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Last week's money</div><b>In ${money(inn)} · Out ${money(out)} · ${net >= 0 ? 'Kept ' + money(net) : 'Lost ' + money(-net)}</b></div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Details'}</button></div>
+    const group = d => { const cats = []; it.filter(x => x.d === d).forEach(x => { if (!cats.includes(x.c)) cats.push(x.c); });
+      return cats.map(c => { const rows = it.filter(x => x.d === d && x.c === c).sort((a, b) => b.v - a.v), tot = rows.reduce((a, x) => a + x.v, 0);
+        return `<div class="row"><b>${esc(c)}</b><b>${money(tot)}</b></div>` + rows.map(x => `<div class="row pnlrow"><span class="muted">${esc(x.l)}</span><span class="muted">${money(x.v)}</span></div>`).join(''); }).join(''); };
+    const detail = !ui.pnlOpen ? '' : it
+      ? `<div class="eyebrow">Revenue · ${money(inn)}</div>${group('in') || '<div class="muted">Nothing came in.</div>'}<div class="eyebrow">Expenses · ${money(out)}</div>${group('out') || '<div class="muted">Nothing went out.</div>'}<div class="row" style="border-top:2px solid var(--ink);padding-top:8px"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}">${money(Math.abs(net))}</b></div>`
+      : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
+    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><b>Revenue ${money(inn)} · Expenses ${money(out)}</b><div style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit ' : 'Net loss '}${money(Math.abs(net))}</b></div></div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
-      ${ui.pnlOpen ? '<div class="eyebrow">In</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Achievements', p.ach) + '<div class="eyebrow">Out</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) : ''}</div>`;
+      ${detail}</div>`;
   }
   function viewSponsors() {
     if (!staffOpen()) return `<h2>Sponsors</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Sponsors come with a team manager. Staff can be hired after you win the <b>${esc(PB.TIERS[PB.STAFF_TIER].name)}</b>.</div></div>`;
@@ -1077,7 +1088,7 @@
     if (!stock && !(S.bag[it.id] > 0)) {            // not owned yet: buy it
       const cost = PB.priceFor(it, S.staff.tech, sponsorDisc());
       if (S.cash < cost) return false;
-      S.cash -= cost; S.bag[it.id] = (S.bag[it.id] || 0) + 1;
+      S.cash -= cost; S.bag[it.id] = (S.bag[it.id] || 0) + 1; book('out', 'Markers and parts', it.name, cost);
     }
     if (!stock) S.bag[it.id]--;
     if (m[k] !== PB.STOCK[k]) S.bag[m[k]] = (S.bag[m[k]] || 0) + 1;   // the old part goes back in the bag
@@ -1090,11 +1101,11 @@
     else if (x.type === 'slot') { const j = slotOf(x.id); if (j !== x.slot) { if (j >= 0) S.lineup[j] = S.lineup[x.slot]; S.lineup[x.slot] = x.id; } }
     else if (x.type === 'givemk') { const m = S.markers.find(q => q.id === x.mk), cur = S.markers.find(q => q.pid === x.pid); if (m && !m.pid) { if (cur) cur.pid = 0; m.pid = x.pid; } }
     else if (x.type === 'fit') fitPart(S.markers.find(q => q.id === x.mk), x.k, PB.ITEM[x.part]);
-    else if (x.type === 'gear') { const lv = S.gear[x.k], cost = PB.GEAR_COST[lv]; if (lv < PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[x.k]++; } }
+    else if (x.type === 'gear') { const lv = S.gear[x.k], cost = PB.GEAR_COST[lv]; if (lv < PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[x.k]++; book('out', 'Team gear', PB.GEAR[x.k].levels[S.gear[x.k]], cost); } }
     else if (x.type === 'sponsor') { const sp = PB.SPONSORS.find(q => q.id === x.id); if (sp && S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id) && S.sponsors.length < S.staff.mgr) S.sponsors.push(sp.id); }
     else if (x.type === 'sponsorswap') { const at = S.sponsors.indexOf(x.drop); if (at >= 0 && !S.sponsors.includes(x.add)) S.sponsors.splice(at, 1, x.add); }
     else if (x.type === 'player') { ui.player = x.id; ui.teamTab = 'players'; ui.pickMk = false; tab = 'team'; }
-    else if (x.type === 'paywage') { const lv = hired(x.k), w = wageOf(lv); if (lv && !S.staff[x.k] && S.cash >= w) { S.cash -= w; S.staff[x.k] = lv; tally('back', w); } }
+    else if (x.type === 'paywage') { const lv = hired(x.k), w = wageOf(lv); if (lv && !S.staff[x.k] && S.cash >= w) { S.cash -= w; S.staff[x.k] = lv; tally('back', w); book('out', 'Staff wages', PB.STAFF[x.k].name + ' (paid late)', w); } }
     else if (x.type === 'enter') { enter(x.tier, 3); if (S.tour) tab = 'events'; }
     else if (x.type === 'goto') { go(x.tab); if (x.sub) { ui.teamTab = x.sub; render(); } }
   }
@@ -1106,7 +1117,7 @@
   function enter(i, n) {
     const tier = PB.TIERS[i]; n = n === 5 ? 5 : 3;
     if (i > S.unlocked || S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && !five())) return;
-    S.cash -= feeFor(i, n); tally('fee', feeFor(i, n));
+    S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; S.lastTier = i;
     rollRound();
@@ -1161,7 +1172,7 @@
       while (F.length > 1) { F = runBracketRound(F, PB.roundName(tier.size, r), t.rounds); r++; }
       t.champ = F[0].name;
     }
-    S.cash += cash; tally('prize', cash);
+    S.cash += cash; tally('prize', cash); book('in', 'Prize money', PB.TIERS[S.tour ? S.tour.tier : S.unlocked].name, cash);
     ids.forEach((id, i) => {
       const c = byId(id).car || (byId(id).car = {});
       ['m', 'w', 'pts', 'tags', 'outs', 'surv', 't', 'tw'].forEach(k => { if (!c[k]) c[k] = 0; });
@@ -1188,10 +1199,11 @@
     S.moodLog = PB.weekMood(S, S.tour.result === 'champ'); moodOff();
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
+    S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
-    S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, wage: pr.paid + back, fee: k.fee, buys, out: pr.out };
-    S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
+    S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
+    S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6;
   }
 
@@ -1256,7 +1268,7 @@
       }
       case 'start': {
         const name = ($('#team-name').value || '').trim().slice(0, 18) || 'Paint Crew';
-        S = PB.newGame(R, name, ui.setupColor); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
+        S = PB.newGame(R, name, ui.setupColor); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
         S.ob = 'match'; S.obPick = obCandidates(); break;
       }
       case 'reset':
@@ -1309,7 +1321,7 @@
       }
       case 'hire': {
         const costs = (PB.STAFF[d.k] && PB.STAFF[d.k].cost) || PB.STAFF_COST, lv = hired(d.k), cost = costs[lv];
-        if (PB.STAFF[d.k] && staffOpen() && lv < costs.length && S.cash >= cost) { S.cash -= cost; if (!S.hired) S.hired = Object.assign({}, S.staff); S.hired[d.k] = lv + 1; S.staff[d.k] = lv + 1; }
+        if (PB.STAFF[d.k] && staffOpen() && lv < costs.length && S.cash >= cost) { S.cash -= cost; if (!S.hired) S.hired = Object.assign({}, S.staff); S.hired[d.k] = lv + 1; S.staff[d.k] = lv + 1; book('out', 'Hiring and upgrades', PB.STAFF[d.k].name, cost); }
         break;
       }
       case 'sponsor': {
@@ -1330,19 +1342,19 @@
       case 'buy-part': {
         const it = PB.ITEM[d.part];
         const cost = it ? PB.priceFor(it, S.staff.tech, sponsorDisc()) : 0;
-        if (it && it.slot !== 'body' && it.price > 0 && S.cash >= cost) { S.cash -= cost; S.bag[it.id] = (S.bag[it.id] || 0) + 1; }
+        if (it && it.slot !== 'body' && it.price > 0 && S.cash >= cost) { S.cash -= cost; S.bag[it.id] = (S.bag[it.id] || 0) + 1; book('out', 'Markers and parts', it.name, cost); }
         break;
       }
       case 'sell-part': {
         const it = PB.ITEM[d.part];
-        if (it && S.bag[it.id] > 0) { S.bag[it.id]--; S.cash += PB.sellFor(it, S.staff.tech); }
+        if (it && S.bag[it.id] > 0) { S.bag[it.id]--; S.cash += PB.sellFor(it, S.staff.tech); book('in', 'Gear sold', it.name, PB.sellFor(it, S.staff.tech)); }
         break;
       }
       case 'buy-marker': {
         const it = PB.ITEM[d.model];
         const cost = it ? PB.priceFor(it, S.staff.tech, sponsorDisc()) : 0;
         if (it && it.slot === 'body' && S.markers.length < PB.MAX_MARKERS && S.cash >= cost) {
-          S.cash -= cost;
+          S.cash -= cost; book('out', 'Markers and parts', it.name, cost);
           const m = PB.newMarker(S.nextMk++, 0, it.id); S.markers.push(m); ui.openMk = 0; ui.giveMk = m.id;
         }
         break;
@@ -1352,7 +1364,7 @@
         if (ui.armed === 'sellmk' + id) {
           if (m && !m.pid) {
             PB.PART_SLOTS.forEach(k => { if (m[k] !== PB.STOCK[k]) S.bag[m[k]] = (S.bag[m[k]] || 0) + 1; });
-            S.cash += PB.sellFor(PB.ITEM[m.model], S.staff.tech); S.markers = S.markers.filter(x => x !== m);
+            S.cash += PB.sellFor(PB.ITEM[m.model], S.staff.tech); book('in', 'Gear sold', PB.ITEM[m.model].name, PB.sellFor(PB.ITEM[m.model], S.staff.tech)); S.markers = S.markers.filter(x => x !== m);
           }
           ui.armed = '';
         } else ui.armed = 'sellmk' + id;
@@ -1366,12 +1378,12 @@
       }
       case 'gear': {
         const lv = S.gear[d.k], cost = PB.GEAR_COST[lv];
-        if (lv < PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[d.k]++; }
+        if (lv < PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[d.k]++; book('out', 'Team gear', PB.GEAR[d.k].levels[S.gear[d.k]], cost); }
         break;
       }
       case 'sign': {
         const p = S.market.find(q => q.id === +d.id), cost = p ? PB.recruitCost(p) : 0;
-        if (p && S.players.length < PB.MAX_ROSTER && S.cash >= cost) { S.cash -= cost; S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; }
+        if (p && S.players.length < PB.MAX_ROSTER && S.cash >= cost) { S.cash -= cost; book('out', 'Player signings', p.name, cost); S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; }
         break;
       }
       case 'enter': enter(+d.i, +d.n); break;

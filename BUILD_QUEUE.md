@@ -19,3 +19,7 @@ Ideas waiting their turn. The login and server save come first.
 Then: different fields, weather, auto equip (above).
 
 Fixed Dec 26: a hired staff member who missed a wage now shows as "Sitting out" in the staff meeting with a button to pay the missed wage, instead of "nobody is in the seat".
+
+Done Dec 26: weekly money card is now a Profit and loss statement (revenue, expenses, net profit), itemized by player, sponsor, staff member and purchase.
+
+**Order to confirm with Tray:** he said leaderboard, challenge (sim), then PvP; and separately auto equip, then fields, then weather. Which group goes first is open.
