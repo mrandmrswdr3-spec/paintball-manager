@@ -5,7 +5,7 @@
   'use strict';
   const URL0 = 'https://drvzwixwoneqbtiozfmt.supabase.co';
   const KEY = 'sb_publishable_gBJ5LzSMCS-PNMijI7Pgsg_7eAxKcr_';   // public by design: row rules protect the data
-  const GOOGLE_ON = false;                                        // flip once Google sign-in is set up in Supabase
+  const GOOGLE_ON = true;                                         // flip once Google sign-in is set up in Supabase
   const MAIL = '@players.mrandmrswdr3-spec.github.io';                  // usernames ride on a made-up address; no mail is ever sent
   const STORE = 'paintball-manager-account';
   const host = (root.location && root.location.hostname) || '';
