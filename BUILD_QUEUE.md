@@ -79,3 +79,12 @@ Dec 26: bolt-on sound rebuilt to play as a media clip (the first version was sil
 Added to queue: **team slots under one account** (one login, several teams).
 Stopped mid-start, nothing changed: **change the plan between points** (Tray picked this as next).
 his son has hit the ceiling (everything maxed), so **seasons** is the next priority after that.
+
+Done Dec 26: **Change the plan between points.** Matches play one point at a time. After each point the match waits: it shows what both teams played and lets the player keep or change the plan. The score is kept with the tournament, so reloading mid-match cannot replay a lost point. Opponents mostly stick with their plan (70%) but can switch. Skip to result plays the rest out on the current plan.
+
+## Next
+1. Calls during a point (paused, limited, growing with the coach)
+2. Seasons after the World Cup (his son has hit the ceiling), with staff-as-people and hosting as unlocks
+3. Own a field and host, Backyard first
+4. Team slots under one account
+5. Challenge a friend, transfer market, live PvP

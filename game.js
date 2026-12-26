@@ -1003,7 +1003,7 @@
         <div style="text-align:center">${habit}</div>
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
         <div class="planrow">${plans}</div>
-        <button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button>
+        <button class="btn go wide" data-act="sim">${t.live ? 'Continue the match · ' + t.live.sa + '–' + t.live.sb : 'Sim it · ' + pct(odds[S.plan]) + ' to win'}</button>
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -1275,15 +1275,35 @@
     return next;
   }
 
+  // A match is played one point at a time, so the plan can change between points. The score so far is kept with
+  // the tournament (t.live), so reloading in the middle cannot replay a lost point.
   function simMatch() {
     const t = S.tour; if (!t || t.done || match) return;
-    const tier = PB.TIERS[t.tier], E = t.entrants, opp = E[1];
-    const oddsIn = Math.round(matchOdds()[S.plan] * 100);
-    const oppPlan = t.oppPlan || PB.oppPlan(R, opp.style);
-    const m = PB.simulateMatch(lineupStats(), opp.players, S.plan, oppPlan, R, fatigue(opp));
+    const opp = t.entrants[1];
+    if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
+    const names = lineupIds().map(id => first(byId(id).name)).concat(opp.players.map(p => first(p.name)));
+    const m = { points: [], score: [t.live.sa, t.live.sb], won: false, live: true, shown: [t.live.sa, t.live.sb] };
+    livePoint(m, opp);
+    startPlayback(m, opp, names);
+  }
+  const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
+  function livePoint(m, opp) {
+    const t = S.tour, lv = t.live;
+    const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
+    const pt = PB.simPointK(lineupStats(), opp.players, S.plan, oppPlan, R, fatigue(opp), lv.k);
+    pt.planA = S.plan; pt.planB = oppPlan;
+    pt.byTick = {}; pt.shots.forEach(x => (pt.byTick[x.t] = pt.byTick[x.t] || []).push(x));
+    pt.outsAt = {}; pt.outs.forEach(o => (pt.outsAt[o.t] = pt.outsAt[o.t] || []).push(o));
+    m.points.push(pt); m.score[pt.winner]++;
+    lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = oppPlan;
+    if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); } else save();
+  }
+  function finishLive() { const M = match; if (M && M.m.live) while (!decided(M.m)) livePoint(M.m, M.opp); }
+  function bookMatch(m, opp) {
+    const t = S.tour, lv = t.live || {}; delete t.live;
+    const tier = PB.TIERS[t.tier], E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
     const rn = PB.roundName(tier.size, t.round);
     const ids = lineupIds().slice(), prize = prizeOf(t.tier, t.n);
-    const names = ids.map(id => first(byId(id).name)).concat(opp.players.map(p => first(p.name)));
 
     // Book the result first, so a reload mid-animation cannot replay the match.
     const round = { name: rn, res: [{ a: S.name, b: opp.name, sa: m.score[0], sb: m.score[1], you: true }] };
@@ -1324,7 +1344,6 @@
     });
     S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn };
     save();
-    startPlayback(m, opp, names);
   }
 
   // Wrap up a finished tournament: pay sponsors, bring in new free agents, start the next prep week.
@@ -1533,7 +1552,9 @@
       case 'sim': simMatch(); return;
       case 'finish': finishTour(); save(); return;
       case 'speed': if (match) { match.speed = match.speed === 1 ? 2 : match.speed === 2 ? 4 : 1; b.textContent = 'Speed ×' + match.speed; } return;
-      case 'skip': if (match) endPlayback(); return;
+      case 'skip': if (match) { finishLive(); endPlayback(); } return;
+      case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; coachPanel(); } return;
+      case 'coach-go': coachGo(); return;
       case 'match-close': match = null; go(S.ob ? 'hq' : 'events'); return;
     }
     if (S) save();
@@ -1548,11 +1569,12 @@
       p.byTick = {}; p.shots.forEach(s => (p.byTick[s.t] = p.byTick[s.t] || []).push(s));
       p.outsAt = {}; p.outs.forEach(o => (p.outsAt[o.t] = p.outsAt[o.t] || []).push(o));
     });
-    match = { m, opp, names, n: names.length / 2, pt: 0, tick: 0, frac: 0, phase: 'intro', timer: 900, speed: 1, score: [0, 0], splats: [], last: 0, banner: 'Point 1', field: tourField() };
+    match = { m, opp, names, n: names.length / 2, pt: 0, tick: 0, frac: 0, phase: 'intro', timer: 900, speed: 1, score: m.shown ? m.shown.slice() : [0, 0], splats: [], last: 0, banner: 'Point ' + ((m.shown ? m.shown[0] + m.shown[1] : 0) + 1), field: tourField() };
     render();
     $('#view').scrollTop = 0;
     setTicker('10 seconds… go!');
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { endPlayback(); return; }
+    setScore();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finishLive(); endPlayback(); return; }
     requestAnimationFrame(loop);
   }
   function setTicker(s) { const el = $('#ticker'); if (el) el.textContent = s; }
@@ -1584,10 +1606,31 @@
       M.timer -= dt * M.speed;
       if (M.timer <= 0) {
         if (M.pt < M.m.points.length - 1) { M.pt++; M.tick = 0; M.frac = 0; M.splats = []; M.phase = 'intro'; M.timer = 800; M.banner = 'Point ' + (M.pt + 1); setTicker('10 seconds… go!'); }
+        else if (M.m.live && !decided(M.m)) { M.phase = 'coach'; M.banner = ''; draw(); coachPanel(); return; }   // between points: the coach's call
         else { endPlayback(); return; }
       }
     }
     draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Between points the match waits for the coach: keep the plan or change it, then play the next point.
+  function coachPanel() {
+    const M = match, ctl = $('#mctl'); if (!M || !ctl) return;
+    const P = M.m.points[M.m.points.length - 1], n = M.m.score[0] + M.m.score[1] + 1;
+    ctl.style.display = 'grid'; ctl.style.gridTemplateColumns = '1fr';
+    ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Your call · ${M.m.score[0]}–${M.m.score[1]}</div>
+        <div>They played <b>${PB.PLAN_INFO[P.planB].name}</b>. You played <b>${PB.PLAN_INFO[P.planA].name}</b>.</div></div>
+      <div class="planrow">${['rush', 'hold', 'flank'].map(k => `<button class="planbtn" data-act="coach-plan" data-k="${k}" aria-pressed="${S.plan === k}"><b>${PB.PLAN_INFO[k].name}</b><small>beats ${PB.PLAN_INFO[PB.PLAN_INFO[k].beats].name}</small></button>`).join('')}</div>
+      <button class="btn go wide" data-act="coach-go">Play point ${n}</button>`;
+    setTicker('Point ' + n + ' is next. Keep your plan or change it.');
+  }
+  function coachGo() {
+    const M = match, ctl = $('#mctl'); if (!M || M.phase !== 'coach') return;
+    livePoint(M.m, M.opp);
+    M.pt = M.m.points.length - 1; M.tick = 0; M.frac = 0; M.splats = []; M.phase = 'intro'; M.timer = 800; M.last = 0; M.banner = 'Point ' + (M.pt + 1 + (M.m.shown ? M.m.shown[0] + M.m.shown[1] : 0));
+    if (ctl) { ctl.style.gridTemplateColumns = '1fr 1fr'; ctl.innerHTML = `<button class="btn ghost" data-act="speed" id="spd">Speed ×${M.speed}</button><button class="btn" data-act="skip">Skip to result</button>`; }
+    setTicker('10 seconds… go!');
     requestAnimationFrame(loop);
   }
 

@@ -233,6 +233,13 @@
     }
     return { points, score, won: score[0] > score[1] };
   };
+  // One point of a match, the k-th (0 first), with the same tiring a full match applies. Lets a coach change the
+  // plan between points.
+  PB.simPointK = function (A, B, planA, planB, rand, opts, k) {
+    const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
+    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
+    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field);
+  };
 
   // Rating gap to win chance, fitted to the match sim: +10 rating is about 68%, +20 about 83%.
   PB.ELO_DIV = 29;
