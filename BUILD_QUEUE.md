@@ -65,3 +65,9 @@ Done Dec 26: **Gear room rebuilt as a maintenance bay** (dark screen, rack of ma
 2. Seasons (life after the World Cup), with staff-as-people and hosting as its unlocks
 3. Own a field and host tournaments (Backyard first), then build-your-own-field
 4. Challenge a friend (sim), then transfer market, then live PvP
+
+## Coaching during the match (Tray, Dec 26: "so it's not just a complete sim"). Agreed earlier, not built yet.
+1. Change the plan between points
+2. Paused calls during a point (it has to pause; a limited number, growing with the coach and upgrades)
+3. Your own plays, set before a match
+Claude's view: this ranks highest of everything in the queue, because it is what turns watching a match into playing one.
