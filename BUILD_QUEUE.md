@@ -95,3 +95,13 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Account screen lists the teams with Play / New team. Each slot has its own phone save, server row and leaderboard row.
 - Server: `slot` column added to `saves` and `board`, primary key is now (user_id, slot).
 - Not yet: deleting or renaming a team in a slot; more than three slots.
+
+## Done 12/26 (late)
+- Team slots: rename and delete for the team in play (two taps to delete; delete also removes the leaderboard line; server delete policy added on `board`).
+- Match buttons: both again. **Sim it** runs the whole match on one plan. **Coach it** stops after each point.
+- Run day: the button stays under the thumb (page above it changed height after day 1).
+
+## Asked 12/26, in this order
+1. Seasons after the World Cup, a trophy per season and a trophy case.
+2. Complex and hosting (the tycoon half): own a field, then gym, pro shop, bleachers, each visible and earning; host events starting at Backyard.
+3. See the team: each player gets a face and body, shown on a field with their gear and loadout, drag and drop to place them.

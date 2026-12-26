@@ -195,6 +195,7 @@
   }
   // Team slots: one player, up to three teams. Switching saves this team, then loads the other one.
   const slots = { state: '', rows: [] };
+  let clearing = null;   // a team delete on its way to the server; a slot switch waits for it
   async function slotsLoad() {
     const A = window.PBAuth; if (!A || !A.enabled || !A.user()) return;
     slots.state = 'loading';
@@ -218,7 +219,10 @@
       const t = local && local.name ? { name: local.name, rec: (local.wins || 0) + '–' + (local.losses || 0), week: local.week || 1 } : remote && remote.name ? { name: remote.name, rec: (remote.wins || 0) + '–' + (remote.losses || 0), week: remote.week || 1 } : null;
       rows.push(`<div class="row" style="padding:8px 0;border-top:1px dashed var(--line)"><div><b>${t ? esc(t.name) : 'Empty slot'}</b><br><span class="muted">${t ? 'Record ' + t.rec + ' · week ' + t.week : 'Start a second team here without touching your others.'}</span></div>${n === cur ? '<span class="tag you">Playing</span>' : `<button class="btn small" data-act="slot-go" data-n="${n}">${t ? 'Play' : 'New team'}</button>`}</div>`);
     }
-    return `<div class="card"><div class="eyebrow">Your teams</div>${rows.join('')}<div class="muted">Each team has its own save, money and record.</div></div>`;
+    const manage = ui.renameOpen
+      ? `<label for="rename-input">New team name<input type="text" id="rename-input" maxlength="18" value="${esc(S.name)}" autocomplete="off"></label><div style="display:flex;gap:8px"><button class="btn small go" data-act="rename-go">Save name</button><button class="btn small ghost" data-act="rename-open">Cancel</button></div>`
+      : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="rename-open">Rename ${esc(S.name)}</button><button class="btn small ghost" data-act="reset">${ui.armed === 'reset' ? 'Tap again to delete ' + esc(S.name) + ' for good' : 'Delete ' + esc(S.name)}</button></div>`;
+    return `<div class="card"><div class="eyebrow">Your teams</div>${rows.join('')}<div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px">${manage}<div class="muted">Rename and delete work on the team you are playing. To change another team, tap Play on it first.</div></div></div>`;
   }
   function acctRecheck() { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }
   async function acctDo(kind) {
@@ -485,8 +489,7 @@
       ${saveCard()}
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
-      ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}
-      <button class="btn ghost small" data-act="reset" style="align-self:center">${ui.armed === 'reset' ? 'Tap again to erase this team' : 'Start over'}</button>`;
+      ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}`;
   }
 
   // Staff meeting: every hired staff member brings one idea, with a button that does it.
@@ -1033,7 +1036,9 @@
         <div style="text-align:center">${habit}</div>
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
         <div class="planrow">${plans}</div>
-        <button class="btn go wide" data-act="sim">${t.live ? 'Continue the match · ' + t.live.sa + '–' + t.live.sb : 'Sim it · ' + pct(odds[S.plan]) + ' to win'}</button>
+        ${t.live
+          ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button><button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
+          : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button><button class="btn wide" data-act="coach">Coach it · change the plan between points</button>`}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -1307,13 +1312,15 @@
 
   // A match is played one point at a time, so the plan can change between points. The score so far is kept with
   // the tournament (t.live), so reloading in the middle cannot replay a lost point.
-  function simMatch() {
+  // full = Sim it: the whole match on one plan, no stops. Otherwise Coach it: stop after every point for his call.
+  function simMatch(full) {
     const t = S.tour; if (!t || t.done || match) return;
     const opp = t.entrants[1];
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const names = lineupIds().map(id => first(byId(id).name)).concat(opp.players.map(p => first(p.name)));
-    const m = { points: [], score: [t.live.sa, t.live.sb], won: false, live: true, shown: [t.live.sa, t.live.sb] };
+    const m = { points: [], score: [t.live.sa, t.live.sb], won: false, live: !full, shown: [t.live.sa, t.live.sb] };
     livePoint(m, opp);
+    if (full) while (!decided(m)) livePoint(m, opp);
     startPlayback(m, opp, names);
   }
   const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
@@ -1457,7 +1464,7 @@
         S.ob = 'match'; S.obPick = obCandidates(); break;
       }
       case 'reset':
-        if (ui.armed === 'reset') { S = null; match = null; ui = { pickSlot: -1, armed: '', setupColor: COLORS[0], setupName: '', openMk: 0, giveMk: 0, slotPick: '', shopTab: 'markers', codeOpen: false, loadOpen: false, loadText: '', loadErr: '', player: 0, teamTab: 'players', pickMk: false, marker: 0, mkSlot: 'barrel', meetOpen: null, tour: -1, obPlan: '', obStep: 0, toasts: [], achOpen: false }; PBStore.clearLocal(); if (cloud.state === 'on' && cloud.remote) { try { cloud.remote.clear().catch(() => {}); } catch (err) { /* ignore */ } } render(); return; }
+        if (ui.armed === 'reset') { S = null; match = null; ui = { pickSlot: -1, armed: '', setupColor: COLORS[0], setupName: '', openMk: 0, giveMk: 0, slotPick: '', shopTab: 'markers', codeOpen: false, loadOpen: false, loadText: '', loadErr: '', player: 0, teamTab: 'players', pickMk: false, marker: 0, mkSlot: 'barrel', meetOpen: null, tour: -1, obPlan: '', obStep: 0, toasts: [], achOpen: false }; PBStore.clearLocal(); if (cloud.state === 'on' && cloud.remote) { try { clearing = cloud.remote.clear().catch(() => {}); } catch (err) { /* ignore */ } } render(); return; }
         ui.armed = 'reset'; break;
       case 'pick': ui.pickSlot = ui.pickSlot === +d.slot ? -1 : +d.slot; break;
       case 'assign': {
@@ -1466,7 +1473,13 @@
         ui.pickSlot = -1; break;
       }
       case 'job': { const was = S.jobs[d.id] || 'work'; if (d.j === 'rest' && was !== 'rest') S.jobBack[d.id] = was; S.jobs[d.id] = d.j; break; }
-      case 'runday': runDays(1); break;
+      case 'runday': {
+        const v = $('#view'), y0 = b.getBoundingClientRect().top;
+        runDays(1); save(); render();
+        const nb = $('[data-act=runday]') || $('[data-act=runweek]');
+        if (nb) v.scrollTop += nb.getBoundingClientRect().top - y0; else v.scrollTop = 0;   // week over: show the result from the top
+        return;
+      }
       case 'runweek': runDays(PB.PREP_DAYS); break;
       case 'shop-tab': ui.shopTab = d.k; ui.slotPick = ''; break;
       case 'mk-open': ui.openMk = ui.openMk === +d.id ? 0 : +d.id; ui.giveMk = 0; ui.slotPick = ''; break;
@@ -1485,7 +1498,9 @@
       case 'mk-build': ui.marker = +d.id; ui.mkSlot = 'barrel'; ui.pickMk = false; ui.giveMk = 0; ui.player = 0; ui.shopTab = 'markers'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
       case 'sfx-test': sfx('bolt'); return;
-      case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); if (PBStore.setSlot(n)) location.reload(); return; }
+      case 'rename-open': ui.renameOpen = !ui.renameOpen; break;
+      case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; S.name = v; ui.renameOpen = false; save(); break; }
+      case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); const leave = () => location.reload(); if (PBStore.setSlot(n)) (clearing || Promise.resolve()).then(leave, leave); return; }
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
       case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }
       case 'bay-mk': ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
@@ -1580,7 +1595,8 @@
       }
       case 'enter': enter(+d.i, +d.n); break;
       case 'plan': S.plan = d.k; break;
-      case 'sim': simMatch(); return;
+      case 'sim': simMatch(true); return;
+      case 'coach': simMatch(false); return;
       case 'finish': finishTour(); save(); return;
       case 'speed': if (match) { match.speed = match.speed === 1 ? 2 : match.speed === 2 ? 4 : 1; b.textContent = 'Speed ×' + match.speed; } return;
       case 'skip': if (match) { finishLive(); endPlayback(); } return;

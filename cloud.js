@@ -110,7 +110,12 @@
             body: { user_id: sess.id, slot: slotNow(), data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, await token());
           if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: sess.id, slot: slotNow(), updated_at: new Date().toISOString() }, meta.board) }, await token()); } catch (e) { /* the leaderboard line can wait for the next save */ } }
         },
-        async clear() { await call('/rest/v1/saves?user_id=eq.' + sess.id + '&slot=eq.' + slotNow(), { method: 'DELETE' }, await token()); }
+        // Deleting a team removes its save and its leaderboard line.
+        async clear() {
+          const sl = slotNow(), tk = await token();
+          await call('/rest/v1/saves?user_id=eq.' + sess.id + '&slot=eq.' + sl, { method: 'DELETE' }, tk);
+          try { await call('/rest/v1/board?user_id=eq.' + sess.id + '&slot=eq.' + sl, { method: 'DELETE' }, tk); } catch (e) { /* the save is gone; the board line goes on the next try */ }
+        }
       };
     });
   }
