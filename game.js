@@ -22,7 +22,7 @@
 
   // Saving happens in two places: this device's browser storage, and (when signed in to Claude) the player's own account record.
   function saveLocal() { PBStore.saveLocal(S); }
-  function save() { if (!S) return; checkAch(); S.t = Date.now(); saveLocal(); cloudPush(); }
+  function save() { if (!S) return; if (!S.ok) { const c = consent(); if (c) S.ok = c; } checkAch(); S.t = Date.now(); saveLocal(); cloudPush(); }
   // Bring a team saved by an earlier build up to date without losing anything.
   function migrate(s) {
     if (!s || s.v !== 1) return null;
@@ -105,7 +105,7 @@
       if (cloud.dirty) cloudPush();
     }, 1200);
   }
-  function adopt(x) { S = x; baselineAch(); ui.tour = S.tut === false && !S.ob ? 0 : -1; saveLocal(); if (!match) render(); }
+  function adopt(x) { S = x; baselineAch(); baselineLad(); ui.tour = S.tut === false && !S.ob ? 0 : -1; saveLocal(); if (!match) render(); }
   function mergeCloud(json) {
     let C = null;
     if (json) { try { C = migrate(JSON.parse(json)); } catch (e) { C = null; } }
@@ -174,7 +174,7 @@
   function boardRow() {
     let best = -1; (S.trophies || []).forEach((n, i) => { if (n > 0) best = i; });
     let rating = 0; try { rating = Math.round(teamRating(3)); } catch (e) { rating = 0; }
-    return { name: String(S.name || 'Team').slice(0, 24), color: S.color, wins: S.wins || 0, losses: S.losses || 0, titles: (S.trophies || []).reduce((a, n) => a + (n || 0), 0), tier: best + 1, rating, week: S.week || 1 };
+    return { name: nameBad(S.name) ? 'Team' : String(S.name || 'Team').slice(0, 24), color: S.color, wins: S.wins || 0, losses: S.losses || 0, titles: (S.trophies || []).reduce((a, n) => a + (n || 0), 0), tier: best + 1, rating, week: S.week || 1 };
   }
   const board = { open: false, state: '', rows: [] };
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
@@ -225,7 +225,7 @@
       rows.push(`<div class="row" style="padding:8px 0;border-top:1px dashed var(--line)"><div><b>${t ? esc(t.name) : 'Empty slot'}</b><br><span class="muted">${t ? 'Record ' + t.rec + ' · week ' + t.week : 'Start a second team here without touching your others.'}</span></div>${n === cur ? '<span class="tag you">Playing</span>' : `<button class="btn small" data-act="slot-go" data-n="${n}">${t ? 'Play' : 'New team'}</button>`}</div>`);
     }
     const manage = ui.renameOpen
-      ? `<label for="rename-input">New team name<input type="text" id="rename-input" maxlength="18" value="${esc(S.name)}" autocomplete="off"></label><div style="display:flex;gap:8px"><button class="btn small go" data-act="rename-go">Save name</button><button class="btn small ghost" data-act="rename-open">Cancel</button></div>`
+      ? `<label for="rename-input">New team name<input type="text" id="rename-input" maxlength="18" value="${esc(S.name)}" autocomplete="off"></label>${ui.nameErr ? '<div style="color:var(--bad)">That name is not allowed. Other players see it, so pick another.</div>' : ''}<div style="display:flex;gap:8px"><button class="btn small go" data-act="rename-go">Save name</button><button class="btn small ghost" data-act="rename-open">Cancel</button></div>`
       : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="rename-open">Rename ${esc(S.name)}</button><button class="btn small ghost" data-act="reset">${ui.armed === 'reset' ? 'Tap again to delete ' + esc(S.name) + ' for good' : 'Delete ' + esc(S.name)}</button></div>`;
     return `<div class="card"><div class="eyebrow">Your teams</div>${rows.join('')}<div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px">${manage}<div class="muted">Rename and delete work on the team you are playing. To change another team, tap Play on it first.</div></div></div>`;
   }
@@ -240,7 +240,7 @@
     const A = window.PBAuth; if (clockT.timer || !A || !A.enabled || !A.user()) return;
     clockT.timer = setInterval(() => {
       if (!window.PBAuth.user()) { clearInterval(clockT.timer); clockT.timer = 0; return; }
-      if (S && document.visibilityState === 'visible') { clockT.secs++; if (clockT.secs >= 60) playFlush(); }
+      if (S && document.visibilityState === 'visible' && (consent() || {}).track) { clockT.secs++; if (clockT.secs >= 60) playFlush(); }
     }, 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') playFlush(); });
   }
@@ -333,10 +333,73 @@
   ];
   // A team that existed before achievements gets credit for what it has already done, with no rewards or pop-ups.
   function baselineAch() { if (S && !S.ach) { S.ach = {}; ACH.forEach(a => { try { if (a.ok()) S.ach[a.k] = 0; } catch (e) { /* ignore */ } }); } }
+  /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
+  const OK_KEY = 'paintball-manager-ok', OK_V = 1;
+  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
+  function setConsent(track) {
+    const c = { v: OK_V, t: new Date().toISOString(), track: !!track };
+    try { localStorage.setItem(OK_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
+    if (S) { S.ok = c; save(); }
+    return c;
+  }
+  const PRIVACY = `<div><b>Free, no ads.</b> Nothing here is sold or shared.</div>
+      <div><b>Not signed in:</b> your team is saved only in this browser.</div>
+      <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
+      <div><b>Leaderboard:</b> your team name and record are shown to other signed-in players.</div>
+      <div><b>Play time and usage:</b> how many minutes you play each day and which parts of the game you open, so the people making it can see what is working. You can turn this off.</div>
+      <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
+      <div><b>Under 13?</b> Ask a parent before you sign in.</div>`;
+  function viewPrivacy() {
+    return `<div class="title">Before you <em>play</em>.</div>
+      <div class="card">${PRIVACY}</div>
+      <button class="btn go wide" data-act="ok-yes">I agree. Let's play</button>
+      <button class="btn ghost wide" data-act="ok-notrack">Play, but don't count my play time</button>`;
+  }
+  /* ---------- Team names everyone can see: keep them clean ---------- */
+  // Reads through spacing, symbols and number-for-letter swaps. "Anywhere" words are blocked inside any name;
+  // "whole word" ones only when they stand alone, so Titans, Grapes and Assassins are fine.
+  const NAME_ANY = ['fuck', 'fuk', 'shit', 'bitch', 'cunt', 'pussy', 'penis', 'vagina', 'boob', 'whore', 'slut', 'porn', 'sex', 'nude', 'naked', 'nigg', 'faggot', 'retard', 'dildo', 'jizz', 'horny', 'milf', 'orgasm', 'blowjob', 'handjob', 'wank', 'twat', 'piss', 'bastard', 'asshole', 'dick', 'rapist', 'hitler', 'nazi', 'chink', 'tranny', 'titties', 'boner', 'hentai', 'stripper', 'molest', 'pedo'];
+  const NAME_WORD = ['ass', 'arse', 'cock', 'cocks', 'tit', 'tits', 'anal', 'rape', 'cum', 'fag', 'fags', 'spic', 'kike', 'dyke', 'kkk', 'hoe', 'hoes', 'thot'];
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i' };
+  function nameBad(name) {
+    const t = String(name || '').toLowerCase().replace(/[013457 8@$!]/g, c => c === ' ' ? ' ' : (LEET[c] || c));
+    const squashed = t.replace(/[^a-z]/g, ''), words = t.split(/[^a-z]+/).filter(Boolean);
+    if (words.some(x => NAME_ANY.some(w => x.includes(w))) || NAME_WORD.some(w => words.includes(w))) return true;
+    // Letters spread out to dodge the filter ("f u c k"): read them as one word. Normal names are not squashed, so "Bass Hits" is fine.
+    return words.length > 1 && words.every(x => x.length <= 2) && (NAME_ANY.some(w => squashed.includes(w)) || NAME_WORD.includes(squashed));
+  }
+  /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
+  const won = i => !!S && (S.trophies || [])[i] > 0;
+  const LADDER = [
+    { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
+    { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
+    { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
+    { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
+    { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
+    { k: 't3', n: 'Staff and sponsors', when: 'Win the Regional Major', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(3) },
+    { k: 't4', n: 'The big build', when: 'Win the National Championship', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => won(4) },
+    { k: 't5', n: 'Seasons', when: 'Win the World Cup', gives: 'A cup for the trophy case and a new, tougher season with bigger prizes.', ok: () => won(5) }
+  ];
+  const rung = k => { const r = LADDER.find(x => x.k === k); return !!S && !!r && r.ok(); };
+  function baselineLad() { if (S && !S.lad) { S.lad = {}; LADDER.forEach(r => { if (r.ok()) S.lad[r.k] = 0; }); } }
+  function checkLad() {
+    if (!S || S.ob) return;
+    if (!S.lad) { baselineLad(); return; }
+    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; ui.toasts.push('L:' + r.k); } });
+  }
+  function ladderCard() {
+    const next = LADDER.find(r => !r.ok()), done = LADDER.filter(r => r.ok()).length;
+    const row = r => { const ok = r.ok(), nx = r === next; return `<div class="rung${ok ? ' ok' : nx ? ' nx' : ''}"><span class="rk">${ok ? '✓' : nx ? '➜' : '🔒'}</span><span><b>${r.n}</b><br><span class="muted">${ok ? r.gives : r.when + '. ' + r.gives}</span></span></div>`; };
+    return `<div class="card" data-tour="ladder"><div class="row"><div><div class="eyebrow">Next unlock · ${done} of ${LADDER.length}</div><h3>${next ? next.n : 'Everything is unlocked'}</h3></div><button class="btn small ghost" data-act="lad-toggle">${ui.ladOpen ? 'Hide' : 'See all'}</button></div>
+      ${next ? `<div><b>${next.when}.</b> ${next.gives}</div>` : '<div class="muted">You have opened every rung. More are on the way.</div>'}
+      <div class="meter"><span class="fill" style="width:${Math.round(100 * done / LADDER.length)}%"></span></div>
+      ${ui.ladOpen ? LADDER.map(row).join('') : ''}</div>`;
+  }
   function checkAch() {
     if (!S || S.ob) return;
     if (!S.ach) baselineAch();
     ACH.forEach(a => { if (S.ach[a.k] == null && a.ok()) { S.ach[a.k] = S.week || 1; S.cash += a.r; tally('ach', a.r); book('in', 'Achievements', a.n, a.r); ui.toasts.push(a.k); } });
+    checkLad();
   }
   function achCard() {
     const got = ACH.filter(a => S.ach && S.ach[a.k] != null).length;
@@ -347,8 +410,9 @@
   }
   function paintToast() {
     const box = $('#toast'); if (!box) return;
-    const k = S && !match && !S.ob ? ui.toasts[0] : null, a = k && ACH.find(x => x.k === k);
-    box.hidden = !a;
+    const k = S && !match && !S.ob ? ui.toasts[0] : null, a = k && ACH.find(x => x.k === k), L = k && k.slice(0, 2) === 'L:' ? LADDER.find(x => x.k === k.slice(2)) : null;
+    box.hidden = !a && !L;
+    if (L) { box.innerHTML = `<span class="medal">🔓</span><span><span class="eyebrow" style="color:#14171a">Unlocked</span><br><b>${L.n}</b> · ${L.gives}</span><button class="btn small" data-act="toast-ok">${ui.toasts.length > 1 ? 'Next' : 'Nice'}</button>`; return; }
     if (a) box.innerHTML = `<span class="medal">★</span><span><span class="eyebrow" style="color:#14171a">Achievement unlocked</span><br><b>${a.n}</b> · ${a.d} · +${money(a.r)}</span><button class="btn small" data-act="toast-ok">${ui.toasts.length > 1 ? 'Next' : 'Nice'}</button>`;
   }
   const mkOf = p => S.markers.find(m => m.pid === p.id) || null;
@@ -428,7 +492,8 @@
   const sponsorPay = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).pay || 0), 0);
   const feeFor = (i, n) => Math.round(PB.TIERS[i].fee * (n === 5 ? PB.FIVE_PRIZE : 1) * (1 - 0.1 * S.staff.mgr) / 10) * 10;
   // Every tournament has its own field, new each week. The one you enter is kept with the tournament.
-  const fieldOf = i => PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i);
+  // Fields change once the County Open is won; weather arrives with the State Cup. Before that it is the home field on a clear day.
+  const fieldOf = i => { if (!rung('t1')) return Object.assign({}, PB.FIELD0); const f = PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i); if (!rung('t2')) f.wx = 'clear'; return f; };
   const tourField = () => (S.tour && S.tour.field) || null;
   const wxOf = f => PB.WX[(f && f.wx) || 'clear'] || PB.WX.clear;
   const fieldLine = f => f ? `<b>${esc(f.name)}</b> · ${PB.fieldTraits(f).join(' · ')}${f.wx && f.wx !== 'clear' ? ' · <b>' + wxOf(f).name + '</b>' : ''}` : '';
@@ -494,6 +559,7 @@
       <p class="muted" style="margin:0">Three players, one field, six tournaments. Win prize money, buy better gear, and work your way up.</p>
       <div class="card">
         <label for="team-name">Team name<input type="text" id="team-name" maxlength="18" placeholder="Name your team" value="${esc(ui.setupName)}" autocomplete="off"></label>
+        ${ui.nameErr ? '<div style="color:var(--bad)">That name is not allowed. Other players see it, so pick another.</div>' : ''}
         <div class="eyebrow">Team color</div>
         <div class="swatches">${COLORS.map(c => `<button data-act="color" data-c="${c}" aria-pressed="${c === ui.setupColor}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div>
         <button class="btn go wide" data-act="start" ${cloud.state === 'checking' ? 'disabled' : ''}>${cloud.state === 'checking' ? 'Checking for a saved team…' : 'Start the team'}</button>
@@ -539,6 +605,8 @@
     if (S.cx && S.cx.job) return S.cx.job.k === k ? 'Building now' : 'The crew is busy';
     if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
     if (k !== 'field' && l >= cxLv('field')) return 'Upgrade the field first';
+    if (l === 1 && !rung('t2')) return 'Win the State Cup';
+    if (l === 2 && !rung('t4')) return 'Win the National Championship';
     if (S.cash < CX[k].cost[l]) return 'Need ' + money(CX[k].cost[l]);
     return '';
   }
@@ -623,6 +691,7 @@
         ${lineup}
         <button class="btn ghost wide" data-tab="team">Players and staff</button>
       </div>
+      ${ladderCard()}
       ${achCard()}
       <div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
         ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here. Every season has its own.</div>'}
@@ -638,6 +707,7 @@
       ${acctCard()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${saveCard()}
+      <div class="card soft"><div class="row"><div><div class="eyebrow">Privacy</div><div>Play time counting is <b>${(consent() || {}).track ? 'on' : 'off'}</b>.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="track-toggle">Turn ${(consent() || {}).track ? 'off' : 'on'}</button><button class="btn small ghost" data-act="priv-toggle">${ui.privOpen ? 'Hide' : 'What is kept'}</button></div></div>${ui.privOpen ? PRIVACY : ''}</div>
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}`;
@@ -1121,9 +1191,9 @@
     if (S.tour) return viewTour();
     const rating = teamRating(), prep = prepping(), left = PB.PREP_DAYS + 1 - S.day;
     return `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>` + PB.TIERS.map((t, i) => {
-      const locked = i > S.unlocked, enough = S.players.length >= 5;
-      const btn = n => { const poor = S.cash < feeFor(i, n), short = n === 5 && !enough;
-        return `<button class="btn ${locked || short ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || short ? 'disabled' : ''}>${short ? '5-player · needs 5 players' : prep ? n + '-player · finish prep week' : poor ? n + '-player · need ' + money(feeFor(i, n)) : n + '-player · win ' + money(prizeOf(i, n))}</button>`; };
+      const locked = i > S.unlocked, enough = S.players.length >= 5, five5 = rung('t2');
+      const btn = n => { const poor = S.cash < feeFor(i, n), short = n === 5 && (!enough || !five5);
+        return `<button class="btn ${locked || short ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || short ? 'disabled' : ''}>${short ? (five5 ? '5-player · needs 5 players' : '5-player · win the State Cup') : prep ? n + '-player · finish prep week' : poor ? n + '-player · need ' + money(feeFor(i, n)) : n + '-player · win ' + money(prizeOf(i, n))}</button>`; };
       return `<div class="card ${locked ? 'soft' : ''}">
         <div class="row"><h3>${esc(t.name)}</h3>${S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, 3) ? 'Entry ' + money(feeFor(i, 3)) + (locked ? '' : ' or ' + money(feeFor(i, 5))) : 'Free entry'}</div>
@@ -1371,6 +1441,7 @@
 
   function render() {
     const view = $('#view');
+    if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
     PB.setSeason(S ? S.season || 1 : 1);
     if (S && cxTick()) { S.t = Date.now(); saveLocal(); cloudPush(); }
     cxClock();
@@ -1443,7 +1514,7 @@
   /* ---------- Actions ---------- */
   function enter(i, n) {
     const tier = PB.TIERS[i]; n = n === 5 ? 5 : 3;
-    if (i > S.unlocked || S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && !five())) return;
+    if (i > S.unlocked || S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && (!five() || !rung('t2')))) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; S.lastTier = i;
@@ -1483,7 +1554,7 @@
   }
   const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
   // How many calls he gets in one point: one, and a second once the coach is a former division player or better.
-  const callsPer = () => 1 + ((S.staff.coach || 0) >= 2 ? 1 : 0);
+  const callsPer = () => rung('win1') ? 1 + ((S.staff.coach || 0) >= 2 ? 1 : 0) : 0;
   const indexPt = pt => { pt.byTick = {}; pt.shots.forEach(x => (pt.byTick[x.t] = pt.byTick[x.t] || []).push(x)); pt.outsAt = {}; pt.outs.forEach(o => (pt.outsAt[o.t] = pt.outsAt[o.t] || []).push(o)); };
   // One live point. Its dice (seed), the opponent's plan and any calls already made are saved before it is played,
   // so reloading in the middle replays the very same point instead of dealing a new one.
@@ -1659,7 +1730,9 @@
       }
       case 'start': {
         const name = ($('#team-name').value || '').trim().slice(0, 18) || 'Paint Crew';
-        S = PB.newGame(R, name, ui.setupColor); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
+        if (nameBad(name)) { ui.nameErr = true; render(); return; }
+        ui.nameErr = false;
+        S = PB.newGame(R, name, ui.setupColor); S.ok = consent(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
         S.ob = 'match'; S.obPick = obCandidates(); break;
       }
       case 'reset':
@@ -1700,8 +1773,13 @@
       case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
-      case 'rename-open': ui.renameOpen = !ui.renameOpen; break;
-      case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; S.name = v; ui.renameOpen = false; save(); break; }
+      case 'ok-yes': setConsent(true); render(); return;
+      case 'ok-notrack': setConsent(false); render(); return;
+      case 'track-toggle': setConsent(!(consent() || {}).track); break;
+      case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
+      case 'lad-toggle': ui.ladOpen = !ui.ladOpen; break;
+      case 'rename-open': ui.renameOpen = !ui.renameOpen; ui.nameErr = false; break;
+      case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; if (nameBad(v)) { ui.nameErr = true; break; } ui.nameErr = false; S.name = v; ui.renameOpen = false; save(); break; }
       case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); const leave = () => location.reload(); if (PBStore.setSlot(n)) (clearing || Promise.resolve()).then(leave, leave); return; }
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
       case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }

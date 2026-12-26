@@ -156,3 +156,18 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Must stay optional so it does not become a chore.
 - Top-down take-over of one player is the reachable hands-on mode; a first-person shooter is a separate game.
 - Onboarding: "Meet your team" is one full page now (done). Strength, Teamwork and Communication stay hidden until unlocked (Tray).
+
+## Done 12/26 (evening): the ladder, name filter, click-through
+- Ladder: 8 rungs on HQ ("Next unlock", See all), with an Unlocked pop-up at each one. Start: basics. First win: time outs. Backyard: fans + complex. County: new fields. State Cup: weather, 5-player, level 2 buildings. Regional: staff and sponsors. National: level 3 buildings. World Cup: seasons.
+- Teams that already won a title keep what it opens, with no pop-ups.
+- Team name filter at team creation, rename and on the leaderboard line. Client-side only.
+- "Before you play" click-through on first open per device: what is kept, Agree, or play without play-time counting. The choice and its time are written into the save (`S.ok`). Toggle and the text are on the Account screen.
+- Onboarding: Meet your team is one page; free-player cards show raises left and top pay.
+
+## Asked 12/26 (evening), not built
+- Drop-off tracking (Tray: yes): which screen a new player quits on, which tabs get opened. No location, contacts or ad IDs (Tray: none of that).
+- Suggestions box in the game, with a screenshot attached.
+- Owner's side: a queue to rank suggestions and send feedback back to the player.
+- Notifications ("your build is done"): a browser page on iPhone cannot send these unless the game is added to the Home Screen and a push service is set up. Belongs with the App Store version. Not built; no consent button for it yet.
+- Training mini-games (optional buttons), gear research, breakdowns and injuries, see the team, hosting, staff as people, own plays, build-your-own-field, challenge a friend, transfer market, live PvP.
+- Before testers: one fresh team played start to finish; server-side name check; publish Google sign-in or use usernames.
