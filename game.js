@@ -2376,9 +2376,10 @@
     ctx.fillText('50', ox + pw - 2, H / 2 - 2);
 
     // Bunkers: snake beams (left), cans and temples (center), doritos (right)
+    const bks = [];   // every bunker drawn, in pixels, so paint can stop on them
     const bunker = (x, y, kind) => {
       ctx.fillStyle = '#f2b705'; ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5; ctx.beginPath();
-      const px = fx(x), py = fy(y), r = 4.6 * u;
+      const px = fx(x), py = fy(y), r = 4.6 * u; bks.push([px, py, r]);
       if (kind === 0) { ctx.rect(px - r * 1.3, py - r * 0.45, r * 2.6, r * 0.9); }
       else if (kind === 2) { ctx.moveTo(px, py - r); ctx.lineTo(px + r, py + r * 0.8); ctx.lineTo(px - r, py + r * 0.8); ctx.closePath(); }
       else if (kind === 1) { ctx.arc(px, py, r * 0.85, 0, 7); }
@@ -2415,13 +2416,29 @@
 
     M.splats.forEach(s => blob(ctx, fx(s.x), fy(s.y), 5.5 * u, s.seed, s.c));
 
-    // Paint in the air
+    // Paint in the air. Paint does not go through a bunker: a miss stops and splats on the first one in its way,
+    // and a hit is a ball lobbed over the top, drawn lifted off the turf with its shadow underneath.
     if (M.phase === 'play' && t1 > t0) (P.byTick[t1] || []).forEach(s => {
-      const a = pos(s.from), b = pos(s.to);
+      const a = pos(s.from), b = pos(s.to), col = s.from < M.n ? S.color : themColor();
       let bx = b[0], by = b[1];
       if (!s.hit) { const ang = ((s.from * 7 + s.to * 3 + t1 * 13) % 10) / 10 * Math.PI * 2; bx += Math.cos(ang) * 0.07; by += Math.sin(ang) * 0.07; bx = a[0] + (bx - a[0]) * 1.2; by = a[1] + (by - a[1]) * 1.2; }
-      ctx.fillStyle = s.from < M.n ? S.color : themColor(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(fx(a[0] + (bx - a[0]) * f), fy(a[1] + (by - a[1]) * f), 1.3 * u, 0, 7); ctx.fill(); ctx.stroke();
+      const ax = fx(a[0]), ay = fy(a[1]), ex = fx(bx), ey = fy(by), dx = ex - ax, dy = ey - ay, len2 = dx * dx + dy * dy || 1;
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
+      if (s.hit) {
+        const gx = ax + dx * f, gy = ay + dy * f, lift = Math.sin(Math.PI * f) * Math.min(7 * u, Math.sqrt(len2) * 0.22);
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(gx, gy, 1.2 * u, 0.6 * u, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(gx, gy - lift, 1.3 * u * (1 + 0.35 * Math.sin(Math.PI * f)), 0, 7); ctx.fill(); ctx.stroke();
+        return;
+      }
+      let stop = 1;
+      bks.forEach(k => {
+        if ((k[0] - ax) * (k[0] - ax) + (k[1] - ay) * (k[1] - ay) < (k[2] * 2.6) * (k[2] * 2.6)) return;   // his own cover: he leans out past it
+        const tt = ((k[0] - ax) * dx + (k[1] - ay) * dy) / len2; if (tt <= 0 || tt >= stop) return;
+        const cx = ax + dx * tt, cy = ay + dy * tt, d2 = (cx - k[0]) * (cx - k[0]) + (cy - k[1]) * (cy - k[1]);
+        if (d2 < k[2] * k[2]) stop = Math.max(0.05, tt - Math.sqrt(k[2] * k[2] - d2) / Math.sqrt(len2));
+      });
+      if (f >= stop && stop < 1) { blob(ctx, ax + dx * stop, ay + dy * stop, 3.2 * u, s.from * 31 + s.to * 7 + t1, col); return; }
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ax + dx * f, ay + dy * f, 1.3 * u, 0, 7); ctx.fill(); ctx.stroke();
     });
 
     // Players

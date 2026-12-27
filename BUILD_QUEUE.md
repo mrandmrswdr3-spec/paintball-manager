@@ -256,3 +256,7 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Pick a marker list no longer runs wider than the screen (my CSS from the marker-assign change caused it).
 - "Upgrade this marker in the Gear room" lands on that player's marker, not the first one.
 - Tray likes the Carrying section as is.
+
+## Done 12/26 (late night): paint no longer flies through bunkers (Tray)
+- Match field drawing only: a miss stops and splats on the first bunker in its way; a hit is drawn as a ball lobbed over the top with a shadow under it.
+- The match maths is unchanged: cover is still odds, not walls. Real line-of-sight (who can actually see whom) would be an engine change; queued as an idea, not built.
