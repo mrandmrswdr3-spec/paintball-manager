@@ -126,15 +126,23 @@
   // The spots a player shoots from and can be hit at: x offsets from where he stands.
   PB.spots = function (p, B) {
     if (p.moving) return [0];
+    const own = ownBk(p, B);
+    if (!own) return [0];
+    const e = own.hw + PB.LOS.edge;
+    if (p.you) return [p.out ? own.x + p.out * e - p.x : own.x - p.x];   // a player you control leans one way, or is tucked in tight
+    return [own.x - e - p.x, own.x + e - p.x];
+  };
+  function ownBk(p, B) {
     let own = null, best = PB.LOS.own;
     for (let i = 0; i < B.length; i++) { const q = B[i], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < best && (p.team === 0 ? q.y <= p.y : q.y >= p.y)) { best = d; own = q; } }
-    if (!own) return [0];
-    const e = own.hw + PB.LOS.edge; return [own.x - e - p.x, own.x + e - p.x];
-  };
+    return own;
+  }
+  // Tucked in, the player you control sits tight against the back of his bunker: only someone beside or behind it has a line.
+  const tuckY = (g, B) => { if (!g.you || g.moving || g.out) return g.y; const own = ownBk(g, B); return own ? own.y + (g.team === 0 ? 1 : -1) * (own.hh + 0.004) : g.y; };
   // Returns null when there is no shot, else [shooter's x offset, target's x offset].
   PB.canSee = function (s, g, B) {
-    const S = PB.spots(s, B), G = PB.spots(g, B);
-    for (let i = 0; i < S.length; i++) for (let j = 0; j < G.length; j++) if (clearLine(s.x + S[i], s.y, g.x + G[j], g.y, B)) return [S[i], G[j]];
+    const S = PB.spots(s, B), G = PB.spots(g, B), gy = g.you ? tuckY(g, B) : g.y;
+    for (let i = 0; i < S.length; i++) for (let j = 0; j < G.length; j++) if (clearLine(s.x + S[i], s.y, g.x + G[j], gy, B)) return [S[i], G[j]];
     return null;
   };
 
@@ -191,8 +199,12 @@
     if (s.pushed && !s.moving) p *= PB.CALL_TUNE.pushAim;
     if (C.cov && C.cov[g.team] > 0 && !g.cover) p *= PB.CALL_TUNE.cover;
     if (s.cover) p *= PB.CALL_TUNE.coverAim;
+    // The player you control. A snap shot (the first moment out) is hard to answer but less sure; staying out steadies the aim.
+    if (g.you && !g.moving && (g.outT || 0) <= 1) p *= PB.YOU.snapSafe;
+    if (s.you && !s.moving) p *= (s.outT || 0) <= 1 ? PB.YOU.snapAim : PB.YOU.setAim;
     return Math.min(p, 0.6);
   }
+  PB.YOU = { snapSafe: 0.35, snapAim: 0.85, setAim: 1.25 };
   PB.TUNE = { moving: 1.2, wideRun: 0.25, rushVsWide: 2.6, flankAngle: 3.0, holdLane: 1.17, rushVsHold: 1.25, rushVsFlank: 1.15, flankVsHold: 1.05,
     dodge: 1.8, wind: 1.8, cover: 0.6, shortHand: 0.5, focus: 0.7, comFlank: 1.2, comSpot: 0.5, comAim: 60 };
   // How hard a point is on each position (Front runs the most), and who carries each team skill.
@@ -230,6 +242,7 @@
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
+        if (p.you) p.outT = p.out && !p.moving ? (p.outT || 0) + 1 : 0;
       }
       // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
       // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
@@ -245,7 +258,7 @@
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap) continue;
         let best = null, bd = 9, mark = -1;
-        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.settled < 2) return;
+        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2) return;
           ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot(q.x - p.x, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
@@ -260,11 +273,12 @@
       for (const si of order) {
         const s = ps[si];
         if (!s.alive) continue;
+        if (s.you && (s.aim == null || (!s.out && !s.moving))) continue;   // he shoots only when you say so, and never from tucked in
         const targets = [];
         let total = 0, blocked = -1;
         for (let gi = 0; gi < ps.length; gi++) {
           const g = ps[gi];
-          if (!g.alive || g.team === s.team) continue;
+          if (!g.alive || g.team === s.team || (s.you && gi !== s.aim)) continue;
           const see = LOS ? PB.canSee(s, g, X.bk) : [0, 0];
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
@@ -280,7 +294,7 @@
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); }
-          if (!s.moving && !s.dug) { s.blind = (s.blind || 0) + 1;
+          if (!s.moving && !s.dug && !s.you) { s.blind = (s.blind || 0) + 1;
             if (s.blind >= (PB.LOS.patience[s.plan] || 3)) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
               if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
@@ -385,6 +399,16 @@
   PB.setOpens = function (X, team, ids) {
     (ids || []).forEach((id, slot) => { if (!id) return; const q = X.bk.find(b => b.id === id), p = X.ps[team * X.n + slot]; if (!q || !p) return;
       p.tx = q.x; p.ty = team === 0 ? q.y + PB.OPEN_BEHIND : q.y - PB.OPEN_BEHIND; p.wide = false; p.open = id; });
+  };
+  /* Taking over a player. Mark him with p.you = true and he stops deciding for himself: he runs where youRun sends
+     him, shoots only at p.aim, and only while leaning out (p.out = -1 left, 1 right; 0 is tucked in). */
+  PB.youRun = function (X, i, q) { const p = X.ps[i]; if (!p || !p.alive || !q) return; p.tx = q.x; p.ty = clamp(q.y + (p.team === 0 ? 1 : -1) * PB.OPEN_BEHIND, 0.03, 0.97); p.moving = true; p.settled = 0; p.out = 0; };
+  // Which way he must lean to have a line on the man he is aiming at: -1, 1, or 0 for no shot from here.
+  PB.youSide = function (X, i) {
+    const p = X.ps[i], g = p && p.aim != null ? X.ps[p.aim] : null; if (!g || !g.alive || p.moving) return 0;
+    const keep = p.out || 0; let res = 0;
+    for (const s of (keep ? [keep, -keep] : (g.x < p.x ? [-1, 1] : [1, -1]))) { p.out = s; if (PB.canSee(p, g, X.bk)) { res = s; break; } }
+    p.out = keep; return res;
   };
   // Rating gap to win chance, fitted to the match sim: +10 rating is about 68%, +20 about 83%.
   PB.ELO_DIV = 29;
