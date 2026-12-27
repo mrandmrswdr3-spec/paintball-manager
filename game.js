@@ -961,9 +961,9 @@
     const stat = p => { const open = ['spd', 'acc', 'sta'].filter(k => p[k] < 97).sort((a, b) => p[a] - p[b]); if (!open.length) return 'work'; const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : ''; return open.includes(key) ? key : open[0]; };   // never train a maxed stat
     const benchPay = S.players.filter(p => slotOf(p.id) < 0).reduce((s, p) => s + PB.payFor(p, S.unlocked), 0);
     const pool = [
-      { k: 'work', name: 'Earn', big: '+' + money(daily), small: 'a day, all work', plan: all('work') },
+      { k: 'work', name: 'Earn', big: '+' + moneyK(daily), small: 'a day, all work', plan: all('work') },
       { k: 'train', name: 'Train', big: '+stats', small: 'all train, no pay', plan: all(stat) },
-      { k: 'split', name: 'Split', big: '+' + money(benchPay), small: 'starters train', plan: all(p => slotOf(p.id) >= 0 ? stat(p) : 'work') },
+      { k: 'split', name: 'Split', big: '+' + moneyK(benchPay), small: 'starters train', plan: all(p => slotOf(p.id) >= 0 ? stat(p) : 'work') },
       { k: 'rest', name: 'Rest', big: '+' + PB.ENERGY.rest, small: 'health, today', plan: all('rest') }
     ];
     const r = PB.rng(hashStr((S.gid || 'x') + ':' + (S.week || 1))), drop = Math.floor(r() * 3) + 1;   // Earn is always offered
@@ -1849,6 +1849,8 @@
     if (full) while (!decided(m)) livePoint(m, opp, true);
     startPlayback(m, opp, names, setup);
   }
+  // Money that has to fit a narrow card: $9,950 stays as it is, $52,581 becomes $52.6k, $1,240,000 becomes $1.24m.
+  const moneyK = n => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : Math.abs(n) >= 1e4 ? '$' + (n / 1e3).toFixed(1) + 'k' : money(n);
   const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
   // Opening spots the coach has set, per team size. null for a slot means "where the plan sends him".
   const opens = () => { const n = fmtN(); S.opens = S.opens || {}; const a = S.opens[n]; return Array.isArray(a) && a.length === n ? a : (S.opens[n] = Array.from({ length: n }, () => null)); };

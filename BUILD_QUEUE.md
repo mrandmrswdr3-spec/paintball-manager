@@ -310,3 +310,4 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Still open: position as a real counter; mid-point "go to that bunker"; Vision stat (mask) and folding smarts into Communication; more bunkers with re-tuned plans.
 - Star training price climb cut from 40% to 15% a star (Tray: 'my career training got stupid expensive'). Pay per star still +8%.
 - Playback smoothed (Tray: 'feels jumpy' at speed 1): Sim playback 320 ms a tick (was 170), coached 680 (was 520); players turn smoothly instead of snapping to face a target; legs move slower; the lean eases over the whole tick.
+- HQ week-plan cards overflowed the screen once daily pay reached five figures (Tray's photo: +$52,581 pushed Split off the edge). Cards now share the width evenly, the number shrinks to fit, and amounts over $10,000 show as $52.6k.

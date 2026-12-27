@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="57">
+<meta name="build" content="58">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -129,9 +129,11 @@ h3{font:700 17px/1.2 var(--body)}
 .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:8px}
 .versus .vs{font:400 18px/1 var(--display);color:var(--ink2)}
 .planrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.planrow{grid-template-columns:repeat(3,minmax(0,1fr))}.planbtn{min-width:0;overflow:hidden}
 .planbtn{position:relative;display:grid;gap:4px;justify-items:center;background:#fff;border:3px solid var(--line);border-radius:12px;padding:12px 2px 10px;color:var(--ink)}
 .planbtn b{font:400 17px/1 var(--display)}
 .planbtn .pct{font:400 24px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.planbtn .pct{font-size:clamp(16px,5.4vw,24px)}
 .planbtn small{font:600 13.5px/1 var(--cond);color:var(--ink2)}
 .planbtn .tag{position:absolute;top:-10px}
 .planbtn[aria-pressed="true"]{border-color:var(--you);background:var(--you);color:#fff}
@@ -297,10 +299,10 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798348040"></script>
-<script src="advice.js?v=1798348040"></script>
-<script src="storage.js?v=1798348040"></script>
-<script src="cloud.js?v=1798348040"></script>
-<script src="game.js?v=1798348040"></script>
+<script src="engine.js?v=1798348216"></script>
+<script src="advice.js?v=1798348216"></script>
+<script src="storage.js?v=1798348216"></script>
+<script src="cloud.js?v=1798348216"></script>
+<script src="game.js?v=1798348216"></script>
 </body>
 </html>
