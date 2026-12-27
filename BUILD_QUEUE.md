@@ -301,3 +301,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - HONEST RESULT, NOT DONE: choosing bunkers cannot beat the stock plans yet. Best openings found by search win 49% vs 51% for plain Hold; bad ones (everyone on the 50) win 25%. So today the set-up screen is control without an edge. Coaching beats Sim only through the calls.
 - Next for the match, in order: (1) make the break matter: show where they set up last point and make position a real counter (lanes that catch runners, crossfire on a bunker, a spot that sees their favourite bunker); (2) mid-point "go to that bunker" call; (3) bigger field (Tray: "the field just feels small"), 30 seconds for a coached point; (4) opponents that adjust.
 - Careers page now says why two players in the same job differ: each row shows his Stamina (drives energy lost at work) and his raises from steady work (drive pay). Tray's case: 1,277 vs 1,179 is 3 raises vs 2 (1.3/1.2). Old saves can hold up to 5 raises; new ones stop at 2.
+
+## Done 12/26 (late night): bigger field (Tray picked this before "position as a counter")
+- The match field is about a quarter taller on screen (10:13.4, was 10:10.6) and the players and bunkers are about a fifth smaller, so there is more open ground between cover. Engine geometry (PB.GEO) matches the drawing.
+- A coached point plays about three times slower (520 ms a tick, was 170), roughly 12 to 25 seconds a point; Speed x2 and x4 still work. Sim it playback is unchanged.
+- Tried adding four more bunkers to the plain field: it broke rush/hold/flank (rush started beating hold), so they are NOT in. More bunkers need the plans re-tuned first.
+- Measured after the change, even teams: hold beats rush 58-41, flank beats hold 60-42, rush beats flank 53-44; average point 24 ticks, time-outs 4%; +10 on every stat wins 65%. Calls with the new field: Hold is now the strongest call (+8 to +13 when even, +10 when a body down); Push only helps the Back when a body up.
+- Still open: position as a real counter; mid-point "go to that bunker"; Vision stat (mask) and folding smarts into Communication; more bunkers with re-tuned plans.

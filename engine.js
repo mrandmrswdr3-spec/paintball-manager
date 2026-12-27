@@ -96,17 +96,19 @@
   PB.LOS = { on: true, k: 1.5, patience: { rush: 1, flank: 2, hold: 3 }, step: 0.14, suppress: 0.5, edge: 0.016, own: 0.11 };
   // Half-width and half-height of each bunker kind, in bunker units: 0 wide brick, 1 can, 2 dorito, 3 box.
   const BK = [[1.3, 0.45], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8]];
+  // The field as the screen draws it: a bunker unit across and along (in field units), and how much longer than wide it is.
+  PB.GEO = { ux: 0.0397, uy: 0.0291, asp: 1.365 };
   PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, blank: 3 };
   PB.bunkers = function (F, n) {
     const plain = !F || F === PB.FIELD0; F = F || PB.FIELD0;
     const LN = PB.FORMATS[n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
     const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4, shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
     // One bunker unit in field units, matching how the screen sizes the field inside its canvas.
-    const ux = 0.0494 / (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))), uy = 0.0464 / (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
+    const ux = PB.GEO.ux / (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))), uy = PB.GEO.uy / (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
     const add = (x, y, kind, id) => out.push({ x, y, kind, id: id || '', hw: BK[kind][0] * ux, hh: BK[kind][1] * uy });
     ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di); add(x, y, kind, (di ? 'm' : 'b') + li); add(x, 1 - y, kind, (di ? 'M' : 'B') + li); }));
     LN.forEach((lx, li) => add(PB.laneX(lx, F), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2), 'c' + li));
-    (F.extra || []).forEach(e => { if (out.some(q => q.y >= 0.5 && Math.abs(q.x - e[0]) < 0.1 && Math.abs(q.y - e[1]) < 0.07)) return; add(e[0], e[1], e[2]); add(1 - e[0], 1 - e[1], e[2]); });
+    (F.extra || []).forEach((e, i) => { if (out.some(q => q.y >= 0.5 && Math.abs(q.x - e[0]) < 0.1 && Math.abs(q.y - e[1]) < 0.07)) return; add(e[0], e[1], e[2], 'x' + i); add(1 - e[0], 1 - e[1], e[2], 'X' + i); });
     return out;
   };
   // Does the straight line a-b pass through bunker q? (Segment against a box.)
@@ -240,7 +242,7 @@
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap) continue;
         let best = null, bd = 9, mark = -1;
         ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.settled < 2) return;
-          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot(q.x - p.x, (q.y - p.y) * 1.06); if (d < bd) { bd = d; best = p; mark = qi; } }); });
+          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot(q.x - p.x, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
         best.mark = mark; best.tx = clamp(q.x + side * PB.PUSH.beside, 0.04, 0.96); best.ty = q.y; best.moving = true; best.settled = 0; best.blind = 0;
@@ -285,7 +287,7 @@
         for (const [idx, w, sv] of targets) { r -= w; if (r <= 0) { gi = idx; lean = sv; break; } }
         const g = ps[gi];
         C.gi = s.team + ':' + gi;
-        const pb = LOS && s.mark === gi && !s.moving && Math.hypot(s.x - g.x, (s.y - g.y) * 1.06) < 0.16 ? PB.PUSH.blank : 1;   // point blank: he has run him down
+        const pb = LOS && s.mark === gi && !s.moving && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < 0.16 ? PB.PUSH.blank : 1;   // point blank: he has run him down
         const hit = rand() < Math.min(0.85, hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) * pb);
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });

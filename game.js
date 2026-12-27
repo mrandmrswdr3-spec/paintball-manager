@@ -2241,7 +2241,7 @@
   document.addEventListener('change', e => { if (e.target && e.target.id === 'box-file' && e.target.files && e.target.files[0]) boxPick(e.target.files[0]); });
 
   /* ---------- Match playback ---------- */
-  const TICK_MS = 170;
+  const TICK_MS = 170, COACH_MS = 520;   // a coached point is played slower, about half a minute, so there is time to read it
 
   function startPlayback(m, opp, names, setup) {
     m.points.forEach(p => {
@@ -2266,7 +2266,7 @@
     const P = M.m.points[M.pt], L = P.frames.length;
     if (M.phase === 'intro') { M.timer -= dt * M.speed; if (M.timer <= 0) { M.phase = 'play'; M.banner = ''; } }
     else if (M.phase === 'play') {
-      M.frac += dt * M.speed / TICK_MS;
+      M.frac += dt * M.speed / (M.m.live ? COACH_MS : TICK_MS);
       while (M.frac >= 1 && M.tick < L - 1) {
         M.frac -= 1; M.tick++;
         (P.outsAt[M.tick] || []).forEach(o => {
@@ -2318,8 +2318,8 @@
   // A tap on the field while setting the break: the nearest bunker on his own side goes to the picked player.
   function coachTap(x, y) {
     const M = match; if (!M || M.phase !== 'coach' || !M.pre) return;
-    let best = null, bd = 0.09;
-    M.pre.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; const d = Math.hypot(q.x - x, (q.y + 0.02 - y) * 1.06); if (d < bd) { bd = d; best = q; } });
+    let best = null, bd = 0.08;
+    M.pre.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; const d = Math.hypot(q.x - x, (q.y + 0.015 - y) * PB.GEO.asp); if (d < bd) { bd = d; best = q; } });
     if (!best) return;
     const o = opens(), other = o.indexOf(best.id);
     if (other >= 0 && other !== M.openWho) o[other] = o[M.openWho];       // two players trade spots
@@ -2430,7 +2430,7 @@
     const bks = [];   // every bunker drawn, in pixels, so paint can stop on them
     const bunker = (x, y, kind) => {
       ctx.fillStyle = '#f2b705'; ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5; ctx.beginPath();
-      const px = fx(x), py = fy(y), r = 4.6 * u; bks.push([px, py, r]);
+      const px = fx(x), py = fy(y), r = 3.7 * u; bks.push([px, py, r]);
       if (kind === 0) { ctx.rect(px - r * 1.3, py - r * 0.45, r * 2.6, r * 0.9); }
       else if (kind === 2) { ctx.moveTo(px, py - r); ctx.lineTo(px + r, py + r * 0.8); ctx.lineTo(px - r, py + r * 0.8); ctx.closePath(); }
       else if (kind === 1) { ctx.arc(px, py, r * 0.85, 0, 7); }
@@ -2460,7 +2460,7 @@
     M.splats.forEach(s => blob(ctx, fx(s.x), fy(s.y), 5.5 * u, s.seed, s.c));
     // Setting the break: rings on the bunkers he can take, and a line from each player to where he will run.
     if (setup) {
-      P.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; ctx.strokeStyle = 'rgba(255,225,77,.95)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(fx(q.x), fy(q.y), 6.2 * u, 0, 7); ctx.stroke(); ctx.setLineDash([]); });
+      P.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; ctx.strokeStyle = 'rgba(255,225,77,.95)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(fx(q.x), fy(q.y), 5 * u, 0, 7); ctx.stroke(); ctx.setLineDash([]); });
       P.tgt.forEach((tg, i) => { const a0 = P.frames[0].pos[i], on = i === M.openWho;
         ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.55)'; ctx.lineWidth = on ? 3 : 1.5; ctx.setLineDash(on ? [] : [5, 4]); ctx.beginPath(); ctx.moveTo(fx(a0[0]), fy(a0[1])); ctx.lineTo(fx(tg[0]), fy(tg[1])); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = S.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = on ? 3 : 1.5; ctx.beginPath(); ctx.arc(fx(tg[0]), fy(tg[1]), 2.6 * u, 0, 7); ctx.fill(); ctx.stroke();
@@ -2491,7 +2491,7 @@
     // and puts his hands up when he is out.
     const shotBy = {}; if (M.phase === 'play' && t1 > t0) (P.byTick[t1] || []).forEach(s => { if (!shotBy[s.from] || s.hit) shotBy[s.from] = s; });
     const person = (px, py, ang, col, o) => {
-      const r = 3.3 * u; ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const r = 2.8 * u; ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0.5 * u, 0.8 * u, r * 1.05, r * 0.8, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5;
       if (o.run) { const k = Math.sin(o.run) * r * 0.55; ctx.fillStyle = '#23282d'; [[-0.38, k], [0.38, -k]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.ellipse(sx * r, sy - r * 0.1, r * 0.3, r * 0.5, 0, 0, 7); ctx.fill(); ctx.stroke(); }); }
@@ -2514,7 +2514,7 @@
       ctx.restore();
     };
     for (let i = 0; i < M.n * 2; i++) {
-      const p = pos(i), out = !A.alive[i] || (!B.alive[i] && f > 0.85), mine = i < M.n, r = 3.6 * u, sh = out ? null : shotBy[i];
+      const p = pos(i), out = !A.alive[i] || (!B.alive[i] && f > 0.85), mine = i < M.n, r = 3.1 * u, sh = out ? null : shotBy[i];
       const moved = Math.hypot(B.pos[i][0] - A.pos[i][0], B.pos[i][1] - A.pos[i][1]) > 0.004 && M.phase === 'play';
       // Lean out to the side he shoots from, and back in again, over the tick.
       const lean = sh && sh.o ? sh.o * Math.sin(Math.PI * Math.min(1, f * 1.4)) : 0;
