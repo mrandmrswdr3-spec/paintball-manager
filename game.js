@@ -1105,12 +1105,16 @@
       <g transform="rotate(-8 30 52)"><rect x="${30 - len}" y="48" width="${len}" height="3" fill="${metal}" stroke="${ink}" stroke-width="1"/><rect x="28" y="46" width="15" height="7" rx="2" fill="${metal}" stroke="${ink}" stroke-width="1.3"/><path d="M33 53l-2 8h4l2-8z" fill="${ink}"/><ellipse cx="38" cy="43" rx="5" ry="4" fill="${m ? C : '#555'}" stroke="${ink}" stroke-width="1.2"/><rect x="43" y="48" width="9" height="4" rx="2" fill="#3a4046" stroke="${ink}" stroke-width="1"/></g>
     </svg>`;
   }
+  // Which lineup the field shows: 3 or 5 players. It follows the tournament in progress unless he flips it.
+  const sqN = () => { const can = S.players.length >= 5; return !can ? 3 : ui.sqN === 3 || ui.sqN === 5 ? ui.sqN : fmtN(); };
+  const sqIds = () => sqN() === 5 ? five() : S.lineup;
   function squadField() {
-    const ids = S.lineup, sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
-    const spot = [[50, 5], [25, 31], [74, 55]];           // front, mid, back: each stands behind his own bunker
-    const who = (p, i) => { const role = i >= 0 ? PB.SLOTS[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
-      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? 62 : 46)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
-    const bench = S.players.filter(p => slotOf(p.id) < 0), sp = sel ? byId(sel) : null;
+    const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
+    const spot = n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
+    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? (n === 5 ? 54 : 62) : 46)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
+    const pickN = S.players.length >= 5 ? `<div class="seg sqseg" style="grid-template-columns:1fr 1fr">${[3, 5].map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${k}-player lineup${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
+    const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
     const splat = (x, y, r, col) => `<g fill="${col}" fill-opacity=".85"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * 1.1}" cy="${y - r * 0.5}" r="${r * 0.42}"/><circle cx="${x - r * 0.9}" cy="${y + r * 0.8}" r="${r * 0.36}"/><circle cx="${x + r * 0.3}" cy="${y + r * 1.3}" r="${r * 0.28}"/></g>`;
@@ -1143,7 +1147,7 @@
     </svg>`;
     const fname = ['Backyard', 'Practice field', 'Tournament field', 'Showcase field'][fl];
     const fnote = fl < 3 ? `${fname}. Upgrade Home turf at the Complex and this field changes with it.` : `${fname}. As good as it gets.`;
-    return `<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
+    return `${pickN}<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
       <div class="sqnote">${fnote}</div><div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div><b>${esc(first(sp.name))}</b> picked. Tap another player to swap.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Then open his card, or tap a second player to swap their spots.</p>'}`;
   }
@@ -1155,9 +1159,9 @@
     if (ui.teamTab === 'staff') return seg + viewStaff();
     if (ui.teamTab === 'sponsors') return seg + fansCard() + viewSponsors();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
-    return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating()}</span></div>
+    return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating(sqN())}</span></div>
       ${squadField()}
-      ${fiveCard()}
+      ${five() ? '' : fiveCard()}
       <div id="recruits">${shopPlayers()}</div>`;
   }
 
@@ -2118,14 +2122,15 @@
       case 'team-tab': ui.teamTab = d.k; break;
       case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; ui.marker = 0; ui.giveMk = 0; if (+d.mk && S.markers.some(x => x.id === +d.mk)) { ui.bayMk = +d.mk; if (ui.baySeg === 'new' || ui.baySeg === 'gear') ui.baySeg = ''; } else if (d.mk === '0') ui.baySeg = 'new'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'p-pickmk': ui.pickMk = !ui.pickMk; ui.slotPick = ''; break;
+      case 'sq-n': ui.sqN = +d.n; ui.sqSel = 0; break;
       case 'sq-tap': {
         const id = +d.id, a = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0;
         if (!a) { ui.sqSel = id; break; }
         if (a === id) { ui.sqSel = 0; break; }
-        const ia = slotOf(a), ib = slotOf(id);
-        if (ia >= 0 && ib >= 0) { S.lineup[ia] = id; S.lineup[ib] = a; }
-        else if (ia >= 0) S.lineup[ia] = id;          // the benched one comes on
-        else if (ib >= 0) S.lineup[ib] = a;
+        const L = sqIds(), ia = L.indexOf(a), ib = L.indexOf(id);    // the lineup the field is showing, 3 or 5
+        if (ia >= 0 && ib >= 0) { L[ia] = id; L[ib] = a; }
+        else if (ia >= 0) L[ia] = id;                  // the benched one comes on
+        else if (ib >= 0) L[ib] = a;
         else { ui.sqSel = id; break; }                 // two bench players: just move the pick
         ui.sqSel = 0; break;
       }
