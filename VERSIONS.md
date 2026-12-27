@@ -47,3 +47,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 39 | Dec 26 21:37 | Ten career fields with promotions, and the squad drawn on the field |
 | 40 | Dec 26 21:45 | Team screen: field, bench and recruits on one page; Open card stays on screen; careers never cap out |
 | 41 | Dec 26 21:48 | Top careers pay far more and are spread out; harder jobs cost more energy per work day |
+| 42 | Dec 26 21:54 | Home field with team colours and name; clearer marker assigning |

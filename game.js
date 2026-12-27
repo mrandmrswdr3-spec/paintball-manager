@@ -1081,13 +1081,21 @@
     const bench = S.players.filter(p => slotOf(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
+    const splat = (x, y, r, col) => `<g fill="${col}" fill-opacity=".85"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * 1.1}" cy="${y - r * 0.5}" r="${r * 0.42}"/><circle cx="${x - r * 0.9}" cy="${y + r * 0.8}" r="${r * 0.36}"/><circle cx="${x + r * 0.3}" cy="${y + r * 1.3}" r="${r * 0.28}"/></g>`;
+    const foe = '#3d4650', mid = '#f4efe2', P1 = '#ff5fa2', P2 = '#35c2ff', P3 = '#ffe14d';
     const art = `<svg class="sqart" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true">
       ${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="0" y="${i * 60}" width="300" height="30" fill="#fff" fill-opacity=".05"/>`).join('')}
-      <rect x="10" y="10" width="280" height="400" rx="6" fill="none" stroke="#f4efe2" stroke-opacity=".6" stroke-width="2"/>
-      <path d="M10 30h280" stroke="#f4efe2" stroke-opacity=".6" stroke-width="2" stroke-dasharray="8 6"/>
-      ${bunk(150, 26, 'snake', '#f2b705')}${bunk(52, 60, 'can', '#f2b705')}${bunk(250, 78, 'dorito', '#f2b705')}${bunk(128, 148, 'brick', '#f2b705')}${bunk(232, 196, 'can', '#f2b705')}${bunk(170, 262, 'dorito', '#f2b705')}${bunk(52, 300, 'brick', '#f2b705')}${bunk(150, 372, 'snake', '#f2b705')}
+      <rect x="10" y="10" width="280" height="44" fill="${foe}" fill-opacity=".55"/>
+      <rect x="10" y="352" width="280" height="58" fill="${C}" fill-opacity=".8"/>
+      <path d="M10 352h280" stroke="#f4efe2" stroke-width="2.5"/>
+      <rect x="10" y="10" width="280" height="400" rx="6" fill="none" stroke="#f4efe2" stroke-opacity=".8" stroke-width="2.5"/>
+      <path d="M10 54h280" stroke="#f4efe2" stroke-opacity=".7" stroke-width="2" stroke-dasharray="8 6"/>
+      <path d="M4 0v420M296 0v420" stroke="${ink}" stroke-opacity=".45" stroke-width="3" stroke-dasharray="2 9"/>
+      ${splat(96, 118, 7, P1)}${splat(206, 132, 5, P2)}${splat(84, 236, 6, P3)}${splat(228, 300, 6, P1)}${splat(140, 322, 4, P2)}${splat(262, 232, 4, P3)}
+      ${bunk(150, 30, 'snake', foe)}${bunk(52, 76, 'can', foe)}${bunk(250, 90, 'dorito', mid)}${bunk(128, 152, 'brick', '#f2b705')}${bunk(232, 196, 'can', mid)}${bunk(170, 262, 'dorito', '#f2b705')}${bunk(52, 300, 'brick', C)}${bunk(150, 346, 'snake', C)}
+      ${splat(240, 190, 4, P1)}${splat(120, 150, 4, P2)}${splat(176, 268, 3.5, P1)}${splat(60, 298, 4, P3)}
     </svg>`;
-    return `<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span><span class="sqtag" style="bottom:14px">Your end</span>${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
+    return `<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span><span class="sqhome">${esc(S.name)}</span>${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
       <div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div><b>${esc(first(sp.name))}</b> picked. Tap another player to swap.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Then open his card, or tap a second player to swap their spots.</p>'}`;
   }
@@ -1304,6 +1312,13 @@
   // The gear room is a maintenance bay: the rack of markers across the top, the one on the bench drawn from its
   // parts, and one row of part types. Tap a type and only those parts show.
   const bayMk = () => S.markers.find(x => x.id === (ui.marker || ui.bayMk)) || S.markers[0] || null;
+  // Who carries this marker: starters first in lineup order, then the bench. A swap names the marker coming back.
+  function givePanel(m, owner, rackLabel) {
+    const row = q => { const qm = mkOf(q), i = slotOf(q.id), has = qm && qm.id === m.id;
+      return `<button data-act="mk-assign" data-id="${q.id}" ${has ? 'disabled' : ''}><span><span class="postag">${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span> <b>${esc(q.name)}</b></span><span class="muted">${has ? 'has it now' : qm ? 'swap for ' + esc(mkName(qm)) : 'has a rental'}</span></button>`; };
+    const st = S.players.filter(q => slotOf(q.id) >= 0).sort((a, b) => slotOf(a.id) - slotOf(b.id)), bn = S.players.filter(q => slotOf(q.id) < 0);
+    return `<div class="pick"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div><div class="picksub">Starters</div>${st.map(row).join('')}${bn.length ? '<div class="picksub">Bench</div>' + bn.map(row).join('') : ''}${owner ? `<button data-act="mk-assign" data-id="0"><span><b>${rackLabel}</b></span><span class="muted">nobody carries it</span></button>` : ''}</div>`;
+  }
   function viewBay(m) {
     const seg = ui.baySeg === 'gear' || ui.baySeg === 'new' || !m ? (m ? ui.baySeg : 'new') : ui.mkSlot;
     const rack = `<div class="rack">${S.markers.map(x => { const o = x.pid ? byId(x.pid) : null; return `<button data-act="bay-mk" data-id="${x.id}" aria-pressed="${!!m && x.id === m.id && seg !== 'new'}"><b>#${x.id} ${esc(PB.ITEM[x.model].name)}</b><small>${o ? esc(first(o.name)) : 'on the rack'}</small></button>`; }).join('')}<button data-act="bay-seg" data-k="new" aria-pressed="${seg === 'new'}"><b>+ New</b><small>buy a marker</small></button></div>`;
@@ -1316,10 +1331,10 @@
     const s = PB.markerStats(m), owner = m.pid ? byId(m.pid) : null, giving = ui.giveMk === m.id;
     if (owner && S.staff.tech) s.rof += 2 * S.staff.tech;
     const cell = (label, val) => `<div class="cell"><span>${label}</span><b>${val}</b></div>`;
-    const give = giving ? `<div class="pick"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div>${S.players.map(q => { const qm = mkOf(q); return `<button data-act="mk-assign" data-id="${q.id}"><span><b>${esc(q.name)}</b> <span class="muted">· ${slotOf(q.id) >= 0 ? PB.SLOT_NAME[PB.SLOTS[slotOf(q.id)]] : 'Bench'}</span></span><span class="muted">${qm ? (qm.id === m.id ? 'has it now' : 'swaps #' + qm.id) : 'has a rental'}</span></button>`; }).join('')}${owner ? '<button data-act="mk-assign" data-id="0"><span><b>Put it on the rack</b></span><span class="muted">nobody</span></button>' : ''}</div>` : '';
+    const give = giving ? givePanel(m, owner, 'Put it on the rack') : '';
     const bench = `<div class="bench"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
-      ${markerArt(m, seg === 'gear' ? '' : seg)}
-      <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>${give}
+      ${give}${markerArt(m, seg === 'gear' ? '' : seg)}
+      <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>
       ${!owner && !giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech))}</button>` : ''}</div>`;
     const tabs = `<div class="seg" style="grid-template-columns:repeat(5,1fr)">${PB.PART_SLOTS.map(x => `<button data-act="mk-slot" data-k="${x}" aria-pressed="${seg === x}">${x === 'tank' ? 'Tank' : PB.SLOT_LABEL[x]}<small>${m[x] === PB.STOCK[x] ? 'stock' : 'upgraded'}</small></button>`).join('')}<button data-act="bay-seg" data-k="gear" aria-pressed="${seg === 'gear'}">Team<small>cleats, masks</small></button></div>`;
     let list;
@@ -1358,7 +1373,7 @@
     const mine = S.markers.map(m => {
       const open = ui.openMk === m.id, giving = ui.giveMk === m.id, owner = m.pid ? byId(m.pid) : null, sl = owner ? slotOf(owner.id) : -1;
       const parts = open ? partsPanel(m) : '';
-      const give = giving ? `<div class="pick"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div>${S.players.map(q => { const qm = mkOf(q); return `<button data-act="mk-assign" data-id="${q.id}"><span><b>${esc(q.name)}</b> <span class="muted">· ${slotOf(q.id) >= 0 ? PB.SLOT_NAME[PB.SLOTS[slotOf(q.id)]] : 'Bench'}</span></span><span class="muted">${qm ? (qm.id === m.id ? 'has it now' : 'swaps #' + qm.id) : 'has a rental'}</span></button>`; }).join('')}${owner ? '<button data-act="mk-assign" data-id="0"><span><b>Put it in the gear bag</b></span><span class="muted">nobody</span></button>' : ''}</div>` : '';
+      const give = giving ? givePanel(m, owner, 'Put it in the gear bag') : '';
       const sell = !owner ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech)) + ' (parts go to the bag)'}</button>` : '';
       return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + (sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench') : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small" data-act="mk-build" data-id="${m.id}">Upgrade parts</button><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : 'Give to a player'}</button></div>${give}${sell}</div>`;

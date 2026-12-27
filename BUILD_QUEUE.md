@@ -230,3 +230,8 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Top pay spread out so no two fields top out the same: Doctor highest, then Lawyer, Construction owner, Finance, Tech, Business, Sports, Media, Mechanics, Food.
 - Old saves pick up the new pay for the step each player is on.
 - First-guess numbers; needs play to tune. Watch that the doctor is still worth fielding on match day.
+
+## Done 12/26 (late night): field character and marker assigning (Tray)
+- Squad field: your end painted in team colour with the team name on the turf, their end dark, bunkers in mixed colours, paint splats, netting down the sides.
+- Giving a marker: the list opens right under the Reassign button, starters first (Front, Mid, Back) then bench, each with a position tag, and a swap names the marker coming back ("swap for Anvil HX #1").
+- Open: Tray does not like the markers listed across the top of the gear room. Not changed yet; he has not said what he wants instead.
