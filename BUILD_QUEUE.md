@@ -388,3 +388,14 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Measured, scripted not human, 1,200 even points: engine alone 50%; taken-over with paint 44-50% depending on position and habit; with no paint limit it was 49-54%. So paint costs a few points and a careless player is slightly worse than the computer.
 - Tests: youtest.js (now with paint), tuttest.py (lesson steps in a browser). Not tested: reload button by a person, lesson on a short phone (card pushes the field down; it sticks to the top when scrolling).
 - Not built: gear changing hopper size; teammates calling out; playing during a Sim.
+
+## Done 12/27: team practice v1 (Tray: weekly team training by a quick game or a wheel; "his son loves the old Guitar Hero-style games"; picked pop-out targets + bunker-call memory; cap rises with division, "never say max")
+- HQ card, once a week, not during a tournament: three drills or Spin. New file practice.js (drills and wheel, no save access); game.js turns the score into points.
+- Drills, 20 s each: Snap shots (tap opponents popping out of bunkers, own players cost double) -> ACC. Coach's call (repeat a string of 3, 4, 5, 6 bunkers) -> SPD. Rhythm run (three lanes, tap on the line, hold the long ones) -> STA.
+- WHY Coach's call trains Speed, not Communication: Communication and Teamwork are still hidden stats the match does not use (the game never switches them on). Move the drill to Communication when that stat goes live.
+- Points: play 65 (worst) to 110 (perfect); wheel slices 35 to 80, average 54. Coach staff adds 10% a level. Every player on the roster gets the points toward his next +1 in that stat (kept in p.xp).
+- Next point costs 30 x 1.05^(stat-30), and four times that once the stat is at the division's line (62, 68, 74, 80, 86, 92). No "max" is ever shown; 99 is still the engine's ceiling.
+- His ruling: the wheel SHOULD feel like less; the game has no clock so skipping only slows you down.
+- Quit (the X) gives nothing and leaves practice available, so a bad run can be abandoned and retried. Known; tighten if it gets abused.
+- NOT DONE, on purpose: the per-player train buttons in prep week are still there, so there are two ways to train. Remove them once practice has been played and feels right (his call).
+- Tests: practest.py plays all three drills and the wheel in a browser (reads the lit bunkers off the canvas for Coach's call). Full set passes. Not played by a person; no sound.

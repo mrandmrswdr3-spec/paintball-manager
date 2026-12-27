@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 22, t: 'Team practice', d: 'Once a week on HQ: play a 20-second drill and the whole team trains. Snap shots for Accuracy, Coach\'s call for Speed, Rhythm run for Stamina. Or spin the wheel for fewer points.' },
     { v: 21, t: 'A lesson, paint and teammates who back you up', d: 'The first time you play as a player, the point pauses and walks you through it. You now carry paint: 8 bursts in the hopper and 2 pods, and you reload tucked in. Teammates cover your runs, shoot at your target and fill the bunker you leave.' },
     { v: 20, t: 'New look', d: 'Poster ink: cream paper, thick black outlines and chunkier labels on every screen. Nothing moved.' },
     { v: 19, t: 'Play as one of your players', d: 'In Coach it, pick a player and press Play as. Tap a bunker and he runs there. Tap a ringed opponent and he leans out and shoots. Tap your own bunker to tuck in. Your teammates play themselves.' },
@@ -892,6 +893,7 @@
       ${pnlCard()}
       ${t ? '' : meetingCard()}
       ${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}
+      ${t ? '' : pracCard()}
       ${t ? '' : dayLogCard()}
       <div class="card">
         <div class="row"><div><div class="eyebrow">Team rating</div><div class="big">${teamRating()}</div></div>
@@ -1000,6 +1002,61 @@
     return `<div class="goal"><div class="row"><span><b>Worth saving for:</b> ${esc(it.name)} marker</span><span class="tag ${ok ? 'gold' : 'line'}">${ok ? 'You can afford it' : money(S.cash) + ' of ' + money(cost)}</span></div>
       <span class="track"><span class="fill" style="width:${Math.round(have / cost * 100)}%"></span></span>
       <div class="muted">${itemBits(it)}. ${ok ? 'Buy it in the Gear room.' : 'Work days are how the team pays for it.'}</div></div>`;
+  }
+  /* ---- Team practice: once a week the whole team trains together. Play a 20-second drill and how well you play sets
+     the points; or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
+     costs more than the last, and much more once a stat is past what the team's division expects. ---- */
+  const PRAC = { tg: { n: 'Snap shots', b: 'Shots', s: 'acc' }, call: { n: "Coach's call", b: 'Calls', s: 'spd' }, beat: { n: 'Rhythm run', b: 'Rhythm', s: 'sta' } };
+  const PRAC_CAP = [62, 68, 74, 80, 86, 92], PRAC_PLAY = [65, 110];
+  const PRAC_WHEEL = [['acc', 40], ['sta', 55], ['spd', 45], ['acc', 70], ['sta', 35], ['spd', 60], ['acc', 50], ['spd', 80]];
+  const STATN = { spd: 'SPD', acc: 'ACC', sta: 'STA' };
+  const pracCap = () => PRAC_CAP[Math.min(PRAC_CAP.length - 1, lg() ? lg().div : S.unlocked)];
+  const pracNeed = v => Math.round(30 * Math.pow(1.05, Math.max(0, v - 30))) * (v >= pracCap() ? 4 : 1);
+  const pracReady = () => !!S && !S.ob && ui.tour < 0 && !S.tour && !(S.prac && S.prac.wk === (S.week || 1));
+  function pracApply(stat, base) {
+    const pts = Math.round(base * (1 + 0.1 * ((S.staff && S.staff.coach) || 0))), ups = []; let near = null;
+    S.players.forEach(p => {
+      p.xp = p.xp || {}; const v0 = p[stat]; let x = (p.xp[stat] || 0) + pts;
+      while (p[stat] < 99 && x >= pracNeed(p[stat])) { x -= pracNeed(p[stat]); p[stat]++; }
+      p.xp[stat] = p[stat] >= 99 ? 0 : x;
+      if (p[stat] > v0) ups.push({ n: first(p.name), a: v0, b: p[stat] });
+      else if (p[stat] < 99) { const left = pracNeed(p[stat]) - x; if (!near || left < near.left) near = { n: first(p.name), left }; }
+    });
+    S.prac = { wk: S.week || 1, stat, pts };
+    return { pts, ups, near };
+  }
+  function pracCard() {
+    if (!S || S.ob || ui.tour >= 0) return '';
+    if (!pracReady()) return S.prac && S.prac.wk === (S.week || 1) ? `<div class="card soft"><div class="row"><div class="eyebrow">Team practice · done</div><span class="tag gold">+${S.prac.pts} ${STATN[S.prac.stat]}</span></div></div>` : '';
+    const b = k => `<button class="planbtn" data-act="prac" data-k="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>${STATN[PRAC[k].s]}</small></button>`;
+    return `<div class="card"><div class="row"><div class="eyebrow">Team practice</div><span class="tag gold">Play · up to +${PRAC_PLAY[1]}</span></div>
+      <div class="planrow">${b('tg')}${b('call')}${b('beat')}</div>
+      <button class="btn ghost wide" data-act="prac" data-k="spin">Spin instead · +${Math.min.apply(null, PRAC_WHEEL.map(w => w[1]))} to +${Math.max.apply(null, PRAC_WHEEL.map(w => w[1]))}</button></div>`;
+  }
+  let pracRun = null;
+  function pracClose() { if (pracRun && pracRun.stop) pracRun.stop(); pracRun = null; const el = $('#prac'); if (el) el.remove(); }
+  function pracResult(head, stat, base) {
+    const r = pracApply(stat, base); save();
+    const st = $('#prac-stage'); if (!st) return;
+    const rows = r.ups.slice(0, 8).map(u => `<div class="row"><b>${esc(u.n)}</b><span class="tag you">${STATN[stat]} ${u.a} ▸ ${u.b}</span></div>`).join('');
+    st.innerHTML = `<div class="pracres"><div class="eyebrow">${head}</div><div class="big">+${r.pts}</div><div class="eyebrow">${STATN[stat]} · whole team</div>
+      <div class="praclist">${rows || (r.near ? `<div class="muted">Closest: ${esc(r.near.n)}, ${r.near.left} to go</div>` : '')}${r.ups.length > 8 ? `<div class="muted">+${r.ups.length - 8} more</div>` : ''}</div>
+      <button class="btn go wide" data-act="prac-done">Done</button></div>`;
+  }
+  function pracOpen(k) {
+    if (!pracReady() || !window.PBPractice || $('#prac')) return;
+    const el = document.createElement('div'); el.id = 'prac';
+    el.innerHTML = `<div class="prachead"><b>${k === 'spin' ? 'Spin' : PRAC[k].n}</b><button class="btn ghost small" data-act="prac-quit" aria-label="Close">✕</button></div><div id="prac-stage"></div>`;
+    $('#app').appendChild(el);
+    const st = $('#prac-stage'), o = { you: S.color, them: themColor() };
+    if (k === 'spin') {
+      const i = Math.floor(R() * PRAC_WHEEL.length), w = PRAC_WHEEL[i];
+      pracRun = window.PBPractice.spin(st, PRAC_WHEEL.map(x => ({ label: STATN[x[0]] + ' ' + x[1] })), i, () => { pracRun = null; pracResult('Wheel', w[0], w[1]); }, S.color);
+    } else {
+      pracRun = window.PBPractice.play(k, st, o, (score, info) => { pracRun = null;
+        const head = k === 'tg' ? `${info.hits} of ${info.foes} tagged${info.wrong ? ' · ' + info.wrong + ' own' : ''}` : k === 'call' ? `${info.got} of ${info.of} right` : `${Math.round(score * 100)}% on time`;
+        pracResult(head, PRAC[k].s, Math.round(PRAC_PLAY[0] + (PRAC_PLAY[1] - PRAC_PLAY[0]) * score)); });
+    }
   }
   function prepCard() {
     const left = PB.PREP_DAYS + 1 - S.day;
@@ -2520,6 +2577,9 @@
       case 'skip': if (match) { if (match.tut) tutEnd(false); finishLive(); endPlayback(); } return;
       case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; opens(); S.opens[fmtN()] = null; coachPanel(); draw(); } return;
       case 'open-who': if (match && match.phase === 'coach') { match.openWho = +d.i; coachPanel(); draw(); } return;
+      case 'prac': pracOpen(d.k); return;
+      case 'prac-quit': pracClose(); return;
+      case 'prac-done': pracClose(); render(); return;
       case 'coach-go': coachGo(); return;
       case 'you-go': youGo(); return;
       case 'you-tuck': youTuck(); return;
