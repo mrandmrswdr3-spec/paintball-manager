@@ -546,11 +546,12 @@
     const rows = S.players.slice().sort((a, b) => PB.payFor(b, t) - PB.payFor(a, t)).map(p => {
       const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f], nx = PB.promo(p), pc = PB.promoCost(p, t), on = ui.carOpen === p.id, i = slotOf(p.id);
       const row = `<div id="car-${p.id}" class="card${on ? '' : ' soft'}" style="gap:8px;scroll-margin-top:8px"><div class="row"><div style="min-width:0"><b>${esc(p.name)}</b> <span class="muted">· ${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span><br><span>${esc(p.job.n)}</span> <span class="muted">· ${F.name}</span></div><div style="text-align:right;flex:none"><span class="tag gold">${money(PB.payFor(p, t))} a day</span><br><span class="muted">${-PB.energyCost(p, 'work')} energy</span></div></div>
+        <div class="muted" style="font-size:13px">Stamina ${p.sta}: ${p.sta >= 60 ? 'work tires him less' : p.sta <= 40 ? 'work tires him more' : 'average energy cost'}. ${p.job.r ? p.job.r + ' raise' + (p.job.r > 1 ? 's' : '') + ' from steady work, +' + Math.round(p.job.r * PB.RAISE_STEP * 100) + '% pay.' : 'No raises from steady work yet.'}</div>
         <div class="row">${open && nx && !on ? `<button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${nx.x ? 'Train' : 'Promote'} · ${money(pc)}</button>` : '<span></span>'}<button class="btn small ghost" data-act="career-open" data-id="${p.id}">${on ? 'Close' : 'Other careers'}</button></div></div>`;
       return row + (on ? careerCard(p) : '');
     }).join('');
     return `<div class="row"><h2>Careers</h2><span class="tag gold">${money(all)} a work day</span></div>
-      <p class="muted" style="margin:0">${open ? 'Bigger jobs pay more but take more energy out of a player on a work day. That total is what the whole team earns if everyone works.' : '🔒 Win 5 matches to promote players and pick their careers.'}</p>${rows}`;
+      <p class="muted" style="margin:0">${open ? 'Bigger jobs pay more but take more energy out of a player on a work day. Two players in the same job can differ: higher Stamina means less energy lost, and raises earned from steady work add pay. That total is what the whole team earns if everyone works.' : '🔒 Win 5 matches to promote players and pick their careers.'}</p>${rows}`;
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;

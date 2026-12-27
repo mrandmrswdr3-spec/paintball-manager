@@ -59,3 +59,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 51 | Dec 26 22:44 | Match rebuild, first pass: players are people, and someone makes the push |
 | 52 | Dec 26 22:45 | Lower, duller clank when a part goes on |
 | 53 | Dec 26 22:55 | Coach sets where each player runs before every point; calls are always heard |
+| 54 | Dec 26 22:57 | Careers page explains why same-job players differ in pay and energy |
