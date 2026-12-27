@@ -459,10 +459,17 @@
     return { f: 'business', l: 0 };
   };
   // The next step up that actually pays more than he earns now.
-  PB.promo = p => { const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f]; for (let l = at.l + 1; l < F.pay.length; l++) if (F.pay[l] > p.job.m + 1e-9) return { f: at.f, l, n: F.steps[l], m: F.pay[l] }; return null; };
-  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.COURSE_WEEKS * 5 * (n.m - p.job.m) * PB.workPay(tierIdx) * PB.FIELDS[n.f].cost / 10) * 10) : 0; };
+  // Past the top job there is always one more: a star each time, 8% more pay, and a price that climbs 40% a star.
+  PB.STAR_PAY = 0.08; PB.STAR_COST = 1.4;
+  PB.promo = p => {
+    const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f], last = F.pay.length - 1;
+    for (let l = at.l + 1; l <= last; l++) if (F.pay[l] > p.job.m + 1e-9) return { f: at.f, l, n: F.steps[l], m: F.pay[l], x: 0 };
+    const x = (p.job.x | 0) + 1;
+    return { f: at.f, l: last, n: F.steps[last] + ' ' + '★'.repeat(Math.min(x, 5)) + (x > 5 ? ' ' + x : ''), m: Math.round(Math.max(p.job.m, F.pay[last]) * (1 + PB.STAR_PAY) * 1000) / 1000, x };
+  };
+  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.COURSE_WEEKS * 5 * (n.m - p.job.m) * PB.workPay(tierIdx) * PB.FIELDS[n.f].cost * Math.pow(PB.STAR_COST, n.x || 0) / 10) * 10) : 0; };
   // Moving to another field: one step lower than where he is now.
-  PB.switchTo = (p, f) => { const at = PB.fieldOf(p.job), F = PB.FIELDS[f]; if (!F || f === at.f) return null; const l = Math.max(0, at.l - 1); return { f, l, n: F.steps[l], m: F.pay[l] }; };
+  PB.switchTo = (p, f) => { const at = PB.fieldOf(p.job), F = PB.FIELDS[f]; if (!F || f === at.f) return null; const l = Math.max(0, at.l - 1); return { f, l, n: F.steps[l], m: F.pay[l], x: 0 }; };
   PB.switchCost = (p, tierIdx) => Math.max(40, Math.round(20 * PB.workPay(tierIdx) / 10) * 10);
   PB.topPay = (p, tierIdx) => { const F = PB.FIELDS[PB.fieldOf(p.job).f]; return Math.round(PB.workPay(tierIdx) * Math.max(p.job.m, F.pay[F.pay.length - 1]) * (1 + PB.RAISE_STEP * Math.max(p.job.r || 0, PB.AUTO_RAISES))); };
   PB.makeJob = i => { const j = PB.JOBS[((i % PB.JOBS.length) + PB.JOBS.length) % PB.JOBS.length]; return { n: j[0], m: j[1], r: 0, d: 0 }; };

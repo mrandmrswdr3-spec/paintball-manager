@@ -523,7 +523,7 @@
       <div class="muted">Step ${at.l + 1} of ${F.steps.length}.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' His first ' + PB.AUTO_RAISES + ' small raises come from working ' + PB.RAISE_EVERY + ' days each.' : ''}</div>`;
     if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win 5 matches to promote players and pick their careers.</div></div>`;
     const promo = !nx ? `<div class="muted">He is at the top of ${F.name}.</div>`
-      : `<div class="row"><div><b>Promote to ${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost)} weeks of work.</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
+      : `${nx.x ? '<div class="muted">He is at the top of ' + F.name + '. Each star is extra training that pays a little more and costs more than the last.</div>' : ''}<div class="row"><div><b>${nx.x ? 'Extra training: ' : 'Promote to '}${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost * Math.pow(PB.STAR_COST, nx.x || 0))} weeks of work.</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
     const sc = PB.switchCost(p, S.unlocked);
     const fields = ui.fieldsOpen === p.id ? `<div class="muted">A new field costs ${money(sc)}, starts him one step lower, and pays half for his first ${PB.CAREER_DIP} working days.</div>` + PB.FIELD_ORDER.filter(k => k !== at.f).map(k => { const t = PB.switchTo(p, k), G = PB.FIELDS[k];
         return `<div class="row" style="border-top:1px dashed var(--line);padding-top:8px"><div><b>${G.name}</b> · ${esc(t.n)}<br><span class="muted">${money(Math.round(base * t.m))} a day now, up to ${money(Math.round(base * G.pay[G.pay.length - 1]))} as ${esc(G.steps[G.steps.length - 1])}.</span></div><button class="btn small" data-act="career-field" data-id="${p.id}" data-k="${k}" ${S.cash < sc ? 'disabled' : ''}>Pick</button></div>`; }).join('') : '';
@@ -1067,28 +1067,34 @@
     </svg>`;
   }
   function squadField() {
-    const ids = S.lineup, n = ids.length, sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0;
-    const spot = [[50, 14], [26, 44], [72, 66], [20, 74], [80, 30]];
-    const who = (p, i) => { const role = i >= 0 ? PB.SLOTS[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech);
-      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? 62 : 44)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span></button>`; };
+    const ids = S.lineup, sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
+    const spot = [[50, 5], [25, 31], [74, 55]];           // front, mid, back: each stands behind his own bunker
+    const who = (p, i) => { const role = i >= 0 ? PB.SLOTS[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? 62 : 46)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
     const bench = S.players.filter(p => slotOf(p.id) < 0), sp = sel ? byId(sel) : null;
-    return `<div class="squad"><div class="sqfield"><span class="sqtag" style="top:6px">Their end</span><span class="sqtag" style="bottom:6px">Your end</span>${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
-      ${bench.length ? `<div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench</span><div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div></div>` : ''}</div>
-      ${sp ? `<div class="banner" style="border-left-color:var(--you)"><div><b>${esc(sp.name)}</b> is picked. Tap another player to swap their spots.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open his card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Tap a second one to swap their spots.</p>'}`;
+    // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
+    const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
+    const art = `<svg class="sqart" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true">
+      ${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="0" y="${i * 60}" width="300" height="30" fill="#fff" fill-opacity=".05"/>`).join('')}
+      <rect x="10" y="10" width="280" height="400" rx="6" fill="none" stroke="#f4efe2" stroke-opacity=".6" stroke-width="2"/>
+      <path d="M10 30h280" stroke="#f4efe2" stroke-opacity=".6" stroke-width="2" stroke-dasharray="8 6"/>
+      ${bunk(150, 26, 'snake', '#f2b705')}${bunk(52, 60, 'can', '#f2b705')}${bunk(250, 78, 'dorito', '#f2b705')}${bunk(128, 148, 'brick', '#f2b705')}${bunk(232, 196, 'can', '#f2b705')}${bunk(170, 262, 'dorito', '#f2b705')}${bunk(52, 300, 'brick', '#f2b705')}${bunk(150, 372, 'snake', '#f2b705')}
+    </svg>`;
+    return `<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span><span class="sqtag" style="bottom:14px">Your end</span>${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
+      <div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
+      ${sp ? `<div class="sqbar"><div><b>${esc(first(sp.name))}</b> picked. Tap another player to swap.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Then open his card, or tap a second player to swap their spots.</p>'}`;
   }
   function viewTeam() {
     if (ui.player && byId(ui.player)) return viewPlayer(byId(ui.player));
-    const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['recruits', 'Recruits'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
+    if (ui.teamTab === 'recruits') ui.teamTab = 'players';   // recruits now live under the squad, on the Players page
+    const seg = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['players', 'Players'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
     if (ui.teamTab === 'staff') return seg + viewStaff();
     if (ui.teamTab === 'sponsors') return seg + fansCard() + viewSponsors();
-    if (ui.teamTab === 'recruits') return seg + shopPlayers();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
     return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating()}</span></div>
       ${squadField()}
-      <h2>Player cards</h2>
-      ${S.lineup.map(id => pRow(byId(id))).join('')}
       ${fiveCard()}
-      <h2>Bench</h2>${bench.length ? bench.map(pRow).join('') : '<p class="muted" style="margin:0">Nobody on the bench. Sign free agents under Recruits (roster holds ' + PB.MAX_ROSTER + ').</p>'}`;
+      <div id="recruits">${shopPlayers()}</div>`;
   }
 
   // Everything about one player on one screen.
@@ -1153,7 +1159,7 @@
       <button class="btn small ghost" data-act="go-shop" style="align-self:flex-start">Upgrades happen in the Gear room ›</button></div>`;
     const sub = subFor(p), armed = ui.armed === 'rel' + p.id;
     const release = `<div class="card soft"><div class="eyebrow">Release</div>
-      ${S.players.length <= (fmtN() === 5 ? 5 : 3) ? '<div class="muted">You need ' + (fmtN() === 5 ? 'five players for this tournament' : 'three players') + '. Sign a replacement on the Recruits tab first.</div>'
+      ${S.players.length <= (fmtN() === 5 ? 5 : 3) ? '<div class="muted">You need ' + (fmtN() === 5 ? 'five players for this tournament' : 'three players') + '. Sign a replacement from Recruits on the Team tab first.</div>'
         : `<div class="muted">${sl >= 0 ? esc(first(sub.name)) + ' comes off the bench to play ' + PB.SLOT_NAME[role] + '.' : 'He is on the bench, so the lineup does not change.'} His marker goes back to the gear bag.</div>
           <button class="btn small ${armed ? '' : 'ghost'}" data-act="release" data-id="${p.id}" style="align-self:flex-start">${armed ? 'Tap again to release ' + esc(first(p.name)) : 'Release ' + esc(first(p.name)) + ' from the team'}</button>`}</div>`;
     return `<button class="btn small ghost" data-act="close-player" style="align-self:flex-start">‹ All players</button>
@@ -1571,7 +1577,7 @@
   // One short tip the first time a screen is seen, so nothing is taught before it is needed.
   const TIPS = {
     daylog: { sel: '[data-tour=daylog]', title: 'That was one day', text: 'This report shows who got paid and whose stat went up. Your money is top right. Change what anyone does, then run the next day.' },
-    team: { sel: '#view', title: 'Team', text: 'Tap a player to see his stats, what he plays for, his position and his marker. Your free signing is on the bench. Recruits, Staff and Sponsors are along the top.' },
+    team: { sel: '#view', title: 'Team', text: 'Your squad stands on the field. Tap a player to pick him, then open his card or tap another to swap spots. Your free signing is on the bench. Recruits are under the field; Staff and Fans are along the top.' },
     shop: { sel: '#view', title: 'Gear room', text: 'All equipment lives here. Buy a marker, or open one to change its barrel, feeder, trigger and tank. Lighter gear is faster, heavier gear hits harder.' },
     staff: { sel: '#view', title: 'You can hire staff now', text: 'Go to Team, then Staff. Each one costs a hiring fee plus a wage every week, so hire what you can keep paying. Miss a wage and that person sits out the week.' },
     mood: { sel: '#view', title: 'Your manager brought something new', text: 'Players now have a <b>mood</b>. Each one plays for two or three things besides money. Meet them and he plays better; ignore them and he plays worse. Tap any player to see what he wants.' },
@@ -1597,8 +1603,9 @@
       if (!a) return;
       const sub = a.type === 'goto' ? a.sub : a.type.indexOf('sponsor') === 0 ? 'sponsors' : 'players';
       if (ui.player) { if (a.type === 'slot' && ui.player === a.id) mark(`[data-act=p-slot][data-slot="${a.slot}"]`); return; }
-      if (ui.teamTab !== sub) { mark(`[data-act=team-tab][data-k=${sub}]`); return; }
-      if (sub === 'players') mark(`[data-act=open-player][data-id="${a.id}"]`);
+      const page = sub === 'recruits' ? 'players' : sub;      // recruits sit under the squad on the Players page
+      if (ui.teamTab !== page) { mark(`[data-act=team-tab][data-k=${page}]`); return; }
+      if (sub === 'players') mark(`[data-act=sq-tap][data-id="${a.id}"]`);
       else if (sub === 'recruits') mark('[data-act=sign]');
       else mark(`[data-act=sponsor][data-id="${a.add || a.id}"]`);
     } else if (tab === 'shop') {
@@ -1993,7 +2000,7 @@
       case 'ok-notrack': setConsent(false); render(); return;
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
-      case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m }); break; }
+      case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m, x: n.x || 0 }); break; }
       case 'career-fields': ui.fieldsOpen = ui.fieldsOpen === +d.id ? 0 : +d.id; break;
       case 'career-field': { const p = byId(+d.id), t = p ? PB.switchTo(p, d.k) : null, c = p ? PB.switchCost(p, S.unlocked) : 0; if (!p || !t || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · moved to ' + PB.FIELDS[t.f].name, c); p.job = { f: t.f, l: t.l, n: t.n, m: t.m, r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; ui.fieldsOpen = 0; break; }
       case 'lad-toggle': ui.ladOpen = !ui.ladOpen; break;
@@ -2008,7 +2015,7 @@
       case 'mk-fit': if (fitPart(bayMk(), ui.mkSlot, PB.ITEM[d.part])) sfx('bolt'); break;
       case 'advice': { let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }
       case 'meet-toggle': { const open = ui.meetOpen === null ? S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen; ui.meetOpen = !open; break; }
-      case 'open-player': ui.player = +d.id; ui.teamTab = 'players'; ui.pickMk = false; ui.slotPick = ''; tab = 'team'; render(); $('#view').scrollTop = 0; return;
+      case 'open-player': ui.player = +d.id; ui.sqSel = 0; ui.teamTab = 'players'; ui.pickMk = false; ui.slotPick = ''; tab = 'team'; render(); $('#view').scrollTop = 0; return;
       case 'close-player': ui.player = 0; ui.pickMk = false; ui.slotPick = ''; break;
       case 'team-tab': ui.teamTab = d.k; break;
       case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; tab = 'shop'; render(); $('#view').scrollTop = 0; return;

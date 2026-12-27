@@ -217,3 +217,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Existing jobs are placed in a field by their title; nobody's pay dropped.
 - Squad on the field (Team tab): players drawn in their spots with their markers; tap two to swap.
 - Later (Tray): dress players, change looks, rename; drag and drop; 5-player lineup on the field.
+
+## Done 12/26 (late night): Team screen reworked (Tray)
+- Team > Players is now: the squad on a field with bunkers, the bench under it, then Recruits. The Recruits tab and the duplicate player-card lists are gone (tabs are Players, Staff, Fans).
+- Tap a player and a bar stays at the bottom of the screen: Open card, Cancel, or tap another to swap. No scrolling to find it.
+- Each player shows his rating and "In position" or "Best: <spot>"; bench players show their best spot.
+- Careers: past the top job, extra training (a star each time, 8% more pay, 40% dearer each star), so it never caps out.
+- Tray: the recruiting area will hold staff recruits too, later.

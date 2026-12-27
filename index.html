@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="39">
+<meta name="build" content="40">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -209,13 +209,15 @@ h3{font:700 17px/1.2 var(--body)}
 .cstep.done{background:#e8e3d3;color:#333;border-color:#cfc8b4}
 .cstep.at{background:var(--ink);color:#fff;border-color:var(--ink)}
 .squad{flex:none;border:2.5px solid var(--ink);border-radius:14px;overflow:hidden;background:#14171a}
-.sqfield{position:relative;height:330px;background:repeating-linear-gradient(180deg,#2f8f4a 0 33px,#2a8444 33px 66px);border-bottom:3px solid #f4efe2}
-.sqfield::before{content:"";position:absolute;inset:10px;border:2px solid rgba(244,239,226,.55);border-radius:6px;pointer-events:none}
+.sqfield{position:relative;height:420px;background:#2a8444;border-bottom:3px solid #f4efe2}
+.sqart{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sqbar{position:sticky;bottom:6px;z-index:6;flex:none;display:flex;flex-direction:column;gap:8px;background:#fffdf5;border:3px solid var(--ink);border-left:10px solid var(--you);border-radius:12px;padding:10px 12px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .sqtag{position:absolute;left:0;right:0;text-align:center;font:700 11px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:rgba(244,239,226,.75);pointer-events:none}
 .sqp{position:absolute;transform:translate(-50%,0);background:none;border:0;padding:2px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:10px;color:#fff}
 .sqp.on{background:rgba(242,183,5,.28);box-shadow:0 0 0 3px #f2b705}
 .sqn{font:700 14px/1.1 var(--cond);letter-spacing:.04em;background:#14171a;padding:2px 6px;border-radius:5px}
 .sqr{font:600 11px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:#f4efe2;background:rgba(20,23,26,.7);padding:1px 5px;border-radius:4px}
+.sqr.off{background:#c8102e;color:#fff}
 .sqbench{padding:8px 10px 10px}
 .sqrow{display:flex;gap:6px;overflow-x:auto;padding-top:4px}
 .sqbench .sqp{position:static;transform:none;flex:none}
@@ -267,10 +269,10 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798342667"></script>
-<script src="advice.js?v=1798342667"></script>
-<script src="storage.js?v=1798342667"></script>
-<script src="cloud.js?v=1798342667"></script>
-<script src="game.js?v=1798342667"></script>
+<script src="engine.js?v=1798343157"></script>
+<script src="advice.js?v=1798343157"></script>
+<script src="storage.js?v=1798343157"></script>
+<script src="cloud.js?v=1798343157"></script>
+<script src="game.js?v=1798343157"></script>
 </body>
 </html>
