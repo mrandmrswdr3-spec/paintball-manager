@@ -2241,7 +2241,7 @@
   document.addEventListener('change', e => { if (e.target && e.target.id === 'box-file' && e.target.files && e.target.files[0]) boxPick(e.target.files[0]); });
 
   /* ---------- Match playback ---------- */
-  const TICK_MS = 170, COACH_MS = 520;   // a coached point is played slower, about half a minute, so there is time to read it
+  const TICK_MS = 320, COACH_MS = 680;   // a coached point is played slower, about half a minute, so there is time to read it
 
   function startPlayback(m, opp, names, setup) {
     m.points.forEach(p => {
@@ -2517,13 +2517,16 @@
       const p = pos(i), out = !A.alive[i] || (!B.alive[i] && f > 0.85), mine = i < M.n, r = 3.1 * u, sh = out ? null : shotBy[i];
       const moved = Math.hypot(B.pos[i][0] - A.pos[i][0], B.pos[i][1] - A.pos[i][1]) > 0.004 && M.phase === 'play';
       // Lean out to the side he shoots from, and back in again, over the tick.
-      const lean = sh && sh.o ? sh.o * Math.sin(Math.PI * Math.min(1, f * 1.4)) : 0;
+      const lean = sh && sh.o ? sh.o * Math.sin(Math.PI * f) : 0;
       const px = fx(p[0] + lean), py = fy(p[1]);
       let ang = mine ? 0 : Math.PI;                                          // facing the far end
       if (sh) { const q = pos(sh.to); ang = Math.atan2(fx(q[0] + (sh.p || 0)) - px, -(fy(q[1]) - py)); }
       else if (moved && !out) ang = Math.atan2(fx(B.pos[i][0]) - fx(A.pos[i][0]), -(fy(B.pos[i][1]) - fy(A.pos[i][1])));
+      // Turn smoothly toward where he is looking, never snap.
+      M.face = M.face || []; if (M.face[i] == null || M.phase !== 'play') M.face[i] = ang;
+      { let dA = ang - M.face[i]; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI; M.face[i] += dA * 0.14; ang = M.face[i]; }
       ctx.globalAlpha = out ? 0.6 : 1;
-      person(px, py, ang, out ? '#8b9196' : (mine ? S.color : themColor()), { out, run: moved && !out ? (M.tick + f) * 9 + i : 0 });
+      person(px, py, ang, out ? '#8b9196' : (mine ? S.color : themColor()), { out, run: moved && !out ? (M.tick + f) * 5 + i + 0.01 : 0 });
       ctx.globalAlpha = 1;
       ctx.font = `700 ${2.9 * u}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = mine ? 'top' : 'bottom';
       const label = out ? M.names[i] + ' · out' : M.names[i], ly = mine ? py + r + 3 : py - r - 3, tw = ctx.measureText(label).width;

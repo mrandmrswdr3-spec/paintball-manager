@@ -309,3 +309,4 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Measured after the change, even teams: hold beats rush 58-41, flank beats hold 60-42, rush beats flank 53-44; average point 24 ticks, time-outs 4%; +10 on every stat wins 65%. Calls with the new field: Hold is now the strongest call (+8 to +13 when even, +10 when a body down); Push only helps the Back when a body up.
 - Still open: position as a real counter; mid-point "go to that bunker"; Vision stat (mask) and folding smarts into Communication; more bunkers with re-tuned plans.
 - Star training price climb cut from 40% to 15% a star (Tray: 'my career training got stupid expensive'). Pay per star still +8%.
+- Playback smoothed (Tray: 'feels jumpy' at speed 1): Sim playback 320 ms a tick (was 170), coached 680 (was 520); players turn smoothly instead of snapping to face a target; legs move slower; the lean eases over the whole tick.

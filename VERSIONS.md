@@ -62,3 +62,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 54 | Dec 26 22:57 | Careers page explains why same-job players differ in pay and energy |
 | 55 | Dec 26 23:02 | Bigger match field, smaller players and bunkers, slower coached points |
 | 56 | Dec 26 23:04 | Extra career training climbs 15% a star, not 40% |
+| 57 | Dec 26 23:07 | Smoother, slower match playback |
