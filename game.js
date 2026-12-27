@@ -1393,7 +1393,7 @@
     const bench = `<div class="bench${ui.carDir ? ' slide' + ui.carDir : ''}" data-swipe="1"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
       ${give}${markerArt(m, seg === 'gear' ? '' : seg)}
       <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>
-      ${!owner && !giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech))}</button>` : ''}</div>`;
+      ${!giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech)) + (owner ? ' · ' + esc(first(owner.name)) + ' gets a rental' : '')}</button>` : ''}</div>`;
     ui.carDir = '';   // slide in once, not on every redraw
     const tabs = `<div class="seg" style="grid-template-columns:repeat(5,1fr)">${PB.PART_SLOTS.map(x => `<button data-act="mk-slot" data-k="${x}" aria-pressed="${seg === x}">${x === 'tank' ? 'Tank' : PB.SLOT_LABEL[x]}<small>${m[x] === PB.STOCK[x] ? 'stock' : 'upgraded'}</small></button>`).join('')}<button data-act="bay-seg" data-k="gear" aria-pressed="${seg === 'gear'}">Team<small>cleats, masks</small></button></div>`;
     let list;
@@ -1433,7 +1433,7 @@
       const open = ui.openMk === m.id, giving = ui.giveMk === m.id, owner = m.pid ? byId(m.pid) : null, sl = owner ? slotOf(owner.id) : -1;
       const parts = open ? partsPanel(m) : '';
       const give = giving ? givePanel(m, owner, 'Put it in the gear bag') : '';
-      const sell = !owner ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech)) + ' (parts go to the bag)'}</button>` : '';
+      const sell = true ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech)) + ' (parts go to the bag)'}</button>` : '';
       return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + (sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench') : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small" data-act="mk-build" data-id="${m.id}">Upgrade parts</button><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : 'Give to a player'}</button></div>${give}${sell}</div>`;
     }).join('');
@@ -2184,9 +2184,12 @@
       case 'mk-sell': {
         const id = +d.id, m = S.markers.find(x => x.id === id);
         if (ui.armed === 'sellmk' + id) {
-          if (m && !m.pid) {
+          if (m) {
+            const at = S.markers.indexOf(m);
             PB.PART_SLOTS.forEach(k => { if (m[k] !== PB.STOCK[k]) S.bag[m[k]] = (S.bag[m[k]] || 0) + 1; });
             S.cash += PB.sellFor(PB.ITEM[m.model], S.staff.tech); book('in', 'Gear sold', PB.ITEM[m.model].name, PB.sellFor(PB.ITEM[m.model], S.staff.tech)); S.markers = S.markers.filter(x => x !== m);
+            const nx = S.markers[Math.min(at, S.markers.length - 1)];      // stay where he was in the rack, on the next marker
+            if (nx) { ui.bayMk = nx.id; if (ui.marker) ui.marker = nx.id; if (ui.openMk === id) ui.openMk = 0; } else ui.baySeg = 'new';
           }
           ui.armed = '';
         } else ui.armed = 'sellmk' + id;

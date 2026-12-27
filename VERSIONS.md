@@ -65,3 +65,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 57 | Dec 26 23:07 | Smoother, slower match playback |
 | 58 | Dec 26 23:10 | HQ plan cards fit when pay gets large |
 | 59 | Dec 26 23:14 | Close fights end at once; runners get back behind cover |
+| 60 | Dec 26 23:18 | Sell any marker from its card; stay in place after a sale |
