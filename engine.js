@@ -98,7 +98,7 @@
   const BK = [[1.3, 0.45], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8]];
   // The field as the screen draws it: a bunker unit across and along (in field units), and how much longer than wide it is.
   PB.GEO = { ux: 0.0397, uy: 0.0291, asp: 1.365 };
-  PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, blank: 3 };
+  PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, near: 0.21, tag: 0.8, back: 0.42, rush: 0.68 };
   PB.bunkers = function (F, n) {
     const plain = !F || F === PB.FIELD0; F = F || PB.FIELD0;
     const LN = PB.FORMATS[n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
@@ -234,6 +234,10 @@
       // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
       // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
       // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
+      // A runner whose man is out does not stand in the open: he ducks behind the nearest bunker.
+      if (LOS && PB.PUSH.on) ps.forEach(p => { if (!p.alive || p.mark == null || ps[p.mark].alive || p.moving) return; p.mark = null;
+        let q = null, bd = 9; X.bk.forEach(b => { const d = Math.hypot(b.x - p.x, (b.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; q = b; } });
+        if (q) { p.tx = q.x; p.ty = clamp(q.y + (p.team === 0 ? 1 : -1) * PB.OPEN_BEHIND, 0.03, 0.97); p.moving = true; p.settled = 0; } });
       if (LOS && PB.PUSH.on) for (let team = 0; team < 2; team++) {
         const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
         const late = t > X.ticks * PB.PUSH.late, up = own > opp;
@@ -266,6 +270,7 @@
           let w = 1;
           if (g.moving) w += 1.5;
           if (s.mark === gi) w += 4;                                   // the man he is running down
+          if (LOS && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
           w = Math.pow(w, clamp(1 + (C.com[s.team] - 50) / PB.TUNE.comAim, 0.4, 2));   // Communication: the right target gets picked more often
@@ -287,8 +292,11 @@
         for (const [idx, w, sv] of targets) { r -= w; if (r <= 0) { gi = idx; lean = sv; break; } }
         const g = ps[gi];
         C.gi = s.team + ':' + gi;
-        const pb = LOS && s.mark === gi && !s.moving && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < 0.16 ? PB.PUSH.blank : 1;   // point blank: he has run him down
-        const hit = rand() < Math.min(0.85, hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) * pb);
+        // Point blank. Nobody stands two steps apart trading paint: the man who ran him down almost always gets the tag,
+        // and if the defender shoots first he has an even chance to catch the runner. It is over in a moment.
+        const near = LOS && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near;
+        const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1);
+        const hit = rand() < (near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base));   // a rush team lives up close and wins more of these
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
         if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }

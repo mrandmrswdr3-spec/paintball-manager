@@ -311,3 +311,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Star training price climb cut from 40% to 15% a star (Tray: 'my career training got stupid expensive'). Pay per star still +8%.
 - Playback smoothed (Tray: 'feels jumpy' at speed 1): Sim playback 320 ms a tick (was 170), coached 680 (was 520); players turn smoothly instead of snapping to face a target; legs move slower; the lean eases over the whole tick.
 - HQ week-plan cards overflowed the screen once daily pay reached five figures (Tray's photo: +$52,581 pushed Split off the edge). Cards now share the width evenly, the number shrinks to fit, and amounts over $10,000 show as $52.6k.
+
+## Done 12/26 (late night): no more standing toe to toe (Tray: "there's never going to be 15 shots where people are standing in front of each other dancing. People are going to stay behind bunkers.")
+- Cause found by measuring: an average point had 4.2 ticks with two opponents within a bunker's width of each other, trading paint at normal odds (two men either side of the same bunker, or a runner parked beside his mark).
+- Now a close fight is over at once: the man who ran someone down tags him 80% of the time; anyone else that close hits 42% a shot (68% for a Rush team), and a player picks whoever is on top of him first. Down to 0.7 ticks a point.
+- A runner whose man is out ducks behind the nearest bunker, he does not stand in the open.
+- Balance after: hold beats rush 53-44, flank beats hold 53-45, rush beats flank 53-43 (margins smaller than before); average point 21.6 ticks, time-outs under 2%; +10 on every stat wins 61% (was 65) because close fights lean on dice. To fix next: make the close fight depend on Speed and Accuracy.
+- Still not realistic: every player fires every tick. Real players snap-shoot (pop out, a few balls, tuck in). Queue: shoot in bursts with pauses, tucked players cannot be hit.

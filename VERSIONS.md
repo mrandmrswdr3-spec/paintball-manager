@@ -64,3 +64,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 56 | Dec 26 23:04 | Extra career training climbs 15% a star, not 40% |
 | 57 | Dec 26 23:07 | Smoother, slower match playback |
 | 58 | Dec 26 23:10 | HQ plan cards fit when pay gets large |
+| 59 | Dec 26 23:14 | Close fights end at once; runners get back behind cover |
