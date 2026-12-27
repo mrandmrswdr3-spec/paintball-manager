@@ -244,3 +244,7 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Seating level adds bleachers and a bigger crowd down both sides.
 - A line under the field names the level and points to the Complex.
 - Not yet: concessions, gym and pro shop do not show on this field; match-day field is unchanged.
+
+## Done 12/26 (late night): Careers page (Tray: "very clunky to go find it")
+- Team tabs are now Players, Careers, Staff, Fans. Careers lists every player with job, field, pay a day and energy a day, sorted by pay, with Promote on the row and "Other careers" opening the full card. Team total per work day at the top.
+- The career card is still on each player's own card too.

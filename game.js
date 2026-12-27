@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 14, t: 'Careers has its own page', d: 'Team, then Careers. Every player\'s job, pay and energy cost on one screen, with Promote right there.' },
     { v: 13, t: 'Big jobs wear players out', d: 'Top careers pay far more now, and a doctor out-earns everyone. But the higher a player climbs, the more energy a work day costs him, so your best earners need more rest before a match.' },
     { v: 12, t: 'See your squad', d: 'The Team tab now shows your players standing on the field with their markers. Tap one, then another, to swap their spots.' },
     { v: 11, t: 'Invest in your players', d: 'Ten careers, from doctor and lawyer to coder and chef. Pick one on a player\'s page and pay to promote him up its seven steps. Opens after 5 wins.' },
@@ -535,6 +536,18 @@
     const fields = ui.fieldsOpen === p.id ? `<div class="muted">A new field costs ${money(sc)}, starts him one step lower, and pays half for his first ${PB.CAREER_DIP} working days.</div>` + PB.FIELD_ORDER.filter(k => k !== at.f).map(k => { const t = PB.switchTo(p, k), G = PB.FIELDS[k];
         return `<div class="row" style="border-top:1px dashed var(--line);padding-top:8px"><div><b>${G.name}</b> · ${esc(t.n)}<br><span class="muted">${money(Math.round(base * t.m))} a day now, up to ${money(Math.round(base * G.pay[G.pay.length - 1]))} as ${esc(G.steps[G.steps.length - 1])}, where a work day costs ${-PB.energyCost(Object.assign({}, p, { job: { f: k, l: 6, n: G.steps[6], m: G.pay[6] } }), 'work')} energy.</span></div><button class="btn small" data-act="career-field" data-id="${p.id}" data-k="${k}" ${S.cash < sc ? 'disabled' : ''}>Pick</button></div>`; }).join('') : '';
     return `<div class="card">${head}${promo}<button class="btn small ghost" data-act="career-fields" data-id="${p.id}" style="align-self:flex-start">${ui.fieldsOpen === p.id ? 'Hide the other careers' : 'Choose a different career'}</button>${fields}</div>`;
+  }
+  // Careers page: every player's job on one screen. Promote from the row, or open a player for the full card.
+  function viewCareers() {
+    const open = rung('w5'), t = S.unlocked, all = S.players.reduce((n, p) => n + PB.payFor(p, t), 0);
+    const rows = S.players.slice().sort((a, b) => PB.payFor(b, t) - PB.payFor(a, t)).map(p => {
+      const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f], nx = PB.promo(p), pc = PB.promoCost(p, t), on = ui.carOpen === p.id, i = slotOf(p.id);
+      const row = `<div class="card${on ? '' : ' soft'}" style="gap:8px"><div class="row"><div style="min-width:0"><b>${esc(p.name)}</b> <span class="muted">· ${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span><br><span>${esc(p.job.n)}</span> <span class="muted">· ${F.name}</span></div><div style="text-align:right;flex:none"><span class="tag gold">${money(PB.payFor(p, t))} a day</span><br><span class="muted">${-PB.energyCost(p, 'work')} energy</span></div></div>
+        <div class="row">${open && nx ? `<button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${nx.x ? 'Train' : 'Promote'} · ${money(pc)}</button>` : '<span></span>'}<button class="btn small ghost" data-act="career-open" data-id="${p.id}">${on ? 'Close' : 'Other careers'}</button></div></div>`;
+      return row + (on ? careerCard(p) : '');
+    }).join('');
+    return `<div class="row"><h2>Careers</h2><span class="tag gold">${money(all)} a work day</span></div>
+      <p class="muted" style="margin:0">${open ? 'Bigger jobs pay more but take more energy out of a player on a work day. That total is what the whole team earns if everyone works.' : '🔒 Win 5 matches to promote players and pick their careers.'}</p>${rows}`;
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;
@@ -1118,7 +1131,8 @@
   function viewTeam() {
     if (ui.player && byId(ui.player)) return viewPlayer(byId(ui.player));
     if (ui.teamTab === 'recruits') ui.teamTab = 'players';   // recruits now live under the squad, on the Players page
-    const seg = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['players', 'Players'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
+    const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['careers', 'Careers'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
+    if (ui.teamTab === 'careers') return seg + viewCareers();
     if (ui.teamTab === 'staff') return seg + viewStaff();
     if (ui.teamTab === 'sponsors') return seg + fansCard() + viewSponsors();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
@@ -2055,6 +2069,7 @@
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
       case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m, x: n.x || 0 }); break; }
+      case 'career-open': ui.carOpen = ui.carOpen === +d.id ? 0 : +d.id; ui.fieldsOpen = 0; break;
       case 'career-fields': ui.fieldsOpen = ui.fieldsOpen === +d.id ? 0 : +d.id; break;
       case 'career-field': { const p = byId(+d.id), t = p ? PB.switchTo(p, d.k) : null, c = p ? PB.switchCost(p, S.unlocked) : 0; if (!p || !t || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · moved to ' + PB.FIELDS[t.f].name, c); p.job = { f: t.f, l: t.l, n: t.n, m: t.m, r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; ui.fieldsOpen = 0; break; }
       case 'lad-toggle': ui.ladOpen = !ui.ladOpen; break;
