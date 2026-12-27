@@ -43,3 +43,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 35 | Dec 26 17:12 | What's new list for players and a numbered version list |
 | 36 | Dec 26 17:18 | Home Screen app: icon, full screen, how-to card |
 | 37 | Dec 26 21:22 | Sign-in fixes, Home Screen Google sign-in, match result on the field, roster of ten |
+| 38 | Dec 26 21:28 | Careers: invest in a player with courses and career changes |

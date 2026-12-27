@@ -442,6 +442,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 11, t: 'Invest in your players', d: 'Raises no longer keep coming just for working. After the first two, pay for a course or a new career on the player\'s page. Opens after 5 wins.' },
     { v: 10, t: 'Put the game on your Home Screen', d: 'Make it an app with its own icon, so it opens full screen and you stop piling up browser tabs. The steps are on the Account screen, behind the person icon.' },
     { v: 9, t: 'Suggestion box', d: 'Got an idea or found a problem? Tap the person icon and send it, with a picture if you like.' },
     { v: 8, t: 'The ladder', d: 'HQ shows your next unlock and which win opens it. Tap See all for the whole list.' },
@@ -511,11 +512,27 @@
     // Letters spread out to dodge the filter ("f u c k"): read them as one word. Normal names are not squashed, so "Bass Hits" is fine.
     return words.length > 1 && words.every(x => x.length <= 2) && (NAME_ANY.some(w => squashed.includes(w)) || NAME_WORD.includes(squashed));
   }
+  /* ---------- Careers: spend money on a player so he earns more ---------- */
+  function careerCard(p) {
+    const pay = PB.payFor(p, S.unlocked), open = rung('w5'), r = p.job.r || 0;
+    const step = Math.round(PB.workPay(S.unlocked) * p.job.m * PB.RAISE_STEP), cc = PB.courseCost(p, S.unlocked), nj = PB.nextCareer(p), jc = PB.careerCost(p, S.unlocked);
+    const head = `<div class="row"><div><div class="eyebrow">Career</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
+      <div class="muted">Raise ${r} of ${PB.MAX_RAISES}.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' The first ' + PB.AUTO_RAISES + ' raises come from working ' + PB.RAISE_EVERY + ' days each. After that you invest.' : ''}</div>`;
+    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win 5 matches to pay for courses and new careers.</div></div>`;
+    const course = r >= PB.MAX_RAISES ? `<div class="muted">He has every raise this job offers.</div>`
+      : r < PB.AUTO_RAISES ? `<div class="muted">A course opens once he has earned his first ${PB.AUTO_RAISES} raises by working.</div>`
+      : `<div class="row"><div><b>Send on a course</b><br><span class="muted">+${money(step)} a day for good. Pays for itself in about ${PB.COURSE_WEEKS} weeks of work.</span></div><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="career-course" data-id="${p.id}" ${S.cash < cc ? 'disabled' : ''}>${money(cc)}</button></div>`;
+    const njPay = nj ? Math.round(PB.workPay(S.unlocked) * nj[1] * (1 + PB.RAISE_STEP * r)) : 0;
+    const career = !nj ? `<div class="muted">He already has the best job there is.</div>`
+      : `<div class="row"><div><b>New career: ${esc(nj[0])}</b><br><span class="muted">${money(njPay)} a day instead of ${money(Math.round(PB.workPay(S.unlocked) * p.job.m * (1 + PB.RAISE_STEP * r)))}, and he keeps his raises. Half pay for his first ${PB.CAREER_DIP} working days while he learns.</span></div><button class="btn small ${S.cash >= jc ? 'go' : ''}" data-act="career-change" data-id="${p.id}" ${S.cash < jc ? 'disabled' : ''}>${money(jc)}</button></div>`;
+    return `<div class="card">${head}${course}${career}</div>`;
+  }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;
   const LADDER = [
     { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
     { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
+    { k: 'w5', n: 'Invest in your players', when: 'Win 5 matches', gives: 'Pay for a course to raise a player\'s pay, or move him into a better career.', ok: () => (S.wins || 0) >= 5 || (S.trophies || []).some(n => n > 0) },
     { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
@@ -977,7 +994,8 @@
         if (j === 'work') {
           const pay = PB.payFor(p, S.unlocked); S.cash += pay; r.cash += pay; p.job.d++; tally('work', pay); book('in', 'Day jobs', p.name, pay);
           p.health = Math.max(0, p.health + PB.energyCost(p, 'work'));
-          if (p.job.d % PB.RAISE_EVERY === 0 && p.job.r < PB.MAX_RAISES) { p.job.r++; r.raise++; }
+          if (p.job.dip > 0) p.job.dip--;
+          if (p.job.d % PB.RAISE_EVERY === 0 && p.job.r < PB.AUTO_RAISES) { p.job.r++; r.raise++; }   // only the first two come from just turning up
           return;
         }
         p.health = Math.max(0, p.health + PB.energyCost(p, 'train'));
@@ -1068,6 +1086,7 @@
       week = `<div class="card"><div class="eyebrow">This week · day ${S.day} of ${PB.PREP_DAYS}</div>${jobSeg(p)}
         <div class="muted">${esc(p.job.n)} pays ${money(PB.payFor(p, S.unlocked))} a day${p.job.r ? ' after ' + p.job.r + ' raise' + (p.job.r > 1 ? 's' : '') : ''}. Run the days from HQ.</div></div>`;
     }
+    week += careerCard(p);
     const ml = PB.moodLevel(p.mood), hl = PB.healthLevel(p.health), fd = PB.formDelta(p);
     const wants = (p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b><span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span></div><div class="muted">${esc(w.note)}</div></div>`; }).join('');
     const DO = {
@@ -1484,7 +1503,7 @@
     const stats = `<div>${prefTag(p)}</div>${statRows(p, null)}`;
     const top = Math.round(PB.workPay(S.unlocked) * p.job.m * (1 + PB.RAISE_STEP * PB.MAX_RAISES)), left = PB.MAX_RAISES - (p.job.r || 0);
     const job = `<div class="row"><span><b>${esc(p.job.n)}</b></span><span class="tag gold">${money(PB.payFor(p, S.unlocked))} a day</span></div>
-      <div class="muted">${left > 0 ? `Early in this job: ${left} raise${left === 1 ? '' : 's'} still to come, one for every ${PB.RAISE_EVERY} days worked. Tops out at <b>${money(top)} a day</b>.` : 'At the top of this job. No more raises.'} Pay also steps up each time you unlock a bigger tournament.</div>`;
+      <div class="muted">${left > 0 ? `Raise ${p.job.r || 0} of ${PB.MAX_RAISES}. The first ${PB.AUTO_RAISES} come from working; the rest you pay for with courses. Tops out at <b>${money(top)} a day</b> in this job.` : 'At the top of this job.'} Pay also steps up each time you unlock a bigger tournament.</div>`;
     const wants = `${meters(p)}${(moodOn() ? p.wants || [] : []).map(k => { const w = extra ? {} : PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b>${extra ? '' : `<span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span>`}</div>${extra ? '' : '<div class="muted">' + esc(w.note) + '</div>'}</div>`; }).join('')}`;
     return `<div class="card">${extra || head}${step === 0 ? stats : step === 1 ? job : step === 2 ? wants : stats + job + wants}</div>`;
   }
@@ -1936,6 +1955,8 @@
       case 'ok-notrack': setConsent(false); render(); return;
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
+      case 'career-course': { const p = byId(+d.id), c = p ? PB.courseCost(p, S.unlocked) : 0; if (!p || !rung('w5') || p.job.r < PB.AUTO_RAISES || p.job.r >= PB.MAX_RAISES || S.cash < c) return; S.cash -= c; p.job.r++; book('out', 'Player careers', p.name + ' · course', c); break; }
+      case 'career-change': { const p = byId(+d.id), j = p ? PB.nextCareer(p) : null, c = p ? PB.careerCost(p, S.unlocked) : 0; if (!p || !j || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + j[0], c); p.job = { n: j[0], m: j[1], r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; break; }
       case 'lad-toggle': ui.ladOpen = !ui.ladOpen; break;
       case 'rename-open': ui.renameOpen = !ui.renameOpen; ui.nameErr = false; break;
       case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; if (nameBad(v)) { ui.nameErr = true; break; } ui.nameErr = false; S.name = v; ui.renameOpen = false; save(); break; }

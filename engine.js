@@ -435,8 +435,14 @@
   // Day jobs: each player has a skill outside paintball, so a day of work pays differently.
   PB.JOBS = [['Dog walker', 0.6], ['Lawn mowing', 0.7], ['Grocery bagger', 0.8], ['Pizza delivery', 0.9], ['Lifeguard', 1.0], ['Barista', 1.0], ['Field referee', 1.1], ['Bike mechanic', 1.2], ['Carpenter helper', 1.4], ['Apprentice electrician', 1.6], ['Welder', 1.8], ['Web coder', 2.0]];
   PB.RAISE_EVERY = 5; PB.RAISE_STEP = 0.1; PB.MAX_RAISES = 5;
+  // Careers: the first two raises come from steady work. After that pay only grows when the team invests in the
+  // player: a course buys the next raise, a new career costs more, halves his pay while he learns, then pays more.
+  PB.AUTO_RAISES = 2; PB.COURSE_WEEKS = 10; PB.CAREER_DIP = 5; PB.CAREER_DIP_PAY = 0.5;
+  PB.courseCost = (p, tierIdx) => Math.max(20, Math.round(PB.COURSE_WEEKS * 5 * PB.RAISE_STEP * PB.workPay(tierIdx) * p.job.m / 10) * 10);
+  PB.nextCareer = p => { const up = PB.JOBS.filter(j => j[1] > p.job.m + 1e-9); return up.length ? up[Math.min(1, up.length - 1)] : null; };   // two rungs up the list where there are two
+  PB.careerCost = (p, tierIdx) => { const j = PB.nextCareer(p); return j ? Math.max(50, Math.round(PB.COURSE_WEEKS * 5 * (j[1] - p.job.m) * PB.workPay(tierIdx) / 10) * 10) : 0; };   // about ten working weeks of the extra pay
   PB.makeJob = i => { const j = PB.JOBS[((i % PB.JOBS.length) + PB.JOBS.length) % PB.JOBS.length]; return { n: j[0], m: j[1], r: 0, d: 0 }; };
-  PB.payFor = (p, tierIdx) => Math.round(PB.workPay(tierIdx) * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) : 1));
+  PB.payFor = (p, tierIdx) => Math.round(PB.workPay(tierIdx) * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));
   PB.rating = stats => Math.round(stats.reduce((s, p) => s + (p.spd + p.acc + p.sta) / 3 + (p.fp || 0) * 1.5 + ((p.tw == null ? 0 : p.tw - 50) + (p.com == null ? 0 : p.com - 50)) * 0.12, 0) / stats.length);
 
   PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) / 10) * 10;

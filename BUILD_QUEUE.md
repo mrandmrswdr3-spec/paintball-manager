@@ -201,3 +201,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 
 ## Asked 12/26 (late night), not built
 - his son: day jobs should be upgradable by investing in the person (pay for a course, change careers, invest in skills) instead of raises just for working. "Spend money to make money."
+
+## Done 12/26 (late night): careers (his son's idea, built the way Tray agreed)
+- The first 2 raises still come from working (5 days each). After that pay only grows by investing.
+- Course: next raise, up to 5 per job. Costs about ten working weeks of the extra pay.
+- New career: two jobs up the list, keeps his raises, half pay for his first 5 working days. Costs about ten working weeks of the pay difference.
+- On the player's page. Its own ladder rung: 5 wins (or any title). Booked under Player careers in the profit and loss.
+- Players who already had more than 2 raises keep them.
+- Numbers are a first guess.
