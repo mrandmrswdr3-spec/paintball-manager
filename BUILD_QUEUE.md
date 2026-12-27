@@ -260,3 +260,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 ## Done 12/26 (late night): paint no longer flies through bunkers (Tray)
 - Match field drawing only: a miss stops and splats on the first bunker in its way; a hit is drawn as a ball lobbed over the top with a shadow under it.
 - The match maths is unchanged: cover is still odds, not walls. Real line-of-sight (who can actually see whom) would be an engine change; queued as an idea, not built.
+
+## Done 12/26 (late night): real line of sight (Tray: "I was really hoping for line of sight")
+- Engine: bunkers are solid (PB.bunkers, PB.canSee, PB.LOS). A player only shoots someone he has a clear line to; he can lean out of his own bunker; the target's own bunker is still the cover odds. With nobody in sight he may put paint on a bunker, and after a few ticks (rush 2, flank 3, hold 5) he moves up one step, never past his side of the 50.
+- Clear shots hit 25% more often (LOS.k) so points last about as long as before.
+- Measured, old vs new, even teams: plan matrix within a few points (rush/hold/flank still beat each other the same way), average point 25.4 -> 27.8 ticks, time-outs 7.6% -> 7.4%, stat value unchanged, 5-player and random fields fine. About 48% of shooter/target pairs are out of sight at any moment.
+- Fixed a bug found on the way: the Push call sent your player backwards, away from the 50. It now sends him forward.
+- Not re-tuned: the coach's calls. In one test spot (Front, hold v hold) no call helped; calls need a balance pass now that push goes the right way.
+- Rollback: /tmp backups engine.prelos.js and game.prelos.js, or VERSIONS.md.

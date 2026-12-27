@@ -87,6 +87,41 @@
   };
   PB.laneX = (lx, f) => clamp(0.5 + (lx - 0.5) * ((f && f.wid) || 1), 0.06, 0.94);
 
+  /* ---------- Line of sight ----------
+     Bunkers are solid. A player can only shoot someone he has a clear line to. He leans out either side of his own
+     bunker to find one, and the target's own bunker is handled by the cover odds in hitChance, so neither of those
+     two bunkers blocks the line. Every other bunker on the way does. Distances are measured on the field as drawn:
+     one unit across, LOS.asp units long (times the field's length). */
+  PB.LOS = { on: true, r: 0.05, own: 0.09, lean: 0.035, asp: 1.06, k: 1.25, patience: { rush: 2, flank: 3, hold: 5 }, step: 0.14, suppress: 0.5 };
+  PB.bunkers = function (F, n) {
+    F = F || PB.FIELD0; const out = [], LN = PB.FORMATS[n === 5 ? 5 : 3].x, add = (x, y) => { out.push([x, y]); };
+    ['back', 'mid'].forEach(k => LN.forEach(lx => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055; add(x, y); add(x, 1 - y); }));
+    LN.forEach(lx => add(PB.laneX(lx, F), 0.5));
+    (F.extra || []).forEach(e => { if (out.some(q => Math.abs(q[0] - e[0]) < 0.1 && Math.abs(q[1] - e[1]) < 0.07)) return; add(e[0], e[1]); add(1 - e[0], 1 - e[1]); });
+    return out;
+  };
+  // Is the straight line from (ax, ay) to (bx, by) clear of every bunker except the shooter's and the target's own?
+  function clearLine(ax, ay, bx, by, sx, sy, B, ky) {
+    const L = PB.LOS, dx = bx - ax, dy = (by - ay) * ky, len2 = dx * dx + dy * dy || 1e-9;
+    for (let i = 0; i < B.length; i++) {
+      const qx = B[i][0], qy = B[i][1];
+      const ox = qx - sx, oy = (qy - sy) * ky; if (ox * ox + oy * oy < L.own * L.own) continue;        // the shooter's own cover
+      const tx = qx - bx, ty = (qy - by) * ky; if (tx * tx + ty * ty < L.own * L.own) continue;        // the target's own cover
+      const t = ((qx - ax) * dx + (qy - ay) * ky * dy) / len2; if (t <= 0 || t >= 1) continue;
+      const cx = ax + dx * t - qx, cy = (ay - qy) * ky + dy * t;
+      if (cx * cx + cy * cy < L.r * L.r) return false;
+    }
+    return true;
+  }
+  PB.canSee = function (s, g, B, F) {
+    const ky = PB.LOS.asp * ((F && F.len) || 1), l = s.moving ? 0 : PB.LOS.lean;
+    // Returns 0 when blocked, else which way he shoots: 2 straight, 1 leaning left, 3 leaning right.
+    if (clearLine(s.x, s.y, g.x, g.y, s.x, s.y, B, ky)) return 2;
+    if (l > 0 && clearLine(s.x - l, s.y, g.x, g.y, s.x, s.y, B, ky)) return 1;
+    if (l > 0 && clearLine(s.x + l, s.y, g.x, g.y, s.x, s.y, B, ky)) return 3;
+    return 0;
+  };
+
   function makeSimPlayer(team, slot, st, plan, fmt, field) {
     const role = fmt.roles[slot];
     const lane = fmt.x[slot], lx = PB.laneX(lane, field);
@@ -160,14 +195,14 @@
     const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3], F = field || PB.FIELD0;
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt, F));
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt, F));
-    return { ps, n, F, ticks: Math.round(PB.MAX_TICKS * F.len), t: 0, winner: -1, reason: 'elim', done: false,
+    return { ps, n, F, bk: PB.bunkers(F, n), ticks: Math.round(PB.MAX_TICKS * F.len), t: 0, winner: -1, reason: 'elim', done: false,
       frames: [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }], shots: [], outs: [],
       C: { t: 0, gi: 0, hot: {}, field: F, cov: [0, 0], tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] } };
   };
   // Runs ticks until the point is decided, time runs out, or stop(X) says to pause after a tick. Returns true when paused.
   PB.pointRun = function (X, rand, stop) {
     const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
-    const count = t => ps.filter(p => p.alive && p.team === t).length;
+    const count = t => ps.filter(p => p.alive && p.team === t).length, LOS = PB.LOS.on && !!X.bk;
     while (X.t < X.ticks && X.winner < 0) {
       const t = ++X.t;
       for (const p of ps) {
@@ -189,25 +224,38 @@
         const s = ps[si];
         if (!s.alive) continue;
         const targets = [];
-        let total = 0;
+        let total = 0, blocked = -1;
         for (let gi = 0; gi < ps.length; gi++) {
           const g = ps[gi];
           if (!g.alive || g.team === s.team) continue;
+          const see = LOS ? PB.canSee(s, g, X.bk, F) : 2;
+          if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
           w = Math.pow(w, clamp(1 + (C.com[s.team] - 50) / PB.TUNE.comAim, 0.4, 2));   // Communication: the right target gets picked more often
-          targets.push([gi, w]); total += w;
+          targets.push([gi, w, see]); total += w;
         }
-        if (!targets.length) break;
+        if (!targets.length) {
+          if (!LOS) break;
+          // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
+          if (blocked >= 0 && rand() < PB.LOS.suppress) shots.push({ t, from: si, to: blocked, hit: false, blk: 1 });
+          if (!s.moving && !s.dug) { s.blind = (s.blind || 0) + 1;
+            if (s.blind >= (PB.LOS.patience[s.plan] || 3)) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
+              const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
+              if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
+          continue;
+        }
+        s.blind = 0;
         let r = rand() * total, gi = targets[0][0];
-        for (const [idx, w] of targets) { r -= w; if (r <= 0) { gi = idx; break; } }
+        let lean = targets[0][2];
+        for (const [idx, w, sv] of targets) { r -= w; if (r <= 0) { gi = idx; lean = sv; break; } }
         const g = ps[gi];
         C.gi = s.team + ':' + gi;
-        const hit = rand() < hitChance(s, g, count(s.team), count(g.team), C);
+        const hit = rand() < hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1);
         C.hot[C.gi] = 1;
-        shots.push({ t, from: si, to: gi, hit });
+        shots.push(LOS && lean !== 2 ? { t, from: si, to: gi, hit, l: lean - 2 } : { t, from: si, to: gi, hit });
         if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
       }
       X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
@@ -249,7 +297,7 @@
     if (rand() >= PB.hearOdds(X.C.com[team])) return { ok: false };
     if (p.cover) { p.cover = false; X.C.cov[team]--; }
     p.dug = false; p.pushed = false;
-    if (kind === 'push') { p.ty = clamp(p.ty + (team === 0 ? 1 : -1) * PB.CALL_TUNE.push, 0.05, 0.95); p.moving = true; p.settled = 0; p.pushed = true; }
+    if (kind === 'push') { p.ty = clamp(p.ty + (team === 0 ? -1 : 1) * PB.CALL_TUNE.push, 0.05, 0.95); p.moving = true; p.settled = 0; p.pushed = true; }
     else if (kind === 'hold') { p.tx = p.x; p.ty = p.y; p.moving = false; p.dug = true; }
     else { p.cover = true; X.C.cov[team]++; }
     return { ok: true };

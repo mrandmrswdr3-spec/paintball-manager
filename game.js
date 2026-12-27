@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 15, t: 'Bunkers are solid', d: 'Players can only shoot someone they can see. Paint splats on bunkers, angles matter, and a player with nobody in sight moves up.' },
     { v: 14, t: 'Careers has its own page', d: 'Team, then Careers. Every player\'s job, pay and energy cost on one screen, with Promote right there.' },
     { v: 13, t: 'Big jobs wear players out', d: 'Top careers pay far more now, and a doctor out-earns everyone. But the higher a player climbs, the more energy a work day costs him, so your best earners need more rest before a match.' },
     { v: 12, t: 'See your squad', d: 'The Team tab now shows your players standing on the field with their markers. Tap one, then another, to swap their spots.' },
@@ -2416,23 +2417,18 @@
 
     M.splats.forEach(s => blob(ctx, fx(s.x), fy(s.y), 5.5 * u, s.seed, s.c));
 
-    // Paint in the air. Paint does not go through a bunker: a miss stops and splats on the first one in its way,
-    // and a hit is a ball lobbed over the top, drawn lifted off the turf with its shadow underneath.
+    // Paint in the air. Bunkers are solid in the match itself: a player only shoots at someone he has a clear line
+    // to, leaning out of his bunker if he has to. Paint thrown at a hidden player, and any miss, splats on the
+    // first bunker in its way.
     if (M.phase === 'play' && t1 > t0) (P.byTick[t1] || []).forEach(s => {
       const a = pos(s.from), b = pos(s.to), col = s.from < M.n ? S.color : themColor();
       let bx = b[0], by = b[1];
-      if (!s.hit) { const ang = ((s.from * 7 + s.to * 3 + t1 * 13) % 10) / 10 * Math.PI * 2; bx += Math.cos(ang) * 0.07; by += Math.sin(ang) * 0.07; bx = a[0] + (bx - a[0]) * 1.2; by = a[1] + (by - a[1]) * 1.2; }
-      const ax = fx(a[0]), ay = fy(a[1]), ex = fx(bx), ey = fy(by), dx = ex - ax, dy = ey - ay, len2 = dx * dx + dy * dy || 1;
+      if (!s.hit && !s.blk) { const ang = ((s.from * 7 + s.to * 3 + t1 * 13) % 10) / 10 * Math.PI * 2; bx += Math.cos(ang) * 0.07; by += Math.sin(ang) * 0.07; bx = a[0] + (bx - a[0]) * 1.2; by = a[1] + (by - a[1]) * 1.2; }
+      const ax = fx(a[0] + (s.l || 0) * PB.LOS.lean), ay = fy(a[1]), ex = fx(bx), ey = fy(by), dx = ex - ax, dy = ey - ay, len2 = dx * dx + dy * dy || 1;
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
-      if (s.hit) {
-        const gx = ax + dx * f, gy = ay + dy * f, lift = Math.sin(Math.PI * f) * Math.min(7 * u, Math.sqrt(len2) * 0.22);
-        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(gx, gy, 1.2 * u, 0.6 * u, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(gx, gy - lift, 1.3 * u * (1 + 0.35 * Math.sin(Math.PI * f)), 0, 7); ctx.fill(); ctx.stroke();
-        return;
-      }
       let stop = 1;
-      bks.forEach(k => {
-        if ((k[0] - ax) * (k[0] - ax) + (k[1] - ay) * (k[1] - ay) < (k[2] * 2.6) * (k[2] * 2.6)) return;   // his own cover: he leans out past it
+      if (!s.hit) bks.forEach(k => {
+        if ((k[0] - fx(a[0])) * (k[0] - fx(a[0])) + (k[1] - ay) * (k[1] - ay) < (k[2] * 2.6) * (k[2] * 2.6)) return;   // his own cover: he leans out past it
         const tt = ((k[0] - ax) * dx + (k[1] - ay) * dy) / len2; if (tt <= 0 || tt >= stop) return;
         const cx = ax + dx * tt, cy = ay + dy * tt, d2 = (cx - k[0]) * (cx - k[0]) + (cy - k[1]) * (cy - k[1]);
         if (d2 < k[2] * k[2]) stop = Math.max(0.05, tt - Math.sqrt(k[2] * k[2] - d2) / Math.sqrt(len2));
