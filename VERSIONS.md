@@ -54,3 +54,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 46 | Dec 26 22:09 | Player card trimmed; gear room opens on the right marker; marker picker fits the screen |
 | 47 | Dec 26 22:11 | Paint stops on bunkers; hits lob over the top |
 | 48 | Dec 26 22:19 | Bunkers are solid: real line of sight in matches; Push call now moves forward |
+| 49 | Dec 26 22:29 | No shot passes through any bunker; metal clank when a part goes on |

@@ -268,3 +268,12 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Fixed a bug found on the way: the Push call sent your player backwards, away from the 50. It now sends him forward.
 - Not re-tuned: the coach's calls. In one test spot (Front, hold v hold) no call helped; calls need a balance pass now that push goes the right way.
 - Rollback: /tmp backups engine.prelos.js and game.prelos.js, or VERSIONS.md.
+
+## Done 12/26 (late night): line of sight, second pass (Tray: "I still think people are shooting through walls") + fitting sound
+- He was right. v48 let a shot pass through the shooter's own bunker and the target's own bunker, and treated every bunker as a small circle while the screen draws wide bricks.
+- Now: bunkers in the engine are the exact shapes and sizes the screen draws (the screen draws from PB.bunkers). No shot at a player passes through any bunker. A stopped player shoots from, and is hit at, the left or right edge of his own bunker; a runner only where he stands. Paint thrown at someone out of sight splats on a bunker.
+- New test lostest.js: 34,000 shots over 360 points (3 and 5 players, plain and random fields), checked independently: zero through a bunker.
+- Balance (even teams): rush/hold/flank still beat each other but closer (hold beats rush 58-38, flank beats hold 55-41, rush beats flank 55-44; before it was about 57-38, 61-37, 59-39). Average point 25.0 ticks (was 25.4), time-outs 5.3% on the plain field, about 12% in 5-player and 16% on random fields (was 10-11%). +10 on every stat wins 62% (was 66%).
+- Clear shots hit 50% more often (LOS.k 1.5); a player with nobody in sight moves up after 1 (rush), 2 (flank) or 3 (hold) ticks.
+- Fitting sound: the rising beeps are gone. One metal clank and a small latch click.
+- Still to do: balance pass on the coach's calls; more time-outs on random fields than before.

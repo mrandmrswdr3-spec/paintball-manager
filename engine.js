@@ -88,38 +88,53 @@
   PB.laneX = (lx, f) => clamp(0.5 + (lx - 0.5) * ((f && f.wid) || 1), 0.06, 0.94);
 
   /* ---------- Line of sight ----------
-     Bunkers are solid. A player can only shoot someone he has a clear line to. He leans out either side of his own
-     bunker to find one, and the target's own bunker is handled by the cover odds in hitChance, so neither of those
-     two bunkers blocks the line. Every other bunker on the way does. Distances are measured on the field as drawn:
-     one unit across, LOS.asp units long (times the field's length). */
-  PB.LOS = { on: true, r: 0.05, own: 0.09, lean: 0.035, asp: 1.06, k: 1.25, patience: { rush: 2, flank: 3, hold: 5 }, step: 0.14, suppress: 0.5 };
+     Bunkers are solid, and they are the same shapes and sizes the match screen draws (the screen draws from this
+     list). Nobody shoots through any bunker, including his own and the target's. A player who has stopped behind a
+     bunker leans out of either side of it to shoot, and that is also where he can be hit: a shot is on only when
+     there is a clear straight line from one of the shooter's spots (leaning left, leaning right, or standing) to
+     one of the target's. A runner has only the spot he is standing on. */
+  PB.LOS = { on: true, k: 1.5, patience: { rush: 1, flank: 2, hold: 3 }, step: 0.14, suppress: 0.5, edge: 0.016, own: 0.11 };
+  // Half-width and half-height of each bunker kind, in bunker units: 0 wide brick, 1 can, 2 dorito, 3 box.
+  const BK = [[1.3, 0.45], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8]];
   PB.bunkers = function (F, n) {
-    F = F || PB.FIELD0; const out = [], LN = PB.FORMATS[n === 5 ? 5 : 3].x, add = (x, y) => { out.push([x, y]); };
-    ['back', 'mid'].forEach(k => LN.forEach(lx => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055; add(x, y); add(x, 1 - y); }));
-    LN.forEach(lx => add(PB.laneX(lx, F), 0.5));
-    (F.extra || []).forEach(e => { if (out.some(q => Math.abs(q[0] - e[0]) < 0.1 && Math.abs(q[1] - e[1]) < 0.07)) return; add(e[0], e[1]); add(1 - e[0], 1 - e[1]); });
+    const plain = !F || F === PB.FIELD0; F = F || PB.FIELD0;
+    const LN = PB.FORMATS[n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
+    const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4, shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
+    // One bunker unit in field units, matching how the screen sizes the field inside its canvas.
+    const ux = 0.0494 / (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))), uy = 0.0464 / (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
+    const add = (x, y, kind) => out.push({ x, y, kind, hw: BK[kind][0] * ux, hh: BK[kind][1] * uy });
+    ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di); add(x, y, kind); add(x, 1 - y, kind); }));
+    LN.forEach((lx, li) => add(PB.laneX(lx, F), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2)));
+    const base = out.filter((b, i) => i % 2 === 0 || b.y === 0.5);
+    (F.extra || []).forEach(e => { if (out.some(q => q.y >= 0.5 && Math.abs(q.x - e[0]) < 0.1 && Math.abs(q.y - e[1]) < 0.07)) return; add(e[0], e[1], e[2]); add(1 - e[0], 1 - e[1], e[2]); });
+    void base;
     return out;
   };
-  // Is the straight line from (ax, ay) to (bx, by) clear of every bunker except the shooter's and the target's own?
-  function clearLine(ax, ay, bx, by, sx, sy, B, ky) {
-    const L = PB.LOS, dx = bx - ax, dy = (by - ay) * ky, len2 = dx * dx + dy * dy || 1e-9;
-    for (let i = 0; i < B.length; i++) {
-      const qx = B[i][0], qy = B[i][1];
-      const ox = qx - sx, oy = (qy - sy) * ky; if (ox * ox + oy * oy < L.own * L.own) continue;        // the shooter's own cover
-      const tx = qx - bx, ty = (qy - by) * ky; if (tx * tx + ty * ty < L.own * L.own) continue;        // the target's own cover
-      const t = ((qx - ax) * dx + (qy - ay) * ky * dy) / len2; if (t <= 0 || t >= 1) continue;
-      const cx = ax + dx * t - qx, cy = (ay - qy) * ky + dy * t;
-      if (cx * cx + cy * cy < L.r * L.r) return false;
+  // Does the straight line a-b pass through bunker q? (Segment against a box.)
+  function hitsBox(ax, ay, bx, by, q) {
+    let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+    for (let k = 0; k < 2; k++) {
+      const p = k ? ay : ax, d = k ? dy : dx, lo = (k ? q.y - q.hh : q.x - q.hw), hi = (k ? q.y + q.hh : q.x + q.hw);
+      if (Math.abs(d) < 1e-9) { if (p <= lo || p >= hi) return false; continue; }
+      let a = (lo - p) / d, b = (hi - p) / d; if (a > b) { const t = a; a = b; b = t; }
+      if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) return false;
     }
     return true;
   }
-  PB.canSee = function (s, g, B, F) {
-    const ky = PB.LOS.asp * ((F && F.len) || 1), l = s.moving ? 0 : PB.LOS.lean;
-    // Returns 0 when blocked, else which way he shoots: 2 straight, 1 leaning left, 3 leaning right.
-    if (clearLine(s.x, s.y, g.x, g.y, s.x, s.y, B, ky)) return 2;
-    if (l > 0 && clearLine(s.x - l, s.y, g.x, g.y, s.x, s.y, B, ky)) return 1;
-    if (l > 0 && clearLine(s.x + l, s.y, g.x, g.y, s.x, s.y, B, ky)) return 3;
-    return 0;
+  const clearLine = (ax, ay, bx, by, B) => { for (let i = 0; i < B.length; i++) if (hitsBox(ax, ay, bx, by, B[i])) return false; return true; };
+  // The spots a player shoots from and can be hit at: x offsets from where he stands.
+  PB.spots = function (p, B) {
+    if (p.moving) return [0];
+    let own = null, best = PB.LOS.own;
+    for (let i = 0; i < B.length; i++) { const q = B[i], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < best && (p.team === 0 ? q.y <= p.y : q.y >= p.y)) { best = d; own = q; } }
+    if (!own) return [0];
+    const e = own.hw + PB.LOS.edge; return [own.x - e - p.x, own.x + e - p.x];
+  };
+  // Returns null when there is no shot, else [shooter's x offset, target's x offset].
+  PB.canSee = function (s, g, B) {
+    const S = PB.spots(s, B), G = PB.spots(g, B);
+    for (let i = 0; i < S.length; i++) for (let j = 0; j < G.length; j++) if (clearLine(s.x + S[i], s.y, g.x + G[j], g.y, B)) return [S[i], G[j]];
+    return null;
   };
 
   function makeSimPlayer(team, slot, st, plan, fmt, field) {
@@ -228,7 +243,7 @@
         for (let gi = 0; gi < ps.length; gi++) {
           const g = ps[gi];
           if (!g.alive || g.team === s.team) continue;
-          const see = LOS ? PB.canSee(s, g, X.bk, F) : 2;
+          const see = LOS ? PB.canSee(s, g, X.bk) : [0, 0];
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
@@ -240,7 +255,7 @@
         if (!targets.length) {
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
-          if (blocked >= 0 && rand() < PB.LOS.suppress) shots.push({ t, from: si, to: blocked, hit: false, blk: 1 });
+          if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); }
           if (!s.moving && !s.dug) { s.blind = (s.blind || 0) + 1;
             if (s.blind >= (PB.LOS.patience[s.plan] || 3)) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
@@ -255,7 +270,7 @@
         C.gi = s.team + ':' + gi;
         const hit = rand() < hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1);
         C.hot[C.gi] = 1;
-        shots.push(LOS && lean !== 2 ? { t, from: si, to: gi, hit, l: lean - 2 } : { t, from: si, to: gi, hit });
+        shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
         if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
       }
       X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });

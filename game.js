@@ -1317,13 +1317,19 @@
   }
 
   // Sounds are built in the browser (no sound files) and played the way music is, so a phone's silent switch
-  // does not mute them: a ratchet and a clank when a part goes on, a chime when something is bought.
+  // does not mute them: a metal clank when a part goes on, a chime when something is bought.
   const SFX = {};
   function sfxClip(kind) {
     if (SFX[kind]) return SFX[kind];
-    const rate = 22050, dur = kind === 'bolt' ? 0.55 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
+    const rate = 22050, dur = kind === 'bolt' ? 0.4 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
     const tone = (at, f, d, vol, shape) => { const a = Math.floor(at * rate), len = Math.floor(d * rate); for (let i = 0; i < len && a + i < n; i++) { const t = i / rate, ph = 2 * Math.PI * f * Math.pow(0.6, t / d) * t; const w = shape === 'square' ? (Math.sin(ph) > 0 ? 1 : -1) : shape === 'noise' ? Math.sin(ph) * 0.4 + (((i * 9301 + 49297) % 233280) / 116640 - 1) * 0.6 : Math.sin(ph); buf[a + i] += w * vol * Math.exp(-6 * t / d); } };
-    if (kind === 'bolt') { for (let i = 0; i < 5; i++) tone(i * 0.05, 1100 + i * 90, 0.035, 0.45, 'square'); tone(0.29, 190, 0.24, 0.9, 'noise'); tone(0.29, 1700, 0.12, 0.3, 'sine'); }
+    // A part going on: metal on metal. A hard clank (a struck steel bar: partials that are not in tune with each
+    // other, dying fast, with a click of noise on the strike), then a smaller latch click as it seats. No melody.
+    const metal = (at, f0, d, vol) => { const a = Math.floor(at * rate), len = Math.floor(d * rate), P = [[1, 1], [2.76, 0.7], [5.4, 0.5], [8.93, 0.35], [13.34, 0.2]]; let sd = 12345 + Math.floor(f0);
+      for (let i = 0; i < len && a + i < n; i++) { const t = i / rate; let w = 0; for (const [r, g] of P) w += g * Math.sin(2 * Math.PI * f0 * r * t) * Math.exp(-t * (9 + r * 5) / (d * 2.2));
+        sd = (sd * 1103515245 + 12345) & 0x7fffffff; w += ((sd / 0x7fffffff) * 2 - 1) * 1.6 * Math.exp(-t * 260);
+        buf[a + i] += w * vol * 0.3; } };
+    if (kind === 'bolt') { metal(0, 430, 0.3, 1); metal(0.004, 611, 0.22, 0.5); metal(0.2, 1240, 0.12, 0.45); }
     else { tone(0, 780, 0.1, 0.5, 'sine'); tone(0.1, 1170, 0.18, 0.5, 'sine'); }
     const bytes = new Uint8Array(44 + n * 2), v = new DataView(bytes.buffer), str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
     str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
@@ -2387,16 +2393,7 @@
       else { ctx.rect(px - r * 0.8, py - r * 0.8, r * 1.6, r * 1.6); }
       ctx.fill(); ctx.stroke();
     };
-    const LN = PB.FORMATS[M.n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, LX = lx => PB.laneX(lx, F);
-    const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4;   // each field has its own mix of bunker shapes
-    const shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
-    const spots = [];
-    ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => {
-      const y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di);
-      bunker(LX(lx), y, kind); bunker(LX(lx), 1 - y, kind); spots.push([LX(lx), y]);
-    }));
-    LN.forEach((lx, li) => { bunker(LX(lx), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2)); spots.push([LX(lx), 0.5]); }); // shared bunkers on the 50
-    (F.extra || []).forEach(e => { if (spots.some(q => Math.abs(q[0] - e[0]) < 0.1 && Math.abs(q[1] - e[1]) < 0.07)) return; spots.push([e[0], e[1]]); bunker(e[0], e[1], e[2]); bunker(1 - e[0], 1 - e[1], e[2]); });
+    PB.bunkers(plain ? null : F, M.n).forEach(q => bunker(q.x, q.y, q.kind));   // the same list the match engine uses for line of sight
     ctx.fillStyle = '#f2b705'; ctx.strokeStyle = '#14171a';
     const beams = plain ? 5 : Math.max(3, Math.min(8, Math.round(5 * F.snake)));
     for (let i = 0; i < beams; i++) { const y0 = 0.5 - beams * 0.033 + 0.004 + i * 0.066; ctx.beginPath(); ctx.rect(fx(0.0), fy(y0), 2.4 * u, fy(y0 + 0.058) - fy(y0)); ctx.fill(); ctx.stroke(); }
@@ -2422,13 +2419,12 @@
     // first bunker in its way.
     if (M.phase === 'play' && t1 > t0) (P.byTick[t1] || []).forEach(s => {
       const a = pos(s.from), b = pos(s.to), col = s.from < M.n ? S.color : themColor();
-      let bx = b[0], by = b[1];
-      if (!s.hit && !s.blk) { const ang = ((s.from * 7 + s.to * 3 + t1 * 13) % 10) / 10 * Math.PI * 2; bx += Math.cos(ang) * 0.07; by += Math.sin(ang) * 0.07; bx = a[0] + (bx - a[0]) * 1.2; by = a[1] + (by - a[1]) * 1.2; }
-      const ax = fx(a[0] + (s.l || 0) * PB.LOS.lean), ay = fy(a[1]), ex = fx(bx), ey = fy(by), dx = ex - ax, dy = ey - ay, len2 = dx * dx + dy * dy || 1;
+      let bx = b[0] + (s.p || 0), by = b[1];
+      if (!s.hit && !s.blk) { const ang = ((s.from * 7 + s.to * 3 + t1 * 13) % 10) / 10 * Math.PI * 2; bx += Math.cos(ang) * 0.07; by += Math.sin(ang) * 0.07; bx = a[0] + (s.o || 0) + (bx - a[0] - (s.o || 0)) * 1.2; by = a[1] + (by - a[1]) * 1.2; }
+      const ax = fx(a[0] + (s.o || 0)), ay = fy(a[1]), ex = fx(bx), ey = fy(by), dx = ex - ax, dy = ey - ay, len2 = dx * dx + dy * dy || 1;
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
       let stop = 1;
       if (!s.hit) bks.forEach(k => {
-        if ((k[0] - fx(a[0])) * (k[0] - fx(a[0])) + (k[1] - ay) * (k[1] - ay) < (k[2] * 2.6) * (k[2] * 2.6)) return;   // his own cover: he leans out past it
         const tt = ((k[0] - ax) * dx + (k[1] - ay) * dy) / len2; if (tt <= 0 || tt >= stop) return;
         const cx = ax + dx * tt, cy = ay + dy * tt, d2 = (cx - k[0]) * (cx - k[0]) + (cy - k[1]) * (cy - k[1]);
         if (d2 < k[2] * k[2]) stop = Math.max(0.05, tt - Math.sqrt(k[2] * k[2] - d2) / Math.sqrt(len2));
