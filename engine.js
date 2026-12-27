@@ -493,7 +493,7 @@
   Object.keys(PB.CATALOG).forEach(slot => PB.CATALOG[slot].forEach(it => { it.slot = slot; PB.ITEM[it.id] = it; }));
   PB.STOCK_WT = 6.6;          // rental pump with all stock parts
   PB.SPEED_PER_LB = 4;        // each pound lighter than stock is +4 Speed, each pound heavier is -4
-  PB.MAX_MARKERS = 8;
+  PB.MAX_MARKERS = 12;   // one for every player on a full roster of 10, and two spares
   PB.newMarker = (id, pid, model) => ({ id, pid: pid || 0, model: model || 'm0', barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0' });
   PB.markerStats = function (m) {
     const out = { acc: 0, rof: 0, run: 0, sta: 0, wt: 0, spd: 0 };
