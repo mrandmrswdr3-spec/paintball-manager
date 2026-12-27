@@ -442,7 +442,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 11, t: 'Invest in your players', d: 'Raises no longer keep coming just for working. After the first two, pay for a course or a new career on the player\'s page. Opens after 5 wins.' },
+    { v: 12, t: 'See your squad', d: 'The Team tab now shows your players standing on the field with their markers. Tap one, then another, to swap their spots.' },
+    { v: 11, t: 'Invest in your players', d: 'Ten careers, from doctor and lawyer to coder and chef. Pick one on a player\'s page and pay to promote him up its seven steps. Opens after 5 wins.' },
     { v: 10, t: 'Put the game on your Home Screen', d: 'Make it an app with its own icon, so it opens full screen and you stop piling up browser tabs. The steps are on the Account screen, behind the person icon.' },
     { v: 9, t: 'Suggestion box', d: 'Got an idea or found a problem? Tap the person icon and send it, with a picture if you like.' },
     { v: 8, t: 'The ladder', d: 'HQ shows your next unlock and which win opens it. Tap See all for the whole list.' },
@@ -512,27 +513,28 @@
     // Letters spread out to dodge the filter ("f u c k"): read them as one word. Normal names are not squashed, so "Bass Hits" is fine.
     return words.length > 1 && words.every(x => x.length <= 2) && (NAME_ANY.some(w => squashed.includes(w)) || NAME_WORD.includes(squashed));
   }
-  /* ---------- Careers: spend money on a player so he earns more ---------- */
+  /* ---------- Careers: pick a field for a player, then pay to move him up it ---------- */
   function careerCard(p) {
-    const pay = PB.payFor(p, S.unlocked), open = rung('w5'), r = p.job.r || 0;
-    const step = Math.round(PB.workPay(S.unlocked) * p.job.m * PB.RAISE_STEP), cc = PB.courseCost(p, S.unlocked), nj = PB.nextCareer(p), jc = PB.careerCost(p, S.unlocked);
-    const head = `<div class="row"><div><div class="eyebrow">Career</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
-      <div class="muted">Raise ${r} of ${PB.MAX_RAISES}.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' The first ' + PB.AUTO_RAISES + ' raises come from working ' + PB.RAISE_EVERY + ' days each. After that you invest.' : ''}</div>`;
-    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win 5 matches to pay for courses and new careers.</div></div>`;
-    const course = r >= PB.MAX_RAISES ? `<div class="muted">He has every raise this job offers.</div>`
-      : r < PB.AUTO_RAISES ? `<div class="muted">A course opens once he has earned his first ${PB.AUTO_RAISES} raises by working.</div>`
-      : `<div class="row"><div><b>Send on a course</b><br><span class="muted">+${money(step)} a day for good. Pays for itself in about ${PB.COURSE_WEEKS} weeks of work.</span></div><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="career-course" data-id="${p.id}" ${S.cash < cc ? 'disabled' : ''}>${money(cc)}</button></div>`;
-    const njPay = nj ? Math.round(PB.workPay(S.unlocked) * nj[1] * (1 + PB.RAISE_STEP * r)) : 0;
-    const career = !nj ? `<div class="muted">He already has the best job there is.</div>`
-      : `<div class="row"><div><b>New career: ${esc(nj[0])}</b><br><span class="muted">${money(njPay)} a day instead of ${money(Math.round(PB.workPay(S.unlocked) * p.job.m * (1 + PB.RAISE_STEP * r)))}, and he keeps his raises. Half pay for his first ${PB.CAREER_DIP} working days while he learns.</span></div><button class="btn small ${S.cash >= jc ? 'go' : ''}" data-act="career-change" data-id="${p.id}" ${S.cash < jc ? 'disabled' : ''}>${money(jc)}</button></div>`;
-    return `<div class="card">${head}${course}${career}</div>`;
+    const pay = PB.payFor(p, S.unlocked), open = rung('w5'), r = p.job.r || 0, at = PB.fieldOf(p.job), F = PB.FIELDS[at.f];
+    const nx = PB.promo(p), pc = PB.promoCost(p, S.unlocked), base = PB.workPay(S.unlocked) * (1 + PB.RAISE_STEP * r);
+    const ladder = F.steps.map((t, i) => `<span class="cstep${i === at.l ? ' at' : i < at.l ? ' done' : ''}">${esc(t)}</span>`).join('');
+    const head = `<div class="row"><div><div class="eyebrow">Career · ${F.name}</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
+      <div class="csteps">${ladder}</div>
+      <div class="muted">Step ${at.l + 1} of ${F.steps.length}.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' His first ' + PB.AUTO_RAISES + ' small raises come from working ' + PB.RAISE_EVERY + ' days each.' : ''}</div>`;
+    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win 5 matches to promote players and pick their careers.</div></div>`;
+    const promo = !nx ? `<div class="muted">He is at the top of ${F.name}.</div>`
+      : `<div class="row"><div><b>Promote to ${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost)} weeks of work.</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
+    const sc = PB.switchCost(p, S.unlocked);
+    const fields = ui.fieldsOpen === p.id ? `<div class="muted">A new field costs ${money(sc)}, starts him one step lower, and pays half for his first ${PB.CAREER_DIP} working days.</div>` + PB.FIELD_ORDER.filter(k => k !== at.f).map(k => { const t = PB.switchTo(p, k), G = PB.FIELDS[k];
+        return `<div class="row" style="border-top:1px dashed var(--line);padding-top:8px"><div><b>${G.name}</b> · ${esc(t.n)}<br><span class="muted">${money(Math.round(base * t.m))} a day now, up to ${money(Math.round(base * G.pay[G.pay.length - 1]))} as ${esc(G.steps[G.steps.length - 1])}.</span></div><button class="btn small" data-act="career-field" data-id="${p.id}" data-k="${k}" ${S.cash < sc ? 'disabled' : ''}>Pick</button></div>`; }).join('') : '';
+    return `<div class="card">${head}${promo}<button class="btn small ghost" data-act="career-fields" data-id="${p.id}" style="align-self:flex-start">${ui.fieldsOpen === p.id ? 'Hide the other careers' : 'Choose a different career'}</button>${fields}</div>`;
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;
   const LADDER = [
     { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
     { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
-    { k: 'w5', n: 'Invest in your players', when: 'Win 5 matches', gives: 'Pay for a course to raise a player\'s pay, or move him into a better career.', ok: () => (S.wins || 0) >= 5 || (S.trophies || []).some(n => n > 0) },
+    { k: 'w5', n: 'Invest in your players', when: 'Win 5 matches', gives: 'Pick a career for each player, such as doctor, lawyer or coder, and pay to promote him up it.', ok: () => (S.wins || 0) >= 5 || (S.trophies || []).some(n => n > 0) },
     { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
@@ -1039,6 +1041,41 @@
     const pick = sel != null && sel >= 0 ? `<div class="pick"><div class="eyebrow">Who plays ${PB.SLOT_NAME[roles[sel]]}?</div>${S.players.filter(p => p.id !== L[sel]).map(p => `<button data-act="five-set" data-id="${p.id}"><span><b>${esc(p.name)}</b><br><span class="muted">Best at ${PB.SLOT_NAME[p.pref]} · rated ${PB.ovr(p)}</span></span><span class="muted">${L.includes(p.id) ? 'swap spots' : 'off the bench'}</span></button>`).join('')}</div>` : '';
     return `<div class="card"><div class="row"><div><div class="eyebrow">5-player lineup</div><h3>Rating ${teamRating(5)}</h3></div></div>${rows}${pick}</div>`;
   }
+  /* ---------- The squad on the field: every player drawn as a person, standing in his spot with his marker ---------- */
+  // His look comes from his id, so he looks the same every time. The marker in his hands follows what he carries.
+  function figure(p, w) {
+    const h = hashStr('look:' + (S.gid || '') + ':' + p.id + ':' + p.name), pick = (arr, sh) => arr[(h >>> sh) % arr.length];
+    const skin = pick(['#f6d3b3', '#eabf95', '#d29c6c', '#b07a4c', '#8a5a36', '#5f3d24'], 0), hair = pick(['#1b1b1b', '#3a2718', '#6b4423', '#a4672b', '#d9b25f', '#8c8c8c', '#b23a2e'], 4), style = ((h >>> 13) ^ (h >>> 3) ^ p.id) % 5;
+    const C = S.color, ink = '#14171a', m = mkOf(p);
+    const bi = m ? Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)) : 0, br = m ? Math.max(0, PB.CATALOG.barrel.findIndex(x => x.id === m.barrel)) : 0;
+    const metal = !m ? '#8d949a' : ['#aab1b8', '#c9ced3', '#6f7780', '#2b3036', '#e7c14b'][Math.min(4, bi)], len = 15 + (m ? 3 + br * 3 : 0);
+    const hairArt = style === 0 ? `<path d="M20 15q10-13 20 0v-4q-10-10-20 0z" fill="${hair}"/>`
+      : style === 1 ? `<path d="M19 16l2-9 4 5 3-7 3 7 4-6 2 6 3-4 1 8q-11-8-22 0z" fill="${hair}"/>`
+      : style === 2 ? `<path d="M18 30q-3-22 12-23 15 1 12 23l-3-12q-9-7-18 0z" fill="${hair}"/>`
+      : style === 3 ? `<path d="M19 15q11-14 22 0l5 1v3H19z" fill="${C}" stroke="${ink}" stroke-width="1.5"/>`
+      : `<path d="M20 14q10-9 20 0v-2q-10-7-20 0z" fill="${hair}"/>`;
+    return `<svg viewBox="0 0 60 92" width="${w}" height="${Math.round(w * 92 / 60)}" aria-hidden="true">
+      <ellipse cx="30" cy="88" rx="17" ry="3.5" fill="#000" opacity=".25"/>
+      <path d="M22 62h7v22h-8zM31 62h7l1 22h-8z" fill="#2b3035" stroke="${ink}" stroke-width="1.5"/><path d="M19 84h11v4H18zM30 84h11l1 4H30z" fill="${ink}"/>
+      <path d="M17 36q13-7 26 0l3 12-5 2v14H19V50l-5-2z" fill="${C}" stroke="${ink}" stroke-width="2"/>
+      <text x="30" y="56" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" stroke="${ink}" stroke-width=".4" font-family="sans-serif">${(p.id * 7 + 3) % 99 + 1}</text>
+      <rect x="26" y="29" width="8" height="8" fill="${skin}" stroke="${ink}" stroke-width="1.2"/>
+      <ellipse cx="30" cy="20" rx="11" ry="12" fill="${skin}" stroke="${ink}" stroke-width="2"/>${hairArt}
+      <circle cx="26" cy="21" r="1.5" fill="${ink}"/><circle cx="34" cy="21" r="1.5" fill="${ink}"/><path d="M26 27q4 3 8 0" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M14 46l8 6 12-1" fill="none" stroke="${skin}" stroke-width="5" stroke-linecap="round"/><path d="M46 46l-6 6" fill="none" stroke="${skin}" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(-8 30 52)"><rect x="${30 - len}" y="48" width="${len}" height="3" fill="${metal}" stroke="${ink}" stroke-width="1"/><rect x="28" y="46" width="15" height="7" rx="2" fill="${metal}" stroke="${ink}" stroke-width="1.3"/><path d="M33 53l-2 8h4l2-8z" fill="${ink}"/><ellipse cx="38" cy="43" rx="5" ry="4" fill="${m ? C : '#555'}" stroke="${ink}" stroke-width="1.2"/><rect x="43" y="48" width="9" height="4" rx="2" fill="#3a4046" stroke="${ink}" stroke-width="1"/></g>
+    </svg>`;
+  }
+  function squadField() {
+    const ids = S.lineup, n = ids.length, sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0;
+    const spot = [[50, 14], [26, 44], [72, 66], [20, 74], [80, 30]];
+    const who = (p, i) => { const role = i >= 0 ? PB.SLOTS[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech);
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? 62 : 44)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span></button>`; };
+    const bench = S.players.filter(p => slotOf(p.id) < 0), sp = sel ? byId(sel) : null;
+    return `<div class="squad"><div class="sqfield"><span class="sqtag" style="top:6px">Their end</span><span class="sqtag" style="bottom:6px">Your end</span>${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
+      ${bench.length ? `<div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench</span><div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div></div>` : ''}</div>
+      ${sp ? `<div class="banner" style="border-left-color:var(--you)"><div><b>${esc(sp.name)}</b> is picked. Tap another player to swap their spots.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open his card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Tap a second one to swap their spots.</p>'}`;
+  }
   function viewTeam() {
     if (ui.player && byId(ui.player)) return viewPlayer(byId(ui.player));
     const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['recruits', 'Recruits'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
@@ -1047,7 +1084,8 @@
     if (ui.teamTab === 'recruits') return seg + shopPlayers();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
     return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating()}</span></div>
-      <p class="muted" style="margin:0">Tap a player to open his card.</p>
+      ${squadField()}
+      <h2>Player cards</h2>
       ${S.lineup.map(id => pRow(byId(id))).join('')}
       ${fiveCard()}
       <h2>Bench</h2>${bench.length ? bench.map(pRow).join('') : '<p class="muted" style="margin:0">Nobody on the bench. Sign free agents under Recruits (roster holds ' + PB.MAX_ROSTER + ').</p>'}`;
@@ -1501,9 +1539,9 @@
     const sl = slotOf(p.id);
     const head = `<div class="row"><span class="pname">${esc(p.name)}</span><span class="tag ${sl >= 0 ? 'you' : 'line'}">${sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench'}</span></div>`;
     const stats = `<div>${prefTag(p)}</div>${statRows(p, null)}`;
-    const top = Math.round(PB.workPay(S.unlocked) * p.job.m * (1 + PB.RAISE_STEP * PB.MAX_RAISES)), left = PB.MAX_RAISES - (p.job.r || 0);
+    const top = PB.topPay(p, S.unlocked), left = 1;
     const job = `<div class="row"><span><b>${esc(p.job.n)}</b></span><span class="tag gold">${money(PB.payFor(p, S.unlocked))} a day</span></div>
-      <div class="muted">${left > 0 ? `Raise ${p.job.r || 0} of ${PB.MAX_RAISES}. The first ${PB.AUTO_RAISES} come from working; the rest you pay for with courses. Tops out at <b>${money(top)} a day</b> in this job.` : 'At the top of this job.'} Pay also steps up each time you unlock a bigger tournament.</div>`;
+      <div class="muted">${left > 0 ? `${PB.FIELDS[PB.fieldOf(p.job).f].name} career, step ${PB.fieldOf(p.job).l + 1} of 7. Small raises come from working; bigger steps you pay for later. Tops out at <b>${money(top)} a day</b>.` : 'At the top of this job.'} Pay also steps up each time you unlock a bigger tournament.</div>`;
     const wants = `${meters(p)}${(moodOn() ? p.wants || [] : []).map(k => { const w = extra ? {} : PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b>${extra ? '' : `<span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span>`}</div>${extra ? '' : '<div class="muted">' + esc(w.note) + '</div>'}</div>`; }).join('')}`;
     return `<div class="card">${extra || head}${step === 0 ? stats : step === 1 ? job : step === 2 ? wants : stats + job + wants}</div>`;
   }
@@ -1955,8 +1993,9 @@
       case 'ok-notrack': setConsent(false); render(); return;
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
-      case 'career-course': { const p = byId(+d.id), c = p ? PB.courseCost(p, S.unlocked) : 0; if (!p || !rung('w5') || p.job.r < PB.AUTO_RAISES || p.job.r >= PB.MAX_RAISES || S.cash < c) return; S.cash -= c; p.job.r++; book('out', 'Player careers', p.name + ' · course', c); break; }
-      case 'career-change': { const p = byId(+d.id), j = p ? PB.nextCareer(p) : null, c = p ? PB.careerCost(p, S.unlocked) : 0; if (!p || !j || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + j[0], c); p.job = { n: j[0], m: j[1], r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; break; }
+      case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m }); break; }
+      case 'career-fields': ui.fieldsOpen = ui.fieldsOpen === +d.id ? 0 : +d.id; break;
+      case 'career-field': { const p = byId(+d.id), t = p ? PB.switchTo(p, d.k) : null, c = p ? PB.switchCost(p, S.unlocked) : 0; if (!p || !t || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · moved to ' + PB.FIELDS[t.f].name, c); p.job = { f: t.f, l: t.l, n: t.n, m: t.m, r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; ui.fieldsOpen = 0; break; }
       case 'lad-toggle': ui.ladOpen = !ui.ladOpen; break;
       case 'rename-open': ui.renameOpen = !ui.renameOpen; ui.nameErr = false; break;
       case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; if (nameBad(v)) { ui.nameErr = true; break; } ui.nameErr = false; S.name = v; ui.renameOpen = false; save(); break; }
@@ -1974,6 +2013,17 @@
       case 'team-tab': ui.teamTab = d.k; break;
       case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'p-pickmk': ui.pickMk = !ui.pickMk; ui.slotPick = ''; break;
+      case 'sq-tap': {
+        const id = +d.id, a = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0;
+        if (!a) { ui.sqSel = id; break; }
+        if (a === id) { ui.sqSel = 0; break; }
+        const ia = slotOf(a), ib = slotOf(id);
+        if (ia >= 0 && ib >= 0) { S.lineup[ia] = id; S.lineup[ib] = a; }
+        else if (ia >= 0) S.lineup[ia] = id;          // the benched one comes on
+        else if (ib >= 0) S.lineup[ib] = a;
+        else { ui.sqSel = id; break; }                 // two bench players: just move the pick
+        ui.sqSel = 0; break;
+      }
       case 'p-slot': {
         const id = +d.id, i = +d.slot, j = slotOf(id);
         if (j !== i) { if (j >= 0) S.lineup[j] = S.lineup[i]; S.lineup[i] = id; }

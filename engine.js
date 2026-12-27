@@ -435,12 +435,36 @@
   // Day jobs: each player has a skill outside paintball, so a day of work pays differently.
   PB.JOBS = [['Dog walker', 0.6], ['Lawn mowing', 0.7], ['Grocery bagger', 0.8], ['Pizza delivery', 0.9], ['Lifeguard', 1.0], ['Barista', 1.0], ['Field referee', 1.1], ['Bike mechanic', 1.2], ['Carpenter helper', 1.4], ['Apprentice electrician', 1.6], ['Welder', 1.8], ['Web coder', 2.0]];
   PB.RAISE_EVERY = 5; PB.RAISE_STEP = 0.1; PB.MAX_RAISES = 5;
-  // Careers: the first two raises come from steady work. After that pay only grows when the team invests in the
-  // player: a course buys the next raise, a new career costs more, halves his pay while he learns, then pays more.
+  // Careers. Every player is in a career field and can be promoted up its seven steps. The first two small raises
+  // still come from steady work; every step up after that is paid for by the team. Changing field costs a fee,
+  // drops him one step, and halves his pay while he learns the new job.
   PB.AUTO_RAISES = 2; PB.COURSE_WEEKS = 10; PB.CAREER_DIP = 5; PB.CAREER_DIP_PAY = 0.5;
-  PB.courseCost = (p, tierIdx) => Math.max(20, Math.round(PB.COURSE_WEEKS * 5 * PB.RAISE_STEP * PB.workPay(tierIdx) * p.job.m / 10) * 10);
-  PB.nextCareer = p => { const up = PB.JOBS.filter(j => j[1] > p.job.m + 1e-9); return up.length ? up[Math.min(1, up.length - 1)] : null; };   // two rungs up the list where there are two
-  PB.careerCost = (p, tierIdx) => { const j = PB.nextCareer(p); return j ? Math.max(50, Math.round(PB.COURSE_WEEKS * 5 * (j[1] - p.job.m) * PB.workPay(tierIdx) / 10) * 10) : 0; };   // about ten working weeks of the extra pay
+  PB.FIELDS = {
+    medicine: { name: 'Medicine', cost: 1.3, pay: [0.5, 0.8, 1.1, 1.5, 2.2, 3.2, 4.6], steps: ['Hospital volunteer', 'Nursing aide', 'EMT', 'Paramedic', 'Medical student', 'Resident', 'Doctor'] },
+    law: { name: 'Law', cost: 1.3, pay: [0.5, 0.8, 1.1, 1.5, 2.2, 3.2, 4.6], steps: ['Mail clerk', 'Legal assistant', 'Paralegal', 'Law student', 'Junior associate', 'Attorney', 'Law partner'] },
+    finance: { name: 'Finance', cost: 1.2, pay: [0.6, 0.9, 1.2, 1.6, 2.2, 3.0, 4.2], steps: ['Bank teller', 'Bookkeeper', 'Accountant', 'Financial analyst', 'Controller', 'Finance chief', 'Investor'] },
+    tech: { name: 'Tech', cost: 1.1, pay: [0.7, 1.0, 1.4, 1.9, 2.4, 3.0, 3.9], steps: ['Help desk', 'Web coder', 'App developer', 'Senior developer', 'Tech lead', 'Engineering manager', 'Tech founder'] },
+    trades: { name: 'Trades', cost: 0.9, pay: [0.8, 1.1, 1.4, 1.8, 2.2, 2.6, 3.2], steps: ['Carpenter helper', 'Apprentice electrician', 'Welder', 'Master electrician', 'Site foreman', 'Contractor', 'Construction owner'] },
+    auto: { name: 'Mechanics', cost: 0.9, pay: [0.8, 1.0, 1.3, 1.7, 2.1, 2.5, 3.1], steps: ['Bike mechanic', 'Tire tech', 'Auto mechanic', 'Master mechanic', 'Shop foreman', 'Shop owner', 'Race team engineer'] },
+    food: { name: 'Food', cost: 0.8, pay: [0.6, 0.9, 1.2, 1.5, 1.9, 2.4, 3.0], steps: ['Pizza delivery', 'Barista', 'Line cook', 'Sous chef', 'Head chef', 'Restaurant manager', 'Restaurant owner'] },
+    business: { name: 'Business', cost: 1.0, pay: [0.6, 0.9, 1.2, 1.6, 2.1, 2.8, 3.7], steps: ['Grocery bagger', 'Cashier', 'Shift lead', 'Store manager', 'District manager', 'Regional director', 'Chief executive'] },
+    sports: { name: 'Sports', cost: 0.9, pay: [0.6, 0.7, 1.0, 1.3, 1.8, 2.4, 3.3], steps: ['Dog walker', 'Lawn mowing', 'Lifeguard', 'Field referee', 'Coach', 'Athletic director', 'Sports agent'] },
+    media: { name: 'Media', cost: 1.0, pay: [0.5, 0.8, 1.1, 1.5, 2.0, 2.7, 3.8], steps: ['Paper route', 'Photographer', 'Videographer', 'Streamer', 'Producer', 'Director', 'Studio owner'] }
+  };
+  PB.FIELD_ORDER = ['medicine', 'law', 'finance', 'tech', 'business', 'media', 'trades', 'auto', 'sports', 'food'];
+  // Which field and step a job is in. Jobs from before careers are found by their title.
+  PB.fieldOf = job => {
+    if (job && job.f && PB.FIELDS[job.f]) return { f: job.f, l: Math.max(0, Math.min(6, job.l | 0)) };
+    for (const k of PB.FIELD_ORDER) { const i = PB.FIELDS[k].steps.indexOf(job && job.n); if (i >= 0) return { f: k, l: i }; }
+    return { f: 'business', l: 0 };
+  };
+  // The next step up that actually pays more than he earns now.
+  PB.promo = p => { const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f]; for (let l = at.l + 1; l < F.pay.length; l++) if (F.pay[l] > p.job.m + 1e-9) return { f: at.f, l, n: F.steps[l], m: F.pay[l] }; return null; };
+  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.COURSE_WEEKS * 5 * (n.m - p.job.m) * PB.workPay(tierIdx) * PB.FIELDS[n.f].cost / 10) * 10) : 0; };
+  // Moving to another field: one step lower than where he is now.
+  PB.switchTo = (p, f) => { const at = PB.fieldOf(p.job), F = PB.FIELDS[f]; if (!F || f === at.f) return null; const l = Math.max(0, at.l - 1); return { f, l, n: F.steps[l], m: F.pay[l] }; };
+  PB.switchCost = (p, tierIdx) => Math.max(40, Math.round(20 * PB.workPay(tierIdx) / 10) * 10);
+  PB.topPay = (p, tierIdx) => { const F = PB.FIELDS[PB.fieldOf(p.job).f]; return Math.round(PB.workPay(tierIdx) * Math.max(p.job.m, F.pay[F.pay.length - 1]) * (1 + PB.RAISE_STEP * Math.max(p.job.r || 0, PB.AUTO_RAISES))); };
   PB.makeJob = i => { const j = PB.JOBS[((i % PB.JOBS.length) + PB.JOBS.length) % PB.JOBS.length]; return { n: j[0], m: j[1], r: 0, d: 0 }; };
   PB.payFor = (p, tierIdx) => Math.round(PB.workPay(tierIdx) * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));
   PB.rating = stats => Math.round(stats.reduce((s, p) => s + (p.spd + p.acc + p.sta) / 3 + (p.fp || 0) * 1.5 + ((p.tw == null ? 0 : p.tw - 50) + (p.com == null ? 0 : p.com - 50)) * 0.12, 0) / stats.length);

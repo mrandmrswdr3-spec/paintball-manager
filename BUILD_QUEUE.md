@@ -209,3 +209,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - On the player's page. Its own ladder rung: 5 wins (or any title). Booked under Player careers in the profit and loss.
 - Players who already had more than 2 raises keep them.
 - Numbers are a first guess.
+
+## Done 12/26 (late night): careers rebuilt as fields (Tray), and the squad on the field
+- Ten career fields, seven steps each (six promotions): Medicine (to Doctor), Law (to Law partner), Finance, Tech, Business, Media, Trades, Mechanics, Sports, Food.
+- On a player's page: his field and the seven steps, Promote (pays for itself in about 8 to 13 working weeks depending on the field), and Choose a different career (a fee, one step lower, half pay for 5 working days).
+- The old one-button "course" and "next job up the chain" are gone. The first two small raises still come from working.
+- Existing jobs are placed in a field by their title; nobody's pay dropped.
+- Squad on the field (Team tab): players drawn in their spots with their markers; tap two to swap.
+- Later (Tray): dress players, change looks, rename; drag and drop; 5-player lineup on the field.
