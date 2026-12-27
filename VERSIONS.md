@@ -49,3 +49,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 41 | Dec 26 21:48 | Top careers pay far more and are spread out; harder jobs cost more energy per work day |
 | 42 | Dec 26 21:54 | Home field with team colours and name; clearer marker assigning |
 | 43 | Dec 26 21:59 | Gear room: swipe through markers one card at a time |
+| 44 | Dec 26 22:03 | Home field starts as a backyard and grows with the complex |

@@ -1082,21 +1082,37 @@
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
     const splat = (x, y, r, col) => `<g fill="${col}" fill-opacity=".85"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * 1.1}" cy="${y - r * 0.5}" r="${r * 0.42}"/><circle cx="${x - r * 0.9}" cy="${y + r * 0.8}" r="${r * 0.36}"/><circle cx="${x + r * 0.3}" cy="${y + r * 1.3}" r="${r * 0.28}"/></g>`;
-    const foe = '#3d4650', mid = '#f4efe2', P1 = '#ff5fa2', P2 = '#35c2ff', P3 = '#ffe14d';
+    // The home field grows with the complex: a backyard with pallets and barrels, then a marked practice field,
+    // then a tournament field in team colours, then a showcase field with banners and lights. Seating adds a crowd.
+    const fl = cxLv('field'), sl = cxLv('stands'), foe = '#3d4650', mid = '#f4efe2', P1 = '#ff5fa2', P2 = '#35c2ff', P3 = '#ffe14d', Y = '#f2b705', wood = '#a9753f', drum = '#4f7fb0';
+    const junk = (x, y, kind) => kind === 'pallet' ? `<rect x="${x - 26}" y="${y - 12}" width="52" height="24" fill="${wood}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 26} ${y - 4}h52M${x - 26} ${y + 4}h52" stroke="${ink}" stroke-opacity=".5" stroke-width="1.5"/>`
+      : kind === 'tires' ? `<circle cx="${x - 9}" cy="${y}" r="13" fill="#2b2f33" stroke="${ink}" stroke-width="2.5"/><circle cx="${x - 9}" cy="${y}" r="5" fill="#5d8a4a"/><circle cx="${x + 12}" cy="${y + 3}" r="12" fill="#2b2f33" stroke="${ink}" stroke-width="2.5"/><circle cx="${x + 12}" cy="${y + 3}" r="4.5" fill="#5d8a4a"/>`
+      : kind === 'spool' ? `<circle cx="${x}" cy="${y}" r="19" fill="${wood}" stroke="${ink}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="6" fill="#6b4a26" stroke="${ink}" stroke-width="1.5"/>`
+      : `<ellipse cx="${x}" cy="${y}" rx="14" ry="17" fill="${drum}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 14} ${y - 5}h28M${x - 14} ${y + 5}h28" stroke="${ink}" stroke-opacity=".4" stroke-width="1.5"/>`;
+    const spots = [[150, 30, 'snake'], [52, 76, 'can'], [250, 90, 'dorito'], [128, 152, 'brick'], [232, 196, 'can'], [170, 262, 'dorito'], [52, 300, 'brick'], [150, 346, 'snake']];
+    const yard = ['pallet', 'drum', 'tires', 'pallet', 'spool', 'drum', 'pallet', 'tires'];
+    const cols = fl >= 2 ? [foe, foe, mid, Y, mid, Y, C, C] : spots.map(() => Y);
+    const crowd = sl ? [0, 1].map(side => Array.from({ length: [0, 7, 12, 17][sl] }, (_, k) => { const y = 70 + k * (300 / [1, 7, 12, 17][sl]) + 8, x = side ? 293 : 7; return `<circle cx="${x}" cy="${y}" r="4" fill="${[C, mid, P3, P2][k % 4]}" stroke="${ink}" stroke-width="1"/>`; }).join('')).join('') : '';
     const art = `<svg class="sqart" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true">
-      ${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="0" y="${i * 60}" width="300" height="30" fill="#fff" fill-opacity=".05"/>`).join('')}
-      <rect x="10" y="10" width="280" height="44" fill="${foe}" fill-opacity=".55"/>
-      <rect x="10" y="352" width="280" height="58" fill="${C}" fill-opacity=".8"/>
-      <path d="M10 352h280" stroke="#f4efe2" stroke-width="2.5"/>
-      <rect x="10" y="10" width="280" height="400" rx="6" fill="none" stroke="#f4efe2" stroke-opacity=".8" stroke-width="2.5"/>
-      <path d="M10 54h280" stroke="#f4efe2" stroke-opacity=".7" stroke-width="2" stroke-dasharray="8 6"/>
-      <path d="M4 0v420M296 0v420" stroke="${ink}" stroke-opacity=".45" stroke-width="3" stroke-dasharray="2 9"/>
-      ${splat(96, 118, 7, P1)}${splat(206, 132, 5, P2)}${splat(84, 236, 6, P3)}${splat(228, 300, 6, P1)}${splat(140, 322, 4, P2)}${splat(262, 232, 4, P3)}
-      ${bunk(150, 30, 'snake', foe)}${bunk(52, 76, 'can', foe)}${bunk(250, 90, 'dorito', mid)}${bunk(128, 152, 'brick', '#f2b705')}${bunk(232, 196, 'can', mid)}${bunk(170, 262, 'dorito', '#f2b705')}${bunk(52, 300, 'brick', C)}${bunk(150, 346, 'snake', C)}
+      ${fl === 0 ? `<ellipse cx="80" cy="120" rx="46" ry="22" fill="#b79a4a" fill-opacity=".35"/><ellipse cx="215" cy="250" rx="52" ry="26" fill="#b79a4a" fill-opacity=".35"/><ellipse cx="120" cy="350" rx="40" ry="18" fill="#6b5a2c" fill-opacity=".3"/>`
+        : [0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="0" y="${i * 60}" width="300" height="30" fill="#fff" fill-opacity=".05"/>`).join('')}
+      ${fl >= 2 ? `<rect x="14" y="10" width="272" height="44" fill="${foe}" fill-opacity=".55"/><rect x="14" y="352" width="272" height="58" fill="${C}" fill-opacity=".8"/><path d="M14 352h272" stroke="#f4efe2" stroke-width="2.5"/>` : ''}
+      ${fl === 0 ? `<rect x="14" y="10" width="272" height="400" rx="6" fill="none" stroke="#e8662a" stroke-opacity=".8" stroke-width="2" stroke-dasharray="3 10"/><path d="M14 54h272M14 352h272" stroke="#e8662a" stroke-opacity=".7" stroke-width="2" stroke-dasharray="3 10"/>`
+        : `<rect x="14" y="10" width="272" height="400" rx="6" fill="none" stroke="#f4efe2" stroke-opacity=".8" stroke-width="2.5"/><path d="M14 54h272" stroke="#f4efe2" stroke-opacity=".7" stroke-width="2" stroke-dasharray="8 6"/>${fl === 1 ? '<path d="M14 352h272" stroke="#f4efe2" stroke-opacity=".7" stroke-width="2" stroke-dasharray="8 6"/>' : ''}`}
+      ${fl === 0 ? `<path d="M2 0v420M298 0v420" stroke="${wood}" stroke-width="4"/><path d="M0 40h4M0 120h4M0 200h4M0 280h4M0 360h4M296 40h4M296 120h4M296 200h4M296 280h4M296 360h4" stroke="${ink}" stroke-width="3"/>`
+        : sl ? '' : `<path d="M4 0v420M296 0v420" stroke="${ink}" stroke-opacity=".45" stroke-width="3" stroke-dasharray="2 9"/>`}
+      ${sl ? `<rect x="0" y="62" width="13" height="318" fill="#8f979e" stroke="${ink}" stroke-width="1.5"/><rect x="287" y="62" width="13" height="318" fill="#8f979e" stroke="${ink}" stroke-width="1.5"/>${crowd}` : ''}
+      ${fl >= 3 ? `<circle cx="150" cy="205" r="34" fill="none" stroke="#f4efe2" stroke-opacity=".5" stroke-width="2"/><path d="M150 183l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z" fill="${C}" fill-opacity=".75" stroke="#f4efe2" stroke-opacity=".6" stroke-width="1.5"/>
+        <rect x="14" y="2" width="84" height="8" fill="${C}" stroke="${ink}" stroke-width="1.5"/><rect x="108" y="2" width="84" height="8" fill="${Y}" stroke="${ink}" stroke-width="1.5"/><rect x="202" y="2" width="84" height="8" fill="${C}" stroke="${ink}" stroke-width="1.5"/>
+        ${[[18, 14], [282, 14], [18, 406], [282, 406]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="16" fill="#fff8d0" fill-opacity=".28"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff8d0" stroke="${ink}" stroke-width="1.5"/>`).join('')}` : ''}
+      ${splat(96, 118, 7, P1)}${splat(206, 132, 5, P2)}${splat(84, 236, 6, P3)}${fl ? splat(228, 300, 6, P1) + splat(140, 322, 4, P2) + splat(262, 232, 4, P3) : ''}
+      ${spots.map(([x, y, k], n) => fl === 0 ? junk(x, y, yard[n]) : bunk(x, y, k, cols[n])).join('')}
       ${splat(240, 190, 4, P1)}${splat(120, 150, 4, P2)}${splat(176, 268, 3.5, P1)}${splat(60, 298, 4, P3)}
     </svg>`;
-    return `<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span><span class="sqhome">${esc(S.name)}</span>${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
-      <div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
+    const fname = ['Backyard', 'Practice field', 'Tournament field', 'Showcase field'][fl];
+    const fnote = fl < 3 ? `${fname}. Upgrade Home turf at the Complex and this field changes with it.` : `${fname}. As good as it gets.`;
+    return `<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.slice(0, 3).map((id, i) => who(byId(id), i)).join('')}</div>
+      <div class="sqnote">${fnote}</div><div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div><b>${esc(first(sp.name))}</b> picked. Tap another player to swap.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Then open his card, or tap a second player to swap their spots.</p>'}`;
   }
   function viewTeam() {

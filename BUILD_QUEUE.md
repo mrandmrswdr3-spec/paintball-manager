@@ -238,3 +238,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 
 ## Done 12/26 (late night): marker carousel (Tray)
 - Gear room: the strip of markers across the top is gone. One marker card at a time; swipe the card left or right, or use the arrows or dots. The last stop (+) is buying a new marker. Header shows the marker name, who carries it, his position, and "2 of 5".
+
+## Done 12/26 (late night): home field grows with the complex (Tray's pick)
+- Team screen field follows the Home turf level: Backyard (patchy grass, pallets, barrels, tires, spray-paint lines, wood fence) -> Practice field (mown, chalk lines, yellow inflatables) -> Tournament field (team-colour end with team name, mixed bunkers) -> Showcase field (centre star, banners, lights).
+- Seating level adds bleachers and a bigger crowd down both sides.
+- A line under the field names the level and points to the Complex.
+- Not yet: concessions, gym and pro shop do not show on this field; match-day field is unchanged.
