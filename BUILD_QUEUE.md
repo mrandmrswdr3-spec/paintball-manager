@@ -293,3 +293,4 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Measured (even teams): 96% of points have a push, about 1.9 per point; the runner tags his man 27% of the time and is shot on the way 35%. +10 on every stat wins 65% (back up from 62). Time-outs 5% plain, about 9% in 5-player and on random fields (better than before line of sight). Rush/hold/flank still beat each other.
 - Match queue, not built: a real breakout (back men laning the runners is still only odds); snap-shooting duels with players ducking in and out; opponents making calls; the player choosing who pushes and when; a balance pass on coach's calls; sound in the match; a closer camera.
 - Parked from tonight: Players tab vs recruits question, concessions/gym/pro shop on the home field.
+- Fitting sound lowered again (Tray: too sharp and high; wants a low clank): 185 Hz steel bar, dull thud on the strike, most energy under 600 Hz.

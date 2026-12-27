@@ -1337,15 +1337,15 @@
   const SFX = {};
   function sfxClip(kind) {
     if (SFX[kind]) return SFX[kind];
-    const rate = 22050, dur = kind === 'bolt' ? 0.4 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
+    const rate = 22050, dur = kind === 'bolt' ? 0.5 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
     const tone = (at, f, d, vol, shape) => { const a = Math.floor(at * rate), len = Math.floor(d * rate); for (let i = 0; i < len && a + i < n; i++) { const t = i / rate, ph = 2 * Math.PI * f * Math.pow(0.6, t / d) * t; const w = shape === 'square' ? (Math.sin(ph) > 0 ? 1 : -1) : shape === 'noise' ? Math.sin(ph) * 0.4 + (((i * 9301 + 49297) % 233280) / 116640 - 1) * 0.6 : Math.sin(ph); buf[a + i] += w * vol * Math.exp(-6 * t / d); } };
     // A part going on: metal on metal. A hard clank (a struck steel bar: partials that are not in tune with each
     // other, dying fast, with a click of noise on the strike), then a smaller latch click as it seats. No melody.
-    const metal = (at, f0, d, vol) => { const a = Math.floor(at * rate), len = Math.floor(d * rate), P = [[1, 1], [2.76, 0.7], [5.4, 0.5], [8.93, 0.35], [13.34, 0.2]]; let sd = 12345 + Math.floor(f0);
+    const metal = (at, f0, d, vol) => { const a = Math.floor(at * rate), len = Math.floor(d * rate), P = [[1, 1], [2.76, 0.85], [5.4, 0.3], [8.93, 0.08]]; let sd = 12345 + Math.floor(f0), lp = 0;
       for (let i = 0; i < len && a + i < n; i++) { const t = i / rate; let w = 0; for (const [r, g] of P) w += g * Math.sin(2 * Math.PI * f0 * r * t) * Math.exp(-t * (9 + r * 5) / (d * 2.2));
-        sd = (sd * 1103515245 + 12345) & 0x7fffffff; w += ((sd / 0x7fffffff) * 2 - 1) * 1.6 * Math.exp(-t * 260);
-        buf[a + i] += w * vol * 0.3; } };
-    if (kind === 'bolt') { metal(0, 430, 0.3, 1); metal(0.004, 611, 0.22, 0.5); metal(0.2, 1240, 0.12, 0.45); }
+        sd = (sd * 1103515245 + 12345) & 0x7fffffff; lp += (((sd / 0x7fffffff) * 2 - 1) - lp) * 0.18; w += lp * 2.2 * Math.exp(-t * 90);   // the strike: a dull thud, not a tick
+        buf[a + i] += w * vol * 0.36; } };
+    if (kind === 'bolt') { metal(0, 185, 0.42, 1); metal(0.006, 262, 0.3, 0.55); metal(0.26, 410, 0.16, 0.3); }
     else { tone(0, 780, 0.1, 0.5, 'sine'); tone(0.1, 1170, 0.18, 0.5, 'sine'); }
     const bytes = new Uint8Array(44 + n * 2), v = new DataView(bytes.buffer), str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
     str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
