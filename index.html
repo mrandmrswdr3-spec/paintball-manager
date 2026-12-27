@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="64">
+<meta name="build" content="65">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -247,6 +247,12 @@ h3{font:700 17px/1.2 var(--body)}
 .sqrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;padding-top:4px}
 .sqbench .sqp{position:static;transform:none;min-width:0;overflow:hidden}
 .sqbench .sqp .sqr{font-size:10px;white-space:nowrap}
+.calrow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.cal{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:6px;padding:4px 0 2px;background:#fff;min-width:0}
+.cal b{font:700 11px/1 var(--cond);letter-spacing:.02em}
+.cal small{font-size:9px;color:#8b9196}
+.cal.past{opacity:.55}.cal.now{border:2px solid #14171a;background:#f2b705}
+.cal.w b{color:#1a8f4c}.cal.l b{color:#c8303c}
 .brow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
 .brow.busy{border-color:#f2b705;background:repeating-linear-gradient(135deg,#fff8dc 0 14px,#fff 14px 28px)}
 .bhat{width:38px;height:38px;flex:none}
@@ -300,10 +306,10 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798350266"></script>
-<script src="advice.js?v=1798350266"></script>
-<script src="storage.js?v=1798350266"></script>
-<script src="cloud.js?v=1798350266"></script>
-<script src="game.js?v=1798350266"></script>
+<script src="engine.js?v=1798398261"></script>
+<script src="advice.js?v=1798398261"></script>
+<script src="storage.js?v=1798398261"></script>
+<script src="cloud.js?v=1798398261"></script>
+<script src="game.js?v=1798398261"></script>
 </body>
 </html>

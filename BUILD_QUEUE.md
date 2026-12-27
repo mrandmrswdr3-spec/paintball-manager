@@ -336,3 +336,24 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Tested by script on a phone-size screen: starts, tucked shots do nothing, leaning and shooting tags an opponent, getting hit ends the point, no errors. NOT played by a person.
 - Honest scope: this is not yet a shooter you move around in. No running between bunkers, no teammates, no other real players, no 3D engine. "PvP" as real people against each other needs live networking, which is a separate, larger job.
 - Next steps if he likes the feel: (1) move bunker to bunker by tapping one; (2) teammates and the match engine's positions, so a coached point can be played from one player's eyes; (3) only then, real players.
+
+## 12/27 morning: Tray's answers and new direction
+- First-person version: next step is MOVING BUNKER TO BUNKER (not teammates yet).
+- UI: he wants a NEW LOOK: mock up two or three screens for him to pick from before touching the game.
+- "The real gap is still the season; there should be some set schedule with win rate then the grand tournaments should be invite only."
+- "The game is very monotonous atm; we need paths that are not just click the same 20 buttons every week."
+- "Having the same people is safe but stalls the game. People age out, decide to quit, get recruited somewhere else." (NOT BUILT YET: roster churn at season end.)
+- His picks (asked, 2 options each): League schedule; top three tournaments invite-only; weeks that differ.
+
+## Done 12/27: the season (v1)
+- A team joins a league once it has won the Backyard Brawl (existing teams join on their next load, in the division matching their level). Before that the game is unchanged.
+- A season is 12 weeks on a set calendar: L L Camp L L Sponsor L L Tryouts L L Finals. Eight league matches against the same four rivals, each twice. One match a week, 3- or 5-player, free to enter; a win pays 20% of the division's top prize, a loss 5%.
+- League table ranked by WIN RATE (then wins). The other rivals play each other each league week.
+- Divisions are the six old levels (Backyard, County, State, Regional, National, World). Top two go up a division. No relegation yet. League prize money for 1st, 2nd, 3rd.
+- Grand tournaments (Regional Major, National Championship, World Cup) are INVITE ONLY: finish top two and you are invited to the one above your division, in finals week. Winning it makes promotion certain. Backyard Brawl, County Open and State Cup stay open on any week that is not a league match.
+- Weeks that differ: Training camp (every player +1 to one stat, +2 with a gym, or a full rest), Sponsor day (fans or cash), Tryouts (sign one of three for free). Each is one choice that uses the whole week; a normal work/train week is always allowed instead. Non-league weeks can end without a tournament.
+- Screens: season header, 12-week strip with W/L, this week's card, the table, on the Tournaments tab; HQ shows what this week is and the special-week choice; season review banner on HQ.
+- New test lgtest.js plays a full season through the screens. Six older suites run on the pre-season rules through a test-only storage key (paintball-manager-classic); nothing in the game sets it.
+- First-guess numbers: league pay, camp gains, sponsor day amounts, rival strength (division level -3 to +3).
+- Known gaps: no relegation; rivals do not change during a season; a World-division team never sees the Regional Major or Nationals again; league opponents do not use the field/weather variety beyond the weekly field; prep days are still the same five buttons on league weeks.
+- NEXT (waiting on his say-so): roster churn at season end (ages, retirements, players quitting, rivals recruiting your players).

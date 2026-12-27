@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 18, t: 'Seasons', d: 'Win the Backyard Brawl and you join a league: twelve weeks on a set schedule, a table ranked by win rate, weeks that are not all the same, and grand tournaments you have to be invited to.' },
     { v: 17, t: 'You set the break', d: 'In Coach it, before every point: pick a player, then tap the bunker he runs to. And your calls are always heard now.' },
     { v: 16, t: 'Matches look and play like paintball', d: 'Players are people now, not dots. They lean out to shoot, run with their legs going, and put their hands up when they are out. Once a team is up a body, someone leaves his bunker and runs a man down.' },
     { v: 15, t: 'Bunkers are solid', d: 'Players can only shoot someone they can see. Paint splats on bunkers, angles matter, and a player with nobody in sight moves up.' },
@@ -875,12 +876,14 @@
   function viewHQ() {
     const t = S.tour, tier = PB.TIERS[t ? t.tier : S.unlocked];
     const next = t
-      ? `<div class="eyebrow">${t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">Start the next week</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
+      ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">Start the next week</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
+      : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]}</h2><div class="muted">You are ${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
       : `<div class="eyebrow">Tournament day</div><h2>${esc(tier.name)}</h2><div class="muted">${tier.size} teams · Entry ${money(feeFor(S.unlocked))} · Winner takes ${money(tier.prize)}</div><button class="btn go wide" data-tab="events">Pick a tournament</button>`;
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
     return `
       ${S.ob || ui.tour >= 0 ? '' : newsCard()}
+      ${lgReview()}${ui.lgNew && lg() ? `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">New</div><h2>You are in the ${DIV_NAME[lg().div]} League</h2><div>Winning the Backyard Brawl got you in. A season is ${CAL.length} weeks on a set schedule: eight league matches, a training camp, a sponsor day, tryouts and finals week. Finish in the top two to go up a division. The grand tournaments are invite only.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>` : ''}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}
       ${backupCard()}
       ${moneyCard()}
       ${pnlCard()}
@@ -1002,7 +1005,7 @@
       return `<div class="job"><div class="row"><button class="namebtn" data-act="open-player" data-id="${p.id}">${esc(p.name)} ›</button><span class="muted">${sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench'} · ${esc(p.job.n)}</span></div>${meters(p)}${flag(p)}${jobSeg(p)}</div>`;
     }).join('');
     return `<div class="card" data-tour="prep">
-      <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to the tournament</span></div>
+      <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : 'the tournament'}</span></div>
       ${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
       <div class="muted">Pick a plan, or set each player yourself. Then run the day.</div>
       ${planRow()}
@@ -1484,18 +1487,143 @@
     return `<h2>Free agents</h2><p class="muted" style="margin:0">A new group shows up after every tournament. Better tournaments bring better players. Check the day job: a good earner is worth a bench spot. A new player takes a spare marker from the gear bag if there is one.</p>${market}`;
   }
 
+
+  /* ---------- The season ----------
+     Once a team has won the Backyard Brawl it joins a league. A season is twelve weeks on a set calendar:
+     eight league matches against the same four rivals (each one twice), three weeks that are something else
+     (training camp, sponsor day, tryouts), and finals week. The league table is ranked by win rate.
+     The three grand tournaments (Regional Major, National Championship, World Cup) are invite only: finish in
+     the top two and you are invited to the one above your division in finals week. The top two also go up a
+     division. Backyard Brawl, County Open and State Cup stay open, on any week that is not a league match. */
+  const CAL = ['L', 'L', 'C', 'L', 'L', 'S', 'L', 'L', 'T', 'L', 'L', 'G'], GRAND = 3;
+  const CAL_NAME = { L: 'League match', C: 'Training camp', S: 'Sponsor day', T: 'Tryouts', G: 'Finals week' };
+  const DIV_NAME = ['Backyard', 'County', 'State', 'Regional', 'National', 'World'];
+  const LG_WIN = 0.2, LG_LOSS = 0.05, LG_PRIZE = [3, 1.5, 0.5, 0, 0];
+  // The old tests cover the tournament rules from before seasons. They set this key to keep running those rules;
+  // nothing in the game sets it.
+  let CLASSIC = false; try { CLASSIC = localStorage.getItem('paintball-manager-classic') === '1'; } catch (e) { /* no storage */ }
+  const lg = () => (S && S.lg) || null;
+  const lgKind = () => lg() ? CAL[Math.min(CAL.length, lg().wk) - 1] : '';
+  const lgMatchNo = () => CAL.slice(0, lg().wk).filter(k => k === 'L').length;       // 1..8 on a league week
+  const lgPay = () => Math.round(PB.TIERS[lg().div].prize * LG_WIN / 10) * 10;
+  function lgStart(yr) {
+    const div = Math.min(PB.TIERS.length - 1, S.unlocked), tier = PB.TIERS[div];
+    const rivals = PB.genOpponents(R, tier, 4, 5).map((o, i) => { o.players.forEach(p => { const d = [-3, -1, 1, 3][i]; p.spd += d; p.acc += d; p.sta += d; }); return { name: o.name, style: o.style, players: o.players, drop: o.drop, rating: PB.rating([o.players[0], o.players[2], o.players[3]]), w: 0, l: 0 }; });
+    let order = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(R() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    S.lg = { yr: yr || 1, div, wk: 1, rivals, sched: order.concat(order.slice(1), order[0]), w: 0, l: 0, sp: null, invite: null, champ: 0, res: [] };
+  }
+  const lgTable = () => { const L = lg(), rate = t => t.w + t.l ? t.w / (t.w + t.l) : 0;
+    return [{ name: S.name, w: L.w, l: L.l, you: true }].concat(L.rivals.map(r => ({ name: r.name, w: r.w, l: r.l, rating: r.rating }))).sort((a, b) => rate(b) - rate(a) || b.w - a.w || (b.you ? 1 : 0) - (a.you ? 1 : 0)); };
+  const lgPos = () => lgTable().findIndex(t => t.you) + 1;
+  const lgRival = () => { const L = lg(); return L.rivals[L.sched[lgMatchNo() - 1]]; };
+  // The opponent for this week's league match, in the size being played.
+  const lgOpp = n => { const r = lgRival(), ps = n === 5 ? r.players : [r.players[0], r.players[2], r.players[3]]; return { name: r.name, style: r.style, players: ps, rating: PB.rating(ps), drop: r.drop }; };
+  function lgEnter(n) {
+    const L = lg(); n = n === 5 ? 5 : 3;
+    if (!L || lgKind() !== 'L' || S.tour || prepping() || (n === 5 && (!five() || !rung('t2')))) return;
+    S.tour = { tier: L.div, n, league: true, field: fieldOf(L.div), round: 0, entrants: [{ you: true }, lgOpp(n)], rounds: [], done: false, result: null, champ: '' };
+    S.last = null; S.dayLog = null; rollRound();
+  }
+  // The other league results this week: two of the three rivals who are not playing you meet, the third sits out.
+  function lgOthers() {
+    const L = lg(), me = L.sched[lgMatchNo() - 1], rest = [0, 1, 2, 3].filter(i => i !== me), k = (lgMatchNo() - 1) % 3, a = L.rivals[rest[k]], b = L.rivals[rest[(k + 1) % 3]];
+    if (PB.quickWin(a.rating, b.rating, R)) { a.w++; b.l++; } else { b.w++; a.l++; }
+  }
+  // The week has ended. Move the calendar on, hand out the invite before finals week, wrap the season after it.
+  function lgAdvance() {
+    if (!S.lg) { if (!CLASSIC && (S.trophies[0] || 0) > 0) { lgStart(1); ui.lgNew = 1; } return; }
+    const L = S.lg; if (lgKind() === 'L' && L.res[lgMatchNo() - 1] == null) return;      // a league match still to play (a tournament from before the league was finishing)
+    L.wk++; L.sp = null; L.try = null;
+    if (L.wk === CAL.length) { const up = Math.min(PB.TIERS.length - 1, L.div + 1); L.invite = lgPos() <= 2 && up >= GRAND ? up : null; }
+    if (L.wk > CAL.length) lgWrap();
+  }
+  function lgWrap() {
+    const L = S.lg, pos = lgPos(), cash = Math.round(PB.TIERS[L.div].prize * LG_PRIZE[pos - 1] / 10) * 10, promo = !!(pos <= 2 || L.champ) && L.div < PB.TIERS.length - 1;
+    if (cash) { S.cash += cash; tally('prize', cash); book('in', 'Prize money', DIV_NAME[L.div] + ' League, finished ' + ['1st', '2nd', '3rd', '4th', '5th'][pos - 1], cash); }
+    if (promo) S.unlocked = Math.max(S.unlocked, L.div + 1);
+    S.lgLast = { yr: L.yr, div: L.div, pos, w: L.w, l: L.l, cash, promo, champ: L.champ };
+    S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos, w: L.w, l: L.l }).slice(-12);
+    lgStart(L.yr + 1);
+  }
+  // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
+  // week instead is always allowed, and the offer is gone once a day has been run.
+  const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp && !S.tour && S.day === 1; };
+  const campGain = () => 1 + (cxLv('gym') > 0 ? 1 : 0);
+  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; } return L.try; }
+  function lgSpecial(pick) {
+    const L = lg(), k = lgKind(); if (!lgSpecialOpen()) return;
+    if (k === 'C') {
+      if (pick === 'rest') { S.players.forEach(p => { p.health = 100; if (moodOn()) p.mood = PB.clamp(p.mood + 6, 0, 100); }); L.sp = { k, pick, note: 'Everyone is back to full health.' }; }
+      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { p[pick] = Math.min(97, p[pick] + g); p.health = Math.max(0, p.health - 10); }); L.sp = { k, pick, note: 'Every player gained +' + g + ' ' + STAT_LONG[pick] + '.' }; }
+      else return;
+    } else if (k === 'S') {
+      if (pick === 'fans') { const n = Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)); addFans(n); L.sp = { k, pick, note: n.toLocaleString('en-US') + ' new fans.' }; }
+      else if (pick === 'cash') { const c = Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10; S.cash += c; tally('work', c); book('in', 'Sponsors', 'Sponsor day', c); L.sp = { k, pick, note: money(c) + ' from the shoot.' }; }
+      else return;
+    } else if (k === 'T') {
+      const p = lgTryouts().find(q => q.id === +pick); if (!p || S.players.length >= PB.MAX_ROSTER) return;
+      S.players.push(p); L.try = null; L.sp = { k, pick: p.id, note: p.name + ' joined the team.' };
+    } else return;
+    S.day = PB.PREP_DAYS + 1; S.dayLog = null;
+  }
+  function lgStrip() {
+    const L = lg(); let m = 0;
+    return `<div class="calrow">${CAL.map((k, i) => { const wk = i + 1, past = wk < L.wk, now = wk === L.wk; let res = ''; if (k === 'L') { res = L.res[m] == null ? '' : (L.res[m] ? 'W' : 'L'); m++; }
+      return `<span class="cal ${now ? 'now' : past ? 'past' : ''} ${res === 'W' ? 'w' : res === 'L' ? 'l' : ''}" title="Week ${wk}: ${CAL_NAME[k]}"><b>${k === 'L' ? (res || '•') : k === 'C' ? 'Camp' : k === 'S' ? 'Spon' : k === 'T' ? 'Try' : 'Final'}</b><small>${wk}</small></span>`; }).join('')}</div>`;
+  }
+  function lgStandings() {
+    const T = lgTable();
+    return `<div class="rank head" style="grid-template-columns:24px 1fr 52px 52px"><span>#</span><span>Team</span><span>W–L</span><span>Win %</span></div>` + T.map((t, i) => `<div class="rank ${t.you ? 'me' : ''}" style="grid-template-columns:24px 1fr 52px 52px"><span>${i + 1}</span><span>${esc(t.name)}${t.you ? ' (you)' : ''}${i < 2 ? ' <span class="tag gold" style="font-size:10px;padding:1px 5px">Up</span>' : ''}</span><span>${t.w}–${t.l}</span><span>${t.w + t.l ? Math.round(t.w / (t.w + t.l) * 100) + '%' : '—'}</span></div>`).join('');
+  }
+  function lgSpecialCard() {
+    const L = lg(), k = lgKind(), opt = (act, title, sub, dis) => `<button class="rowbtn" data-act="lg-sp" data-k="${act}" ${dis ? 'disabled' : ''}><span><b>${title}</b><br><span class="muted">${sub}</span></span><span class="tag ${dis ? 'line' : 'you'}">${dis ? dis : 'Choose'}</span></button>`;
+    if (L.sp) return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">${CAL_NAME[k]} · done</div><div>${esc(L.sp.note)} That was the week: no work days.</div></div>`;
+    if (!lgSpecialOpen()) return `<div class="card soft"><div class="eyebrow">${CAL_NAME[k]}</div><div class="muted">You ran a normal week instead.</div></div>`;
+    const g = campGain(), body = k === 'C'
+      ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina') + opt('rest', 'Rest week', 'Everyone back to full health')
+      : k === 'S' ? opt('fans', 'Autograph day', 'About ' + Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)).toLocaleString('en-US') + ' new fans') + opt('cash', 'Product shoot', money(Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10) + ' today')
+      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span></span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
+    const why = k === 'C' ? 'The team goes away for the week. Pick one. Camp costs each player 10 health' + (cxLv('gym') > 0 ? ', and your gym makes it worth +2' : '') + '.' : k === 'S' ? 'Your sponsors want the team for a day. Pick one.' : 'Three players showed up to try out. You can sign one for free.';
+    return `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><div>${why} It takes the whole week, so nobody works or trains. Or skip it and run a normal week on HQ.</div>${body}</div>`;
+  }
+  function lgCard() {      // the season, at the top of the Tournaments tab
+    const L = lg(), k = lgKind(), prep = prepping(), five5 = rung('t2') && S.players.length >= 5, pos = lgPos();
+    let week = '';
+    if (k === 'L') { const r = lgRival(), o3 = lgOpp(3);
+      week = `<div class="card" style="border-color:var(--you)"><div class="row"><div><div class="eyebrow">League match ${lgMatchNo()} of 8</div><h3>vs ${esc(r.name)}</h3></div><span class="tag gold">${money(lgPay())} to win</span></div>
+        <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(fieldOf(L.div))}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn go wide" data-act="lg-enter" data-n="3" ${prep ? 'disabled' : ''}>${prep ? '3-player · finish prep week' : '3-player match'}</button><button class="btn ${five5 ? 'go' : ''} wide" data-act="lg-enter" data-n="5" ${prep || !five5 ? 'disabled' : ''}>${five5 ? '5-player match' : rung('t2') ? '5-player · needs 5 players' : '5-player · win the State Cup'}</button></div></div>`; }
+    else if (k === 'G') week = L.invite != null
+      ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>You finished the league in the top two. Your invitation is below. Win it and you go up a division for certain.</div></div>`
+      : `<div class="card soft"><div class="eyebrow">Finals week</div><div>${L.div + 1 < GRAND ? 'Grand tournaments start at the State division. Finish in the top two to move up.' : 'No invitation this season. The top two in the league get one.'} You finished <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b>. Enter an open tournament, or end the week.</div></div>`;
+    else week = lgSpecialCard();
+    const end = k !== 'L' && !S.tour ? `<button class="btn wide" data-act="week-end" ${prep ? 'disabled' : ''}>${prep ? 'Finish the week on HQ first' : 'End the week without a tournament'}</button>` : '';
+    return `<div class="row"><h2>Season ${L.yr}</h2><span class="tag you">${DIV_NAME[L.div]} League</span></div>
+      <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}. Top two go up a division${Math.min(5, L.div + 1) >= GRAND ? ' and are invited to the ' + esc(PB.TIERS[Math.min(5, L.div + 1)].name) : ''}.</div>
+      ${lgStrip()}${week}${end}
+      <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>`;
+  }
+  function lgReview() {    // last season's result, on HQ until dismissed
+    const z = S.lgLast; if (!z) return '';
+    return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Season ${z.yr} is over</div><h2>${['1st', '2nd', '3rd', '4th', '5th'][z.pos - 1]} in the ${DIV_NAME[z.div]} League · ${z.w}–${z.l}</h2>
+      <div>${z.promo ? '<b>Promoted</b> to the ' + DIV_NAME[Math.min(5, z.div + 1)] + ' League. ' : 'You stay in the ' + DIV_NAME[z.div] + ' League. '}${z.cash ? money(z.cash) + ' in league prize money. ' : ''}A new season starts now, against new rivals.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>`;
+  }
+
   function viewEvents() {
     if (S.tour) return viewTour();
     const rating = teamRating(), prep = prepping(), left = PB.PREP_DAYS + 1 - S.day;
-    return `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>` + PB.TIERS.map((t, i) => {
-      const locked = i > S.unlocked, enough = S.players.length >= 5, five5 = rung('t2');
+    const L = lg(), kind = lgKind();
+    return (L ? lgCard() + `<h2>Tournaments</h2><p class="muted" style="margin:0">${kind === 'L' ? 'This is a league week, so the open tournaments are closed.' : 'Open tournaments can be entered this week. The grand tournaments are invite only.'}${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`
+      : `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`) + PB.TIERS.map((t, i) => {
+      const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, shut = L && (kind === 'L' || (grand && !invited));
+      const locked = L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked, enough = S.players.length >= 5, five5 = rung('t2');
       const btn = n => { const poor = S.cash < feeFor(i, n), short = n === 5 && (!enough || !five5);
-        return `<button class="btn ${locked || short ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || short ? 'disabled' : ''}>${short ? (five5 ? '5-player · needs 5 players' : '5-player · win the State Cup') : prep ? n + '-player · finish prep week' : poor ? n + '-player · need ' + money(feeFor(i, n)) : n + '-player · win ' + money(prizeOf(i, n))}</button>`; };
+        return `<button class="btn ${locked || short ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || short || shut ? 'disabled' : ''}>${short ? (five5 ? '5-player · needs 5 players' : '5-player · win the State Cup') : prep ? n + '-player · finish prep week' : poor ? n + '-player · need ' + money(feeFor(i, n)) : n + '-player · win ' + money(prizeOf(i, n))}</button>`; };
       return `<div class="card ${locked ? 'soft' : ''}">
-        <div class="row"><h3>${esc(t.name)}</h3>${S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
+        <div class="row"><h3>${esc(t.name)}</h3>${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, 3) ? 'Entry ' + money(feeFor(i, 3)) + (locked ? '' : ' or ' + money(feeFor(i, 5))) : 'Free entry'}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
-        ${locked ? `<button class="btn wide" disabled>Win ${esc(PB.TIERS[i - 1].name)} first</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
+        ${locked ? `<button class="btn wide" disabled>${grand ? 'Top two in the league are invited' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
     }).join('');
   }
 
@@ -1516,6 +1644,14 @@
       const aw = m.sa > m.sb;
       return `<div class="m"><span class="${aw ? 'w' : ''} ${m.you ? 'me' : ''}">${esc(m.a)}</span><span class="num">${m.sa}–${m.sb}</span><span class="${aw ? '' : 'w'}" style="text-align:right">${esc(m.b)}</span></div>`;
     }).join('')).join('');
+    if (t.done && t.league) {
+      const won = t.result === 'lgwin';
+      return `<div class="eyebrow">${DIV_NAME[t.tier]} League · match ${lgMatchNo()} of 8</div>
+        <div class="title">${won ? '<em>League win</em>' : 'League loss'}</div>
+        ${lastCard()}
+        <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>
+        <button class="btn go wide" data-act="finish">Back to HQ</button>`;
+    }
     if (t.done) {
       const champ = t.result === 'champ';
       const unlockedNew = champ && t.tier < PB.TIERS.length - 1 && S.trophies[t.tier] === 1;
@@ -1526,7 +1662,7 @@
         <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}</div></div>
         <button class="btn go wide" data-act="finish">Back to HQ</button>`;
     }
-    const opp = t.entrants[1], rn = PB.roundName(tier.size, t.round), mine = teamRating();
+    const opp = t.entrants[1], rn = t.league ? 'League match' : PB.roundName(tier.size, t.round), mine = teamRating();
     const upcoming = [];
     for (let i = 2; i < t.entrants.length; i += 2) upcoming.push(`<div class="m"><span>${esc(t.entrants[i].name)}</span><span class="muted">vs</span><span style="text-align:right">${esc(t.entrants[i + 1].name)}</span></div>`);
     const odds = matchOdds(), bestPlan = ['rush', 'hold', 'flank'].sort((a, b) => odds[b] - odds[a])[0];
@@ -1547,7 +1683,7 @@
         ${t.report ? '<div class="muted">Your scout is right about ' + Math.round(t.q * 100) + '% of the time.</div>' : ''}</div>
       <div class="card soft"><div class="eyebrow">Team rankings · ${t.entrants.length} teams left</div>${rankings}</div>
       <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}${upcoming.length ? '<div class="eyebrow" style="margin-top:6px">Also this round</div>' + upcoming.join('') : ''}</div></div>` : '';
-    return `<div class="row"><div><div class="eyebrow">${esc(tier.name)} · ${t.n === 5 ? '5-player · ' : ''}${rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${money(prizeOf(t.tier, t.n))} to win</span></div>
+    return `<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n === 5 ? '5-player · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${money(t.league ? lgPay() : prizeOf(t.tier, t.n))} to win</span></div>
       ${t.rounds.length && S.last ? `<div class="muted">Last round: ${S.last.won ? 'won' : 'lost'} ${S.last.score[0]}–${S.last.score[1]} vs ${esc(S.last.opp)}${S.last.cash ? ', earned ' + money(S.last.cash) : ''}.</div>` : ''}
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
@@ -1742,6 +1878,7 @@
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
     PB.setSeason(S ? S.season || 1 : 1);
+    if (S && !S.lg && !S.ob && !CLASSIC && S.trophies && S.trophies[0] > 0) { lgStart(1); ui.lgNew = 1; S.t = Date.now(); saveLocal(); cloudPush(); }   // a team from before seasons existed joins the league now
     useNote(); useClock();
     if (S && cxTick()) { S.t = Date.now(); saveLocal(); cloudPush(); }
     cxClock();
@@ -1815,7 +1952,9 @@
   /* ---------- Actions ---------- */
   function enter(i, n) {
     const tier = PB.TIERS[i]; n = n === 5 ? 5 : 3;
-    if (i > S.unlocked || S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && (!five() || !rung('t2')))) return;
+    if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
+    else if (i > S.unlocked) return;
+    if (S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && (!five() || !rung('t2')))) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; S.lastTier = i;
@@ -1914,7 +2053,7 @@
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
     const tier = PB.TIERS[t.tier], E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
-    const rn = PB.roundName(tier.size, t.round);
+    const rn = t.league ? 'League match' : PB.roundName(tier.size, t.round);
     const ids = lineupIds().slice(), prize = prizeOf(t.tier, t.n);
 
     // Book the result first, so a reload mid-animation cannot replay the match.
@@ -1924,12 +2063,18 @@
     if (others.length) round.res = round.res.concat(others[0].res);
     t.rounds.push(round);
     let cash = 0;
-    if (m.won) {
+    if (t.league) {         // one match, no bracket: it goes on the league table
+      const L = lg(), rv = lgRival(); L.res[lgMatchNo() - 1] = m.won ? 1 : 0;
+      if (m.won) { S.wins++; L.w++; rv.l++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += lgPay(); S.lossRun = 0; }
+      else { S.losses++; L.l++; rv.w++; addFans(-Math.ceil((S.fans || 0) * 0.02)); cash += Math.round(PB.TIERS[t.tier].prize * LG_LOSS / 10) * 10; S.lossRun = (S.lossRun || 0) + 1; }
+      lgOthers(); t.done = true; t.result = m.won ? 'lgwin' : 'lgloss';
+    } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
         cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
         if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
-        S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
+        if (lg()) { if (t.tier >= GRAND) lg().champ = 1; }      // with the league on, divisions move you up, and a grand title makes it certain
+        else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
     } else {
       S.losses++; addFans(-Math.ceil((S.fans || 0) * 0.02)); t.done = true; t.result = rn;
@@ -1939,13 +2084,13 @@
       while (F.length > 1) { F = runBracketRound(F, PB.roundName(tier.size, r), t.rounds); r++; }
       t.champ = F[0].name;
     }
-    S.cash += cash; tally('prize', cash); book('in', 'Prize money', PB.TIERS[S.tour ? S.tour.tier : S.unlocked].name, cash);
+    S.cash += cash; tally('prize', cash); book('in', 'Prize money', t.league ? 'League match' : PB.TIERS[S.tour ? S.tour.tier : S.unlocked].name, cash);
     ids.forEach((id, i) => {
       const c = byId(id).car || (byId(id).car = {});
       ['m', 'w', 'pts', 'tags', 'outs', 'surv', 't', 'tw'].forEach(k => { if (!c[k]) c[k] = 0; });
       c.m++; if (m.won) c.w++;
       m.points.forEach(pt => { c.pts++; c.tags += pt.outs.filter(o => o.by === i).length; if (pt.outs.some(o => o.who === i)) c.outs++; else c.surv++; });
-      if (t.done) { c.t++; if (t.result === 'champ') c.tw++; }
+      if (t.done && !t.league) { c.t++; if (t.result === 'champ') c.tw++; }
     });
     S.form = (S.form || []).concat(m.won ? 1 : 0).slice(-6);
     const growth = [];
@@ -1960,9 +2105,11 @@
   }
 
   // Wrap up a finished tournament: pay sponsors, bring in new free agents, start the next prep week.
-  function closeTour() {
-    if (!S.tour || !S.tour.done) return;
-    S.moodLog = PB.weekMood(S, S.tour.result === 'champ'); moodOff();
+  function closeTour() { if (!S.tour || !S.tour.done) return; weekWrap(S.tour.result === 'champ' || S.tour.result === 'lgwin'); }
+  // A week with no tournament: only allowed once the league is on, on a week that is not a league match.
+  function endWeek() { if (!lg() || lgKind() === 'L' || S.tour || prepping()) return; weekWrap(false); go('hq'); }
+  function weekWrap(good) {
+    S.moodLog = PB.weekMood(S, good); moodOff();
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
@@ -1972,6 +2119,7 @@
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
     S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, merch, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
+    lgAdvance();
     S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6;
   }
 
@@ -2218,6 +2366,10 @@
         break;
       }
       case 'enter': enter(+d.i, +d.n); break;
+      case 'lg-enter': lgEnter(+d.n); break;
+      case 'lg-sp': lgSpecial(d.k); break;
+      case 'lg-ok': S.lgLast = null; ui.lgNew = 0; break;
+      case 'week-end': endWeek(); save(); return;
       case 'plan': S.plan = d.k; break;
       case 'sim': simMatch(true); return;
       case 'coach': simMatch(false); return;
