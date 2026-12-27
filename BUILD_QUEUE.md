@@ -277,3 +277,8 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Clear shots hit 50% more often (LOS.k 1.5); a player with nobody in sight moves up after 1 (rush), 2 (flank) or 3 (hold) ticks.
 - Fitting sound: the rising beeps are gone. One metal clank and a small latch click.
 - Still to do: balance pass on the coach's calls; more time-outs on random fields than before.
+
+## Done 12/26 (late night): builders at the complex (Tray: "it wasn't intuitive to me")
+- A Builders card under the site: one row per builder with a hard hat, what he is building, a progress bar and time left, or "free · Ready". Header shows "1 of 2 free".
+- You start with 1 builder. Hire a 2nd for $6,000 and a 3rd for $30,000 (first-guess prices); each builder is one job at a time, so more builders means building several things at once.
+- Old saves with a build in progress carry on.

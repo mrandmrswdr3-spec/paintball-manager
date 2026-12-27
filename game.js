@@ -766,9 +766,14 @@
     shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${[0, 20, 40, 60][l]}% more` }
   };
   const CX_ORDER = ['field', 'stands', 'conc', 'gym', 'shop'];
-  const cx = () => (S.cx || (S.cx = { lv: {}, job: null }));
+  const cx = () => (S.cx || (S.cx = { lv: {}, jobs: [], crew: 1 }));
+  // Builders. Each builder does one job at a time; hire more to build more than one thing at once.
+  const BUILDER_COST = [0, 6000, 30000], MAX_BUILDERS = 3;
+  const cxCrew = () => Math.max(1, Math.min(MAX_BUILDERS, (S && S.cx && S.cx.crew) || 1));
+  const cxJobs = () => { const c = S && S.cx; if (!c) return []; if (!c.jobs) { c.jobs = c.job ? [c.job] : []; delete c.job; } return c.jobs; };
+  const cxJob = k => cxJobs().find(j => j.k === k) || null;
   const cxLv = k => (S && S.cx && S.cx.lv[k]) || 0;
-  const cxOpen = () => (S.trophies || []).some(n => n > 0) || CX_ORDER.some(k => cxLv(k) > 0) || !!(S.cx && S.cx.job);
+  const cxOpen = () => (S.trophies || []).some(n => n > 0) || CX_ORDER.some(k => cxLv(k) > 0) || cxJobs().length > 0;
   const cxFans = () => [0, 4, 12, 30][cxLv('field')];
   const cxWinFans = () => 1 + [0, 0.25, 0.5, 1][cxLv('stands')];
   const cxConc = () => Math.round((S.fans || 0) * [0, 0.15, 0.3, 0.5][cxLv('conc')] / 10) * 10;
@@ -778,14 +783,16 @@
   const span = min => min < 60 ? min + ' min' : (min / 60) + ' h';
   // A finished build is collected the next time the game draws, even if he was away.
   function cxTick() {
-    const j = S && S.cx && S.cx.job; if (!j || Date.now() < j.to) return false;
-    S.cx.lv[j.k] = j.lv; S.cx.job = null; ui.cxDone = CX[j.k].lv[j.lv - 1]; ui.cxSel = j.k; return true;
+    const due = cxJobs().filter(j => Date.now() >= j.to); if (!due.length) return false;
+    due.forEach(j => { S.cx.lv[j.k] = j.lv; ui.cxDone = CX[j.k].lv[j.lv - 1]; ui.cxSel = j.k; });
+    S.cx.jobs = cxJobs().filter(j => due.indexOf(j) < 0); return true;
   }
   function cxWhyNot(k) {
     const l = cxLv(k);
     if (l >= 3) return 'Fully built';
     if (!cxOpen()) return 'Win a tournament first';
-    if (S.cx && S.cx.job) return S.cx.job.k === k ? 'Building now' : 'The crew is busy';
+    if (cxJob(k)) return 'Building now';
+    if (cxJobs().length >= cxCrew()) return cxCrew() > 1 ? 'All builders are busy' : 'Your builder is busy';
     if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
     if (k !== 'field' && l >= cxLv('field')) return 'Upgrade the field first';
     if (l === 1 && !rung('t2')) return 'Win the State Cup';
@@ -797,16 +804,16 @@
     if (!CX[k] || cxWhyNot(k)) return;
     const l = cxLv(k), c = CX[k].cost[l];
     S.cash -= c; book('out', 'Complex', CX[k].lv[l], c);
-    cx().job = { k, lv: l + 1, at: Date.now(), to: Date.now() + CX[k].min[l] * 60000 };
+    cx(); cxJobs().push({ k, lv: l + 1, at: Date.now(), to: Date.now() + CX[k].min[l] * 60000 });
     ui.cxDone = '';
   }
   // The site, drawn. Empty lots, scaffolding while the crew works, and buildings that grow with each level.
   function cxArt() {
-    const C = S.color, ink = '#14171a', job = S.cx && S.cx.job, lit = cxLv('stands') >= 3 || cxLv('field') >= 3;
+    const C = S.color, ink = '#14171a', lit = cxLv('stands') >= 3 || cxLv('field') >= 3;
     const lot = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="#f4efe2" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#f4efe2" fill-opacity=".7" font-family="sans-serif">${t}</text>`;
     const scaf = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f2b705" fill-opacity=".18" stroke="#f2b705" stroke-width="1.5"/>${[.25, .5, .75].map(f => `<line x1="${x + w * f}" y1="${y}" x2="${x + w * f}" y2="${y + h}" stroke="#f2b705" stroke-width="1.2"/>`).join('')}<line x1="${x}" y1="${y + h / 2}" x2="${x + w}" y2="${y + h / 2}" stroke="#f2b705" stroke-width="1.2"/><path d="M${x + w - 6} ${y}v-26h-22m22 0l-8 9" fill="none" stroke="#f2b705" stroke-width="2"/><line x1="${x + w - 24}" y1="${y - 26}" x2="${x + w - 24}" y2="${y - 12}" stroke="#f2b705" stroke-width="1"/>`;
     const win = (x, y, n, on) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * 9}" y="${y}" width="6" height="6" fill="${on ? '#ffe9a8' : '#2a3338'}"/>`).join('');
-    const part = (k, x, y, w, h, t, draw) => (job && job.k === k ? (cxLv(k) ? draw(cxLv(k)) : '') + scaf(x, y, w, h) : cxLv(k) ? draw(cxLv(k)) : lot(x, y, w, h, t));
+    const part = (k, x, y, w, h, t, draw) => (cxJob(k) ? (cxLv(k) ? draw(cxLv(k)) : '') + scaf(x, y, w, h) : cxLv(k) ? draw(cxLv(k)) : lot(x, y, w, h, t));
     const field = l => `<rect x="96" y="150" width="168" height="78" rx="5" fill="${['', '#3f8f4a', '#3a9a4e', '#2fa653'][l]}" stroke="#f4efe2" stroke-width="2"/>${l >= 2 ? [0, 1, 2, 3, 4, 5].map(i => `<rect x="${96 + i * 28}" y="150" width="14" height="78" fill="#fff" fill-opacity=".06"/>`).join('') : ''}<line x1="180" y1="150" x2="180" y2="228" stroke="#f4efe2" stroke-opacity=".6"/>${[[122, 170], [122, 208], [150, 189], [210, 189], [238, 170], [238, 208]].concat(l >= 2 ? [[180, 165], [180, 213]] : []).map(([x, y], i) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="${i % 2 ? 5 : 2}" fill="${i < 3 ? C : '#f4efe2'}" stroke="${ink}"/>`).join('')}${l >= 3 ? `<rect x="92" y="146" width="176" height="86" rx="7" fill="none" stroke="${C}" stroke-width="2.5"/>` : ''}`;
     const stands = l => l === 1 ? `<path d="M120 142h120l-8-22h-104z" fill="#8d99a0" stroke="${ink}" stroke-width="2"/><path d="M124 135h112M127 128h106" stroke="${ink}"/>`
       : l === 2 ? `<path d="M104 142h152l-10-34h-132z" fill="#9aa6ad" stroke="${ink}" stroke-width="2"/><path d="M108 132h144M111 122h138M114 113h132" stroke="${ink}"/><path d="M100 108h160l-6-10h-148z" fill="${C}" stroke="${ink}" stroke-width="2"/>`
@@ -825,14 +832,14 @@
     </svg>`;
   }
   function viewComplex() {
-    const open = cxOpen(), job = S.cx && S.cx.job, sel = CX[ui.cxSel] ? ui.cxSel : (job ? job.k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
+    const open = cxOpen(), jobs = cxJobs(), crew = cxCrew(), sel = CX[ui.cxSel] ? ui.cxSel : (jobs[0] ? jobs[0].k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
     const spots = { stands: [29, 37, 42, 14], field: [27, 53, 46, 29], gym: [4, 53, 17, 26], shop: [79, 53, 17, 26], conc: [38, 85, 24, 8] };
     const hot = CX_ORDER.map(k => `<button class="lotbtn" data-act="cx-sel" data-k="${k}" aria-label="${CX[k].name}" aria-pressed="${k === sel}" style="left:${spots[k][0]}%;top:${spots[k][1]}%;width:${spots[k][2]}%;height:${spots[k][3]}%"></button>`).join('');
-    const banner = job ? `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Crew at work</div><div><b>${CX[job.k].lv[job.lv - 1]}</b> is ready in <b id="cxclock">${clock(job.to - Date.now())}</b>. Building keeps going while you play, and while the game is closed.</div></div>`
-      : ui.cxDone ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished. The crew is free for the next job.</div></div>`
+    const banner = false ? ''
+      : ui.cxDone ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished. Your builder is free for the next job.</div></div>`
       : !open ? `<div class="banner"><div class="eyebrow">Not yet</div><div>Win your first tournament and the land is yours to build on.</div></div>` : '';
     const row = k => {
-      const l = cxLv(k), b = CX[k], why = cxWhyNot(k), mine = job && job.k === k;
+      const l = cxLv(k), b = CX[k], why = cxWhyNot(k), mine = !!cxJob(k);
       return `<div class="card${k === sel ? '' : ' soft'}" ${k === sel ? 'style="border-color:var(--you)"' : ''}>
         <div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div><span class="tag ${l ? 'gold' : 'line'}">Level ${l} of 3</span></div>
         <div class="muted">${b.what}</div>
@@ -840,13 +847,21 @@
         ${l < 3 ? `<div><b>${l ? 'Next' : 'Build'}: ${b.lv[l]}</b> · ${b.fx(l + 1)}</div><div class="row"><span class="muted">${money(b.cost[l])} · takes ${span(b.min[l])}</span><button class="btn small ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${mine ? 'Building…' : why || 'Build'}</button></div>` : '<div class="muted">Fully built.</div>'}
       </div>`;
     };
+    // The builders, up top: who is working on what, how long is left, who is free, and hiring another.
+    const hat = busy => `<svg class="bhat" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="10" fill="#e9b98f" stroke="#14171a" stroke-width="2"/><path d="M7 21a13 13 0 0 1 26 0z" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><rect x="4" y="20" width="32" height="4" rx="2" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><circle cx="16" cy="27" r="1.5" fill="#14171a"/><circle cx="24" cy="27" r="1.5" fill="#14171a"/></svg>`;
+    const brow = i => { const j = jobs[i];
+      return j ? `<div class="brow busy">${hat(true)}<div style="min-width:0;flex:1"><b>Builder ${i + 1}</b> · building <b>${CX[j.k].lv[j.lv - 1]}</b><div class="bbar"><i data-cxbar="${i}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - j.at) / Math.max(1, j.to - j.at) * 100)))}%"></i></div></div><span class="tag gold" data-cxclock="${i}">${clock(j.to - Date.now())}</span></div>`
+        : `<div class="brow">${hat(false)}<div style="flex:1"><b>Builder ${i + 1}</b> · free<div class="muted">Pick something below and tap Build.</div></div><span class="tag you">Ready</span></div>`; };
+    const hire = crew < MAX_BUILDERS ? `<div class="brow"><div style="flex:1"><b>Hire builder ${crew + 1}</b><div class="muted">Build ${crew + 1} things at the same time.</div></div><button class="btn small ${S.cash >= BUILDER_COST[crew] ? 'go' : ''}" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>${money(BUILDER_COST[crew])}</button></div>` : '';
+    const builders = open ? `<div class="card" style="gap:8px"><div class="row"><div class="eyebrow">Builders</div><span class="tag ${jobs.length < crew ? 'you' : 'line'}">${crew - jobs.length} of ${crew} free</span></div>${Array.from({ length: crew }, (_, i) => brow(i)).join('')}${hire}${jobs.length ? '<div class="muted">Building keeps going while you play, and while the game is closed.</div>' : ''}</div>` : '';
     const weekly = cxConc(), bits = [cxFans() ? '+' + cxFans() + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
     return `<div class="row"><h2>Complex</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
       <div class="site">${cxArt()}${hot}</div>
+      ${builders}
       ${banner}
       ${bits ? `<div class="muted" style="text-align:center">Every week the complex brings in ${bits}.</div>` : ''}
       ${row(sel)}${CX_ORDER.filter(k => k !== sel).map(row).join('')}
-      <div class="muted">One crew, one job at a time. Tap a spot on the site to see it.</div>`;
+      <div class="muted">Each builder does one job at a time. Tap a spot on the site to see it.</div>`;
   }
 
   // A season cup. Each season's cup gets its own metal and ribbon, so the case fills with different ones.
@@ -2059,6 +2074,7 @@
       case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
+      case 'cx-hire': { const n = cxCrew(), c = BUILDER_COST[n]; if (n >= MAX_BUILDERS || !cxOpen() || S.cash < c) return; S.cash -= c; book('out', 'Complex', 'Builder ' + (n + 1), c); cx().crew = n + 1; break; }
       case 'box-open': { const t = $('#box-text'); if (t) box.text = t.value; box.open = !box.open; box.msg = ''; if (box.open && box.mine == null) boxLoad(); break; }
       case 'box-send': boxSend(); return;
       case 'idea-st': ideaSet(d.id, { status: d.k }); return;
@@ -2203,13 +2219,14 @@
   // The build clock: runs only while something is being built. Ticks the countdown and finishes the build when it is due.
   let cxTimer = 0;
   function cxClock() {
-    if (cxTimer || !(S && S.cx && S.cx.job)) return;
+    if (cxTimer || !(S && cxJobs().length)) return;
     cxTimer = setInterval(() => {
-      const j = S && S.cx && S.cx.job;
-      if (!j) { clearInterval(cxTimer); cxTimer = 0; return; }
+      const js = S ? cxJobs() : [];
+      if (!js.length) { clearInterval(cxTimer); cxTimer = 0; return; }
       if (match) return;
-      if (Date.now() >= j.to) { render(); return; }
-      const el = $('#cxclock'); if (el) el.textContent = clock(j.to - Date.now());
+      if (js.some(j => Date.now() >= j.to)) { render(); return; }
+      js.forEach((j, i) => { const el = document.querySelector('[data-cxclock="' + i + '"]'); if (el) el.textContent = clock(j.to - Date.now());
+        const br = document.querySelector('[data-cxbar="' + i + '"]'); if (br) br.style.width = Math.max(3, Math.min(100, Math.round((Date.now() - j.at) / Math.max(1, j.to - j.at) * 100))) + '%'; });
     }, 1000);
   }
 
