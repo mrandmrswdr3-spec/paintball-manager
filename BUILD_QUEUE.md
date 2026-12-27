@@ -321,3 +321,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Gear room: the Sell button only showed for a marker nobody carried, and after a sale the view jumped back to the first marker (usually carried), so it looked like selling had stopped working (Tray). Now every marker has Sell (a carried one says who drops to a rental) and after a sale the carousel stays on the next marker. New test selltest.js.
 - Rack held 8 markers but the roster holds 10 players (Tray: 'more people than rack slots'). Rack is now 12: one each and two spares.
 - Team screen field now shows the 5-player lineup too (Tray: 'I've got a 5-person team but my lineup card only has a spot for 3'). A 3-player / 5-player switch sits above the field once the roster has five; it follows the tournament in progress; tap-tap swaps work on whichever lineup is showing. The old 5-player list card is gone.
+
+## Done 12/27 (overnight, Tray asleep): full sweep. Reading taken: "running efficiently" = speed, size, errors and layout on every screen; "give the entire UI an update" = a consistency and fit pass, NOT a new look (he has said he likes the gear room and the builders; a restyle needs his say).
+- Sweep tool (/home/claude/game/sweep.py): loads a late-game save (10 players, $1.7m, long names, stars, two builders) and visits 18 screens at 390 and 320 wide, checking for anything off screen, clipped text, sideways scrolling, slow draws and errors.
+- Results: no errors on any screen; every screen draws in 25-85 ms; download is about 100 KB compressed; the save holds only the current week's ledger so it does not grow; server saves are batched (one write at most every 1.2 s).
+- Fixed: the bench scrolled sideways once it held more than four players; it now wraps into rows of four. The page can no longer slide sideways.
+- Not changed: colours, type, layout of any screen.
+- Could not verify: how big a save gets after a full season (the automated play-through stalled on week 1).

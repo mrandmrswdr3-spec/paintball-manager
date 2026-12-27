@@ -68,3 +68,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 60 | Dec 26 23:18 | Sell any marker from its card; stay in place after a sale |
 | 61 | Dec 26 23:20 | Rack holds 12 markers, enough for a full roster |
 | 62 | Dec 26 23:28 | 5-player lineup on the squad field |
+| 63 | Dec 26 23:37 | Sweep: bench wraps into rows, page cannot slide sideways |
