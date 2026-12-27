@@ -235,3 +235,6 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Squad field: your end painted in team colour with the team name on the turf, their end dark, bunkers in mixed colours, paint splats, netting down the sides.
 - Giving a marker: the list opens right under the Reassign button, starters first (Front, Mid, Back) then bench, each with a position tag, and a swap names the marker coming back ("swap for Anvil HX #1").
 - Open: Tray does not like the markers listed across the top of the gear room. Not changed yet; he has not said what he wants instead.
+
+## Done 12/26 (late night): marker carousel (Tray)
+- Gear room: the strip of markers across the top is gone. One marker card at a time; swipe the card left or right, or use the arrows or dots. The last stop (+) is buying a new marker. Header shows the marker name, who carries it, his position, and "2 of 5".

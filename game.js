@@ -1321,7 +1321,14 @@
   }
   function viewBay(m) {
     const seg = ui.baySeg === 'gear' || ui.baySeg === 'new' || !m ? (m ? ui.baySeg : 'new') : ui.mkSlot;
-    const rack = `<div class="rack">${S.markers.map(x => { const o = x.pid ? byId(x.pid) : null; return `<button data-act="bay-mk" data-id="${x.id}" aria-pressed="${!!m && x.id === m.id && seg !== 'new'}"><b>#${x.id} ${esc(PB.ITEM[x.model].name)}</b><small>${o ? esc(first(o.name)) : 'on the rack'}</small></button>`; }).join('')}<button data-act="bay-seg" data-k="new" aria-pressed="${seg === 'new'}"><b>+ New</b><small>buy a marker</small></button></div>`;
+    // The markers are a carousel: one card at a time, swipe it or use the arrows. The last stop is the shop for a new one.
+    const N = S.markers.length, at = seg === 'new' || !m ? N : S.markers.findIndex(x => x.id === m.id);
+    const stop = k => k < N ? `data-act="bay-mk" data-id="${S.markers[k].id}"` : 'data-act="bay-seg" data-k="new"';
+    const cm = at < N ? S.markers[at] : null, co = cm && cm.pid ? byId(cm.pid) : null;
+    const rack = `<div class="car" data-swipe="1"><button class="carnav" id="car-prev" ${at > 0 ? stop(at - 1) : 'disabled'} aria-label="Previous marker">‹</button>
+      <div class="carmid"><b>${cm ? esc(mkName(cm)) : 'New marker'}</b><small>${cm ? (co ? esc(co.name) + ' · ' + (slotOf(co.id) >= 0 ? PB.SLOT_NAME[PB.SLOTS[slotOf(co.id)]] : 'Bench') : 'On the rack') + ' · ' + (at + 1) + ' of ' + N : 'Buy one for the rack'}</small>
+      <div class="cardots">${S.markers.map((x, k) => `<button ${stop(k)} aria-pressed="${k === at}" aria-label="${esc(mkName(x))}"></button>`).join('')}<button ${stop(N)} class="plus" aria-pressed="${at === N}" aria-label="New marker">+</button></div></div>
+      <button class="carnav" id="car-next" ${at < N ? stop(at + 1) : 'disabled'} aria-label="Next marker">›</button></div>`;
     const top = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>${rack}`;
     if (seg === 'new') {
       const full = S.markers.length >= PB.MAX_MARKERS;
@@ -1332,10 +1339,11 @@
     if (owner && S.staff.tech) s.rof += 2 * S.staff.tech;
     const cell = (label, val) => `<div class="cell"><span>${label}</span><b>${val}</b></div>`;
     const give = giving ? givePanel(m, owner, 'Put it on the rack') : '';
-    const bench = `<div class="bench"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
+    const bench = `<div class="bench${ui.carDir ? ' slide' + ui.carDir : ''}" data-swipe="1"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
       ${give}${markerArt(m, seg === 'gear' ? '' : seg)}
       <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>
       ${!owner && !giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech))}</button>` : ''}</div>`;
+    ui.carDir = '';   // slide in once, not on every redraw
     const tabs = `<div class="seg" style="grid-template-columns:repeat(5,1fr)">${PB.PART_SLOTS.map(x => `<button data-act="mk-slot" data-k="${x}" aria-pressed="${seg === x}">${x === 'tank' ? 'Tank' : PB.SLOT_LABEL[x]}<small>${m[x] === PB.STOCK[x] ? 'stock' : 'upgraded'}</small></button>`).join('')}<button data-act="bay-seg" data-k="gear" aria-pressed="${seg === 'gear'}">Team<small>cleats, masks</small></button></div>`;
     let list;
     if (seg === 'gear') list = shopGear();
@@ -1907,6 +1915,14 @@
 
   function finishTour() { closeTour(); go('hq'); }
 
+  // Swipe the marker card left or right to move through the carousel.
+  let sw = null;
+  document.addEventListener('touchstart', e => { const t = e.target.closest && e.target.closest('[data-swipe]'); sw = t && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!sw) return; const c = e.changedTouches[0], dx = c.clientX - sw.x, dy = c.clientY - sw.y; sw = null;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const b = document.getElementById(dx < 0 ? 'car-next' : 'car-prev'); if (b && !b.disabled) b.click();
+  }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') { slotsLoad(); boxLoad(); } if (b.dataset.tab === 'own') ownLoad(true); } return; }
@@ -2031,8 +2047,8 @@
       case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); const leave = () => location.reload(); if (PBStore.setSlot(n)) (clearing || Promise.resolve()).then(leave, leave); return; }
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
       case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }
-      case 'bay-mk': ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
-      case 'bay-seg': ui.baySeg = d.k; ui.giveMk = 0; break;
+      case 'bay-mk': { const cur = bayMk(), a = cur && ui.baySeg !== 'new' ? S.markers.indexOf(cur) : S.markers.length, b2 = S.markers.findIndex(x => x.id === +d.id); ui.carDir = b2 > a ? 'L' : b2 < a ? 'R' : ''; } ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
+      case 'bay-seg': ui.carDir = d.k === 'new' ? 'L' : ''; ui.baySeg = d.k; ui.giveMk = 0; break;
       case 'mk-slot': ui.mkSlot = d.k; ui.baySeg = ''; break;
       case 'mk-fit': if (fitPart(bayMk(), ui.mkSlot, PB.ITEM[d.part])) sfx('bolt'); break;
       case 'advice': { let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }
