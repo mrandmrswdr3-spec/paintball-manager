@@ -82,6 +82,12 @@
     if (s.tour && !s.tour.done && !s.tour.oppPlan) { s.tour.oppPlan = PB.oppPlan(Math.random, s.tour.entrants[1].style); s.tour.report = null; s.tour.q = 0; }
     if (!s.gid) s.gid = Math.floor(Math.random() * 1e9).toString(36) + Date.now().toString(36);
     if (!s.t) s.t = 0;
+    // Career pay tables changed (doctors earn far more): bring every job on a career step up to today's pay.
+    for (const p of (s.players || []).concat(s.market || [], s.obPick || [])) {
+      const jb = p && p.job; if (!jb || !jb.f || !PB.FIELDS[jb.f]) continue;
+      const F = PB.FIELDS[jb.f], l = Math.max(0, Math.min(6, jb.l | 0));
+      jb.m = Math.round(F.pay[l] * Math.pow(1 + PB.STAR_PAY, jb.x | 0) * 1000) / 1000;
+    }
     return s;
   }
   function load() { try { return migrate(PBStore.loadLocal()); } catch (e) { /* ignore */ } return null; }
@@ -442,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 13, t: 'Big jobs wear players out', d: 'Top careers pay far more now, and a doctor out-earns everyone. But the higher a player climbs, the more energy a work day costs him, so your best earners need more rest before a match.' },
     { v: 12, t: 'See your squad', d: 'The Team tab now shows your players standing on the field with their markers. Tap one, then another, to swap their spots.' },
     { v: 11, t: 'Invest in your players', d: 'Ten careers, from doctor and lawyer to coder and chef. Pick one on a player\'s page and pay to promote him up its seven steps. Opens after 5 wins.' },
     { v: 10, t: 'Put the game on your Home Screen', d: 'Make it an app with its own icon, so it opens full screen and you stop piling up browser tabs. The steps are on the Account screen, behind the person icon.' },
@@ -520,13 +527,13 @@
     const ladder = F.steps.map((t, i) => `<span class="cstep${i === at.l ? ' at' : i < at.l ? ' done' : ''}">${esc(t)}</span>`).join('');
     const head = `<div class="row"><div><div class="eyebrow">Career · ${F.name}</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
       <div class="csteps">${ladder}</div>
-      <div class="muted">Step ${at.l + 1} of ${F.steps.length}.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' His first ' + PB.AUTO_RAISES + ' small raises come from working ' + PB.RAISE_EVERY + ' days each.' : ''}</div>`;
+      <div class="muted">Step ${at.l + 1} of ${F.steps.length}. A day at this job costs him <b>${-PB.energyCost(p, 'work')}</b> energy.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' His first ' + PB.AUTO_RAISES + ' small raises come from working ' + PB.RAISE_EVERY + ' days each.' : ''}</div>`;
     if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win 5 matches to promote players and pick their careers.</div></div>`;
     const promo = !nx ? `<div class="muted">He is at the top of ${F.name}.</div>`
-      : `${nx.x ? '<div class="muted">He is at the top of ' + F.name + '. Each star is extra training that pays a little more and costs more than the last.</div>' : ''}<div class="row"><div><b>${nx.x ? 'Extra training: ' : 'Promote to '}${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost * Math.pow(PB.STAR_COST, nx.x || 0))} weeks of work.</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
+      : `${nx.x ? '<div class="muted">He is at the top of ' + F.name + '. Each star is extra training that pays a little more and costs more than the last.</div>' : ''}<div class="row"><div><b>${nx.x ? 'Extra training: ' : 'Promote to '}${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost * Math.pow(PB.STAR_COST, nx.x || 0))} weeks of work.${nx.x ? '' : ' A harder job: each work day will cost ' + (-PB.energyCost(Object.assign({}, p, { job: Object.assign({}, p.job, nx) }), 'work')) + ' energy.'}</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
     const sc = PB.switchCost(p, S.unlocked);
     const fields = ui.fieldsOpen === p.id ? `<div class="muted">A new field costs ${money(sc)}, starts him one step lower, and pays half for his first ${PB.CAREER_DIP} working days.</div>` + PB.FIELD_ORDER.filter(k => k !== at.f).map(k => { const t = PB.switchTo(p, k), G = PB.FIELDS[k];
-        return `<div class="row" style="border-top:1px dashed var(--line);padding-top:8px"><div><b>${G.name}</b> · ${esc(t.n)}<br><span class="muted">${money(Math.round(base * t.m))} a day now, up to ${money(Math.round(base * G.pay[G.pay.length - 1]))} as ${esc(G.steps[G.steps.length - 1])}.</span></div><button class="btn small" data-act="career-field" data-id="${p.id}" data-k="${k}" ${S.cash < sc ? 'disabled' : ''}>Pick</button></div>`; }).join('') : '';
+        return `<div class="row" style="border-top:1px dashed var(--line);padding-top:8px"><div><b>${G.name}</b> · ${esc(t.n)}<br><span class="muted">${money(Math.round(base * t.m))} a day now, up to ${money(Math.round(base * G.pay[G.pay.length - 1]))} as ${esc(G.steps[G.steps.length - 1])}, where a work day costs ${-PB.energyCost(Object.assign({}, p, { job: { f: k, l: 6, n: G.steps[6], m: G.pay[6] } }), 'work')} energy.</span></div><button class="btn small" data-act="career-field" data-id="${p.id}" data-k="${k}" ${S.cash < sc ? 'disabled' : ''}>Pick</button></div>`; }).join('') : '';
     return `<div class="card">${head}${promo}<button class="btn small ghost" data-act="career-fields" data-id="${p.id}" style="align-self:flex-start">${ui.fieldsOpen === p.id ? 'Hide the other careers' : 'Choose a different career'}</button>${fields}</div>`;
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */

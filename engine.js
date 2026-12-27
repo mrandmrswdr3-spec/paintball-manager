@@ -430,7 +430,8 @@
     return out;
   };
   // Health a day of training or work, or a match, takes out of a player. Stamina softens it.
-  PB.energyCost = (p, kind) => Math.min(-1, Math.round(PB.ENERGY[kind] * clamp(1 - 0.8 * rel(p.sta), 0.6, 1.4)));
+  // A work day takes more out of a player the higher he has climbed: the doctor bankrolls the team but is rarely fresh on match day.
+  PB.energyCost = (p, kind) => Math.min(-1, Math.round(PB.ENERGY[kind] * clamp(1 - 0.8 * rel(p.sta), 0.6, 1.4) * (kind === 'work' && p.job && PB.jobStrain ? PB.jobStrain(p.job) : 1)));
 
   // Day jobs: each player has a skill outside paintball, so a day of work pays differently.
   PB.JOBS = [['Dog walker', 0.6], ['Lawn mowing', 0.7], ['Grocery bagger', 0.8], ['Pizza delivery', 0.9], ['Lifeguard', 1.0], ['Barista', 1.0], ['Field referee', 1.1], ['Bike mechanic', 1.2], ['Carpenter helper', 1.4], ['Apprentice electrician', 1.6], ['Welder', 1.8], ['Web coder', 2.0]];
@@ -440,16 +441,16 @@
   // drops him one step, and halves his pay while he learns the new job.
   PB.AUTO_RAISES = 2; PB.COURSE_WEEKS = 10; PB.CAREER_DIP = 5; PB.CAREER_DIP_PAY = 0.5;
   PB.FIELDS = {
-    medicine: { name: 'Medicine', cost: 1.3, pay: [0.5, 0.8, 1.1, 1.5, 2.2, 3.2, 4.6], steps: ['Hospital volunteer', 'Nursing aide', 'EMT', 'Paramedic', 'Medical student', 'Resident', 'Doctor'] },
-    law: { name: 'Law', cost: 1.3, pay: [0.5, 0.8, 1.1, 1.5, 2.2, 3.2, 4.6], steps: ['Mail clerk', 'Legal assistant', 'Paralegal', 'Law student', 'Junior associate', 'Attorney', 'Law partner'] },
-    finance: { name: 'Finance', cost: 1.2, pay: [0.6, 0.9, 1.2, 1.6, 2.2, 3.0, 4.2], steps: ['Bank teller', 'Bookkeeper', 'Accountant', 'Financial analyst', 'Controller', 'Finance chief', 'Investor'] },
-    tech: { name: 'Tech', cost: 1.1, pay: [0.7, 1.0, 1.4, 1.9, 2.4, 3.0, 3.9], steps: ['Help desk', 'Web coder', 'App developer', 'Senior developer', 'Tech lead', 'Engineering manager', 'Tech founder'] },
-    trades: { name: 'Trades', cost: 0.9, pay: [0.8, 1.1, 1.4, 1.8, 2.2, 2.6, 3.2], steps: ['Carpenter helper', 'Apprentice electrician', 'Welder', 'Master electrician', 'Site foreman', 'Contractor', 'Construction owner'] },
-    auto: { name: 'Mechanics', cost: 0.9, pay: [0.8, 1.0, 1.3, 1.7, 2.1, 2.5, 3.1], steps: ['Bike mechanic', 'Tire tech', 'Auto mechanic', 'Master mechanic', 'Shop foreman', 'Shop owner', 'Race team engineer'] },
-    food: { name: 'Food', cost: 0.8, pay: [0.6, 0.9, 1.2, 1.5, 1.9, 2.4, 3.0], steps: ['Pizza delivery', 'Barista', 'Line cook', 'Sous chef', 'Head chef', 'Restaurant manager', 'Restaurant owner'] },
-    business: { name: 'Business', cost: 1.0, pay: [0.6, 0.9, 1.2, 1.6, 2.1, 2.8, 3.7], steps: ['Grocery bagger', 'Cashier', 'Shift lead', 'Store manager', 'District manager', 'Regional director', 'Chief executive'] },
-    sports: { name: 'Sports', cost: 0.9, pay: [0.6, 0.7, 1.0, 1.3, 1.8, 2.4, 3.3], steps: ['Dog walker', 'Lawn mowing', 'Lifeguard', 'Field referee', 'Coach', 'Athletic director', 'Sports agent'] },
-    media: { name: 'Media', cost: 1.0, pay: [0.5, 0.8, 1.1, 1.5, 2.0, 2.7, 3.8], steps: ['Paper route', 'Photographer', 'Videographer', 'Streamer', 'Producer', 'Director', 'Studio owner'] }
+    medicine: { name: 'Medicine', cost: 1.3, pay: [0.5, 0.81, 1.31, 2.12, 3.43, 5.56, 9.0], strain: 1.15, steps: ['Hospital volunteer', 'Nursing aide', 'EMT', 'Paramedic', 'Medical student', 'Resident', 'Doctor'] },
+    law: { name: 'Law', cost: 1.3, pay: [0.5, 0.79, 1.26, 2.0, 3.17, 5.04, 8.0], strain: 1.15, steps: ['Mail clerk', 'Legal assistant', 'Paralegal', 'Law student', 'Junior associate', 'Attorney', 'Law partner'] },
+    finance: { name: 'Finance', cost: 1.2, pay: [0.6, 0.9, 1.36, 2.05, 3.09, 4.65, 7.0], strain: 1.1, steps: ['Bank teller', 'Bookkeeper', 'Accountant', 'Financial analyst', 'Controller', 'Finance chief', 'Investor'] },
+    tech: { name: 'Tech', cost: 1.1, pay: [0.7, 1.01, 1.47, 2.13, 3.09, 4.48, 6.5], strain: 1.0, steps: ['Help desk', 'Web coder', 'App developer', 'Senior developer', 'Tech lead', 'Engineering manager', 'Tech founder'] },
+    trades: { name: 'Trades', cost: 0.9, pay: [0.8, 1.16, 1.69, 2.45, 3.56, 5.16, 7.5], strain: 1.05, steps: ['Carpenter helper', 'Apprentice electrician', 'Welder', 'Master electrician', 'Site foreman', 'Contractor', 'Construction owner'] },
+    auto: { name: 'Mechanics', cost: 0.9, pay: [0.8, 1.07, 1.42, 1.9, 2.53, 3.37, 4.5], strain: 0.95, steps: ['Bike mechanic', 'Tire tech', 'Auto mechanic', 'Master mechanic', 'Shop foreman', 'Shop owner', 'Race team engineer'] },
+    food: { name: 'Food', cost: 0.8, pay: [0.6, 0.82, 1.13, 1.55, 2.13, 2.92, 4.0], strain: 0.9, steps: ['Pizza delivery', 'Barista', 'Line cook', 'Sous chef', 'Head chef', 'Restaurant manager', 'Restaurant owner'] },
+    business: { name: 'Business', cost: 1.0, pay: [0.6, 0.88, 1.29, 1.9, 2.78, 4.09, 6.0], strain: 1.0, steps: ['Grocery bagger', 'Cashier', 'Shift lead', 'Store manager', 'District manager', 'Regional director', 'Chief executive'] },
+    sports: { name: 'Sports', cost: 0.9, pay: [0.6, 0.87, 1.26, 1.82, 2.63, 3.8, 5.5], strain: 0.9, steps: ['Dog walker', 'Lawn mowing', 'Lifeguard', 'Field referee', 'Coach', 'Athletic director', 'Sports agent'] },
+    media: { name: 'Media', cost: 1.0, pay: [0.5, 0.73, 1.08, 1.58, 2.32, 3.41, 5.0], strain: 0.95, steps: ['Paper route', 'Photographer', 'Videographer', 'Streamer', 'Producer', 'Director', 'Studio owner'] }
   };
   PB.FIELD_ORDER = ['medicine', 'law', 'finance', 'tech', 'business', 'media', 'trades', 'auto', 'sports', 'food'];
   // Which field and step a job is in. Jobs from before careers are found by their title.
@@ -471,6 +472,8 @@
   // Moving to another field: one step lower than where he is now.
   PB.switchTo = (p, f) => { const at = PB.fieldOf(p.job), F = PB.FIELDS[f]; if (!F || f === at.f) return null; const l = Math.max(0, at.l - 1); return { f, l, n: F.steps[l], m: F.pay[l], x: 0 }; };
   PB.switchCost = (p, tierIdx) => Math.max(40, Math.round(20 * PB.workPay(tierIdx) / 10) * 10);
+  // How hard a day at this job is: 1 for a starter job, up to about 2.9 for a doctor. Extra training past the top adds none.
+  PB.jobStrain = job => { const at = PB.fieldOf(job), F = PB.FIELDS[at.f]; return Math.round((1 + 0.25 * at.l) * (F.strain || 1) * 100) / 100; };
   PB.topPay = (p, tierIdx) => { const F = PB.FIELDS[PB.fieldOf(p.job).f]; return Math.round(PB.workPay(tierIdx) * Math.max(p.job.m, F.pay[F.pay.length - 1]) * (1 + PB.RAISE_STEP * Math.max(p.job.r || 0, PB.AUTO_RAISES))); };
   PB.makeJob = i => { const j = PB.JOBS[((i % PB.JOBS.length) + PB.JOBS.length) % PB.JOBS.length]; return { n: j[0], m: j[1], r: 0, d: 0 }; };
   PB.payFor = (p, tierIdx) => Math.round(PB.workPay(tierIdx) * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));

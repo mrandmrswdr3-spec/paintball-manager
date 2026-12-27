@@ -224,3 +224,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Each player shows his rating and "In position" or "Best: <spot>"; bench players show their best spot.
 - Careers: past the top job, extra training (a star each time, 8% more pay, 40% dearer each star), so it never caps out.
 - Tray: the recruiting area will hold staff recruits too, later.
+
+## Done 12/26 (late night): career trade-off and pay spread (Tray + his son)
+- Ruling: the trade-off for a high-paying career is energy. A work day costs more energy the higher the job (starter jobs 4-5, top jobs 9-12; doctor and lawyer 12). Training and match days cost the same for everyone. Extra-training stars add pay but no more strain.
+- Top pay spread out so no two fields top out the same: Doctor highest, then Lawyer, Construction owner, Finance, Tech, Business, Sports, Media, Mechanics, Food.
+- Old saves pick up the new pay for the step each player is on.
+- First-guess numbers; needs play to tune. Watch that the doctor is still worth fielding on match day.
