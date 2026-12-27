@@ -167,6 +167,7 @@
       <label for="acct-name">Username<input type="text" id="acct-name" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(acct.name)}"></label>
       <label for="acct-pw">Password<input type="password" id="acct-pw" maxlength="72" autocomplete="current-password" value="${esc(acct.pw)}"></label>
       ${acct.err ? '<div style="color:var(--bad)">' + esc(acct.err) + '</div>' : ''}
+      ${acct.msg ? '<div><b>' + esc(acct.msg) + '</b></div>' : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small go" data-act="acct-in" ${acct.busy ? 'disabled' : ''}>${acct.busy ? 'Working…' : 'Sign in'}</button><button class="btn small" data-act="acct-up" ${acct.busy ? 'disabled' : ''}>Create account</button></div>
       <div class="muted">New here? Pick a username and password, then tap Create account. Write the password down: there is no reset by email.</div></div>`;
   }
@@ -1588,6 +1589,7 @@
 
   function render() {
     const view = $('#view');
+    if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
     PB.setSeason(S ? S.season || 1 : 1);
     useNote(); useClock();
@@ -1829,7 +1831,7 @@
       case 'board-toggle': board.open = !board.open; if (board.open) boardLoad(); else render(); return;
       case 'acct-in': acctDo('in'); return;
       case 'acct-up': acctDo('up'); return;
-      case 'acct-google': window.PBAuth.googleStart(); return;
+      case 'acct-google': if (window.PBAuth.googleStart() === 'window') { acct.err = ''; acct.msg = 'Finish signing in with Google in the window that opened, then come back here. This screen signs in by itself.'; window.PBAuth.pollHandoff(() => location.reload()); render(); } return;
       case 'acct-out': if (ui.armed !== 'out') { ui.armed = 'out'; render(); return; } ui.armed = ''; window.PBAuth.signOut(); cloud.state = 'off'; cloud.remote = null; render(); return;
       case 'color': ui.setupName = $('#team-name').value; ui.setupColor = d.c; break;
       case 'ob-plan': ui.obPlan = d.k; render(); return;
@@ -2184,12 +2186,15 @@
         <div>Real tournaments pay prize money and count on your record. This one was practice.</div></div>
         <button class="btn go wide" data-act="match-close">Meet your team</button>`;
     } else if (ctl) {
-      ctl.style.display = 'grid'; ctl.style.gridTemplateColumns = '1fr';
-      ctl.innerHTML = `<div class="banner" style="border-left-color:${L.won ? 'var(--gold)' : 'var(--bad)'}">
+      // The result sits on the field itself, so nothing is pushed below the screen and Continue is always in reach.
+      ctl.style.display = 'none'; ctl.innerHTML = '';
+      const wrap = $('.fieldwrap'); let over = $('#mover');
+      if (wrap && !over) { over = document.createElement('div'); over.id = 'mover'; wrap.appendChild(over); }
+      if (over) over.innerHTML = `<div class="mcard ${L.won ? 'won' : 'lost'}">
         <h2>${L.won ? 'You won' : 'You lost'} ${L.score[0]}–${L.score[1]}</h2>
-        <div>You played ${PB.PLAN_INFO[L.plan].name}. They played ${PB.PLAN_INFO[L.oppPlan].name}. You went in with a ${L.odds}% chance.</div>
-        <div>${L.cash ? 'Earned ' + money(L.cash) + '. ' : ''}${grew}</div></div>
-        <button class="btn go wide" data-act="match-close">Continue</button>`;
+        <div>You played ${PB.PLAN_INFO[L.plan].name}. They played ${PB.PLAN_INFO[L.oppPlan].name}. Your chance going in was ${L.odds}%.</div>
+        <div>${L.cash ? 'Earned ' + money(L.cash) + '. ' : ''}${grew}</div>
+        <button class="btn go wide" data-act="match-close">Continue</button></div>`;
     }
     $('#cash').textContent = money(S.cash);
     draw();
@@ -2309,6 +2314,12 @@
   if (hot && hot.snapshot) hot.snapshot(() => ({ S, tab }));
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ }
-  if (window.PBAuth && window.PBAuth.enabled) window.PBAuth.finishRedirect().catch(e => { acct.err = window.PBAuth.friendly(e); }).then(cloudInit);
+  // Start-up sign-in steps. If this page is the browser window that Google sign-in opened from the Home Screen app,
+  // it has just passed the sign-in to the app: say so and stop there. If this is the app waiting for one, collect it.
+  if (window.PBAuth && window.PBAuth.enabled) window.PBAuth.finishRedirect().catch(e => { acct.err = window.PBAuth.friendly(e); }).then(r => {
+    if (r && r.handed) { ui.handed = true; render(); return; }
+    cloudInit();
+    if (window.PBAuth.handoffPending()) window.PBAuth.pollHandoff(() => location.reload());
+  });
   else cloudInit();
 })();

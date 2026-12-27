@@ -407,7 +407,7 @@
     return out;
   };
   PB.ROLE_BONUS = 4;
-  PB.MAX_ROSTER = 8;
+  PB.MAX_ROSTER = 10;   // a spare for every slot, even in 5-player events
   PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
 
   // mk: the team marker this player is carrying, or nothing for a rental.

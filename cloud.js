@@ -35,13 +35,50 @@
     return sess;
   }
   const nameOf = u => { const e = (u && u.email) || ''; return e.endsWith(MAIL) ? e.slice(0, -MAIL.length) : ((u && u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || e || 'player'); };
+  // Renewing the sign-in. A renewal token works once, so two renewals at the same moment (two tabs, or two requests
+  // in one tab) used to leave the second one holding a dead token and sign the player out. Now: only one renewal
+  // runs at a time, a tab first checks whether another tab already renewed, and a failed renewal signs the player
+  // out only if nothing newer has been stored meanwhile.
+  const stored = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } };
+  const fresh = x => !!(x && x.at && x.rt && x.exp - Date.now() > 60000);
+  let renewing = null;
+  async function renew() {
+    const other = stored();
+    if (sess && other && other.id === sess.id && other.rt !== sess.rt && fresh(other)) { sess = other; return sess.at; }   // another tab did it
+    const used = sess.rt;
+    try { take(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: used } }), sess.name); }
+    catch (e) {
+      const now = stored();
+      if (sess && now && now.id === sess.id && now.rt !== used && now.exp > Date.now()) { sess = now; return sess.at; }   // lost the race to another tab; use its result
+      if (e.status === 400 || e.status === 401 || e.status === 403) { sess = null; keep(); }
+      throw e;
+    }
+    return sess.at;
+  }
   async function token() {
     if (!sess) throw new Error('signed out');
     if (sess.exp - Date.now() > 60000) return sess.at;
-    try { take(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: sess.rt } }), sess.name); }
-    catch (e) { if (e.status === 400 || e.status === 401 || e.status === 403) { sess = null; keep(); } throw e; }
-    return sess.at;
+    if (!renewing) {
+      const run = () => renew();
+      const locked = root.navigator && root.navigator.locks && root.navigator.locks.request ? root.navigator.locks.request('paintball-manager-renew', run) : run();   // one tab at a time where the browser can do it
+      renewing = Promise.resolve(locked).finally(() => { renewing = null; });
+    }
+    return renewing;
   }
+  // Keep tabs in step: when another tab renews, signs in or signs out, this one follows.
+  try { root.addEventListener('storage', e => { if (e.key === STORE) { const x = stored(); if (!x) sess = null; else if (!sess || x.id !== sess.id || x.exp >= sess.exp) sess = x; } }); } catch (e) { /* ignore */ }
+  /* Hand-off helpers: a one-time secret, hashed for the lookup key and used to encrypt the sign-in in transit. */
+  const PEND = 'paintball-manager-handoff';
+  let polling = false;
+  const canHand = () => !!(root.crypto && root.crypto.subtle && root.crypto.getRandomValues);
+  const pend = () => { try { const x = JSON.parse(localStorage.getItem(PEND)); if (x && x.s && Date.now() - x.t < 10 * 60000) return x; if (x) localStorage.removeItem(PEND); } catch (e) { /* ignore */ } return null; };
+  const hex = b => Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+  const unhex = t => new Uint8Array((t.match(/../g) || []).map(x => parseInt(x, 16)));
+  const digest = async t => new Uint8Array(await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  const sha = async t => hex(await digest(t));
+  const keyOf = async secret => root.crypto.subtle.importKey('raw', await digest('k:' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  async function seal(secret, text) { const iv = root.crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await root.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(secret), new TextEncoder().encode(text))); return hex(iv) + '.' + hex(ct); }
+  async function unseal(secret, blob) { const [iv, ct] = String(blob).split('.'); return new TextDecoder().decode(await root.crypto.subtle.decrypt({ name: 'AES-GCM', iv: unhex(iv) }, await keyOf(secret), unhex(ct))); }
   const clean = n => String(n || '').trim().toLowerCase();
   function check(name, pw) {
     if (!/^[a-z0-9][a-z0-9._-]{2,19}$/.test(name)) return 'Usernames are 3 to 20 letters or numbers, no spaces.';
@@ -71,19 +108,61 @@
       name = clean(name); const bad = check(name, pw); if (bad) throw new Error(bad);
       return take(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: name + MAIL, password: pw } }), name);
     },
+    // Signing in with Google from the Home Screen app. On an iPhone the Google pages open in a separate browser
+    // window with its own storage, so the sign-in used to land there and the app stayed signed out. Now the app makes
+    // a one-time secret, the browser window encrypts the finished sign-in with it and leaves it on the server for a
+    // few minutes, and the app picks it up. The server only ever holds the encrypted copy.
     googleStart() {
-      const back = root.location.origin + root.location.pathname;
-      root.location.href = URL0 + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(back);   // always let the player pick which Google account
+      let back = root.location.origin + root.location.pathname, app = false;
+      try { app = !!(root.navigator.standalone || (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches)); } catch (e) { app = false; }
+      if (app && canHand()) {
+        const secret = hex(root.crypto.getRandomValues(new Uint8Array(32)));
+        try { localStorage.setItem(PEND, JSON.stringify({ s: secret, t: Date.now() })); } catch (e) { /* ignore */ }
+        back += '?handoff=' + secret;
+      }
+      const url = URL0 + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(back);   // always let the player pick which Google account
+      if (app && canHand()) { let w = null; try { w = root.open(url, '_blank'); } catch (e) { w = null; } if (w) return 'window'; }
+      root.location.href = url;
+      return 'here';
+    },
+    handoffPending() { const x = pend(); return !!(x && canHand()); },
+    // The app's side: ask the server for the sign-in until it arrives, then call done().
+    pollHandoff(done) {
+      if (polling) return; const x = pend(); if (!x || !canHand()) return;
+      polling = true;
+      const stop = () => { polling = false; try { root.document.removeEventListener('visibilitychange', tick); } catch (e) { /* ignore */ } };
+      let busy = false;
+      async function tick() {
+        const now = pend();
+        if (!now || now.s !== x.s) { stop(); return; }
+        if (busy) return; busy = true;
+        try {
+          const got = await call('/rest/v1/rpc/handoff_take', { method: 'POST', body: { k: await sha('h:' + x.s) } });
+          if (got) { const v = JSON.parse(await unseal(x.s, got)); if (v && v.at && v.rt && v.id) { sess = v; keep(); try { localStorage.removeItem(PEND); } catch (e) { /* ignore */ } stop(); done(); return; } }
+        } catch (e) { /* try again on the next tick */ }
+        busy = false;
+        if (polling) setTimeout(tick, 2500);
+      }
+      try { root.document.addEventListener('visibilitychange', tick); } catch (e) { /* ignore */ }
+      tick();
     },
     // Coming back from Google: the session arrives in the address after the #.
     async finishRedirect() {
       const h = (root.location && root.location.hash) || '';
       if (h.indexOf('access_token=') < 0 && h.indexOf('error') < 0) return null;
       const p = new URLSearchParams(h.slice(1));
-      try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* ignore */ }
+      const secret = ((/[?&]handoff=([0-9a-f]{64})(?:&|$)/.exec(root.location.search || '') || [])[1]) || '';
+      try { root.history.replaceState(null, '', root.location.pathname); } catch (e) { /* ignore */ }
       if (!p.get('access_token')) throw new Error(p.get('error_description') || 'Google sign-in did not finish.');
       const u = await call('/auth/v1/user', {}, p.get('access_token'));
-      return take({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
+      const mine = pend();
+      take({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
+      if (!secret || !canHand()) return sess;
+      if (mine && mine.s === secret) { try { localStorage.removeItem(PEND); } catch (e) { /* ignore */ } return sess; }   // it came back into the app itself
+      // This is the browser window, not the app: pass the sign-in to the app and forget it here.
+      await call('/rest/v1/rpc/handoff_put', { method: 'POST', body: { k: await sha('h:' + secret), p: await seal(secret, JSON.stringify(sess)) } }, sess.at);
+      sess = null; keep();
+      return { handed: true };
     },
     // The teams saved under this account, one line per slot.
     async teams() { return call('/rest/v1/saves?select=slot,name:data->>name,wins:data->>wins,losses:data->>losses,week:data->>week&order=slot', {}, await token()); },

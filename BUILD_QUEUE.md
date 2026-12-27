@@ -192,3 +192,12 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Not a store app. No offline mode. On iPhone the Home Screen copy has its own storage, so the player signs in once there.
 - Unverified: Google sign-in from inside the Home Screen copy on iPhone. Username sign-in does not leave the app.
 - This is also the first step toward notifications on iPhone, which only work for a Home Screen app.
+
+## Done 12/26 (late night): sign-in fixes, result on the field, bigger roster
+- Sign-in renewal bug fixed: two tabs, or two requests at once, could each try to renew the sign-in with the same one-use token, and the loser wiped the sign-in. Now one renewal at a time, tabs pick up each other's renewal, and tabs stay in step. `authtest.js` reproduces it on the old code.
+- Google sign-in from the Home Screen app: the app makes a one-time secret, the browser window that Google opens encrypts the finished sign-in with it and leaves it on the server for up to 3 minutes, the app collects it. Server: table `handoff`, functions `handoff_put` / `handoff_take`. Supabase redirect URL `…/paintball-manager/**` added. NOT yet tried on a real iPhone.
+- Match result (Sim it and Coach it) now sits on the field with Continue, no scrolling.
+- Roster limit 8 -> 10.
+
+## Asked 12/26 (late night), not built
+- his son: day jobs should be upgradable by investing in the person (pay for a course, change careers, invest in skills) instead of raises just for working. "Spend money to make money."
