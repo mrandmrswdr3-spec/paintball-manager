@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14171a">
+<title>Paintball: in the game (prototype)</title>
+<style>
+@font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url("fonts/bungee-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
+html,body{margin:0;height:100%;background:#14171a;color:#f4efe2;font:600 16px/1.35 "Barlow Condensed",Arial Narrow,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#14171a;border-bottom:3px solid #e0245e}
+#top b{font:400 17px/1 "Bungee",Arial Black,sans-serif;letter-spacing:.02em}
+#pips{display:flex;gap:6px;align-items:center;font-size:15px}
+.pip{width:14px;height:14px;border-radius:50%;background:#35a2ff;border:2px solid #f4efe2}
+.pip.out{background:#4a5158;border-color:#6b737b}
+#stage{position:relative;flex:1;min-height:0;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lean{position:absolute;bottom:14px;width:104px;height:104px;border-radius:50%;border:3px solid #f4efe2;background:rgba(20,23,26,.72);color:#f4efe2;font:400 15px/1.1 "Bungee",Arial Black,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none}
+.lean small{display:block;font:700 12px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.06em;opacity:.8}
+.lean.on{background:#f2b705;color:#14171a;border-color:#14171a}
+#leanL{left:14px}#leanR{right:14px}
+#msg{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(20,23,26,.78);padding:20px}
+#msg[hidden]{display:none}
+#card{max-width:360px;background:#f4efe2;color:#14171a;border:3px solid #14171a;border-radius:14px;padding:18px;display:grid;gap:10px}
+#card h1{margin:0;font:400 24px/1.1 "Bungee",Arial Black,sans-serif}
+#card p{margin:0;font-size:17px}
+#card button,#card a{font:400 16px/1 "Bungee",Arial Black,sans-serif;border:3px solid #14171a;border-radius:10px;padding:13px 12px;text-align:center;text-decoration:none;color:#14171a;background:#fff}
+#card button.go{background:#e0245e;color:#fff}
+#hint{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:15px;letter-spacing:.04em;text-shadow:0 1px 2px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="top"><b>IN THE GAME</b><div id="pips"></div></div>
+  <div id="stage">
+    <canvas id="c" role="img" aria-label="First-person view from behind your bunker"></canvas>
+    <div id="hint"></div>
+    <button class="lean" id="leanL" aria-label="Hold to lean out left"><span>LEAN<small>HOLD · LEFT</small></span></button>
+    <button class="lean" id="leanR" aria-label="Hold to lean out right"><span>LEAN<small>HOLD · RIGHT</small></span></button>
+    <div id="msg"><div id="card"></div></div>
+  </div>
+</div>
+<script>
+/* In the game: a first-person prototype. You are one player behind one bunker. Hold a LEAN button to lean out
+   that side, tap where you want to shoot, let go to tuck back in. Paint takes time to fly, both ways. Tucked,
+   you cannot be hit. Leaned out, you can. Tag all three before one of them tags you.
+   This page stands alone. It only READS the team colour and a player name from the manager game's save. */
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s), cv = $('#c'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+  const fit = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
+  window.addEventListener('resize', fit);
+
+  // Team colour and a name from the manager game, if there is a save on this device. Read only.
+  let YOU = '#e0245e', NAME = 'You', ACC = 50;
+  try { const slot = localStorage.getItem('paintball-manager-slot') || '1', key = 'paintball-manager-v1' + (slot === '1' ? '' : '-s' + slot);
+    const S = JSON.parse(localStorage.getItem(key) || 'null');
+    if (S && S.color) YOU = S.color;
+    if (S && S.players && S.lineup) { const p = S.players.find(q => q.id === S.lineup[0]); if (p) { NAME = String(p.name || 'You').split(' ')[0]; ACC = p.acc || 50; } }
+  } catch (e) { /* no save: play with the defaults */ }
+  const THEM = '#35a2ff', INK = '#14171a', GOLD = '#f2b705';
+
+  // The world, seen from your bunker. x: metres left/right of you, z: metres down the field.
+  const BUNK = [   // opponents' bunkers and a few empty ones for the look of the field
+    { x: -4.2, z: 10, w: 2.6, h: 1.7, kind: 'brick' }, { x: 0.8, z: 14, w: 2.0, h: 2.2, kind: 'can' }, { x: 5.2, z: 18, w: 2.6, h: 2.4, kind: 'dorito' },
+    { x: -1.6, z: 23, w: 2.6, h: 1.8, kind: 'brick', empty: 1 }, { x: 8.5, z: 12, w: 2.2, h: 1.6, kind: 'brick', empty: 1 }, { x: -8.5, z: 17, w: 2.0, h: 2.2, kind: 'can', empty: 1 }
+  ];
+  const FOCAL = 1.45;                       // field of view
+  const HOR = () => H * 0.36;
+  const proj = (x, y, z, camX) => { const s = (W * FOCAL) / z; return [W / 2 + (x - camX) * s, HOR() + (1.6 - y) * s, s]; };   // eye height 1.6 m
+
+  let G = null, best = +(localStorage.getItem('paintball-fps-best') || 0), streak = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function newPoint() {
+    G = { t: 0, lean: 0, want: 0, shots: [], inc: [], splats: [], over: '', paint: 40, flash: 0,
+      foes: BUNK.filter(b => !b.empty).map((b, i) => ({ b, alive: true, side: 0, out: 0, st: 'tuck', timer: rnd(0.8, 2.2) + i * 0.5, burst: 0 })) };
+    $('#msg').hidden = true; pips(); hint('Hold LEAN, then tap where you want to shoot');
+  }
+  const pips = () => { $('#pips').innerHTML = (G ? G.foes : []).map(f => `<span class="pip${f.alive ? '' : ' out'}"></span>`).join('') + `<span style="margin-left:8px">PAINT ${G ? G.paint : 0}</span>`; };
+  const hint = s => { $('#hint').textContent = s; };
+  const exposed = () => Math.abs(G.lean) > 0.55;
+  const camX = () => G.lean * 1.15;        // leaning moves your head about a metre
+
+  // Where an opponent's body is when he is out: beside his bunker.
+  const foePos = f => { const o = f.out, b = f.b; return { x: b.x + f.side * (b.w / 2 + 0.35) * o + f.side * -0.25 * (1 - o), y: 1.25, z: b.z + 0.6, r: 0.42 }; };
+
+  function step(dt) {
+    if (G.over) return;
+    G.t += dt;
+    G.lean += Math.max(-dt * 5.5, Math.min(dt * 5.5, G.want - G.lean));     // lean in and out takes about a fifth of a second
+    for (const f of G.foes) {
+      if (!f.alive) continue;
+      f.timer -= dt;
+      if (f.st === 'tuck') { f.out = Math.max(0, f.out - dt * 5); if (f.timer <= 0) { f.st = 'pop'; f.side = Math.random() < 0.5 ? -1 : 1; f.timer = 0.38; } }
+      else if (f.st === 'pop') { f.out = Math.min(1, f.out + dt * 4.5); if (f.timer <= 0) { f.st = 'fire'; f.burst = 3; f.timer = 0.12; } }
+      else if (f.st === 'fire') { f.out = 1;
+        if (f.timer <= 0) {
+          if (f.burst > 0) { f.burst--; f.timer = 0.16; const p = foePos(f), fly = 0.45 + f.b.z / 40;
+            // He shoots at where your head is right now. If you are out when it lands, it has a real chance.
+            G.inc.push({ from: p, t: 0, fly, aim: G.lean, good: Math.random() < 0.55 }); }
+          else { f.st = 'tuck'; f.timer = rnd(1.0, 2.6); }
+        } }
+    }
+    for (const s of G.shots) { s.t += dt; if (!s.done && s.t >= s.fly) { s.done = true; land(s); } }
+    G.shots = G.shots.filter(s => s.t < s.fly + 0.05);
+    for (const b of G.inc) { b.t += dt;
+      if (!b.done && b.t >= b.fly) { b.done = true;
+        const near = Math.abs(G.lean - b.aim) < 0.5 || b.aim === 0;
+        if (exposed() && b.good && near) { G.over = 'hit'; G.flash = 1; end(false); }
+        else G.splats.push({ own: true, x: (Math.random() - 0.5) * 0.6, y: Math.random() * 0.5, t: 0, c: THEM }); } }
+    G.inc = G.inc.filter(b => b.t < b.fly + 0.05);
+    for (const s of G.splats) s.t += dt;
+    G.splats = G.splats.filter(s => s.t < 6);
+    if (G.flash > 0) G.flash -= dt * 2;
+  }
+  function land(s) {
+    let got = null;
+    for (const f of G.foes) { if (!f.alive || f.out < 0.6) continue; const p = foePos(f), a = proj(p.x, p.y, p.z, s.cam);
+      if (Math.hypot(s.sx - a[0], s.sy - a[1]) < p.r * a[2] * 1.5 + 6) { got = f; break; } }
+    if (got) { got.alive = false; got.st = 'dead'; G.splats.push({ x: s.sx, y: s.sy, scr: true, t: 0, c: YOU, big: true }); pips();
+      hint(G.foes.some(f => f.alive) ? 'Tagged! ' + G.foes.filter(f => f.alive).length + ' to go' : '');
+      if (!G.foes.some(f => f.alive)) { G.over = 'win'; end(true); } }
+    else G.splats.push({ x: s.sx, y: s.sy, scr: true, t: 0, c: YOU });
+  }
+  function shoot(px, py) {
+    if (!G || G.over) return;
+    if (!exposed()) { hint('Lean out first: hold a LEAN button'); return; }
+    if (G.paint <= 0) { hint('Out of paint'); return; }
+    G.paint--; pips();
+    const wob = (1 - ACC / 99) * 16 + 3, sx = px + (Math.random() - 0.5) * wob, sy = py + (Math.random() - 0.5) * wob;
+    // How far away is what he tapped? Lower on the screen is closer.
+    const z = Math.max(6, Math.min(26, (W * FOCAL * 1.6) / Math.max(4, sy - HOR() + 26)));
+    G.shots.push({ sx, sy, t: 0, fly: 0.16 + z / 60, cam: camX() });
+    if (G.paint === 0 && G.foes.some(f => f.alive)) setTimeout(() => { if (G && !G.over) { G.over = 'dry'; end(false); } }, 1500);
+  }
+  function end(won) {
+    streak = won ? streak + 1 : 0; if (streak > best) { best = streak; try { localStorage.setItem('paintball-fps-best', String(best)); } catch (e) { /* fine */ } }
+    setTimeout(() => {
+      $('#card').innerHTML = `<h1>${won ? 'Point won' : G.over === 'dry' ? 'Out of paint' : 'You are out'}</h1>
+        <p>${won ? 'You tagged all three and never got hit.' : G.over === 'dry' ? 'Forty balls gone and somebody is still standing.' : 'Paint landed while you were leaning out. Tuck back in sooner.'}</p>
+        <p>Win streak <b>${streak}</b> · best <b>${best}</b></p>
+        <button class="go" id="again">Play another point</button><a href="./">Back to the manager game</a>`;
+      $('#msg').hidden = false; $('#again').onclick = newPoint;
+    }, won ? 500 : 900);
+  }
+
+  /* ---------- Drawing ---------- */
+  const blob = (x, y, r, c, seed) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); for (let i = 0; i < 5; i++) { const a = seed * 1.7 + i * 1.3, d = r * (0.9 + ((seed * 7 + i * 3) % 5) / 9); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * 0.34, 0, 7); ctx.fill(); } };
+  function bunker(b, cx) {
+    const base = proj(b.x, 0, b.z, cx), s = base[2], w = b.w * s, h = b.h * s, x = base[0], y = base[1];
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y, w * 0.62, w * 0.12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = GOLD; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.lineJoin = 'round'; ctx.beginPath();
+    if (b.kind === 'dorito') { ctx.moveTo(x, y - h); ctx.lineTo(x + w / 2, y); ctx.lineTo(x - w / 2, y); ctx.closePath(); }
+    else if (b.kind === 'can') { ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w / 2, y - h + w * 0.2); ctx.quadraticCurveTo(x, y - h - w * 0.15, x + w / 2, y - h + w * 0.2); ctx.lineTo(x + w / 2, y); ctx.closePath(); }
+    else { const r = Math.min(w, h) * 0.18; ctx.moveTo(x - w / 2 + r, y - h); ctx.lineTo(x + w / 2 - r, y - h); ctx.quadraticCurveTo(x + w / 2, y - h, x + w / 2, y - h + r); ctx.lineTo(x + w / 2, y); ctx.lineTo(x - w / 2, y); ctx.lineTo(x - w / 2, y - h + r); ctx.quadraticCurveTo(x - w / 2, y - h, x - w / 2 + r, y - h); }
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x - w * 0.32, y - h * 0.82, w * 0.12, h * 0.6);
+  }
+  function foe(f, cx) {
+    const p = foePos(f), a = proj(p.x, p.y, p.z, cx), s = a[2], x = a[0], y = a[1];
+    if (f.out < 0.05 && f.alive) return;
+    ctx.save(); ctx.globalAlpha = f.alive ? 1 : 0.55; ctx.lineWidth = Math.max(1.2, s * 0.05); ctx.strokeStyle = INK; ctx.lineJoin = 'round';
+    const col = f.alive ? THEM : '#8b9196';
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - s * 0.36, y + s * 0.75); ctx.lineTo(x - s * 0.3, y - s * 0.08); ctx.quadraticCurveTo(x, y - s * 0.3, x + s * 0.3, y - s * 0.08); ctx.lineTo(x + s * 0.36, y + s * 0.75); ctx.closePath(); ctx.fill(); ctx.stroke();   // torso
+    ctx.fillStyle = '#23282d'; ctx.beginPath(); ctx.arc(x, y - s * 0.4, s * 0.2, 0, 7); ctx.fill(); ctx.stroke();                                          // mask
+    ctx.fillStyle = '#9fd6ff'; ctx.beginPath(); ctx.ellipse(x, y - s * 0.4, s * 0.15, s * 0.07, 0, 0, 7); ctx.fill();
+    if (f.alive) { ctx.strokeStyle = INK; ctx.lineWidth = s * 0.12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - f.side * s * 0.1, y + s * 0.05); ctx.lineTo(x + f.side * s * 0.05, y + s * 0.22); ctx.stroke();   // marker, pointing at you
+      ctx.fillStyle = '#23282d'; ctx.beginPath(); ctx.arc(x + f.side * s * 0.05, y + s * 0.22, s * 0.09, 0, 7); ctx.fill();
+      if (f.st === 'fire') { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x + f.side * s * 0.05, y + s * 0.22, s * 0.05 + (G.t * 20 % 1) * s * 0.06, 0, 7); ctx.fill(); } }
+    else { ctx.strokeStyle = col; ctx.lineWidth = s * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s * 0.3, y); ctx.lineTo(x - s * 0.55, y - s * 0.55); ctx.moveTo(x + s * 0.3, y); ctx.lineTo(x + s * 0.55, y - s * 0.55); ctx.stroke(); }   // hands up
+    ctx.restore();
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cx = camX(), hy = HOR();
+    // sky, far trees, turf
+    const sky = ctx.createLinearGradient(0, 0, 0, hy); sky.addColorStop(0, '#7fb6e6'); sky.addColorStop(1, '#cfe6f5'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hy);
+    ctx.fillStyle = '#2f6b3f'; for (let i = -3; i < 12; i++) { const x = i * W / 7 - cx * 6 % (W / 7); ctx.beginPath(); ctx.arc(x, hy + 2, W / 9, Math.PI, 0); ctx.fill(); }
+    ctx.fillStyle = '#2a8444'; ctx.fillRect(0, hy, W, H - hy);
+    for (let i = 0; i < 9; i++) { const z0 = 4 + i * 3.4, z1 = z0 + 1.7, y0 = proj(0, 0, z0, cx)[1], y1 = proj(0, 0, z1, cx)[1]; ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, y1, W, y0 - y1); }
+    // netting posts down both sides, the far end line
+    ctx.strokeStyle = 'rgba(20,23,26,.5)'; ctx.lineWidth = 2; for (const sx of [-11, 11]) for (let z = 6; z < 30; z += 4) { const a = proj(sx, 0, z, cx), b = proj(sx, 4, z, cx); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    { const a = proj(-11, 0, 15, cx), b = proj(11, 0, 15, cx); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]); }
+    // far to near: opponents stand just behind their bunker, so draw him first, then the bunker over him
+    const order = BUNK.slice().sort((p, q) => q.z - p.z);
+    for (const b of order) { const f = G.foes.find(v => v.b === b); if (f) foe(f, cx); bunker(b, cx); }
+    // paint that missed, on the field
+    for (const s of G.splats) if (s.scr) blob(s.x, s.y, s.big ? 13 : 5, s.c, s.x + s.y);
+    // your paint in the air: shrinks as it flies away
+    for (const s of G.shots) { const k = Math.min(1, s.t / s.fly), x = W * 0.5 + (s.sx - W * 0.5) * k, y = H * 0.62 + (s.sy - H * 0.62) * k - Math.sin(k * Math.PI) * 22; ctx.fillStyle = YOU; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 9 * (1 - k) + 2.5, 0, 7); ctx.fill(); ctx.stroke(); }
+    // their paint coming at you: grows as it gets close
+    for (const b of G.inc) { const k = Math.min(1, b.t / b.fly), a = proj(b.from.x, b.from.y, b.from.z, cx), tx = W / 2 + (b.aim - G.lean) * W * 0.25, ty = H * 0.55, x = a[0] + (tx - a[0]) * k, y = a[1] + (ty - a[1]) * k * k; ctx.fillStyle = THEM; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 2 + k * k * 30, 0, 7); ctx.fill(); ctx.stroke(); }
+    // your own bunker, right in front of you. Tucked in, it fills the view. Leaning slides it aside.
+    { const bw = W * 1.25, bx = W / 2 - G.lean * W * 0.95, top = H * 0.16, r = 46;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(bx - bw / 2 + 10, top + 12, bw, H);
+      ctx.fillStyle = GOLD; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx - bw / 2 + r, top); ctx.lineTo(bx + bw / 2 - r, top); ctx.quadraticCurveTo(bx + bw / 2, top, bx + bw / 2, top + r); ctx.lineTo(bx + bw / 2, H + 10); ctx.lineTo(bx - bw / 2, H + 10); ctx.lineTo(bx - bw / 2, top + r); ctx.quadraticCurveTo(bx - bw / 2, top, bx - bw / 2 + r, top); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(bx - bw * 0.38, top + 30, bw * 0.06, H * 0.5); ctx.fillRect(bx + bw * 0.3, top + 30, bw * 0.03, H * 0.5);
+      for (const s of G.splats) if (s.own) blob(bx + s.x * bw * 0.8, top + 40 + s.y * H * 0.5, 16, s.c, s.x * 50); }
+    // your marker, bottom of the view, only when you are out
+    if (Math.abs(G.lean) > 0.2) { const k = Math.min(1, (Math.abs(G.lean) - 0.2) / 0.5), dy = (1 - k) * 120, bx0 = W * 0.60, by0 = H + 20 + dy, bx1 = W * 0.535, by1 = H * 0.74 + dy;
+      ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by1); ctx.stroke();
+      ctx.strokeStyle = '#3a4047'; ctx.lineWidth = 27; ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by1); ctx.stroke();
+      const tx = bx1 + (bx1 - bx0) * 0.55, ty = by1 + (by1 - by0) * 0.55;
+      ctx.strokeStyle = INK; ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.strokeStyle = '#c9ced3'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.fillStyle = YOU; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx0 + 34, by1 + (by0 - by1) * 0.45, 30, 0, 7); ctx.fill(); ctx.stroke(); }
+    // tucked in: say so
+    if (!exposed() && !G.over) { ctx.fillStyle = 'rgba(20,23,26,.6)'; ctx.fillRect(W / 2 - 110, H * 0.5 - 20, 220, 40); ctx.fillStyle = '#fff'; ctx.font = '400 17px Bungee, Arial Black, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TUCKED IN · SAFE', W / 2, H * 0.5); }
+    if (G.flash > 0) { ctx.fillStyle = THEM; ctx.globalAlpha = Math.min(0.85, G.flash); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; blob(W / 2, H * 0.45, W * 0.22, THEM, 3); }
+  }
+
+  /* ---------- Input ---------- */
+  const held = { L: false, R: false };
+  const setLean = () => { if (G) { G.want = held.L && !held.R ? -1 : held.R && !held.L ? 1 : 0; if (!G.over) hint(G.want ? 'Tap where you want to shoot. Let go to tuck back in' : 'Hold LEAN, then tap where you want to shoot'); } $('#leanL').classList.toggle('on', held.L); $('#leanR').classList.toggle('on', held.R); };
+  for (const [id, k] of [['#leanL', 'L'], ['#leanR', 'R']]) { const el = $(id);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); held[k] = true; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } setLean(); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { held[k] = false; setLean(); }); }
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); shoot(e.clientX - r.left, e.clientY - r.top); });
+  window.addEventListener('keydown', e => { if (e.key === 'a' || e.key === 'ArrowLeft') { held.L = true; setLean(); } if (e.key === 'd' || e.key === 'ArrowRight') { held.R = true; setLean(); } });
+  window.addEventListener('keyup', e => { if (e.key === 'a' || e.key === 'ArrowLeft') { held.L = false; setLean(); } if (e.key === 'd' || e.key === 'ArrowRight') { held.R = false; setLean(); } });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* ---------- Go ---------- */
+  let last = 0;
+  function loop(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; if (G) { step(dt); draw(); } requestAnimationFrame(loop); }
+  fit(); newPoint(); G.over = 'intro';
+  $('#card').innerHTML = `<h1>In the game</h1><p><b>Prototype.</b> You are ${NAME}, behind one bunker. Three of them are behind theirs.</p>
+    <p><b>Hold</b> a LEAN button to lean out. <b>Tap</b> where you want to shoot. <b>Let go</b> to tuck back in.</p>
+    <p>Tucked in, nothing can hit you. Leaned out, their paint can. It takes a moment to fly, so shoot when they pop out and get back in before theirs lands.</p>
+    <button class="go" id="again">Start the point</button><a href="./">Back to the manager game</a>`;
+  $('#msg').hidden = false; $('#again').onclick = newPoint;
+  requestAnimationFrame(loop);
+  window.__fps = { get G() { return G; }, shoot, held, setLean, proj, foePos, camX, step };   // for testing
+})();
+</script>
+</body>
+</html>

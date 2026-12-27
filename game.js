@@ -905,6 +905,7 @@
   // Account screen (the person icon in the header): sign-in, saving, team colour, the lesson, starting over.
   function viewAccount() {
     return `<div class="row"><h2>Account</h2><button class="btn small ghost" data-tab="hq">Back to HQ</button></div>
+      <div class="card soft"><div class="eyebrow">Prototype</div><div><b>In the game.</b> A first try at playing a point yourself, from behind a bunker. It is separate from your team and changes nothing here.</div><a class="btn small" href="fps.html" style="align-self:flex-start;text-decoration:none">Try it</a></div>
       ${slotsCard()}
       ${acctCard()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}

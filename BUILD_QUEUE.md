@@ -328,3 +328,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Fixed: the bench scrolled sideways once it held more than four players; it now wraps into rows of four. The page can no longer slide sideways.
 - Not changed: colours, type, layout of any screen.
 - Could not verify: how big a save gets after a full season (the automated play-through stalled on week 1).
+
+## Started 12/27 (overnight): first-person version (Tray: "start working on the first person shooter version"; "PvE, you're the coach; PvP, you're in the game taking the spot of one of the players")
+- Ruling recorded: two modes. Coach mode is the manager game. "In the game" puts you in one player's spot.
+- Built: fps.html, a stand-alone first-person prototype of ONE moment of paintball: you behind one bunker, three opponents behind theirs. Hold LEAN (left or right) to lean out, tap where to shoot, let go to tuck in. Tucked you cannot be hit; leaned out you can. Paint takes time to fly both ways. 40 balls. Win by tagging all three; lose if paint lands while you are out. Keeps a win streak on the device.
+- It reads the team colour, the Front's name and his Accuracy from the manager save (read only) and writes nothing to it. Linked from Account > Prototype.
+- Tested by script on a phone-size screen: starts, tucked shots do nothing, leaning and shooting tags an opponent, getting hit ends the point, no errors. NOT played by a person.
+- Honest scope: this is not yet a shooter you move around in. No running between bunkers, no teammates, no other real players, no 3D engine. "PvP" as real people against each other needs live networking, which is a separate, larger job.
+- Next steps if he likes the feel: (1) move bunker to bunker by tapping one; (2) teammates and the match engine's positions, so a coached point can be played from one player's eyes; (3) only then, real players.
