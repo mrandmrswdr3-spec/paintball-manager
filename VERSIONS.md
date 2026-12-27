@@ -73,3 +73,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 65 | Dec 27 13:04 | Seasons: league schedule, table by win rate, weeks that differ, invite-only grand tournaments |
 | 66 | Dec 27 13:55 | Impact wrench sound; page can no longer slide and hide the money |
 | 67 | Dec 27 15:23 | Play as one of your players in the 2D match: run, lean out and shoot, tuck in |
+| 68 | Dec 27 15:26 | New look: Poster ink (cream paper, thick ink outlines, chunky labels) |

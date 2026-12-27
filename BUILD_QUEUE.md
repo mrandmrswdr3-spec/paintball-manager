@@ -373,3 +373,10 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Measured (youbench.js, 1,500 even points, scripted players, not people): hiding all point drops the team to 19-26% wins; "stay out and shoot the nearest man in sight" gives 47% (Front), 51% (Mid), 54% (Back); snap in-and-out gives 43-49%. So control is worth about what the engine player was worth; a person choosing moments could beat it. Not tested by a person.
 - Tests: youtest.js (engine rules), youtest.py and you2.py (browser: run, shoot, tuck, tagged, reload, skip). Full set passes; ladtest has a small random failure rate that predates this (it needs a 95-rated team to win its first knockout match).
 - Not built: ammo; teammates reacting to you; playing in a Sim match; a mid-run change of mind costs nothing.
+
+## Done 12/27: new look applied (Tray picked C, Poster ink, from the three mockups)
+- One block of style rules at the end of the stylesheet: cream paper, 3px ink outlines on cards and plan buttons, 2px on smaller blocks, Bungee for buttons, section labels and tabs. No layout or markup changed, so rolling back is deleting that block (or going back to version 67).
+- Sweep at 390 and 320 wide: no screen wider than the phone, no clipped text, no errors. Looked at HQ, Team, Gear, Events, Careers, Complex, player card, Staff.
+- Not restyled on purpose: the gear room (dark, he likes it) and the match field.
+- Mockup canvas: https://claude.ai/artifact/PjEk3Pp9gu1XFjE4bD6Sem
+- NEXT (his call): roster churn at season end. Match queue still open: position as a real counter, mid-point "go to that bunker" call, balance pass on calls.

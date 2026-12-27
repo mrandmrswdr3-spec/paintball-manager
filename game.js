@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 20, t: 'New look', d: 'Poster ink: cream paper, thick black outlines and chunkier labels on every screen. Nothing moved.' },
     { v: 19, t: 'Play as one of your players', d: 'In Coach it, pick a player and press Play as. Tap a bunker and he runs there. Tap a ringed opponent and he leans out and shoots. Tap your own bunker to tuck in. Your teammates play themselves.' },
     { v: 18, t: 'Seasons', d: 'Win the Backyard Brawl and you join a league: twelve weeks on a set schedule, a table ranked by win rate, weeks that are not all the same, and grand tournaments you have to be invited to.' },
     { v: 17, t: 'You set the break', d: 'In Coach it, before every point: pick a player, then tap the bunker he runs to. And your calls are always heard now.' },
