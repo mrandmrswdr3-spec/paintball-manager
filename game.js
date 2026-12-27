@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 17, t: 'You set the break', d: 'In Coach it, before every point: pick a player, then tap the bunker he runs to. And your calls are always heard now.' },
     { v: 16, t: 'Matches look and play like paintball', d: 'Players are people now, not dots. They lean out to shoot, run with their legs going, and put their hands up when they are out. Once a team is up a body, someone leaves his bunker and runs a man down.' },
     { v: 15, t: 'Bunkers are solid', d: 'Players can only shoot someone they can see. Paint splats on bunkers, angles matter, and a player with nobody in sight moves up.' },
     { v: 14, t: 'Careers has its own page', d: 'Team, then Careers. Every player\'s job, pay and energy cost on one screen, with Promote right there.' },
@@ -1842,11 +1843,15 @@
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const names = lineupIds().map(id => first(byId(id).name)).concat(opp.players.map(p => first(p.name)));
     const m = { points: [], score: [t.live.sa, t.live.sb], won: false, live: !full, shown: [t.live.sa, t.live.sb] };
-    livePoint(m, opp, full);
+    const setup = !full && !t.live.cur;          // a fresh coached point: the coach sets it up before the horn
+    if (!setup) livePoint(m, opp, full);
     if (full) while (!decided(m)) livePoint(m, opp, true);
-    startPlayback(m, opp, names);
+    startPlayback(m, opp, names, setup);
   }
   const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
+  // Opening spots the coach has set, per team size. null for a slot means "where the plan sends him".
+  const opens = () => { const n = fmtN(); S.opens = S.opens || {}; const a = S.opens[n]; return Array.isArray(a) && a.length === n ? a : (S.opens[n] = Array.from({ length: n }, () => null)); };
+  const opensSet = () => opens().some(Boolean);
   // How many calls he gets in one point: one, and a second once the coach is a former division player or better.
   const callsPer = () => rung('win1') ? 1 + ((S.staff.coach || 0) >= 2 ? 1 : 0) : 0;
   const indexPt = pt => { pt.byTick = {}; pt.shots.forEach(x => (pt.byTick[x.t] = pt.byTick[x.t] || []).push(x)); pt.outsAt = {}; pt.outs.forEach(o => (pt.outsAt[o.t] = pt.outsAt[o.t] || []).push(o)); };
@@ -1857,11 +1862,11 @@
     const t = S.tour, lv = t.live;
     if (!lv.cur) {
       const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
-      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto };
+      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice() };
       save();
     }
     const cur = lv.cur; if (auto) cur.auto = true;
-    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, fatigue(opp), lv.k);
+    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null }), lv.k);
     const pt = { X, rng, planA: cur.plan, planB: cur.opp, frames: X.frames, shots: X.shots, outs: X.outs, winner: -1, said: [], asks: 0, seen: 0 };
     m.points.push(pt);
     runLive(m, opp, pt);
@@ -2207,7 +2212,8 @@
       case 'finish': finishTour(); save(); return;
       case 'speed': if (match) { match.speed = match.speed === 1 ? 2 : match.speed === 2 ? 4 : 1; b.textContent = 'Speed ×' + match.speed; } return;
       case 'skip': if (match) { finishLive(); endPlayback(); } return;
-      case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; coachPanel(); } return;
+      case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; opens(); S.opens[fmtN()] = null; coachPanel(); draw(); } return;
+      case 'open-who': if (match && match.phase === 'coach') { match.openWho = +d.i; coachPanel(); draw(); } return;
       case 'coach-go': coachGo(); return;
       case 'call-who': if (match && match.phase === 'call') { match.callWho = +d.i; callPanel(); } return;
       case 'call-go': callGo(d.k || ''); return;
@@ -2236,7 +2242,7 @@
   /* ---------- Match playback ---------- */
   const TICK_MS = 170;
 
-  function startPlayback(m, opp, names) {
+  function startPlayback(m, opp, names, setup) {
     m.points.forEach(p => {
       p.byTick = {}; p.shots.forEach(s => (p.byTick[s.t] = p.byTick[s.t] || []).push(s));
       p.outsAt = {}; p.outs.forEach(o => (p.outsAt[o.t] = p.outsAt[o.t] || []).push(o));
@@ -2246,6 +2252,7 @@
     $('#view').scrollTop = 0;
     setTicker('10 seconds… go!');
     setScore();
+    if (setup) { match.phase = 'coach'; match.banner = ''; coachPanel(); draw(); return; }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finishLive(); endPlayback(); return; }
     requestAnimationFrame(loop);
   }
@@ -2289,15 +2296,33 @@
   }
 
   // Between points the match waits for the coach: keep the plan or change it, then play the next point.
+  function coachPre() {      // the line-up at the start box with the opening spots applied, for the set-up screen
+    const M = match, X = PB.pointInitK(lineupStats(), M.opp.players, S.plan, 'hold', Object.assign(fatigue(M.opp), { openA: opens() }), 0);
+    M.pre = { frames: X.frames, shots: [], outs: [], byTick: {}, outsAt: {}, tgt: X.ps.slice(0, X.n).map(p => [p.tx, p.ty]), bk: X.bk };
+  }
   function coachPanel() {
     const M = match, ctl = $('#mctl'); if (!M || !ctl) return;
-    const P = M.m.points[M.m.points.length - 1], n = M.m.score[0] + M.m.score[1] + 1;
+    const P = M.m.points[M.m.points.length - 1], n = M.m.score[0] + M.m.score[1] + 1, ids = lineupIds(), roles = PB.rolesFor(ids.length);
+    if (M.openWho == null || M.openWho >= ids.length) M.openWho = 0;
+    coachPre(); M.splats = [];
     ctl.style.display = 'grid'; ctl.style.gridTemplateColumns = '1fr';
-    ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Your call · ${M.m.score[0]}–${M.m.score[1]}</div>
-        <div>They played <b>${PB.PLAN_INFO[P.planB].name}</b>. You played <b>${PB.PLAN_INFO[P.planA].name}</b>.</div></div>
-      <div class="planrow">${['rush', 'hold', 'flank'].map(k => `<button class="planbtn" data-act="coach-plan" data-k="${k}" aria-pressed="${S.plan === k}"><b>${PB.PLAN_INFO[k].name}</b><small>beats ${PB.PLAN_INFO[PB.PLAN_INFO[k].beats].name}</small></button>`).join('')}</div>
-      <button class="btn go wide" data-act="coach-go">Play point ${n}</button>`;
-    setTicker('Point ' + n + ' is next. Keep your plan or change it.');
+    ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Set the break · ${M.m.score[0]}–${M.m.score[1]}</div>
+        <div>${P ? 'They played <b>' + PB.PLAN_INFO[P.planB].name + '</b>. ' : ''}Pick a player, then tap the bunker he runs to. Yellow rings are yours to take.</div></div>
+      <div class="planrow" style="grid-template-columns:repeat(${ids.length > 3 ? 3 : ids.length},1fr)">${ids.map((id, i) => `<button class="planbtn" data-act="open-who" data-i="${i}" aria-pressed="${i === M.openWho}"><b>${esc(first(byId(id).name))}</b><small>${PB.SLOT_NAME[roles[i]]}${opens()[i] ? ' · your spot' : ''}</small></button>`).join('')}</div>
+      <button class="btn go wide" data-act="coach-go">Play point ${n}</button>
+      <div class="eyebrow" style="margin-top:2px">Or start from a plan${opensSet() ? ' (clears your spots)' : ''}</div>
+      <div class="planrow">${['rush', 'hold', 'flank'].map(k => `<button class="planbtn" data-act="coach-plan" data-k="${k}" aria-pressed="${S.plan === k && !opensSet()}"><b>${PB.PLAN_INFO[k].name}</b><small>beats ${PB.PLAN_INFO[PB.PLAN_INFO[k].beats].name}</small></button>`).join('')}</div>`;
+    setTicker('Point ' + n + ' is next. Set where each player runs.');
+  }
+  // A tap on the field while setting the break: the nearest bunker on his own side goes to the picked player.
+  function coachTap(x, y) {
+    const M = match; if (!M || M.phase !== 'coach' || !M.pre) return;
+    let best = null, bd = 0.09;
+    M.pre.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; const d = Math.hypot(q.x - x, (q.y + 0.02 - y) * 1.06); if (d < bd) { bd = d; best = q; } });
+    if (!best) return;
+    const o = opens(), other = o.indexOf(best.id);
+    if (other >= 0 && other !== M.openWho) o[other] = o[M.openWho];       // two players trade spots
+    o[M.openWho] = best.id; save(); coachPanel(); draw();
   }
   // In the middle of a point: one player, one order. Push, hold or cover, or let them play.
   function callPanel() {
@@ -2306,9 +2331,9 @@
     const mine = ids.map((id, i) => ({ i, p: byId(id), alive: X.ps[i].alive })), up = mine.filter(x => x.alive).length, them = X.ps.filter(q => q.team === 1 && q.alive).length;
     if (M.callWho == null || !mine[M.callWho] || !mine[M.callWho].alive) M.callWho = mine.find(x => x.alive).i;
     const why = up > them ? 'You are a player up.' : up < them ? 'You are a player down.' : P.outs.length ? 'One down each.' : 'Everyone is in position.';
-    const hear = Math.round(PB.hearOdds(X.C.com[0]) * 100), left = callsPer() - P.asks;
+    const left = callsPer() - P.asks;
     ctl.style.display = 'grid'; ctl.style.gridTemplateColumns = '1fr';
-    ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Time out · ${up} v ${them}${left > 1 ? ' · ' + left + ' calls left' : ''}</div><div>${why} One player, one order. He hears it ${hear}% of the time.</div></div>
+    ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Time out · ${up} v ${them}${left > 1 ? ' · ' + left + ' calls left' : ''}</div><div>${why} One player, one order.</div></div>
       <div class="planrow" style="grid-template-columns:repeat(${mine.length > 3 ? 3 : mine.length},1fr)">${mine.map(x => `<button class="planbtn" data-act="call-who" data-i="${x.i}" aria-pressed="${x.i === M.callWho}" ${x.alive ? '' : 'disabled'}><b>${esc(first(x.p.name))}</b><small>${x.alive ? PB.SLOT_NAME[PB.rolesFor(ids.length)[x.i]] : 'Out'}</small></button>`).join('')}</div>
       <div class="planrow">${['push', 'hold', 'cover'].map(k => `<button class="planbtn" data-act="call-go" data-k="${k}"><b>${PB.CALL[k].name}</b><small>${PB.CALL[k].does}</small></button>`).join('')}</div>
       <button class="btn ghost wide" data-act="call-go" data-k="">No call, play on</button>`;
@@ -2426,11 +2451,20 @@
       if (wx === 'cold') { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 30; i++) { ctx.beginPath(); ctx.arc(ox + rr() * pw, oy + rr() * ph, 0.7 * u, 0, 7); ctx.fill(); } }
     }
 
-    const P = M.m.points[M.pt], L = P.frames.length, t0 = Math.min(M.tick, L - 1), t1 = Math.min(M.tick + 1, L - 1), f = M.phase === 'play' ? M.frac : 0;
+    const setup = M.phase === 'coach' && M.pre, P = setup ? M.pre : M.m.points[M.pt], L = P.frames.length, t0 = setup ? 0 : Math.min(M.tick, L - 1), t1 = setup ? 0 : Math.min(M.tick + 1, L - 1), f = M.phase === 'play' ? M.frac : 0;
+    M.geo = { ox, oy, pw, ph };
     const A = P.frames[t0], B = P.frames[t1];
     const pos = i => [A.pos[i][0] + (B.pos[i][0] - A.pos[i][0]) * f, A.pos[i][1] + (B.pos[i][1] - A.pos[i][1]) * f];
 
     M.splats.forEach(s => blob(ctx, fx(s.x), fy(s.y), 5.5 * u, s.seed, s.c));
+    // Setting the break: rings on the bunkers he can take, and a line from each player to where he will run.
+    if (setup) {
+      P.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; ctx.strokeStyle = 'rgba(255,225,77,.95)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(fx(q.x), fy(q.y), 6.2 * u, 0, 7); ctx.stroke(); ctx.setLineDash([]); });
+      P.tgt.forEach((tg, i) => { const a0 = P.frames[0].pos[i], on = i === M.openWho;
+        ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.55)'; ctx.lineWidth = on ? 3 : 1.5; ctx.setLineDash(on ? [] : [5, 4]); ctx.beginPath(); ctx.moveTo(fx(a0[0]), fy(a0[1])); ctx.lineTo(fx(tg[0]), fy(tg[1])); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = S.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = on ? 3 : 1.5; ctx.beginPath(); ctx.arc(fx(tg[0]), fy(tg[1]), 2.6 * u, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = `700 ${2.8 * u}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(M.names[i].charAt(0), fx(tg[0]), fy(tg[1]) + 0.5); });
+    }
 
     // Paint in the air. Bunkers are solid in the match itself: a player only shoots at someone he has a clear line
     // to, leaning out of his bunker if he has to. Paint thrown at a hidden player, and any miss, splats on the
@@ -2508,6 +2542,10 @@
     }
   }
   window.addEventListener('resize', () => { if (match) draw(); });
+  document.addEventListener('click', e => {
+    const c = e.target && e.target.id === 'field' ? e.target : null; if (!c || !match || match.phase !== 'coach' || !match.geo) return;
+    const r = c.getBoundingClientRect(), g = match.geo; coachTap((e.clientX - r.left - g.ox) / g.pw, (e.clientY - r.top - g.oy) / g.ph);
+  });
 
   /* ---------- Boot ---------- */
   function start(d) {

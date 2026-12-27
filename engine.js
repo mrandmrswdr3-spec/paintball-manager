@@ -103,12 +103,10 @@
     const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4, shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
     // One bunker unit in field units, matching how the screen sizes the field inside its canvas.
     const ux = 0.0494 / (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))), uy = 0.0464 / (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
-    const add = (x, y, kind) => out.push({ x, y, kind, hw: BK[kind][0] * ux, hh: BK[kind][1] * uy });
-    ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di); add(x, y, kind); add(x, 1 - y, kind); }));
-    LN.forEach((lx, li) => add(PB.laneX(lx, F), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2)));
-    const base = out.filter((b, i) => i % 2 === 0 || b.y === 0.5);
+    const add = (x, y, kind, id) => out.push({ x, y, kind, id: id || '', hw: BK[kind][0] * ux, hh: BK[kind][1] * uy });
+    ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di); add(x, y, kind, (di ? 'm' : 'b') + li); add(x, 1 - y, kind, (di ? 'M' : 'B') + li); }));
+    LN.forEach((lx, li) => add(PB.laneX(lx, F), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2), 'c' + li));
     (F.extra || []).forEach(e => { if (out.some(q => q.y >= 0.5 && Math.abs(q.x - e[0]) < 0.1 && Math.abs(q.y - e[1]) < 0.07)) return; add(e[0], e[1], e[2]); add(1 - e[0], 1 - e[1], e[2]); });
-    void base;
     return out;
   };
   // Does the straight line a-b pass through bunker q? (Segment against a box.)
@@ -325,7 +323,7 @@
   // teammates are harder to hit.
   PB.CALL = { push: { name: 'Push', does: 'Runs up the field for a close shot. Exposed while he runs.' }, hold: { name: 'Hold', does: 'Digs in. Much harder to hit, but his own aim drops.' }, cover: { name: 'Cover', does: 'Lays down fire. Teammates are harder to hit; his own aim drops.' } };
   PB.CALL_TUNE = { push: 0.2, pushAim: 1.5, dug: 0.7, dugAim: 0.85, cover: 0.72, coverAim: 0.93 };
-  PB.hearOdds = com => clamp(0.45 + 0.5 * (com == null ? 50 : com) / 99, 0.5, 0.97);
+  PB.hearOdds = () => 1;   // a call is always heard: an order that is ignored half the time is not coaching
   PB.pointOrder = function (X, team, slot, kind, rand) {
     const p = X.ps[team * X.n + slot];
     if (!p || !p.alive || !PB.CALL[kind]) return { ok: false, dead: true };
@@ -366,9 +364,18 @@
   PB.pointInitK = function (A, B, planA, planB, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
-    return PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
+    const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
+    if (opts && opts.openA) PB.setOpens(X, 0, opts.openA);
+    return X;
   };
 
+  // The coach's opening spots: which bunker each player runs to off the break. ids are bunker ids on his own side
+  // ('b0' back row, 'm1' middle row, 'c2' on the 50; the number is the lane, left to right). null keeps the plan's spot.
+  PB.OPEN_BEHIND = 0.055;
+  PB.setOpens = function (X, team, ids) {
+    (ids || []).forEach((id, slot) => { if (!id) return; const q = X.bk.find(b => b.id === id), p = X.ps[team * X.n + slot]; if (!q || !p) return;
+      p.tx = q.x; p.ty = team === 0 ? q.y + PB.OPEN_BEHIND : q.y - PB.OPEN_BEHIND; p.wide = false; p.open = id; });
+  };
   // Rating gap to win chance, fitted to the match sim: +10 rating is about 68%, +20 about 83%.
   PB.ELO_DIV = 29;
   PB.ratingOdds = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / PB.ELO_DIV));
