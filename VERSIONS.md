@@ -51,3 +51,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 43 | Dec 26 21:59 | Gear room: swipe through markers one card at a time |
 | 44 | Dec 26 22:03 | Home field starts as a backyard and grows with the complex |
 | 45 | Dec 26 22:04 | Careers gets its own page under Team |
+| 46 | Dec 26 22:09 | Player card trimmed; gear room opens on the right marker; marker picker fits the screen |

@@ -542,8 +542,8 @@
     const open = rung('w5'), t = S.unlocked, all = S.players.reduce((n, p) => n + PB.payFor(p, t), 0);
     const rows = S.players.slice().sort((a, b) => PB.payFor(b, t) - PB.payFor(a, t)).map(p => {
       const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f], nx = PB.promo(p), pc = PB.promoCost(p, t), on = ui.carOpen === p.id, i = slotOf(p.id);
-      const row = `<div class="card${on ? '' : ' soft'}" style="gap:8px"><div class="row"><div style="min-width:0"><b>${esc(p.name)}</b> <span class="muted">· ${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span><br><span>${esc(p.job.n)}</span> <span class="muted">· ${F.name}</span></div><div style="text-align:right;flex:none"><span class="tag gold">${money(PB.payFor(p, t))} a day</span><br><span class="muted">${-PB.energyCost(p, 'work')} energy</span></div></div>
-        <div class="row">${open && nx ? `<button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${nx.x ? 'Train' : 'Promote'} · ${money(pc)}</button>` : '<span></span>'}<button class="btn small ghost" data-act="career-open" data-id="${p.id}">${on ? 'Close' : 'Other careers'}</button></div></div>`;
+      const row = `<div id="car-${p.id}" class="card${on ? '' : ' soft'}" style="gap:8px;scroll-margin-top:8px"><div class="row"><div style="min-width:0"><b>${esc(p.name)}</b> <span class="muted">· ${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span><br><span>${esc(p.job.n)}</span> <span class="muted">· ${F.name}</span></div><div style="text-align:right;flex:none"><span class="tag gold">${money(PB.payFor(p, t))} a day</span><br><span class="muted">${-PB.energyCost(p, 'work')} energy</span></div></div>
+        <div class="row">${open && nx && !on ? `<button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${nx.x ? 'Train' : 'Promote'} · ${money(pc)}</button>` : '<span></span>'}<button class="btn small ghost" data-act="career-open" data-id="${p.id}">${on ? 'Close' : 'Other careers'}</button></div></div>`;
       return row + (on ? careerCard(p) : '');
     }).join('');
     return `<div class="row"><h2>Careers</h2><span class="tag gold">${money(all)} a work day</span></div>
@@ -1169,30 +1169,24 @@
   }
   function viewPlayer(p) {
     const sl = slotOf(p.id), role = sl >= 0 ? PB.SLOTS[sl] : null, m = mkOf(p), eff = PB.effective(p, role, S.gear, m, S.staff.tech), ms = PB.markerStats(m);
-    const pos = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${PB.SLOTS.map((r, i) => `<button data-act="p-slot" data-id="${p.id}" data-slot="${i}" aria-pressed="${sl === i}">${PB.SLOT_NAME[r]}<small>${sl === i ? 'here now' : esc(first(byId(S.lineup[i]).name))}</small></button>`).join('')}</div>`;
     let week = '';
     if (prepping()) {
       week = `<div class="card"><div class="eyebrow">This week · day ${S.day} of ${PB.PREP_DAYS}</div>${jobSeg(p)}
         <div class="muted">${esc(p.job.n)} pays ${money(PB.payFor(p, S.unlocked))} a day${p.job.r ? ' after ' + p.job.r + ' raise' + (p.job.r > 1 ? 's' : '') : ''}. Run the days from HQ.</div></div>`;
     }
-    week += careerCard(p);
+    { const at0 = PB.fieldOf(p.job);
+      week += `<div class="card soft"><div class="row"><div style="min-width:0"><div class="eyebrow">Career · ${PB.FIELDS[at0.f].name}</div><b>${esc(p.job.n)}</b> <span class="muted">· ${money(PB.payFor(p, S.unlocked))} a day · ${-PB.energyCost(p, 'work')} energy</span></div><button class="btn small ghost" data-act="career-go" data-id="${p.id}" style="flex:none">Careers ›</button></div></div>`; }
     const ml = PB.moodLevel(p.mood), hl = PB.healthLevel(p.health), fd = PB.formDelta(p);
     const wants = (p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b><span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span></div><div class="muted">${esc(w.note)}</div></div>`; }).join('');
     const DO = {
-      play: 'Put him in the lineup: pick a spot under Position.', pos: 'Move him to ' + PB.SLOT_NAME[p.pref] + ' under Position.', win: 'Win matches. Nothing to set for him here.',
+      play: 'Put him in the lineup: on the Team field, tap him, then tap the starter he replaces.', pos: 'Move him to ' + PB.SLOT_NAME[p.pref] + ': on the Team field, tap him, then tap the player in that spot.', win: 'Win matches. Nothing to set for him here.',
       gear: 'Give him a better marker: tap Pick a marker below, or buy one in the Gear room.', train: 'Set him to train a stat this week.',
       stage: 'Enter the biggest tournament you have unlocked.', rest: 'Give him a Rest day this week.'
     };
     const wantHelp = (p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b><span class="chip ${w.ok ? 'up' : 'down'}">${w.ok ? '✓ Met' : '✗ Not met'}</span></div><div class="muted">${esc(w.note)}</div>${w.ok ? '' : '<div><b>What to do:</b> ' + DO[k] + '</div>'}</div>`; }).join('');
-    const wellOn = `<div class="card"><div class="eyebrow">Mood and health</div>
-      <div class="row"><span><b>${ml.name}</b> <span class="muted">· mood ${p.mood}</span></span><span><b>${hl.name}</b> <span class="muted">· health ${p.health}</span></span></div>${meters(p)}
-      <div class="muted">${fd === 0 ? 'Playing at his normal level.' : 'Playing <b>' + (fd > 0 ? '+' : '') + fd + '</b> on every stat because of ' + [ml.d ? 'mood' : '', hl.d ? 'health' : ''].filter(Boolean).join(' and ') + '.'}${ml.train !== 1 ? ' Training works ' + (ml.train > 1 ? 'better' : 'worse') + ' for him right now.' : ''}</div>
-      <div class="eyebrow" style="margin-top:4px">Why his mood is ${p.mood >= 60 ? 'holding' : 'down'}</div>
-      <div class="muted">${first(p.name)} plays for ${(p.wants || []).length === 2 ? 'two' : 'three'} things besides money. Each one is met or not met right now.</div>${wantHelp}
-      <div class="muted">Checked once a week: each ✓ adds ${PB.MOOD_STEP.met}, each ✗ takes ${-PB.MOOD_STEP.unmet}.</div></div>`;
-    const well = moodOn() ? wellOn : `<div class="card"><div class="eyebrow">Health</div>
-      <div class="row"><span><b>${hl.name}</b> <span class="muted">· health ${p.health}</span></span></div>${meters(p)}
-      <div class="muted">${hl.d === 0 ? 'Playing at his normal level.' : 'Playing <b>' + hl.d + '</b> on every stat because he is ' + hl.name.toLowerCase() + '.'} A Rest day gives back ${PB.ENERGY.rest}.</div></div>`;
+    const well = moodOn() ? `<div class="card"><div class="eyebrow">Mood · ${ml.name}</div>
+      <div class="muted">${ml.train !== 1 ? 'Training works ' + (ml.train > 1 ? 'better' : 'worse') + ' for him right now. ' : ''}${first(p.name)} plays for ${(p.wants || []).length === 2 ? 'two' : 'three'} things besides money. Each one is met or not met right now.</div>${wantHelp}
+      <div class="muted">Checked once a week: each ✓ adds ${PB.MOOD_STEP.met}, each ✗ takes ${-PB.MOOD_STEP.unmet}.</div></div>` : '';
     const picker = ui.pickMk ? `<div class="pick">${S.markers.map(x => { const o = x.pid ? byId(x.pid) : null; return `<button data-act="p-marker" data-id="${p.id}" data-mk="${x.id}"><span><b>${esc(mkName(x))}</b><br><span class="muted">${mkSummary(x)}</span></span><span class="muted">${x.pid === p.id ? 'carrying' : o ? 'swap with ' + esc(first(o.name)) : 'in the gear bag'}</span></button>`; }).join('')}${m ? `<button data-act="p-marker" data-id="${p.id}" data-mk="0"><span><b>No marker</b><br><span class="muted">Use a rental and put this one in the gear bag</span></span><span class="muted">rental</span></button>` : ''}</div>` : '';
     const gear = `<div class="card"><div class="row"><div><div class="eyebrow">Carrying</div><h3>${m ? esc(mkName(m)) : 'Rental marker'}</h3></div><button class="btn small ghost" data-act="p-pickmk">${ui.pickMk ? 'Close' : 'Pick a marker'}</button></div>
       ${picker}
@@ -1201,7 +1195,7 @@
       ${(() => { const c = autoEquip(p, false); return `<button class="btn small ${c.length ? 'go' : ''}" data-act="p-auto" data-id="${p.id}" style="justify-self:start" ${c.length ? '' : 'disabled'}>Equip best unused</button><div class="muted">${c.length ? 'Would equip: ' + esc(c.join(', ')) + '. Nothing is bought.' : 'Already carrying the best unused gear.'}</div>`; })()}
       ${m ? '<div class="muted">' + PB.PART_SLOTS.map(k => PB.SLOT_LABEL[k] + ': <b>' + esc(PB.ITEM[m[k]].name) + '</b>').join('<br>') + '</div>' : ''}
       <div class="muted">Team gear: <b>${PB.GEAR.cleats.levels[S.gear.cleats]}</b>, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
-      <button class="btn small ghost" data-act="go-shop" style="align-self:flex-start">Upgrades happen in the Gear room ›</button></div>`;
+      <button class="btn small ghost" data-act="go-shop" data-mk="${m ? m.id : 0}" style="align-self:flex-start">${m ? 'Upgrade this marker in the Gear room ›' : 'Buy him a marker in the Gear room ›'}</button></div>`;
     const sub = subFor(p), armed = ui.armed === 'rel' + p.id;
     const release = `<div class="card soft"><div class="eyebrow">Release</div>
       ${S.players.length <= (fmtN() === 5 ? 5 : 3) ? '<div class="muted">You need ' + (fmtN() === 5 ? 'five players for this tournament' : 'three players') + '. Sign a replacement from Recruits on the Team tab first.</div>'
@@ -1211,9 +1205,11 @@
       <div class="card"><div class="row"><div><span class="slot">${role ? PB.SLOT_NAME[role] : 'Bench'}</span><br><span class="pname" style="font-size:21px">${esc(p.name)}</span></div><span class="big" style="font-size:44px">${PB.rating([eff])}</span></div>
         <div>${prefTag(p)} ${role && p.pref === role ? '<span class="tag you">+' + PB.ROLE_BONUS + ' in position</span>' : ''} ${jobTag(p)}</div>
         ${statRows(p, eff)}
-        <div class="muted">Striped is the bonus from gear and position.</div></div>
+        <div class="muted">Striped is the bonus from gear and position.</div>
+        ${meters(p)}
+        <div class="muted"><b>${hl.name}</b>. ${fd === 0 ? 'Playing at his normal level.' : 'Playing <b>' + (fd > 0 ? '+' : '') + fd + '</b> on every stat because of ' + [moodOn() && ml.d ? 'mood' : '', hl.d ? 'health' : ''].filter(Boolean).join(' and ') + '.'} A Rest day gives back ${PB.ENERGY.rest} health.</div>
+        <div class="muted">${sl >= 0 ? 'Starting at ' + PB.SLOT_NAME[role] + '.' : 'On the bench.'} Change his spot on the lineup field.</div></div>
       ${playerCard(p, role)}
-      <div class="card"><div class="eyebrow">Position</div>${pos}<div class="muted">${sl >= 0 ? 'Tap another spot to trade places.' : 'On the bench. Tap a spot to put him in.'}</div></div>
       ${well}${week}${gear}${release}`;
   }
 
@@ -1347,7 +1343,7 @@
     const row = q => { const qm = mkOf(q), i = slotOf(q.id), has = qm && qm.id === m.id;
       return `<button data-act="mk-assign" data-id="${q.id}" ${has ? 'disabled' : ''}><span><span class="postag">${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span> <b>${esc(q.name)}</b></span><span class="muted">${has ? 'has it now' : qm ? 'swap for ' + esc(mkName(qm)) : 'has a rental'}</span></button>`; };
     const st = S.players.filter(q => slotOf(q.id) >= 0).sort((a, b) => slotOf(a.id) - slotOf(b.id)), bn = S.players.filter(q => slotOf(q.id) < 0);
-    return `<div class="pick"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div><div class="picksub">Starters</div>${st.map(row).join('')}${bn.length ? '<div class="picksub">Bench</div>' + bn.map(row).join('') : ''}${owner ? `<button data-act="mk-assign" data-id="0"><span><b>${rackLabel}</b></span><span class="muted">nobody carries it</span></button>` : ''}</div>`;
+    return `<div class="pick who"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div><div class="picksub">Starters</div>${st.map(row).join('')}${bn.length ? '<div class="picksub">Bench</div>' + bn.map(row).join('') : ''}${owner ? `<button data-act="mk-assign" data-id="0"><span><b>${rackLabel}</b></span><span class="muted">nobody carries it</span></button>` : ''}</div>`;
   }
   function viewBay(m) {
     const seg = ui.baySeg === 'gear' || ui.baySeg === 'new' || !m ? (m ? ui.baySeg : 'new') : ui.mkSlot;
@@ -2069,6 +2065,7 @@
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
       case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m, x: n.x || 0 }); break; }
+      case 'career-go': ui.player = 0; ui.teamTab = 'careers'; ui.carOpen = +d.id; ui.fieldsOpen = 0; tab = 'team'; render(); { const el = document.getElementById('car-' + d.id); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } return;
       case 'career-open': ui.carOpen = ui.carOpen === +d.id ? 0 : +d.id; ui.fieldsOpen = 0; break;
       case 'career-fields': ui.fieldsOpen = ui.fieldsOpen === +d.id ? 0 : +d.id; break;
       case 'career-field': { const p = byId(+d.id), t = p ? PB.switchTo(p, d.k) : null, c = p ? PB.switchCost(p, S.unlocked) : 0; if (!p || !t || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · moved to ' + PB.FIELDS[t.f].name, c); p.job = { f: t.f, l: t.l, n: t.n, m: t.m, r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; ui.fieldsOpen = 0; break; }
@@ -2087,7 +2084,7 @@
       case 'open-player': ui.player = +d.id; ui.sqSel = 0; ui.teamTab = 'players'; ui.pickMk = false; ui.slotPick = ''; tab = 'team'; render(); $('#view').scrollTop = 0; return;
       case 'close-player': ui.player = 0; ui.pickMk = false; ui.slotPick = ''; break;
       case 'team-tab': ui.teamTab = d.k; break;
-      case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
+      case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; ui.marker = 0; ui.giveMk = 0; if (+d.mk && S.markers.some(x => x.id === +d.mk)) { ui.bayMk = +d.mk; if (ui.baySeg === 'new' || ui.baySeg === 'gear') ui.baySeg = ''; } else if (d.mk === '0') ui.baySeg = 'new'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'p-pickmk': ui.pickMk = !ui.pickMk; ui.slotPick = ''; break;
       case 'sq-tap': {
         const id = +d.id, a = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0;

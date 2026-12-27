@@ -248,3 +248,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 ## Done 12/26 (late night): Careers page (Tray: "very clunky to go find it")
 - Team tabs are now Players, Careers, Staff, Fans. Careers lists every player with job, field, pay a day and energy a day, sorted by pay, with Promote on the row and "Other careers" opening the full card. Team total per work day at the top.
 - The career card is still on each player's own card too.
+
+## Done 12/26 (late night): player card trimmed (Tray walked the card)
+- Health (and the mood bar) moved into the top card; the separate Health card is gone. Mood card keeps only what he plays for.
+- Position buttons removed from the card; one line says where he plays. Lineup changes happen on the field.
+- Career on the card is one line with a Careers button that opens the Careers page on that player.
+- Pick a marker list no longer runs wider than the screen (my CSS from the marker-assign change caused it).
+- "Upgrade this marker in the Gear room" lands on that player's marker, not the first one.
+- Tray likes the Carrying section as is.
