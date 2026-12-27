@@ -1343,11 +1343,11 @@
   }
 
   // Sounds are built in the browser (no sound files) and played the way music is, so a phone's silent switch
-  // does not mute them: a metal clank when a part goes on, a chime when something is bought.
+  // does not mute them: an impact wrench when a part goes on, a chime when something is bought.
   const SFX = {};
   function sfxClip(kind) {
     if (SFX[kind]) return SFX[kind];
-    const rate = 22050, dur = kind === 'bolt' ? 0.5 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
+    const rate = 22050, dur = kind === 'bolt' ? 0.6 : 0.3, n = Math.floor(rate * dur), buf = new Float32Array(n);
     const tone = (at, f, d, vol, shape) => { const a = Math.floor(at * rate), len = Math.floor(d * rate); for (let i = 0; i < len && a + i < n; i++) { const t = i / rate, ph = 2 * Math.PI * f * Math.pow(0.6, t / d) * t; const w = shape === 'square' ? (Math.sin(ph) > 0 ? 1 : -1) : shape === 'noise' ? Math.sin(ph) * 0.4 + (((i * 9301 + 49297) % 233280) / 116640 - 1) * 0.6 : Math.sin(ph); buf[a + i] += w * vol * Math.exp(-6 * t / d); } };
     // A part going on: metal on metal. A hard clank (a struck steel bar: partials that are not in tune with each
     // other, dying fast, with a click of noise on the strike), then a smaller latch click as it seats. No melody.
@@ -1355,7 +1355,16 @@
       for (let i = 0; i < len && a + i < n; i++) { const t = i / rate; let w = 0; for (const [r, g] of P) w += g * Math.sin(2 * Math.PI * f0 * r * t) * Math.exp(-t * (9 + r * 5) / (d * 2.2));
         sd = (sd * 1103515245 + 12345) & 0x7fffffff; lp += (((sd / 0x7fffffff) * 2 - 1) - lp) * 0.18; w += lp * 2.2 * Math.exp(-t * 90);   // the strike: a dull thud, not a tick
         buf[a + i] += w * vol * 0.36; } };
-    if (kind === 'bolt') { metal(0, 185, 0.42, 1); metal(0.006, 262, 0.3, 0.55); metal(0.26, 410, 0.16, 0.3); }
+    // Fitting a part: an impact wrench, like a tyre change. A motor whine with the hammer rattling inside it,
+    // one long burst and one short one to snug it up.
+    const wrench = (at, d, vol) => { const a = Math.floor(at * rate), len = Math.floor(d * rate); let sd = 4321, lp = 0, ph = 0;
+      for (let i = 0; i < len && a + i < n; i++) { const t = i / rate, u = t / d;
+        const hz = 34 - 8 * u, k = (t * hz) % 1, hit = Math.exp(-k * 9);                      // the hammer: about 30 knocks a second, slowing as it tightens
+        ph += 2 * Math.PI * (150 + 60 * (1 - u)) / rate; const motor = (ph / Math.PI % 2) - 1;   // the motor: a rough buzz that drops as it loads up
+        sd = (sd * 1103515245 + 12345) & 0x7fffffff; lp += (((sd / 0x7fffffff) * 2 - 1) - lp) * 0.45;
+        const env = Math.min(1, t * 60) * Math.min(1, (d - t) * 30);
+        buf[a + i] += (motor * 0.22 + lp * 0.9 * hit + Math.sin(2 * Math.PI * 620 * t) * 0.25 * hit) * env * vol * 1.05; } };
+    if (kind === 'bolt') { wrench(0, 0.34, 1); wrench(0.42, 0.14, 0.9); }
     else { tone(0, 780, 0.1, 0.5, 'sine'); tone(0.1, 1170, 0.18, 0.5, 'sine'); }
     const bytes = new Uint8Array(44 + n * 2), v = new DataView(bytes.buffer), str = (o, t) => { for (let i = 0; i < t.length; i++) bytes[o + i] = t.charCodeAt(i); };
     str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
@@ -1865,7 +1874,7 @@
     }
     const targets = document.querySelectorAll(sel);
     targets.forEach(el => el.classList.add('tour-hl'));
-    if (targets[0] && sel !== '#view' && targets[0].scrollIntoView) targets[0].scrollIntoView({ block: 'center' });
+    if (targets[0] && sel !== '#view') intoView(targets[0], 'center');
   }
   function tourTo(i) {
     if (i >= TOUR.length || i < 0) { ui.tour = -1; S.tut = true; save(); go('hq'); return; }
@@ -1874,6 +1883,7 @@
   }
 
   function render() {
+    noSide();
     const view = $('#view');
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
@@ -1995,6 +2005,16 @@
   }
   // Money that has to fit a narrow card: $9,950 stays as it is, $52,581 becomes $52.6k, $1,240,000 becomes $1.24m.
   const moneyK = n => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : Math.abs(n) >= 1e4 ? '$' + (n / 1e3).toFixed(1) + 'k' : money(n);
+  // Bring something into view by scrolling the page up or down only. The browser's own scrollIntoView also slides
+  // the screen sideways when anything pokes past the edge, which pushed the money off the top of the screen.
+  function intoView(el, where) {
+    const v = document.getElementById('view'); if (!el || !v || !el.getBoundingClientRect) return;
+    const r = el.getBoundingClientRect(), vr = v.getBoundingClientRect();
+    v.scrollTop += where === 'start' ? r.top - vr.top - 8 : r.top - vr.top - (v.clientHeight - r.height) / 2;
+    noSide();
+  }
+  function noSide() { const v = document.getElementById('view'); if (v && v.scrollLeft) v.scrollLeft = 0; const de = document.documentElement; if (de.scrollLeft) de.scrollLeft = 0; if (document.body.scrollLeft) document.body.scrollLeft = 0; if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }
+  window.addEventListener('scroll', noSide, { passive: true });
   const decided = m => m.score[0] >= 2 || m.score[1] >= 2;
   // Opening spots the coach has set, per team size. null for a slot means "where the plan sends him".
   const opens = () => { const n = fmtN(); S.opens = S.opens || {}; const a = S.opens[n]; return Array.isArray(a) && a.length === n ? a : (S.opens[n] = Array.from({ length: n }, () => null)); };
@@ -2250,7 +2270,7 @@
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
       case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m, x: n.x || 0 }); break; }
-      case 'career-go': ui.player = 0; ui.teamTab = 'careers'; ui.carOpen = +d.id; ui.fieldsOpen = 0; tab = 'team'; render(); { const el = document.getElementById('car-' + d.id); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } return;
+      case 'career-go': ui.player = 0; ui.teamTab = 'careers'; ui.carOpen = +d.id; ui.fieldsOpen = 0; tab = 'team'; render(); intoView(document.getElementById('car-' + d.id), 'start'); return;
       case 'career-open': ui.carOpen = ui.carOpen === +d.id ? 0 : +d.id; ui.fieldsOpen = 0; break;
       case 'career-fields': ui.fieldsOpen = ui.fieldsOpen === +d.id ? 0 : +d.id; break;
       case 'career-field': { const p = byId(+d.id), t = p ? PB.switchTo(p, d.k) : null, c = p ? PB.switchCost(p, S.unlocked) : 0; if (!p || !t || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · moved to ' + PB.FIELDS[t.f].name, c); p.job = { f: t.f, l: t.l, n: t.n, m: t.m, r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; ui.fieldsOpen = 0; break; }

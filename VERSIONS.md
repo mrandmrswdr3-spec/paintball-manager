@@ -71,3 +71,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 63 | Dec 26 23:37 | Sweep: bench wraps into rows, page cannot slide sideways |
 | 64 | Dec 26 23:44 | First-person prototype (In the game) added as a separate page |
 | 65 | Dec 27 13:04 | Seasons: league schedule, table by win rate, weeks that differ, invite-only grand tournaments |
+| 66 | Dec 27 13:55 | Impact wrench sound; page can no longer slide and hide the money |
