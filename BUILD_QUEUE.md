@@ -380,3 +380,11 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Not restyled on purpose: the gear room (dark, he likes it) and the match field.
 - Mockup canvas: https://claude.ai/artifact/PjEk3Pp9gu1XFjE4bD6Sem
 - NEXT (his call): roster churn at season end. Match queue still open: position as a real counter, mid-point "go to that bunker" call, balance pass on calls.
+
+## Done 12/27: lesson, paint and teammates that react (Tray: "I love controlling but can we get an ingame tutorial" + picked "ammo, and teammates who react to what you do")
+- LESSON: the first time you play a player, once he is behind his bunker the point pauses and a yellow card above the field walks four steps: tap a ringed opponent, tuck in, run to a bunker, done. The point stands still until each tap. Skip on the card; "Show the lesson" under the field brings it back. Seen-flag is on the phone (paintball-manager-youtut), not in the save. If you are tagged mid-lesson it shows again next point.
+- PAINT: 8 bursts in the hopper, 2 pods (24 bursts a point). One burst per tick of shooting. Empty hopper reloads by itself when tucked in (2 ticks); Reload button swaps a pod early. Dots under YOU show the hopper. PB.YOU.hopper/pods/reload, first guesses (6 was tried and was too tight).
+- TEAMMATES: (1) cover: while you run, any opponent a teammate has a line on shoots at you 35% worse; (2) focus: teammates favour the man you are shooting at; (3) fill: when you move up, the settled teammate behind you takes the bunker you left (not one told to hold). All only when someone is taken over; ordinary points unchanged (checked same-dice).
+- Measured, scripted not human, 1,200 even points: engine alone 50%; taken-over with paint 44-50% depending on position and habit; with no paint limit it was 49-54%. So paint costs a few points and a careless player is slightly worse than the computer.
+- Tests: youtest.js (now with paint), tuttest.py (lesson steps in a browser). Not tested: reload button by a person, lesson on a short phone (card pushes the field down; it sticks to the top when scrolling).
+- Not built: gear changing hopper size; teammates calling out; playing during a Sim.

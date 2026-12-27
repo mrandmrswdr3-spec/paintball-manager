@@ -202,9 +202,10 @@
     // The player you control. A snap shot (the first moment out) is hard to answer but less sure; staying out steadies the aim.
     if (g.you && !g.moving && (g.outT || 0) <= 1) p *= PB.YOU.snapSafe;
     if (s.you && !s.moving) p *= (s.outT || 0) <= 1 ? PB.YOU.snapAim : PB.YOU.setAim;
+    if (g.you && g.moving && s.cvd) p *= PB.YOU.cover;   // a teammate is putting paint on this shooter while you run
     return Math.min(p, 0.6);
   }
-  PB.YOU = { snapSafe: 0.35, snapAim: 0.85, setAim: 1.25 };
+  PB.YOU = { snapSafe: 0.35, snapAim: 0.85, setAim: 1.25, hopper: 8, pods: 2, reload: 2, cover: 0.65, focus: 3 };
   PB.TUNE = { moving: 1.2, wideRun: 0.25, rushVsWide: 2.6, flankAngle: 3.0, holdLane: 1.17, rushVsHold: 1.25, rushVsFlank: 1.15, flankVsHold: 1.05,
     dodge: 1.8, wind: 1.8, cover: 0.6, shortHand: 0.5, focus: 0.7, comFlank: 1.2, comSpot: 0.5, comAim: 60 };
   // How hard a point is on each position (Front runs the most), and who carries each team skill.
@@ -243,6 +244,11 @@
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
         if (p.you) p.outT = p.out && !p.moving ? (p.outT || 0) + 1 : 0;
+        // Paint: an empty hopper is refilled from a pod, but only while he is tucked in, and it takes a moment.
+        if (p.you && p.balls != null) {
+          if (p.reload > 0) { if (!p.out && !p.moving && --p.reload === 0) p.balls = PB.YOU.hopper; }
+          else if (p.balls === 0 && p.pods > 0 && !p.out && !p.moving) { p.pods--; p.reload = PB.YOU.reload; }
+        }
       }
       // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
       // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
@@ -270,10 +276,14 @@
       for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(rand() * (i + 1)); const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
       }
+      // The player someone has taken over (if any). While he runs, any opponent a teammate has a line on is being shot at: cover.
+      const lead = ps.find(p => p.you && p.alive) || null;
+      if (lead) { let any = false; ps.forEach(e => { e.cvd = false; if (!lead.moving || !e.alive || e.team === lead.team) return; e.cvd = ps.some(m => m.alive && m !== lead && m.team === lead.team && PB.canSee(m, e, X.bk)); any = any || e.cvd; });
+        if (any && !lead.covTold) { lead.covTold = true; (X.notes = X.notes || []).push({ t, k: 'cover' }); } if (!lead.moving) lead.covTold = false; }
       for (const si of order) {
         const s = ps[si];
         if (!s.alive) continue;
-        if (s.you && (s.aim == null || (!s.out && !s.moving))) continue;   // he shoots only when you say so, and never from tucked in
+        if (s.you && (s.aim == null || (!s.out && !s.moving) || s.balls === 0)) continue;   // he shoots only when you say so, and never from tucked in
         const targets = [];
         let total = 0, blocked = -1;
         for (let gi = 0; gi < ps.length; gi++) {
@@ -283,6 +293,7 @@
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
+          if (lead && lead !== s && lead.team === s.team && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
           if (s.mark === gi) w += 4;                                   // the man he is running down
           if (LOS && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
@@ -293,7 +304,7 @@
         if (!targets.length) {
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
-          if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); }
+          if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
           if (!s.moving && !s.dug && !s.you) { s.blind = (s.blind || 0) + 1;
             if (s.blind >= (PB.LOS.patience[s.plan] || 3)) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
@@ -313,6 +324,7 @@
         const hit = rand() < (near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base));   // a rush team lives up close and wins more of these
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
+        if (s.you && s.balls > 0) s.balls--;
         if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
       }
       X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
@@ -402,7 +414,15 @@
   };
   /* Taking over a player. Mark him with p.you = true and he stops deciding for himself: he runs where youRun sends
      him, shoots only at p.aim, and only while leaning out (p.out = -1 left, 1 right; 0 is tucked in). */
-  PB.youRun = function (X, i, q) { const p = X.ps[i]; if (!p || !p.alive || !q) return; p.tx = q.x; p.ty = clamp(q.y + (p.team === 0 ? 1 : -1) * PB.OPEN_BEHIND, 0.03, 0.97); p.moving = true; p.settled = 0; p.out = 0; };
+  PB.youRun = function (X, i, q) { const p = X.ps[i]; if (!p || !p.alive || !q) return;
+    // Moving up? The teammate behind you fills the bunker you leave. Returns who, or -1.
+    const from = p.moving ? null : ownBk(p, X.bk), sg = p.team === 0 ? 1 : -1; let fill = -1;
+    if (from && (q.y - from.y) * sg < -0.02) { let bd = 9; X.ps.forEach((m, mi) => { if (!m.alive || m === p || m.team !== p.team || m.moving || m.dug || m.settled < 2 || (m.y - from.y) * sg < 0.03) return; const d = Math.hypot(m.x - from.x, m.y - from.y); if (d < bd) { bd = d; fill = mi; } });
+      if (fill >= 0) { const m = X.ps[fill]; m.tx = from.x; m.ty = clamp(from.y + sg * PB.OPEN_BEHIND, 0.03, 0.97); m.moving = true; m.settled = 0; } }
+    p.tx = q.x; p.ty = clamp(q.y + (p.team === 0 ? 1 : -1) * PB.OPEN_BEHIND, 0.03, 0.97); p.moving = true; p.settled = 0; p.out = 0; return fill; };
+  PB.youLoad = function (X, i) { const p = X.ps[i]; if (!p) return; p.balls = PB.YOU.hopper; p.pods = PB.YOU.pods; p.reload = 0; };
+  // Swap in a fresh pod now. He has to tuck in to do it.
+  PB.youReload = function (X, i) { const p = X.ps[i]; if (!p || !p.alive || p.moving || p.reload > 0 || !(p.pods > 0) || p.balls >= PB.YOU.hopper) return false; p.pods--; p.balls = 0; p.reload = PB.YOU.reload; p.out = 0; p.aim = null; return true; };
   // Which way he must lean to have a line on the man he is aiming at: -1, 1, or 0 for no shot from here.
   PB.youSide = function (X, i) {
     const p = X.ps[i], g = p && p.aim != null ? X.ps[p.aim] : null; if (!g || !g.alive || p.moving) return 0;

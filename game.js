@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 21, t: 'A lesson, paint and teammates who back you up', d: 'The first time you play as a player, the point pauses and walks you through it. You now carry paint: 8 bursts in the hopper and 2 pods, and you reload tucked in. Teammates cover your runs, shoot at your target and fill the bunker you leave.' },
     { v: 20, t: 'New look', d: 'Poster ink: cream paper, thick black outlines and chunkier labels on every screen. Nothing moved.' },
     { v: 19, t: 'Play as one of your players', d: 'In Coach it, pick a player and press Play as. Tap a bunker and he runs there. Tap a ringed opponent and he leans out and shoots. Tap your own bunker to tuck in. Your teammates play themselves.' },
     { v: 18, t: 'Seasons', d: 'Win the Backyard Brawl and you join a league: twelve weeks on a set schedule, a table ranked by win rate, weeks that are not all the same, and grand tournaments you have to be invited to.' },
@@ -1711,6 +1712,7 @@
 
   function viewMatch() {
     return `<div class="score"><span class="t">${esc(S.name)}</span><span class="n"><span class="a" id="sa">0</span>–<span class="b" id="sb">0</span></span><span class="t">${esc(match.opp.name)}</span></div>
+      <div id="youtut" hidden></div>
       <div class="fieldwrap"><canvas id="field" role="img" aria-label="Paintball field showing the match"></canvas></div>
       <div id="ticker" aria-live="polite"></div>
       <div id="mctl" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -2044,7 +2046,7 @@
   function runLive(m, opp, pt) {
     const lv = S.tour.live, cur = lv.cur, X = pt.X;
     if (cur.auto) { X.ps.forEach(p => { p.you = false; }); pt.you = null; }     // skipped: he plays himself again
-    else if (cur.you != null && X.ps[cur.you]) { pt.you = cur.you; X.ps[cur.you].you = true; indexPt(pt); return; }   // you play him: the point runs one tick at a time
+    else if (cur.you != null && X.ps[cur.you]) { pt.you = cur.you; X.ps[cur.you].you = true; PB.youLoad(X, cur.you); indexPt(pt); return; }   // you play him: the point runs one tick at a time
     for (;;) {
       const stop = cur.auto || pt.asks >= callsPer() ? null : pt.asks === 0 ? (x => x.outs.length > 0 || x.t >= 10) : (x => x.outs.length > pt.seen);
       const paused = PB.pointRun(X, pt.rng, stop);
@@ -2081,11 +2083,64 @@
       if (me.aim != null && !X.ps[me.aim].alive) { me.aim = null; me.out = 0; }
       if (me.aim != null && !me.moving) { const side = PB.youSide(X, P.you); if (!side && me.out) setTicker('No line on him now. Tucked in.'); me.out = side; if (!side) me.aim = null; }
     }
-    const was = me.alive;
+    const was = me.alive, b0 = me.balls, r0 = me.reload, n0 = (X.notes || []).length;
     const paused = PB.pointRun(X, P.rng, () => true);
-    if (was && !me.alive) { P.youOut = true; youPanel(); }
+    if (was && !me.alive) { P.youOut = true; tutEnd(false); youPanel(); }
+    else if (was) {
+      if ((X.notes || []).length > n0) setTicker('Your team is covering your run.');
+      if (b0 > 0 && me.balls === 0) setTicker(me.pods > 0 || me.reload > 0 ? 'Hopper empty! Tuck in to reload.' : 'Out of paint. Run, hide, or draw their fire.');
+      if (r0 > 0 && me.reload === 0) setTicker('Reloaded. ' + me.pods + (me.pods === 1 ? ' pod' : ' pods') + ' left.');
+      else if (!r0 && me.reload > 0) setTicker('Reloading… stay tucked in.');
+      youPaint(me);
+    }
     if (paused) indexPt(P); else endLive(M.m, M.opp, P);
   }
+  const youPaintText = me => me.reload > 0 ? 'Reloading…' : 'Paint ' + '●'.repeat(Math.max(0, me.balls)) + '○'.repeat(Math.max(0, PB.YOU.hopper - me.balls)) + ' · ' + me.pods + (me.pods === 1 ? ' pod' : ' pods');
+  function youPaint(me) { const el = $('#you-paint'); if (el) el.textContent = youPaintText(me); const rb = $('#you-reload'); if (rb) rb.disabled = !(me.pods > 0) || me.balls >= PB.YOU.hopper || me.reload > 0; }
+  function youReload() {
+    const M = match, P = M && M.m.points[M.pt], me = youOn(P); if (!me || !me.alive) return;
+    if (PB.youReload(P.X, P.you)) { setTicker('Reloading… stay tucked in.'); youPaint(me); draw(); }
+  }
+  /* ---- The lesson: the first time you play a player, the point stops and walks you through shoot, tuck in, run. ---- */
+  const TUT_KEY = 'paintball-manager-youtut';
+  const tutSeen = () => { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } };
+  function tutEnd(done) { const M = match; if (M) M.tut = null; const el = $('#youtut'); if (el) el.hidden = true; if (done) { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } } }
+  function tutShow(M, step, text, btn) {
+    const el = $('#youtut'); if (!el) return;
+    el.hidden = false;
+    el.innerHTML = `<div class="row"><div class="eyebrow">Lesson · ${step} of 4${M.tut && M.tut.hold ? ' · the point is paused' : ''}</div><button class="tourskip" data-act="tut-skip">Skip</button></div><div>${text}</div>${btn ? '<button class="btn small" data-act="tut-ok" style="justify-self:start">Got it</button>' : ''}`;
+    el.scrollIntoView && $('#view') && ($('#view').scrollTop = 0);
+  }
+  const youSees = (X, i) => { const me = X.ps[i]; if (me.moving) return 0; let n = 0; X.ps.forEach((g, gi) => { if (g.team === me.team || !g.alive) return; const k = me.aim; me.aim = gi; if (PB.youSide(X, i)) n++; me.aim = k; }); return n; };
+  // Called every frame while you play. Returns true while the point should stand still.
+  function tutStep(M, P) {
+    const me = youOn(P); if (!me || !me.alive) return false;
+    const X = P.X, T = M.tut;
+    if (!T) {
+      if (M.tutOff || tutSeen() || me.moving || X.t < 2) return false;
+      M.tut = { s: 1, hold: true };
+      tutShow(M, 1, youSees(X, P.you) ? 'The white ring is <b>you</b>. You are tucked in behind your bunker, so nobody in front can hit you. A <b>dashed ring</b> marks an opponent you can hit from here. <b>Tap one.</b>'
+        : 'The white ring is <b>you</b>. You are tucked in, so nobody in front can hit you. Nobody is in sight from here, so <b>tap a bunker further up</b> to run to it.');
+      return true;
+    }
+    if (T.s === 1) {
+      if (me.moving) { T.s = 4; T.hold = false; T.until = performance.now() + 9000; tutShow(M, 4, 'You are <b>running</b>, and in the open until you get there. When you arrive, tap a dashed-ring opponent to shoot, and tap your own bunker to tuck in. That is the whole game.', true); tutEnd2(M); return false; }
+      if (me.aim != null) { T.s = 2; T.hold = false; T.t0 = X.t; tutShow(M, 2, 'You are <b>leaning out and shooting</b>. Each burst uses paint: the dots under you. The longer you stay out, the easier you are to hit.'); return false; }
+      return true;
+    }
+    if (T.s === 2) {
+      if (!me.out && me.aim == null) { T.s = 3; T.hold = true; tutShow(M, 3, 'Tucked in and safe again. An empty hopper reloads by itself while you are tucked in. Now <b>tap another bunker</b> and you run to it. A teammate behind you will fill the one you leave.'); return true; }
+      if (!T.hold && X.t >= T.t0 + 2) { T.hold = true; tutShow(M, 2, 'That is long enough out there. <b>Tap your own bunker</b> to tuck back in.'); }
+      return T.hold;
+    }
+    if (T.s === 3) {
+      if (me.moving) { T.s = 4; T.hold = false; T.until = performance.now() + 9000; tutShow(M, 4, 'You are <b>running</b>, and in the open until you get there. Your team covers you if they can. Run, lean out, tuck in: that is the whole game.', true); tutEnd2(M); return false; }
+      return true;
+    }
+    if (T.s === 4 && performance.now() > T.until) tutEnd(true);
+    return false;
+  }
+  function tutEnd2() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* ignore */ } }
   function youPanel() {
     const M = match, ctl = $('#mctl'); if (!M || !ctl) return;
     const P = M.m.points[M.pt], me = youOn(P), ids = lineupIds();
@@ -2094,7 +2149,10 @@
     M.speed = 1;
     ctl.innerHTML = `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">You are ${esc(first(byId(ids[P.you]).name))} · ${PB.SLOT_NAME[PB.rolesFor(ids.length)[P.you]]}</div>
         <div>Tap a <b>bunker</b> to run there. Tap a <b>ringed opponent</b> to lean out and shoot. Tap <b>your own bunker</b> to tuck in: nobody in front can hit you.</div></div>
-      <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="btn go" data-act="you-tuck">Tuck in</button><button class="btn ghost" data-act="skip">Skip</button></div>`;
+      <div id="you-paint" class="eyebrow" style="text-align:center;font-size:13px">${youPaintText(me)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn go" data-act="you-tuck">Tuck in</button><button class="btn" data-act="you-reload" id="you-reload">Reload</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn ghost small" data-act="tut-again">Show the lesson</button><button class="btn ghost small" data-act="skip">Skip the point</button></div>`;
+    youPaint(me);
   }
   // A tap on the field while you play: an opponent to shoot at, or a bunker to run to (your own bunker tucks you in).
   function youTap(x, y) {
@@ -2103,6 +2161,7 @@
     const X = P.X, asp = PB.GEO.asp;
     let foe = -1, fd = 0.075; X.ps.forEach((g, gi) => { if (g.team !== 1 || !g.alive) return; const d = Math.hypot(g.x - x, (g.y - y) * asp); if (d < fd) { fd = d; foe = gi; } });
     if (foe >= 0) {
+      if (me.balls === 0) { setTicker(me.reload > 0 ? 'Reloading… stay tucked in.' : me.pods > 0 ? 'Hopper empty. Tuck in to reload.' : 'Out of paint.'); return; }
       me.aim = foe;
       if (!me.moving) { const side = PB.youSide(X, P.you); if (side) { me.out = side; setTicker('Out and shooting at ' + M.names[foe] + '.'); } else { me.out = 0; me.aim = null; setTicker('No line on ' + M.names[foe] + ' from here. Move to another bunker.'); } }
       else setTicker('Shooting at ' + M.names[foe] + ' on the run.');
@@ -2112,7 +2171,7 @@
     if (!bk) return;
     const mine = !me.moving && Math.hypot(bk.x - me.x, bk.y - me.y) < PB.LOS.own && bk.y <= me.y;
     if (mine) { youTuck(); return; }
-    PB.youRun(X, P.you, bk); me.aim = null; setTicker('Running. You are in the open until you get there.'); draw();
+    const fill = PB.youRun(X, P.you, bk); me.aim = null; setTicker(fill >= 0 ? 'Running. ' + M.names[fill] + ' fills your bunker.' : 'Running. You are in the open until you get there.'); draw();
   }
   function youTuck() {
     const M = match, P = M && M.m.points[M.pt], me = youOn(P); if (!me || !me.alive || me.moving) return;
@@ -2458,12 +2517,16 @@
       case 'coach': simMatch(false); return;
       case 'finish': finishTour(); save(); return;
       case 'speed': if (match && !(youOn(match.m.points[match.pt]) || {}).alive) { match.speed = match.speed === 1 ? 2 : match.speed === 2 ? 4 : 1; b.textContent = 'Speed ×' + match.speed; } return;
-      case 'skip': if (match) { finishLive(); endPlayback(); } return;
+      case 'skip': if (match) { if (match.tut) tutEnd(false); finishLive(); endPlayback(); } return;
       case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; opens(); S.opens[fmtN()] = null; coachPanel(); draw(); } return;
       case 'open-who': if (match && match.phase === 'coach') { match.openWho = +d.i; coachPanel(); draw(); } return;
       case 'coach-go': coachGo(); return;
       case 'you-go': youGo(); return;
       case 'you-tuck': youTuck(); return;
+      case 'you-reload': youReload(); return;
+      case 'tut-skip': if (match) match.tutOff = true; tutEnd(true); return;
+      case 'tut-ok': tutEnd(true); return;
+      case 'tut-again': try { localStorage.removeItem(TUT_KEY); } catch (e) { /* ignore */ } if (match) { match.tutOff = false; match.tut = null; } setTicker('The lesson starts as soon as you are behind a bunker.'); return;
       case 'call-who': if (match && match.phase === 'call') { match.callWho = +d.i; callPanel(); } return;
       case 'call-go': callGo(d.k || ''); return;
       case 'match-close': match = null; go(S.ob ? 'hq' : 'events'); return;
@@ -2515,7 +2578,9 @@
     const P = M.m.points[M.pt]; let L = P.frames.length;
     if (M.phase === 'intro') { M.timer -= dt * M.speed; if (M.timer <= 0) { M.phase = 'play'; M.banner = ''; } }
     else if (M.phase === 'play') {
-      if (youOn(P) && M.tick >= L - 1) { youTick(M, P); L = P.frames.length; }
+      // You are playing: the next tick is worked out as this one finishes, unless the lesson is waiting for a tap.
+      const stepYou = () => { if (!youOn(P) || M.tick < L - 1) return false; if (tutStep(M, P)) return true; youTick(M, P); L = P.frames.length; return false; };
+      if (stepYou()) { draw(); requestAnimationFrame(loop); return; }
       M.frac += dt * M.speed / (P.you != null ? YOU_MS : M.m.live ? COACH_MS : TICK_MS);
       while (M.frac >= 1 && M.tick < L - 1) {
         M.frac -= 1; M.tick++;
@@ -2526,10 +2591,10 @@
         });
         (P.said || []).forEach(x => { if (x.t === M.tick - 1 && !x.shown) { x.shown = true; setTicker(x.text); } });
       }
-      if (youOn(P) && M.tick >= L - 1) { youTick(M, P); L = P.frames.length; }   // you are playing: the next tick is worked out as this one finishes
+      if (stepYou()) { M.frac = 0; draw(); requestAnimationFrame(loop); return; }
       if (M.tick >= L - 1 && P.waiting) { M.tick = L - 1; M.frac = 0; M.phase = 'call'; draw(); callPanel(); return; }   // mid-point: the coach's call
       if (M.tick >= L - 1) {
-        M.tick = L - 1; M.frac = 0; M.phase = 'pause'; M.timer = 1300; if (P.you != null) youPanel();
+        M.tick = L - 1; M.frac = 0; M.phase = 'pause'; M.timer = 1300; if (P.you != null) { if (M.tut) tutEnd(false); youPanel(); }
         M.score[P.winner]++; setScore();
         const who = P.winner === 0 ? S.name : M.opp.name;
         M.banner = P.winner === 0 ? 'Your point' : 'Their point';
@@ -2790,9 +2855,13 @@
       person(px, py, ang, out ? '#8b9196' : (mine ? S.color : themColor()), { out, run: moved && !out ? (M.tick + f) * 5 + i + 0.01 : 0 });
       ctx.globalAlpha = 1;
       ctx.font = `700 ${2.9 * u}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = mine ? 'top' : 'bottom';
-      const label = out ? M.names[i] + ' · out' : meY ? (meY.moving ? 'YOU · running' : meY.out ? 'YOU · out' : 'YOU · tucked') : M.names[i], ly = mine ? py + r + 3 : py - r - 3, tw = ctx.measureText(label).width;
+      const label = out ? M.names[i] + ' · out' : meY ? (meY.moving ? 'YOU · running' : meY.reload > 0 ? 'YOU · reloading' : meY.balls === 0 ? 'YOU · empty' : meY.out ? 'YOU · out' : 'YOU · tucked') : M.names[i], ly = mine ? py + r + 3 : py - r - 3, tw = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(20,23,26,.55)'; ctx.fillRect(px - tw / 2 - 3, mine ? ly - 1 : ly - 3.2 * u, tw + 6, 3.4 * u);
       ctx.fillStyle = out ? 'rgba(255,255,255,.6)' : '#fff'; ctx.fillText(label, px, ly);
+      if (meY && meY.balls != null) {   // paint left in the hopper, as dots under his name
+        const n = PB.YOU.hopper, d = 1.5 * u, gap = 0.7 * u, w = n * d + (n - 1) * gap, y0 = ly + 3.6 * u;
+        for (let k = 0; k < n; k++) { ctx.beginPath(); ctx.arc(px - w / 2 + d / 2 + k * (d + gap), y0, d / 2, 0, 7); ctx.fillStyle = k < meY.balls ? '#fff' : 'rgba(255,255,255,.25)'; ctx.fill(); }
+      }
 
       // He has left his bunker to run a man down.
       const mv = !out && M.phase === 'play' && ((P.X && P.X.moves) || P.moves || []).find(v => v.who === i && M.tick >= v.t - 1 && M.tick < v.t + 5);
