@@ -96,6 +96,7 @@
   PB.LOS = { on: true, k: 1.5, patience: { rush: 1, flank: 2, hold: 3 }, step: 0.14, suppress: 0.5, edge: 0.016, own: 0.11 };
   // Half-width and half-height of each bunker kind, in bunker units: 0 wide brick, 1 can, 2 dorito, 3 box.
   const BK = [[1.3, 0.45], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8]];
+  PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, blank: 3 };
   PB.bunkers = function (F, n) {
     const plain = !F || F === PB.FIELD0; F = F || PB.FIELD0;
     const LN = PB.FORMATS[n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
@@ -230,6 +231,23 @@
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
       }
+      // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
+      // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
+      // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
+      if (LOS && PB.PUSH.on) for (let team = 0; team < 2; team++) {
+        const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
+        const late = t > X.ticks * PB.PUSH.late, up = own > opp;
+        if (!(up || late) || t < PB.PUSH.after) continue;
+        if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
+        if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap) continue;
+        let best = null, bd = 9, mark = -1;
+        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.settled < 2) return;
+          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot(q.x - p.x, (q.y - p.y) * 1.06); if (d < bd) { bd = d; best = p; mark = qi; } }); });
+        if (!best) continue;
+        const q = ps[mark], side = best.x <= q.x ? -1 : 1;
+        best.mark = mark; best.tx = clamp(q.x + side * PB.PUSH.beside, 0.04, 0.96); best.ty = q.y; best.moving = true; best.settled = 0; best.blind = 0;
+        (X.pushAt = X.pushAt || [0, 0])[team] = t; (X.moves = X.moves || []).push({ t, who: ps.indexOf(best), on: mark });
+      }
       C.t = t; C.hot = {};
       const order = ps.map((_, i) => i);
       for (let i = order.length - 1; i > 0; i--) {
@@ -247,6 +265,7 @@
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
+          if (s.mark === gi) w += 4;                                   // the man he is running down
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
           w = Math.pow(w, clamp(1 + (C.com[s.team] - 50) / PB.TUNE.comAim, 0.4, 2));   // Communication: the right target gets picked more often
@@ -268,7 +287,8 @@
         for (const [idx, w, sv] of targets) { r -= w; if (r <= 0) { gi = idx; lean = sv; break; } }
         const g = ps[gi];
         C.gi = s.team + ':' + gi;
-        const hit = rand() < hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1);
+        const pb = LOS && s.mark === gi && !s.moving && Math.hypot(s.x - g.x, (s.y - g.y) * 1.06) < 0.16 ? PB.PUSH.blank : 1;   // point blank: he has run him down
+        const hit = rand() < Math.min(0.85, hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) * pb);
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
         if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
@@ -292,7 +312,7 @@
       }
     }
     X.done = true;
-    return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, left: [count(0), count(1)] };
+    return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
   };
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
   PB.simulatePoint = function (A, B, planA, planB, rand, field) {

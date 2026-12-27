@@ -282,3 +282,14 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - A Builders card under the site: one row per builder with a hard hat, what he is building, a progress bar and time left, or "free · Ready". Header shows "1 of 2 free".
 - You start with 1 builder. Hire a 2nd for $6,000 and a 3rd for $30,000 (first-guess prices); each builder is one job at a time, so more builders means building several things at once.
 - Old saves with a build in progress carry on.
+
+## DIRECTION CHANGE 12/26 (late night) — Tray: "paintball has become secondary to everything else... I got to go play paintball so I can upgrade my stuff again." "It doesn't feel realistic. Just the paintball part." Both how it plays and how it looks.
+- Ruling: PARK THE TYCOON SIDE. No new buildings, careers or shop features until the match is the part he would play for its own sake. Next sessions go into the match alone.
+- Target shape of a point: breakout (sprint to bunkers, back men shoot lanes) -> standoff (snap shooting from the edges) -> push (someone runs a man down), and it has to look the part.
+
+## Done 12/26 (late night): first pass at the match rebuild
+- Players are people seen from above (shoulders in team colour, masked head, marker held out), not dots. They face their target, lean out of the bunker to shoot, legs move when they run, hands up and greyed when out. Paint is a short stream of three balls.
+- The push (PB.PUSH): once a side is up a body, or past 60% of the clock, its nearest free player runs to the side of an opponent's bunker and shoots him point blank (3x). One runner per side at a time. "PUSH!" shows over him.
+- Measured (even teams): 96% of points have a push, about 1.9 per point; the runner tags his man 27% of the time and is shot on the way 35%. +10 on every stat wins 65% (back up from 62). Time-outs 5% plain, about 9% in 5-player and on random fields (better than before line of sight). Rush/hold/flank still beat each other.
+- Match queue, not built: a real breakout (back men laning the runners is still only odds); snap-shooting duels with players ducking in and out; opponents making calls; the player choosing who pushes and when; a balance pass on coach's calls; sound in the match; a closer camera.
+- Parked from tonight: Players tab vs recruits question, concessions/gym/pro shop on the home field.

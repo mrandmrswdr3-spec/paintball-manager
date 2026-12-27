@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 16, t: 'Matches look and play like paintball', d: 'Players are people now, not dots. They lean out to shoot, run with their legs going, and put their hands up when they are out. Once a team is up a body, someone leaves his bunker and runs a man down.' },
     { v: 15, t: 'Bunkers are solid', d: 'Players can only shoot someone they can see. Paint splats on bunkers, angles matter, and a player with nobody in sight moves up.' },
     { v: 14, t: 'Careers has its own page', d: 'Team, then Careers. Every player\'s job, pay and energy cost on one screen, with Promote right there.' },
     { v: 13, t: 'Big jobs wear players out', d: 'Top careers pay far more now, and a doctor out-earns everyone. But the higher a player climbs, the more energy a work day costs him, so your best earners need more rest before a match.' },
@@ -2447,21 +2448,57 @@
         if (d2 < k[2] * k[2]) stop = Math.max(0.05, tt - Math.sqrt(k[2] * k[2] - d2) / Math.sqrt(len2));
       });
       if (f >= stop && stop < 1) { blob(ctx, ax + dx * stop, ay + dy * stop, 3.2 * u, s.from * 31 + s.to * 7 + t1, col); return; }
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ax + dx * f, ay + dy * f, 1.3 * u, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; [0, 0.09, 0.18].forEach((lag, n) => { const ff = f - lag; if (ff <= 0 || ff >= stop) return; ctx.beginPath(); ctx.arc(ax + dx * ff, ay + dy * ff, (1.25 - n * 0.2) * u, 0, 7); ctx.fill(); ctx.stroke(); });
     });
 
-    // Players
+    // Players, seen from above: shoulders in the team colour, a masked head, and a marker held out in front.
+    // He faces whoever he is shooting at, leans out of his bunker to take the shot, pumps his legs when he runs,
+    // and puts his hands up when he is out.
+    const shotBy = {}; if (M.phase === 'play' && t1 > t0) (P.byTick[t1] || []).forEach(s => { if (!shotBy[s.from] || s.hit) shotBy[s.from] = s; });
+    const person = (px, py, ang, col, o) => {
+      const r = 3.3 * u; ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0.5 * u, 0.8 * u, r * 1.05, r * 0.8, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5;
+      if (o.run) { const k = Math.sin(o.run) * r * 0.55; ctx.fillStyle = '#23282d'; [[-0.38, k], [0.38, -k]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.ellipse(sx * r, sy - r * 0.1, r * 0.3, r * 0.5, 0, 0, 7); ctx.fill(); ctx.stroke(); }); }
+      if (o.out) {   // hands up
+        ctx.strokeStyle = '#14171a'; ctx.lineWidth = r * 0.5; ctx.beginPath(); ctx.moveTo(-r * 0.8, 0); ctx.lineTo(-r * 1.5, -r * 0.5); ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 1.5, -r * 0.5); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = r * 0.32; ctx.beginPath(); ctx.moveTo(-r * 0.8, 0); ctx.lineTo(-r * 1.5, -r * 0.5); ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 1.5, -r * 0.5); ctx.stroke();
+        ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5;
+      } else {       // marker out in front, held with both hands
+        ctx.strokeStyle = '#14171a'; ctx.lineWidth = r * 0.46; ctx.beginPath(); ctx.moveTo(r * 0.25, -r * 0.3); ctx.lineTo(r * 0.25, -r * 1.75); ctx.stroke();
+        ctx.strokeStyle = '#c9ced3'; ctx.lineWidth = r * 0.22; ctx.beginPath(); ctx.moveTo(r * 0.25, -r * 0.7); ctx.lineTo(r * 0.25, -r * 1.7); ctx.stroke();
+        ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5; ctx.fillStyle = '#23282d'; ctx.beginPath(); ctx.arc(r * 0.25, -r * 0.95, r * 0.26, 0, 7); ctx.fill();   // hopper
+        ctx.strokeStyle = col; ctx.lineWidth = r * 0.34; ctx.beginPath(); ctx.moveTo(-r * 0.7, -r * 0.05); ctx.lineTo(r * 0.15, -r * 0.8); ctx.moveTo(r * 0.75, -r * 0.05); ctx.lineTo(r * 0.3, -r * 0.55); ctx.stroke();
+        ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5;
+      }
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.62, 0, 0, 7); ctx.fill(); ctx.stroke();                     // shoulders
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.84, r * 0.46, 0, 0, 7); ctx.stroke();
+      ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = '#23282d'; ctx.beginPath(); ctx.arc(0, -r * 0.08, r * 0.5, 0, 7); ctx.fill(); ctx.stroke();                     // mask and head
+      ctx.fillStyle = '#9fd6ff'; ctx.beginPath(); ctx.ellipse(0, -r * 0.34, r * 0.34, r * 0.16, 0, 0, 7); ctx.fill();                 // lens, facing forward
+      ctx.restore();
+    };
     for (let i = 0; i < M.n * 2; i++) {
-      const p = pos(i), out = !A.alive[i] || (!B.alive[i] && f > 0.85), px = fx(p[0]), py = fy(p[1]), r = 3.6 * u;
-      ctx.globalAlpha = out ? 0.5 : 1;
-      ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fillStyle = out ? '#8b9196' : (i < M.n ? S.color : themColor()); ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      const p = pos(i), out = !A.alive[i] || (!B.alive[i] && f > 0.85), mine = i < M.n, r = 3.6 * u, sh = out ? null : shotBy[i];
+      const moved = Math.hypot(B.pos[i][0] - A.pos[i][0], B.pos[i][1] - A.pos[i][1]) > 0.004 && M.phase === 'play';
+      // Lean out to the side he shoots from, and back in again, over the tick.
+      const lean = sh && sh.o ? sh.o * Math.sin(Math.PI * Math.min(1, f * 1.4)) : 0;
+      const px = fx(p[0] + lean), py = fy(p[1]);
+      let ang = mine ? 0 : Math.PI;                                          // facing the far end
+      if (sh) { const q = pos(sh.to); ang = Math.atan2(fx(q[0] + (sh.p || 0)) - px, -(fy(q[1]) - py)); }
+      else if (moved && !out) ang = Math.atan2(fx(B.pos[i][0]) - fx(A.pos[i][0]), -(fy(B.pos[i][1]) - fy(A.pos[i][1])));
+      ctx.globalAlpha = out ? 0.6 : 1;
+      person(px, py, ang, out ? '#8b9196' : (mine ? S.color : themColor()), { out, run: moved && !out ? (M.tick + f) * 9 + i : 0 });
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#fff'; ctx.font = `700 ${3.4 * u}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(out ? '✕' : M.names[i].charAt(0), px, py + 0.5);
-      ctx.font = `700 ${2.9 * u}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textBaseline = i < M.n ? 'top' : 'bottom';
-      ctx.fillStyle = out ? 'rgba(255,255,255,.55)' : '#fff';
-      ctx.fillText(M.names[i], px, i < M.n ? py + r + 2 : py - r - 2);
+      ctx.font = `700 ${2.9 * u}px "Barlow Condensed", Arial Narrow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = mine ? 'top' : 'bottom';
+      const label = out ? M.names[i] + ' · out' : M.names[i], ly = mine ? py + r + 3 : py - r - 3, tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(20,23,26,.55)'; ctx.fillRect(px - tw / 2 - 3, mine ? ly - 1 : ly - 3.2 * u, tw + 6, 3.4 * u);
+      ctx.fillStyle = out ? 'rgba(255,255,255,.6)' : '#fff'; ctx.fillText(label, px, ly);
+
+      // He has left his bunker to run a man down.
+      const mv = !out && M.phase === 'play' && ((P.X && P.X.moves) || P.moves || []).find(v => v.who === i && M.tick >= v.t - 1 && M.tick < v.t + 5);
+      if (mv) { ctx.font = `400 ${3.1 * u}px Bungee, Arial Black, sans-serif`; ctx.textBaseline = mine ? 'bottom' : 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#14171a'; ctx.fillStyle = '#f2b705';
+        const my = mine ? py - r - 4 : py + r + 4; ctx.strokeText('PUSH!', px, my); ctx.fillText('PUSH!', px, my); }
     }
 
     if (M.banner) {
