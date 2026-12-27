@@ -308,3 +308,4 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Tried adding four more bunkers to the plain field: it broke rush/hold/flank (rush started beating hold), so they are NOT in. More bunkers need the plans re-tuned first.
 - Measured after the change, even teams: hold beats rush 58-41, flank beats hold 60-42, rush beats flank 53-44; average point 24 ticks, time-outs 4%; +10 on every stat wins 65%. Calls with the new field: Hold is now the strongest call (+8 to +13 when even, +10 when a body down); Push only helps the Back when a body up.
 - Still open: position as a real counter; mid-point "go to that bunker"; Vision stat (mask) and folding smarts into Communication; more bunkers with re-tuned plans.
+- Star training price climb cut from 40% to 15% a star (Tray: 'my career training got stupid expensive'). Pay per star still +8%.

@@ -553,7 +553,7 @@
   };
   // The next step up that actually pays more than he earns now.
   // Past the top job there is always one more: a star each time, 8% more pay, and a price that climbs 40% a star.
-  PB.STAR_PAY = 0.08; PB.STAR_COST = 1.4;
+  PB.STAR_PAY = 0.08; PB.STAR_COST = 1.15;
   PB.promo = p => {
     const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f], last = F.pay.length - 1;
     for (let l = at.l + 1; l <= last; l++) if (F.pay[l] > p.job.m + 1e-9) return { f: at.f, l, n: F.steps[l], m: F.pay[l], x: 0 };
