@@ -541,7 +541,7 @@ Then, unnumbered (he moved these from "waiting on your yes" into the list, so th
 - DONE (v95). "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
 - DONE (v96). "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
 - "3D: weather, radar, opponents that flank." DONE (radar and flanking v97, weather v98)
-- "Legal: written privacy policy and a lawyer's look"
+- "Legal: written privacy policy and a lawyer's look" Policy DONE (v99). The lawyer's look is Tray's to book: a brief for the lawyer is written (not in this repo).
 STILL NOT APPROVED (do not build): the one-choice week (four plan cards, one Run the week button); roster churn at season end.
 Sounding-board notes to keep giving him: this is many sessions of work; every new system gets one screen and few decisions; no real brands, people, logos or film/game names anywhere (sponsors are the game's own invented ones).
 
@@ -704,4 +704,16 @@ Looking good came first, as he asked.
 - Engine, one line: the home field with weather added is still laid out as the home field (a field marked home). Without it the home field came out a fifth smaller in the rain. Found by the every-map run, fixed before release. No manager field carries that mark, and all 45 manager suites pass.
 - Tests: wx3d.py (each effect measured in the real 3D page: mud ratio, drift at 10, 20 and 30 m, burst rate, tired legs and recovery, feed rate, bounce rate, no weather indoors, the engine has the same weather, the pick is remembered), wxm.py (a real match handed over with rain, cold, wind and clear fields: the event's weather is played, not the practice pick, and the result is written for the manager), a7.py on all 28 map and size pairs in each of the four kinds with no errors, fpsw.py (rain, dust and snow cost no frames), memw.py (40 changes of weather and map, nothing grows), the flank, radar and real-match checks again. Pictures of all four looked at on three maps.
 - Honest limits: no rain or wind sound. Opponents' paint does not visibly drift (the engine has already made their long shots miss more in wind). Puddles, wet bunkers and footprints are not drawn. Snow in the Old West looks odd but it is your pick. Nobody has played it with hands yet.
+
+## Done 12/28: the written privacy policy (version 99) (Tray: "Legal: written privacy policy and a lawyer's look")
+- privacy.html: one plain page in the game's own look. The short version; who runs it; what is kept on the device; what is kept on the server (accounts, saves, the leaderboard line, suggestions, the counts, the sign-in hand-off); the device number and what it is and is not used for; what it is all used for; who can see what (players, the owner, GitHub, Supabase, Google); children; your choices; how long; how it is protected. No code on the page and nothing loaded from anywhere else.
+- Linked where the choice is made: under the summary on the "Before you play" screen, and on the Account screen under Privacy. A What's new line asks parents to read it.
+- Every line was checked against the code, and privtest.js now holds the policy to it: three team slots, no cookies anywhere, the only outside address in the code is the database, suggestions cut at 600 letters and send exactly what is listed, the leaderboard line holds exactly what is listed, nothing is counted without a yes, turning counting off removes the device number, deleting a team removes its save and leaderboard line, no code asks for location or contacts. If the code changes, that test fails until the policy is changed with it.
+- What the page says honestly that is not ideal: there is no "delete my account" button (it says ask the owner); nothing is cleared out by itself; a lawyer has not reviewed this version.
+- NOT done, because they are Tray's to decide or to do:
+  - The owner is not named and no address, phone or email is given. The children's privacy rule asks for those on the notice. Claude did not publish Tray's details without being told to. Until then the contact is the Suggestion box or "the person who shared the game with you".
+  - A delete-my-account button needs a small database function added in Supabase (his sign-in).
+  - A rule for how long records are kept, and something that clears old ones.
+  - The lawyer's look itself. A brief for the lawyer is written and sent to Tray: what is collected, which rules may apply (children under 13 first), what is and is not in place, the list of made-up names to clear, and the questions to ask. It is not in this repository because the repository is public.
+- Tests: privtest.js (new, 35 checks), all manager suites pass; pictures of the page and the link at phone width looked at; the link opens the page and Back returns to the game.
 

@@ -451,6 +451,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 45, t: 'A written privacy policy', d: 'One page on what the game keeps, where, who can see it and how to delete it. Find it on the Account screen under Privacy. Parents: please read it.' },
     { v: 44, t: 'Weather in 3D', d: 'Rain, wind, heat and cold now play in the 3D game: mud slows you, wind bends long shots, heat bursts paint and tires legs, cold slows the feed and bounces paint. Real matches use the event\'s weather. In practice you pick it.', go: 'arena.html' },
     { v: 43, t: 'They flank now, and you get a radar', d: 'In the 3D game, teams from State level up send a man round the side when you sit in cover. The radar in the corner shows your team and every opponent your team can see.', go: 'arena.html' },
     { v: 42, t: '7 v 7 and 10 v 10', d: 'Pick the team size on the Tournaments page. Bigger sizes need that many players and pay more. Playing time now counts for everyone who played, so a big match keeps the whole team happy.' },
@@ -535,9 +536,10 @@
       <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
       <div><b>Under 13?</b> A parent should read this and make the choice with you. Sign in with a username: it needs no email.</div>`;
+  const POLICY = '<div><a href="privacy.html" style="color:inherit;font-weight:700">Read the full privacy policy</a></div>';   // the written policy: privacy.html, a page of its own
   function viewPrivacy() {
     return `<div class="title">Before you <em>play</em>.</div>
-      <div class="card">${PRIVACY}</div>
+      <div class="card">${PRIVACY}${POLICY}</div>
       <div class="card soft"><div><b>Please help us make the game better.</b> If you say yes, the game counts how long you play and which screens you use. That is all. The game works the same either way, and you can change your mind on the Account screen.</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn wide" data-act="ok-yes">Yes, count it</button><button class="btn wide" data-act="ok-notrack">No thanks</button></div>`;
   }
@@ -1000,7 +1002,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798455322'), import('./stadium.js?v=1798455322')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798456486'), import('./stadium.js?v=1798456486')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1120,7 +1122,7 @@
       ${boxCard()}
       <button class="btn ghost small" data-act="news-all" style="align-self:center">What's new in the game</button>
       <div class="muted" style="text-align:center">Version ${esc((document.querySelector('meta[name=build]') || {}).content || '?')}</div>
-      <div class="card soft"><div class="row"><div><div class="eyebrow">Privacy</div><div>Play time counting is <b>${(consent() || {}).track ? 'on' : 'off'}</b>.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="track-toggle">Turn ${(consent() || {}).track ? 'off' : 'on'}</button><button class="btn small ghost" data-act="priv-toggle">${ui.privOpen ? 'Hide' : 'What is kept'}</button></div></div>${ui.privOpen ? PRIVACY : ''}</div>
+      <div class="card soft"><div class="row"><div><div class="eyebrow">Privacy</div><div>Play time counting is <b>${(consent() || {}).track ? 'on' : 'off'}</b>.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="track-toggle">Turn ${(consent() || {}).track ? 'off' : 'on'}</button><button class="btn small ghost" data-act="priv-toggle">${ui.privOpen ? 'Hide' : 'What is kept'}</button></div></div>${ui.privOpen ? PRIVACY : ''}${POLICY}</div>
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}`;
