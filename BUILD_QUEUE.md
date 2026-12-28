@@ -399,3 +399,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Quit (the X) gives nothing and leaves practice available, so a bad run can be abandoned and retried. Known; tighten if it gets abused.
 - NOT DONE, on purpose: the per-player train buttons in prep week are still there, so there are two ways to train. Remove them once practice has been played and feels right (his call).
 - Tests: practest.py plays all three drills and the wheel in a browser (reads the lit bunkers off the canvas for Coach's call). Full set passes. Not played by a person; no sound.
+
+## Done 12/27: Snap shots too hard (Tray played it: "hard on the tap and shoot... Early was easy; then on a track pad became impossible")
+- Cause: by the end each head showed for 0.63 s with a new one every 0.46 s. Fine for a thumb, impossible for a trackpad.
+- Now: heads stay 1.35 s easing to 1.0 s, a new one every 1.0 s easing to 0.74 s, tap area 25% bigger. Played with a mouse or trackpad (detected from the first tap) everything gets 60% more time.
+- Rhythm run now also takes keys on a computer: A S D (or arrow keys, or 1 2 3), hold for the long ones.
+- Tray also noted "I still have the ability to run a day": the per-player day buttons are still there next to team practice. NOT changed; waiting on his pick (trim to work/rest only, or drop days altogether).

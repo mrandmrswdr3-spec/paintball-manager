@@ -45,14 +45,14 @@
   /* ---- 1. Snap shots: opponents pop out from bunkers. Tap them. Leave your own players alone. ---- */
   function targets(host, o, done) {
     const T = stage(host), ctx = T.ctx, DUR = 20000;
-    let st = 'ready', t0 = 0, next = 0, hits = 0, wrong = 0, foes = 0; const live = [], fx = [];
+    let st = 'ready', t0 = 0, next = 0, hits = 0, wrong = 0, foes = 0, slow = 1; const live = [], fx = [];   // slow: extra time for a mouse or trackpad, which is far slower than a thumb
     const spots = () => { const W = T.W, H = T.H, out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) out.push({ x: W * (0.28 + c * 0.44 + (r % 2 ? 0.04 : -0.04)), y: H * (0.24 + r * 0.25), k: (r * 2 + c) % 4 }); return out; };
     const size = () => Math.min(T.W * 0.2, T.H * 0.11);
     T.c.addEventListener('pointerdown', e => {
       const [x, y] = T.at(e);
-      if (st === 'ready') { st = 'play'; t0 = now(); next = t0 + 500; return; }
+      if (st === 'ready') { slow = e.pointerType === 'mouse' ? 1.6 : 1; st = 'play'; t0 = now(); next = t0 + 500; return; }
       if (st !== 'play') return;
-      let best = null, bd = size() * 0.95;
+      let best = null, bd = size() * 1.2;
       live.forEach(m => { const d = Math.hypot(m.hx - x, m.hy - y); if (!m.gone && d < bd) { bd = d; best = m; } });
       if (!best) return;
       best.gone = true;
@@ -64,8 +64,8 @@
       if (st === 'play') {
         if (t >= next && el < DUR - 500) {
           const free = S.map((_, i) => i).filter(i => !live.some(m => m.i === i && !m.gone && t < m.end));
-          if (free.length) { const i = free[Math.floor(Math.random() * free.length)], foe = Math.random() > 0.17; if (foe) foes++; live.push({ i, side: Math.random() < 0.5 ? -1 : 1, foe, t, end: t + 1150 - 520 * k }); }
-          next = t + 880 - 420 * k;
+          if (free.length) { const i = free[Math.floor(Math.random() * free.length)], foe = Math.random() > 0.17; if (foe) foes++; live.push({ i, side: Math.random() < 0.5 ? -1 : 1, foe, t, end: t + (1350 - 330 * k) * slow }); }
+          next = t + (1000 - 260 * k) * (1 + (slow - 1) * 0.6);
         }
         if (el >= DUR) { st = 'done'; setTimeout(() => { T.stop(); done(clamp((hits - 2 * wrong) / Math.max(1, foes), 0, 1), { hits, foes, wrong }); }, 500); }
       }
@@ -121,17 +121,22 @@
       if (Math.random() < 0.22 && t < DUR - 2200) { const len = 650 + Math.random() * 350; notes.push({ t, l, len, s: 0 }); t += len + gap * 0.7; } else { notes.push({ t, l, len: 0, s: 0 }); t += gap; } } })();
     const laneX = l => T.W * (0.2 + l * 0.3), lineY = () => T.H * 0.8, rad = () => Math.min(T.W * 0.085, 34);
     const laneAt = x => clamp(Math.floor(x / (T.W / 3)), 0, 2);
-    T.c.addEventListener('pointerdown', e => {
-      const [x] = T.at(e);
+    const press = (l, id) => {
       if (st === 'ready') { st = 'play'; t0 = now(); return; }
-      if (st !== 'play') return;
-      const l = laneAt(x), t = now() - t0; let best = null, bd = OK;
+      if (st !== 'play' || held[id]) return;
+      const t = now() - t0; let best = null, bd = OK;
       notes.forEach(n => { if (n.l !== l || n.j) return; const d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } });
       if (!best) { pop.push({ l, t: now(), k: 0 }); return; }
       const q = bd <= GOOD ? 1 : 0.6; best.j = 1;
-      if (best.len) { best.h = t; best.q = q; held[e.pointerId] = best; } else { best.s = q; score += q; }
+      if (best.len) { best.h = t; best.q = q; held[id] = best; } else { best.s = q; score += q; }
       pop.push({ l, t: now(), k: q });
-    });
+    };
+    T.c.addEventListener('pointerdown', e => press(laneAt(T.at(e)[0]), e.pointerId));
+    const KEYS = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, arrowleft: 0, arrowdown: 1, arrowright: 2, '1': 0, '2': 1, '3': 2 };
+    const kd = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l == null || e.repeat) return; e.preventDefault(); press(l, 'k' + l); };
+    const ku = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l != null) lift({ pointerId: 'k' + l }); };
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    const stop0 = T.stop; T.stop = () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); stop0(); };
     const lift = e => { const n = held[e.pointerId]; if (!n) return; delete held[e.pointerId]; const t = now() - t0, f = clamp((Math.min(t, n.t + n.len) - n.t) / n.len, 0, 1); n.s = 0.4 * n.q + 0.6 * f; n.endAt = t; score += n.s; };
     T.c.addEventListener('pointerup', lift); T.c.addEventListener('pointercancel', lift); T.c.addEventListener('pointerleave', lift);
     T.loop(() => {
@@ -153,7 +158,7 @@
       });
       pop.forEach(p => { const a = 1 - (now() - p.t) / 350; if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = p.k === 1 ? '#7CFC8A' : p.k ? GOLD : '#ff6b5e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(laneX(p.l), ly, r * (1.2 + (1 - a) * 0.9), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; });
       bar(ctx, W, 1 - clamp(t / DUR, 0, 1));
-      if (st === 'ready') { title(ctx, W, H, 'RHYTHM RUN', 'Tap on the line. Hold the long ones.'); ctx.fillStyle = '#fff'; font(ctx, 18); ctx.textAlign = 'center'; ctx.fillText('Tap to start', W / 2, H * 0.92); }
+      if (st === 'ready') { title(ctx, W, H, 'RHYTHM RUN', 'Tap on the line. Hold the long ones.'); ctx.fillStyle = '#fff'; font(ctx, 18); ctx.textAlign = 'center'; ctx.fillText('Tap to start  ·  keys A S D', W / 2, H * 0.92); }
     });
     return T;
   }

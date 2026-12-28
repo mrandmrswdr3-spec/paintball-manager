@@ -125,7 +125,7 @@
   const clearLine = (ax, ay, bx, by, B) => { for (let i = 0; i < B.length; i++) if (hitsBox(ax, ay, bx, by, B[i])) return false; return true; };
   // The spots a player shoots from and can be hit at: x offsets from where he stands.
   PB.spots = function (p, B) {
-    if (p.moving) return [0];
+    if (p.moving || p.free) return [0];   // a runner, or a player moving freely in real time, is wherever he stands
     const own = ownBk(p, B);
     if (!own) return [0];
     const e = own.hw + PB.LOS.edge;
@@ -138,7 +138,7 @@
     return own;
   }
   // Tucked in, the player you control sits tight against the back of his bunker: only someone beside or behind it has a line.
-  const tuckY = (g, B) => { if (!g.you || g.moving || g.out) return g.y; const own = ownBk(g, B); return own ? own.y + (g.team === 0 ? 1 : -1) * (own.hh + 0.004) : g.y; };
+  const tuckY = (g, B) => { if (!g.you || g.free || g.moving || g.out) return g.y; const own = ownBk(g, B); return own ? own.y + (g.team === 0 ? 1 : -1) * (own.hh + 0.004) : g.y; };
   // Returns null when there is no shot, else [shooter's x offset, target's x offset].
   PB.canSee = function (s, g, B) {
     const S = PB.spots(s, B), G = PB.spots(g, B), gy = g.you ? tuckY(g, B) : g.y;
@@ -200,7 +200,7 @@
     if (C.cov && C.cov[g.team] > 0 && !g.cover) p *= PB.CALL_TUNE.cover;
     if (s.cover) p *= PB.CALL_TUNE.coverAim;
     // The player you control. A snap shot (the first moment out) is hard to answer but less sure; staying out steadies the aim.
-    if (g.you && !g.moving && (g.outT || 0) <= 1) p *= PB.YOU.snapSafe;
+    if (g.you && !g.free && !g.moving && (g.outT || 0) <= 1) p *= PB.YOU.snapSafe;
     if (s.you && !s.moving) p *= (s.outT || 0) <= 1 ? PB.YOU.snapAim : PB.YOU.setAim;
     if (g.you && g.moving && s.cvd) p *= PB.YOU.cover;   // a teammate is putting paint on this shooter while you run
     return Math.min(p, 0.6);
@@ -232,14 +232,21 @@
   PB.pointRun = function (X, rand, stop) {
     const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
     const count = t => ps.filter(p => p.alive && p.team === t).length, LOS = PB.LOS.on && !!X.bk;
+    /* Real-time mode (the 3D game). X.rt = { m, T }: a tick is a short slice of real time, so each tick moves a player
+       1/m as far, and everything counted in ticks (hit chances, the wait before a push, patience) is stretched by T.
+       A player marked free moves himself: the engine never moves him or fires for him, and paint aimed at him is not
+       decided here; the shot is handed back with its chance (ch) for the 3D game to fly as a real paintball.
+       Without X.rt none of this runs and a point is exactly as before. */
+    const RT = X.rt || null, rm = RT ? RT.m : 1, rT = RT ? RT.T : 1;
     while (X.t < X.ticks && X.winner < 0) {
       const t = ++X.t;
       for (const p of ps) {
         if (!p.alive) continue;
-        if (p.moving) {
+        if (p.free) { if (p.moving) p.settled = 0; else p.settled++; }
+        else if (p.moving) {
           const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
           const mud = F.wx === 'rain' ? 0.6 + 0.4 * p.st.spd / 99 : 1;   // in the mud a slow player bogs down much more than a fast one
-          const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len;   // a longer field is a longer run
+          const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len / rm;   // a longer field is a longer run
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
@@ -260,9 +267,9 @@
       if (LOS && PB.PUSH.on) for (let team = 0; team < 2; team++) {
         const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
         const late = t > X.ticks * PB.PUSH.late, up = own > opp;
-        if (!(up || late) || t < PB.PUSH.after) continue;
+        if (!(up || late) || t < PB.PUSH.after * rT) continue;
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
-        if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap) continue;
+        if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
         ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2) return;
           ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot(q.x - p.x, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
@@ -271,7 +278,10 @@
         best.mark = mark; best.tx = clamp(q.x + side * PB.PUSH.beside, 0.04, 0.96); best.ty = q.y; best.moving = true; best.settled = 0; best.blind = 0;
         (X.pushAt = X.pushAt || [0, 0])[team] = t; (X.moves = X.moves || []).push({ t, who: ps.indexOf(best), on: mark });
       }
-      C.t = t; C.hot = {};
+      // Real time only: a runner whose man has moved keeps after him.
+      if (RT && LOS) ps.forEach(p => { if (!p.alive || p.mark == null || p.moving) return; const q = ps[p.mark]; if (!q.alive) return;
+        if (Math.hypot(q.x - p.x, (q.y - p.y) * PB.GEO.asp) > PB.PUSH.near * 0.8) { p.tx = clamp(q.x + (p.x <= q.x ? -1 : 1) * PB.PUSH.beside, 0.04, 0.96); p.ty = q.y; p.moving = true; p.settled = 0; } });
+      C.t = RT ? t / rT : t; C.hot = {};
       const order = ps.map((_, i) => i);
       for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(rand() * (i + 1)); const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
@@ -306,7 +316,7 @@
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
           if (!s.moving && !s.dug && !s.you) { s.blind = (s.blind || 0) + 1;
-            if (s.blind >= (PB.LOS.patience[s.plan] || 3)) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
+            if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
               if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
           continue;
@@ -320,10 +330,13 @@
         // Point blank. Nobody stands two steps apart trading paint: the man who ran him down almost always gets the tag,
         // and if the defender shoots first he has an even chance to catch the runner. It is over in a moment.
         const near = LOS && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near;
-        const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1);
-        const hit = rand() < (near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base));   // a rush team lives up close and wins more of these
+        const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT;
+        let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
+        if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
+        const hit = g.free ? false : rand() < pHit;
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
+        if (g.free) shots[shots.length - 1].ch = pHit;
         if (s.you && s.balls > 0) s.balls--;
         if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
       }
@@ -333,6 +346,14 @@
       else if (stop && stop(X)) return true;
     }
     return false;
+  };
+  // Someone outside the engine (the 3D game's paintballs) tagged a player.
+  PB.tagOut = function (X, who, by) {
+    const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
+    g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--;
+    const a = X.ps.filter(p => p.alive && p.team === 0).length, b = X.ps.filter(p => p.alive && p.team === 1).length;
+    if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
+    return true;
   };
   PB.pointEnd = function (X, rand) {
     const ps = X.ps, count = t => ps.filter(p => p.alive && p.team === t).length;

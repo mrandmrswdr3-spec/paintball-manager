@@ -76,3 +76,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 68 | Dec 27 15:26 | New look: Poster ink (cream paper, thick ink outlines, chunky labels) |
 | 69 | Dec 27 17:21 | In-match lesson for playing a player; paint and reloading; teammates cover, focus and fill |
 | 70 | Dec 27 17:53 | Team practice: three 20-second drills or a wheel, once a week, trains the whole team |
+| 71 | Dec 27 18:09 | Snap shots slower, more time on a trackpad; Rhythm run takes A S D keys |
