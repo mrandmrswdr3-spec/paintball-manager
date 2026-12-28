@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 33, t: 'A menu, prices and a chef', d: 'Your food stand now has a menu. Swap dishes, set each price low, fair or high, and hire a chef. Low prices bring fans. High prices need a good chef.' },
     { v: 32, t: 'Your complex, in 3D', d: 'The Complex page now shows your stadium in 3D: seats, crowd, lights, scoreboard and sponsor boards that grow as you build. It is the home field you play on in the 3D game. Pick grass or turf.', go: 'arena.html' },
     { v: 31, t: '3D: three more maps, and a real look', d: 'Army with tanks, Apocalypse and Old West town. Every map now has textured ground and cover, shadows and a proper sky.', go: 'arena.html' },
     { v: 30, t: '3D: a real marker, and air', d: 'Your marker looks like one. Hold the trigger on a cheap marker and it runs short of air: paint sprays and drops. Fire in bursts, or buy a better body and tank.', go: 'arena.html' },
@@ -780,7 +781,7 @@
   const CX = {
     field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [1500, 9000, 45000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${[0, 4, 12, 30][l]} fans a week` },
     stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [4000, 22000, 100000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `Wins bring ${[0, 25, 50, 100][l]}% more fans` },
-    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [1500, 9000, 40000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by how many fans you have.', fx: l => `$${[0, 0.15, 0.3, 0.5][l].toFixed(2)} a fan each week` },
+    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [1500, 9000, 40000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by your fans, your menu and your prices.', fx: l => `${[0, 2, 3, 4][l]} dishes on the menu` },
     gym: { name: 'Gym', lv: ['Weight shed', 'Team gym', 'Performance center'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'Players recover faster during prep week.', fx: l => `+${[0, 2, 4, 6][l]} energy back per player each day` },
     shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${[0, 20, 40, 60][l]}% more` }
   };
@@ -795,7 +796,33 @@
   const cxOpen = () => (S.trophies || []).some(n => n > 0) || CX_ORDER.some(k => cxLv(k) > 0) || cxJobs().length > 0;
   const cxFans = () => [0, 4, 12, 30][cxLv('field')];
   const cxWinFans = () => 1 + [0, 0.25, 0.5, 1][cxLv('stands')];
-  const cxConc = () => Math.round((S.fans || 0) * [0, 0.15, 0.3, 0.5][cxLv('conc')] / 10) * 10;
+  /* Food: a menu, prices and a chef. The stand sells what is on its menu: 2, 3 or 4 dishes by level. Each dish has a
+     price: low, fair or high. The starter menu at fair prices with no chef earns what the stand always earned. A high
+     price earns more a sale but sells less, unless the chef is good. A low price earns a little less and brings new
+     fans. Dearer dishes open at levels 2 and 3. The chef sells more of everything and never tops out. */
+  const FOOD = {
+    dog: { n: 'Hot dog', c: 1, p: 4, a: 1 }, soda: { n: 'Soda', c: 0.4, p: 3, a: 1.2 }, nachos: { n: 'Nachos', c: 1.2, p: 5, a: 0.9 }, pizza: { n: 'Pizza slice', c: 1.5, p: 5, a: 1 },
+    corn: { n: 'Popcorn', c: 0.5, p: 3, a: 0.85 }, lemon: { n: 'Lemonade', c: 0.6, p: 4, a: 0.9 }, ice: { n: 'Ice cream', c: 1, p: 4.5, a: 0.9 },
+    burger: { n: 'Burger', c: 2.5, p: 8, a: 0.75, lv: 2 }, wings: { n: 'Wings', c: 3, p: 9, a: 0.65, lv: 2 }, bbq: { n: 'BBQ plate', c: 4.5, p: 13, a: 0.5, lv: 3 }
+  };
+  const FOOD_ORDER = ['dog', 'soda', 'nachos', 'pizza', 'corn', 'lemon', 'ice', 'burger', 'wings', 'bbq'], FOOD_START = ['dog', 'soda', 'nachos', 'pizza'];
+  const FOOD_PRICE = [0.75, 1, 1.3], FOOD_PNAME = ['Low', 'Fair', 'High'], FOOD_BASE = [0, 0.15 / 6.12, 0.3 / 9.54, 0.5 / 13.04];
+  const foodSlots = () => [0, 2, 3, 4][cxLv('conc')];
+  const chefLv = () => (S && S.cx && S.cx.chef) || 0;
+  const chefBoost = l => 1 + 0.4 * (1 - Math.pow(0.8, l));
+  const chefCost = l => Math.round(1500 * Math.pow(1.8, l) / 100) * 100;
+  const CHEF_NAME = ['No chef', 'Line cook', 'Grill cook', 'Sous chef', 'Head chef', 'Executive chef'];
+  const chefName = l => l < CHEF_NAME.length ? CHEF_NAME[l] : 'Executive chef ★' + (l - CHEF_NAME.length + 1);
+  function foodMenu() {   // the menu as it stands: the saved one, cut or filled to the stand's number of dishes
+    const n = foodSlots(), m = ((S.cx && S.cx.menu) || []).filter(x => x && FOOD[x.k] && (FOOD[x.k].lv || 1) <= cxLv('conc')).slice(0, n).map(x => ({ k: x.k, p: x.p === 0 || x.p === 2 ? x.p : 1 }));
+    FOOD_START.forEach(k => { if (m.length < n && !m.some(x => x.k === k)) m.push({ k, p: 1 }); });
+    return m;
+  }
+  const foodDemand = p => p === 0 ? 1.35 : p === 2 ? Math.min(1, 0.6 + 0.07 * chefLv()) : 1;
+  const foodCost = x => FOOD[x.k].p * FOOD_PRICE[x.p];
+  const foodItemPay = x => (S.fans || 0) * FOOD_BASE[cxLv('conc')] * FOOD[x.k].a * foodDemand(x.p) * chefBoost(chefLv()) * (foodCost(x) - FOOD[x.k].c);
+  const cxConc = () => cxLv('conc') ? Math.round(foodMenu().reduce((s, x) => s + foodItemPay(x), 0) / 10) * 10 : 0;
+  const foodFans = () => cxLv('conc') ? Math.round(foodMenu().filter(x => x.p === 0).length * (S.fans || 0) * 0.004) : 0;
   const cxRest = () => [0, 2, 4, 6][cxLv('gym')];
   const cxMerch = () => 1 + [0, 0.2, 0.4, 0.6][cxLv('shop')];
   const clock = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); if (ms <= 0) return 'done'; if (ms < 60000) return Math.ceil(ms / 1000) + ' sec'; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
@@ -861,7 +888,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798437306'), import('./stadium.js?v=1798437306')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798437899'), import('./stadium.js?v=1798437899')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -910,6 +937,10 @@
         <div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div><span class="tag ${l ? 'gold' : 'line'}">Level ${l} of 3</span></div>
         <div class="muted">${b.what}</div>
         ${l ? `<div><b>Now:</b> ${b.fx(l)}</div>` : ''}
+        ${k === 'conc' && l ? (() => { const m = foodMenu(), cl = chefLv(), cc = chefCost(cl);
+          return `<div class="eyebrow">Menu · tap a dish to swap it</div>` + m.map((x, i) => `<div class="row" style="gap:6px"><button class="btn small ghost" data-act="food-next" data-i="${i}" style="flex:1;justify-items:start;text-align:left">${FOOD[x.k].n} · $${foodCost(x).toFixed(2)}</button><span style="display:flex;gap:4px">${[0, 1, 2].map(p => `<button class="btn small ${x.p === p ? 'go' : ''}" data-act="food-price" data-i="${i}" data-p="${p}">${FOOD_PNAME[p]}</button>`).join('')}</span></div>`).join('')
+            + `<div class="muted">${money(cxConc())} a week${foodFans() ? ' and +' + foodFans() + ' fans' : ''}. Low prices bring fans. High prices need a good chef.</div>
+            <div class="row"><span><b>${chefName(cl)}</b><br><span class="muted">${cl ? '+' + Math.round((chefBoost(cl) - 1) * 100) + '% food sold' : 'Sells more of everything'}</span></span><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="chef-hire" ${S.cash < cc ? 'disabled' : ''}>${cl ? 'Train' : 'Hire'} · ${money(cc)}</button></div>`; })() : ''}
         ${k === 'field' && l ? `<div class="row"><b>Surface</b><span style="display:flex;gap:6px">${['grass', 'turf'].map(s => `<button class="btn small ${((S.cx && S.cx.surface) || 'grass') === s ? 'go' : ''}" data-act="cx-surface" data-s="${s}">${s === 'grass' ? 'Grass' : 'Turf'}</button>`).join('')}</span></div>` : ''}
         ${l < 3 ? `<div><b>${l ? 'Next' : 'Build'}: ${b.lv[l]}</b> · ${b.fx(l + 1)}</div><div class="row"><span class="muted">${money(b.cost[l])} · takes ${span(b.min[l])}</span><button class="btn small ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${mine ? 'Building…' : why || 'Build'}</button></div>` : '<div class="muted">Fully built.</div>'}
       </div>`;
@@ -921,7 +952,7 @@
         : `<div class="brow">${hat(false)}<div style="flex:1"><b>Builder ${i + 1}</b> · free<div class="muted">Pick something below and tap Build.</div></div><span class="tag you">Ready</span></div>`; };
     const hire = crew < MAX_BUILDERS ? `<div class="brow"><div style="flex:1"><b>Hire builder ${crew + 1}</b><div class="muted">Build ${crew + 1} things at the same time.</div></div><button class="btn small ${S.cash >= BUILDER_COST[crew] ? 'go' : ''}" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>${money(BUILDER_COST[crew])}</button></div>` : '';
     const builders = open ? `<div class="card" style="gap:8px"><div class="row"><div class="eyebrow">Builders</div><span class="tag ${jobs.length < crew ? 'you' : 'line'}">${crew - jobs.length} of ${crew} free</span></div>${Array.from({ length: crew }, (_, i) => brow(i)).join('')}${hire}${jobs.length ? '<div class="muted">Building keeps going while you play, and while the game is closed.</div>' : ''}</div>` : '';
-    const weekly = cxConc(), bits = [cxFans() ? '+' + cxFans() + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
+    const weekly = cxConc(), bits = [cxFans() + foodFans() ? '+' + (cxFans() + foodFans()) + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
     return `<div class="row"><h2>Complex</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
       <div class="site" id="cx3d">${cxArt()}${hot}</div>
       ${builders}
@@ -2423,7 +2454,7 @@
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
-    addFans(cxFans());
+    addFans(cxFans() + foodFans());
     const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], food);
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
@@ -2546,6 +2577,9 @@
       case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
       case 'cx-surface': cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
+      case 'food-next': { const m = foodMenu(), i = +d.i; if (!m[i]) return; const ok = FOOD_ORDER.filter(k => (FOOD[k].lv || 1) <= cxLv('conc') && !m.some((x, j) => j !== i && x.k === k)); m[i].k = ok[(ok.indexOf(m[i].k) + 1) % ok.length]; cx().menu = m; ui.cxSel = 'conc'; break; }
+      case 'food-price': { const m = foodMenu(), i = +d.i, p = +d.p; if (!m[i] || !(p === 0 || p === 1 || p === 2)) return; m[i].p = p; cx().menu = m; ui.cxSel = 'conc'; break; }
+      case 'chef-hire': { const l = chefLv(), c = chefCost(l); if (!cxLv('conc') || S.cash < c) return; S.cash -= c; cx().chef = l + 1; book('out', 'Complex', chefName(l + 1), c); ui.cxSel = 'conc'; break; }
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
       case 'cx-hire': { const n = cxCrew(), c = BUILDER_COST[n]; if (n >= MAX_BUILDERS || !cxOpen() || S.cash < c) return; S.cash -= c; book('out', 'Complex', 'Builder ' + (n + 1), c); cx().crew = n + 1; break; }
       case 'box-open': { const t = $('#box-text'); if (t) box.text = t.value; box.open = !box.open; box.msg = ''; if (box.open && box.mine == null) boxLoad(); break; }

@@ -525,7 +525,7 @@ Rules while he is away: test before every release; one release per finished piec
 3. DONE (v84), first pass. "Three more maps: Army with tanks, Apocalypse, Old West town." + "All maps have to look realistic. Take time to really get it right"
    - HONEST LIMIT to tell him: everything is drawn from shapes and code-made textures; it can look good and solid, not like a console shooter. Beyond that needs licensed 3D models (his decision, legal check).
 4. DONE (v85): checked, no change needed. "Opponent levels checked on the new maps and big teams, and adjusted."
-5. "We really need to improve the complex. It looks cheap atm. Make that something the player can take pride in. It is home turf."
+5. DONE (v86, v87). "We really need to improve the complex. It looks cheap atm. Make that something the player can take pride in. It is home turf."
    - "The stadium needs to be impressive"
    - "The field needs to have the sponsor logos." / "Choose from tuff or grass" (turf or grass)
    - "The concession stands need menu options and pricing. A chef you can hire."
@@ -574,3 +574,10 @@ Sounding-board notes to keep giving him: this is many sessions of work; every ne
 - release.sh now also stamps the version on the kit3d.js and stadium.js imports.
 - Checked: Complex page at levels 1, 2, 3 draws in 3D with no errors (c1.py), pictures looked at; Home plays at 3, 5, 7, 10 a side with the stadium; older 3D checks and the manager suites that touch the complex pass.
 - NEXT (part 2): "The concession stands need menu options and pricing. A chef you can hire."
+
+## Done 12/28 early: the complex, part 2 of 2: food (version 87) (Tray: "The concession stands need menu options and pricing. A chef you can hire.")
+- Menu: 2, 3 or 4 dishes by concession level. Ten dishes (hot dog, soda, nachos, pizza slice, popcorn, lemonade, ice cream; burger and wings from level 2; BBQ plate at level 3). Tap a dish to swap it; never two of the same.
+- Prices: Low, Fair or High on each dish (x0.75, x1, x1.3). The starter menu at Fair with no chef earns exactly what the stand used to ($0.15 / $0.30 / $0.50 a fan a week), so nobody's income changed. High sells 60% as many (plus 7% for each chef level, up to as many as Fair). Low sells 35% more for less money and brings fans: each Low dish adds 0.4% of your fans a week.
+- Chef: hired and trained on the concession card (S.cx.chef). Sells more of everything: +8%, +14%, +20%... toward +40%, never capped. Costs 1,500 x 1.8 per level (1,500 / 2,700 / 4,900 / 8,700 ...). Names: line cook, grill cook, sous chef, head chef, executive chef, then stars.
+- Saved as S.cx.menu = [{k, p}] and S.cx.chef. New test foodtest.js. Manager suites pass.
+- Not built: a separate price for every level of fan, wages for the chef, food shown in the 3D stadium.
