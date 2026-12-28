@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="89">
+<meta name="build" content="90">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -183,6 +183,8 @@ h3{font:700 17px/1.2 var(--body)}
 .bench{background:radial-gradient(#252c34 1px,transparent 1.5px) 0 0/14px 14px,#12161a;border:2px solid #2c343c;border-radius:12px;padding:10px;display:grid;gap:8px}
 .bayrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid #2c343c;border-radius:10px;background:#171b20}
 .bayrow.on{border-color:var(--you)}
+.numbtn{background:var(--ink,#14171a);color:#fff;border:0;border-radius:8px;padding:2px 8px;font:800 15px/1.3 var(--body);vertical-align:middle;cursor:pointer}
+.numrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
 .linkbtn{background:none;border:0;padding:4px 0 0;color:#9aa4ae;text-decoration:underline;font:600 14px/1.2 var(--body)}
 .lbrow{display:grid;grid-template-columns:26px 14px 1fr auto;gap:10px;align-items:center;padding:10px 6px;border-top:1px dashed rgba(0,0,0,.18)}
 .lbrow.me{background:rgba(0,0,0,.06);border-radius:10px;outline:2px solid var(--you)}
@@ -262,6 +264,19 @@ h3{font:700 17px/1.2 var(--body)}
 .site svg{display:block}
 .fgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:4px 0}
 .fgrid.two{grid-template-columns:1fr 1fr}
+.fgrid.four{grid-template-columns:repeat(4,1fr)}
+.kitpair{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:center;background:#efe6d2;border-radius:12px;padding:10px 6px}
+.kitpair canvas{width:100%;max-width:170px;height:auto}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.swatches button{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);padding:0;cursor:pointer;box-shadow:none}
+.swatches button[aria-pressed=true]{outline:3px solid var(--you);outline-offset:2px}
+.look{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.shoebox{background:#efe6d2;border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;color:#14171a}
+.shoebox canvas{width:100%;max-width:240px;height:auto}
+.shoerow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.look input[type=text]{color:#14171a;background:#fff}
+.labrow{border-top:1px dashed var(--line);padding-top:8px;align-items:center}
+.labrow .btn{flex:none}
 .fgrid .btn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;line-height:1.15;min-width:0}
 .fgrid .btn b{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fgrid .btn small{font-size:11px;opacity:.85;font-weight:500;white-space:nowrap}
@@ -275,7 +290,7 @@ h3{font:700 17px/1.2 var(--body)}
 .swatches{display:flex;gap:10px}
 .swatches button{width:46px;height:46px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line)}
 .swatches button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
-input[type=text],input[type=password]{font:600 18px/1 var(--body);padding:12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+input[type=text],input[type=password],input[type=number]{font:600 18px/1 var(--body);padding:12px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);width:100%}
 textarea{font:500 13px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);width:100%;resize:vertical;word-break:break-all;letter-spacing:0;text-transform:none}
 label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);display:grid;gap:6px}
 
@@ -342,11 +357,11 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798440571"></script>
-<script src="advice.js?v=1798440571"></script>
-<script src="storage.js?v=1798440571"></script>
-<script src="cloud.js?v=1798440571"></script>
-<script src="practice.js?v=1798440571"></script>
-<script src="game.js?v=1798440571"></script>
+<script src="engine.js?v=1798442864"></script>
+<script src="advice.js?v=1798442864"></script>
+<script src="storage.js?v=1798442864"></script>
+<script src="cloud.js?v=1798442864"></script>
+<script src="practice.js?v=1798442864"></script>
+<script src="game.js?v=1798442864"></script>
 </body>
 </html>

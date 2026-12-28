@@ -550,6 +550,19 @@
   };
   PB.GEAR_COST = [200, 600, 1500, 4000];
   PB.GEAR_STEP = 4;
+  /* Gear partners. Four companies (all invented) build gear with the team. One project at a time: it costs money and
+     takes weeks, and every finished version is worth a little more. There is no top version. */
+  PB.LABS = {
+    kit: { name: 'Kitforge Teamwear', what: 'Uniform', tier: 0, gain: '+5% merchandise money' },
+    shoe: { name: 'Turfhawk Footwear', what: 'Shoes', tier: 1, stat: 'spd', gain: '+1 Speed for everyone' },
+    mask: { name: 'Clearcrest Masks', what: 'Masks', tier: 2, stat: 'sta', gain: '+1 Stamina for everyone' },
+    mark: { name: 'Brasswing Airworks', what: 'Markers', tier: 3, stat: 'acc', gain: '+1 Accuracy for everyone' }
+  };
+  PB.LAB_ORDER = ['kit', 'shoe', 'mask', 'mark'];
+  PB.labCost = lv => Math.round(1200 * Math.pow(1.5, lv) / 100) * 100;      // 1,200 · 1,800 · 2,700 · 4,100 · 6,100 · 9,100 ...
+  PB.labWeeks = lv => Math.min(4, 1 + Math.floor(lv / 3));
+  PB.LAB_MERCH = 0.05;
+  PB.labLv = (gear, k) => (gear && gear.lab && gear.lab[k]) || 0;
   // Markers and parts belong to the team. A marker is a body plus four parts; every piece has a weight.
   PB.CATALOG = {
     body: [
@@ -628,9 +641,9 @@
     on = on || {};
     if (on.str && m.spd < 0) m.spd = Math.round(m.spd * clamp(1 - 1.6 * rel(p.str), 0.2, 1.8));   // Strength: heavy gear slows a strong player less
     const out = {
-      spd: clamp(p.spd + b + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + m.spd, 1, 99),
-      acc: clamp(p.acc + b + c - hurt('acc') + m.acc, 1, 99),
-      sta: clamp(p.sta + b + c - hurt('sta') + gear.mask * PB.GEAR_STEP + m.sta, 1, 99),
+      spd: clamp(p.spd + b + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd, 1, 99),
+      acc: clamp(p.acc + b + c - hurt('acc') + PB.labLv(gear, 'mark') + m.acc, 1, 99),
+      sta: clamp(p.sta + b + c - hurt('sta') + gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta, 1, 99),
       rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
     };
     if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
@@ -900,6 +913,97 @@
       staff: { coach: 0, tech: 0, scout: 0, pit: 0, mgr: 0, field: 0 }, sponsors: [], weekPay: 0, week: 1, form: [], lastTier: null, moodLog: null, jobBack: {},
       gid: Math.floor(rand() * 1e9).toString(36) + Date.now().toString(36), t: 0
     };
+  };
+
+  /* ---- How the team looks. Drawing helpers shared by the manager and the 3D game. They touch nothing but the canvas
+     context they are handed. Every pattern, shoe and number here is our own drawing: no real brand's marks. ---- */
+  PB.KIT_PATS = [
+    { k: 'solid', n: 'Solid', lv: 0 }, { k: 'sash', n: 'Sash', lv: 0 }, { k: 'halves', n: 'Halves', lv: 0 },
+    { k: 'stripes', n: 'Stripes', lv: 1 }, { k: 'hoops', n: 'Hoops', lv: 1 },
+    { k: 'chevron', n: 'Chevron', lv: 2 }, { k: 'splat', n: 'Splat', lv: 2 }, { k: 'fade', n: 'Fade', lv: 3 }
+  ];
+  PB.KIT_COLORS = ['#ffffff', '#14171a', '#e7c14b', '#e2265b', '#2f7fe0', '#1f9d62', '#f08a24', '#7b4fd6', '#9aa3ab', '#12b5b0'];
+  PB.LENS = [{ n: 'Smoke', c: '#3a4656' }, { n: 'Amber', c: '#e0932b' }, { n: 'Blue', c: '#3f8fe0' }, { n: 'Green', c: '#39b36b' }, { n: 'Rose', c: '#e06a8a' }];
+  PB.SHOE_STYLES = ['Low', 'Mid', 'High', 'Trail'];
+  const hexRGB = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const n = m ? parseInt(m[1], 16) : 0x888888; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  PB.isLight = h => { const c = hexRGB(h); return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 > 150; };
+  PB.ink = h => PB.isLight(h) ? '#14171a' : '#ffffff';
+  // The look a save carries, with every gap filled in. Works for a save from before uniforms existed.
+  PB.kitOf = function (S) {
+    const k = (S && S.kit) || {}, c1 = (S && S.color) || '#e2265b', sh = k.shoe || {};
+    return { pat: PB.KIT_PATS.some(p => p.k === k.pat) ? k.pat : 'solid', c1, c2: /^#[0-9a-f]{6}$/i.test(k.c2 || '') ? k.c2 : (PB.isLight(c1) ? '#14171a' : '#ffffff'), seed: 7,
+      lens: PB.LENS[k.lens] ? k.lens : 0, shell: k.shell ? 1 : 0,
+      shoe: { name: String(sh.name || '').slice(0, 18), st: PB.SHOE_STYLES[sh.st] ? sh.st : 0, c1: /^#[0-9a-f]{6}$/i.test(sh.c1 || '') ? sh.c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(sh.c2 || '') ? sh.c2 : c1 } };
+  };
+  // A made-up kit for a team that has none of its own: the same name always gets the same one.
+  PB.kitFor = function (name, color) {
+    let h = 0; String(name || '').split('').forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    const pats = ['solid', 'sash', 'halves', 'stripes', 'hoops', 'chevron'], c2 = PB.isLight(color) ? ['#14171a', '#2f7fe0', '#e2265b'][h % 3] : ['#ffffff', '#e7c14b', '#9aa3ab'][h % 3];
+    return { pat: pats[(h >>> 3) % pats.length], c1: color, c2, seed: 1 + h % 97, lens: h % PB.LENS.length, shell: 0, shoe: { name: '', st: 0, c1: '#14171a', c2: color } };
+  };
+  // Paint the cloth: the pattern inside one rectangle. back: the same pattern as seen from behind.
+  PB.kitFill = function (ctx, x, y, w, h, kit, back) {
+    const pat = kit.pat;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = kit.c1; ctx.fillRect(x, y, w, h); ctx.fillStyle = kit.c2;
+    if (pat === 'sash') { const bw = w * 0.3; ctx.beginPath(); if (!back) { ctx.moveTo(x - bw * 0.3, y); ctx.lineTo(x + bw * 0.7, y); ctx.lineTo(x + w + bw * 0.3, y + h); ctx.lineTo(x + w - bw * 0.7, y + h); } else { ctx.moveTo(x + w + bw * 0.3, y); ctx.lineTo(x + w - bw * 0.7, y); ctx.lineTo(x - bw * 0.3, y + h); ctx.lineTo(x + bw * 0.7, y + h); } ctx.closePath(); ctx.fill(); }
+    else if (pat === 'halves') ctx.fillRect(back ? x : x + w / 2, y, w / 2, h);
+    else if (pat === 'stripes') { const n = 4, sw = w / (n * 2 + 1); for (let i = 0; i < n; i++) ctx.fillRect(x + sw * (1 + i * 2), y, sw, h); }
+    else if (pat === 'hoops') { const n = 3, sh = h / (n * 2 + 1); for (let i = 0; i < n; i++) ctx.fillRect(x, y + sh * (1 + i * 2), w, sh); }
+    else if (pat === 'chevron') { const t = h * 0.15, y0 = y + h * 0.16; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + w / 2, y0 + h * 0.26); ctx.lineTo(x + w, y0); ctx.lineTo(x + w, y0 + t); ctx.lineTo(x + w / 2, y0 + h * 0.26 + t); ctx.lineTo(x, y0 + t); ctx.closePath(); ctx.fill(); }
+    else if (pat === 'splat') { const r = PB.rng((kit.seed || 7) + (back ? 50 : 0)); for (let i = 0; i < 8; i++) { const cx = x + r() * w, cy = y + r() * h, rr = (0.05 + r() * 0.08) * w; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill(); for (let j = 0; j < 5; j++) { const a = r() * 6.28, d = rr * (1.1 + r() * 0.9); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, rr * (0.15 + r() * 0.25), 0, 7); ctx.fill(); } } }
+    else if (pat === 'fade') { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0.15, kit.c1); g.addColorStop(1, kit.c2); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
+    ctx.restore();
+  };
+  // Block letters with an outline, so a number or a name reads on any pattern. Shrinks to fit maxW.
+  PB.kitText = function (ctx, text, cx, cy, size, maxW, kit) {
+    const ink = PB.ink(kit.c1), edge = ink === '#ffffff' ? '#14171a' : '#ffffff';
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const font = s => { ctx.font = '900 ' + s + 'px Impact, "Arial Black", "Helvetica Neue", Arial, sans-serif'; };
+    font(size); const w = ctx.measureText(text).width; if (maxW && w > maxW) { size *= maxW / w; font(size); }
+    ctx.lineWidth = Math.max(1.5, size * 0.16); ctx.strokeStyle = edge; ctx.strokeText(text, cx, cy); ctx.fillStyle = ink; ctx.fillText(text, cx, cy); ctx.restore();
+  };
+  // A jersey laid flat, front or back, on a canvas W by H. o: { back, num, name, chest }.
+  PB.jerseyDraw = function (ctx, W, H, kit, o) {
+    o = o || {}; const X = v => v * W, Y = v => v * H;
+    const body = () => { ctx.beginPath(); ctx.moveTo(X(0.37), Y(0.05)); ctx.quadraticCurveTo(X(0.5), Y(o.back ? 0.09 : 0.15), X(0.63), Y(0.05));
+      ctx.lineTo(X(0.8), Y(0.1)); ctx.lineTo(X(0.985), Y(0.53)); ctx.lineTo(X(0.86), Y(0.6)); ctx.lineTo(X(0.765), Y(0.37));
+      ctx.lineTo(X(0.765), Y(0.955)); ctx.lineTo(X(0.235), Y(0.955)); ctx.lineTo(X(0.235), Y(0.37));
+      ctx.lineTo(X(0.14), Y(0.6)); ctx.lineTo(X(0.015), Y(0.53)); ctx.lineTo(X(0.2), Y(0.1)); ctx.closePath(); };
+    ctx.clearRect(0, 0, W, H); ctx.lineJoin = 'round';
+    ctx.save(); body(); ctx.clip();
+    ctx.fillStyle = kit.c1; ctx.fillRect(0, 0, W, H);
+    PB.kitFill(ctx, X(0.235), 0, X(0.53), H, kit, o.back);
+    ctx.fillStyle = kit.c2;                                             // cuffs and hem
+    [[0.985, 0.53, 0.86, 0.6, 0.838, 0.548, 0.962, 0.478], [0.015, 0.53, 0.14, 0.6, 0.162, 0.548, 0.038, 0.478]].forEach(q => { ctx.beginPath(); ctx.moveTo(X(q[0]), Y(q[1])); ctx.lineTo(X(q[2]), Y(q[3])); ctx.lineTo(X(q[4]), Y(q[5])); ctx.lineTo(X(q[6]), Y(q[7])); ctx.closePath(); ctx.fill(); });
+    ctx.fillRect(X(0.235), Y(0.915), X(0.53), Y(0.04));
+    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = Math.max(1, W * 0.008);                 // the seams where the sleeves join
+    [[0.235, 0.37, 0.3, 0.1], [0.765, 0.37, 0.7, 0.1]].forEach(q => { ctx.beginPath(); ctx.moveTo(X(q[0]), Y(q[1])); ctx.lineTo(X(q[2]), Y(q[3])); ctx.stroke(); });
+    ctx.restore();
+    ctx.strokeStyle = kit.c2; ctx.lineWidth = Math.max(2, W * 0.035); ctx.beginPath(); ctx.moveTo(X(0.37), Y(0.05)); ctx.quadraticCurveTo(X(0.5), Y(o.back ? 0.09 : 0.15), X(0.63), Y(0.05)); ctx.stroke();   // collar
+    body(); ctx.lineWidth = Math.max(1.5, W * 0.016); ctx.strokeStyle = '#14171a'; ctx.stroke();
+    if (o.back) { if (o.name) PB.kitText(ctx, String(o.name).toUpperCase(), X(0.5), Y(0.24), H * 0.085, X(0.42), kit); if (o.num != null) PB.kitText(ctx, String(o.num), X(0.5), Y(0.56), H * 0.36, X(0.44), kit); }
+    else { if (o.chest) PB.kitText(ctx, String(o.chest).toUpperCase(), X(0.5), Y(0.34), H * 0.1, X(0.44), kit); if (o.num != null) PB.kitText(ctx, String(o.num), X(0.5), Y(0.58), H * 0.2, X(0.3), kit); }
+  };
+  // A shoe from the side, on a canvas W by H. Four cuts; the colours are the upper and the trim.
+  PB.shoeDraw = function (ctx, W, H, shoe) {
+    const st = shoe.st | 0, X = v => v * W, Y = v => v * H, top = [0.5, 0.42, 0.2, 0.46][st], sole = st === 3 ? 0.13 : 0.08;
+    ctx.clearRect(0, 0, W, H); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const base = 0.86 - sole;                                          // where the upper meets the sole
+    if (st !== 3) { ctx.fillStyle = '#14171a'; [0.2, 0.34, 0.5, 0.66, 0.8].forEach(x => { ctx.beginPath(); ctx.moveTo(X(x - 0.03), Y(0.86)); ctx.lineTo(X(x + 0.03), Y(0.86)); ctx.lineTo(X(x + 0.015), Y(0.95)); ctx.lineTo(X(x - 0.015), Y(0.95)); ctx.closePath(); ctx.fill(); }); }
+    ctx.fillStyle = st === 3 ? '#f1ede4' : '#23282d'; ctx.strokeStyle = '#14171a'; ctx.lineWidth = Math.max(1.5, W * 0.012);
+    ctx.beginPath(); ctx.moveTo(X(0.08), Y(base)); ctx.lineTo(X(0.9), Y(base)); ctx.quadraticCurveTo(X(0.97), Y(base + sole * 0.5), X(0.9), Y(0.86)); ctx.lineTo(X(0.1), Y(0.86)); ctx.quadraticCurveTo(X(0.05), Y(base + sole * 0.5), X(0.08), Y(base)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (st === 3) { ctx.strokeStyle = '#14171a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(X(0.14 + i * 0.085), Y(0.86)); ctx.lineTo(X(0.17 + i * 0.085), Y(0.9)); ctx.stroke(); } }
+    const upper = () => { ctx.beginPath(); ctx.moveTo(X(0.08), Y(base)); ctx.quadraticCurveTo(X(0.05), Y(top + 0.1), X(0.12), Y(top)); ctx.lineTo(X(0.34), Y(top)); ctx.quadraticCurveTo(X(0.4), Y(top + 0.14), X(0.52), Y(base - 0.3 + (st === 2 ? 0.08 : 0))); ctx.quadraticCurveTo(X(0.8), Y(base - 0.22), X(0.93), Y(base - 0.04)); ctx.lineTo(X(0.9), Y(base)); ctx.closePath(); };
+    ctx.fillStyle = shoe.c1; upper(); ctx.fill();
+    ctx.save(); upper(); ctx.clip(); ctx.fillStyle = shoe.c2;
+    ctx.beginPath(); ctx.moveTo(X(0.72), Y(base)); ctx.quadraticCurveTo(X(0.78), Y(base - 0.2), X(0.99), Y(base - 0.16)); ctx.lineTo(X(0.99), Y(base)); ctx.closePath(); ctx.fill();   // toe cap
+    ctx.beginPath(); ctx.moveTo(X(0.0), Y(base)); ctx.lineTo(X(0.0), Y(top - 0.05)); ctx.lineTo(X(0.17), Y(top - 0.05)); ctx.quadraticCurveTo(X(0.2), Y(base - 0.1), X(0.24), Y(base)); ctx.closePath(); ctx.fill();   // heel
+    ctx.beginPath(); ctx.arc(X(0.42), Y(base - 0.13), W * 0.045, 0, 7); ctx.fill(); [[0.36, -0.2, 0.014], [0.49, -0.2, 0.012], [0.47, -0.05, 0.016]].forEach(d => { ctx.beginPath(); ctx.arc(X(d[0]), Y(base + d[1]), W * d[2], 0, 7); ctx.fill(); });   // our own mark: a paint splat
+    ctx.restore();
+    ctx.strokeStyle = '#14171a'; upper(); ctx.stroke();
+    ctx.strokeStyle = PB.ink(shoe.c1); ctx.lineWidth = Math.max(1.5, W * 0.014);                // laces
+    for (let i = 0; i < 4; i++) { const t = i / 3, lx = 0.4 + t * 0.2, ly = top + 0.16 + t * (base - 0.27 - top - 0.16 + 0.1); ctx.beginPath(); ctx.moveTo(X(lx - 0.035), Y(ly + 0.03)); ctx.lineTo(X(lx + 0.035), Y(ly - 0.03)); ctx.stroke(); }
   };
 
   root.PB = PB;

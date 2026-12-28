@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798440571';
-import { buildComplex } from './stadium.js?v=1798440571';
+import { makeKit } from './kit3d.js?v=1798442864';
+import { buildComplex } from './stadium.js?v=1798442864';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -59,7 +59,7 @@ function roster(n) {
     const p = id == null ? null : S.players.find(q => q.id === id); if (!p) return null;
     let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 }; const mk = (S.markers || []).find(m => m.pid === p.id) || null;
     try { const e = PB.effective(p, roles[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
-    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airHold(mk), gun: PB.gunTier(mk) };
+    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airHold(mk), gun: PB.gunTier(mk), num: p.num, ln: String(p.name || '').split(' ').slice(1).join(' ') };
   });
   const real = out.filter(Boolean), avg = k => real.length ? Math.round(real.reduce((t, p) => t + (p.st[k] || 50), 0) / real.length) : 50, base = { spd: avg('spd'), acc: avg('acc'), sta: avg('sta') };
   const air = real.length ? real.reduce((t, p) => t + p.air, 0) / real.length : 0.2, gun = real.length ? Math.round(real.reduce((t, p) => t + p.gun, 0) / real.length) : 1;
@@ -77,7 +77,7 @@ try {
 } catch (e) { /* no match: practice */ }
 if (MATCH) {
   team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
-  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5) }));
+  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5), num: p.num | 0, ln: String(p.ln || '').slice(0, 16) }));
   const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
@@ -100,14 +100,12 @@ function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.s
 fit(); window.addEventListener('resize', fit);
 
 const lam = c => new THREE.MeshLambertMaterial({ color: c });
-const M = { white: new THREE.MeshBasicMaterial({ color: 0xffffff }), dark: lam(0x1d2126), pants: lam(0x2b3036), mask: lam(0x14171a), lens: lam(0x3a4656),
+const M = { white: new THREE.MeshBasicMaterial({ color: 0xffffff }), dark: lam(0x1d2126),
   bunk: [lam(0xf2b705), lam(0xf6c62a), lam(0xe9a900), lam(0xf2b705)], edge: new THREE.LineBasicMaterial({ color: 0x14171a }),
   net: new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
   ball: [new THREE.MeshBasicMaterial({ color: team.color }), new THREE.MeshBasicMaterial({ color: team.them })],
   splat: [lam(team.color), lam(team.them)], shade: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }) };
-const GEO = { legs: new THREE.BoxGeometry(0.36, 0.84, 0.26), torso: new THREE.BoxGeometry(0.5, 0.64, 0.3), head: new THREE.SphereGeometry(0.16, 12, 10),
-  visor: new THREE.BoxGeometry(0.27, 0.11, 0.08), gun: new THREE.BoxGeometry(0.07, 0.1, 0.72), hop: new THREE.SphereGeometry(0.09, 10, 8),
-  shade: new THREE.CircleGeometry(0.46, 16), ball: new THREE.SphereGeometry(0.055, 8, 6), splat: new THREE.SphereGeometry(0.09, 12, 8) };
+const GEO = { shade: new THREE.CircleGeometry(0.46, 16), ball: new THREE.SphereGeometry(0.055, 8, 6), splat: new THREE.SphereGeometry(0.09, 12, 8) };
 
 const COL = [];   // everything solid: { x, z, hx, hz, h, kind: 'box' | 'cyl' | 'pyr', top }
 // Surfaces and shape builders come from the shared kit (kit3d.js); the complex uses the same ones.
@@ -373,18 +371,61 @@ function pushOut(p, r) {
   p.x = clamp(p.x, -W / 2 + r, W / 2 - r); p.z = clamp(p.z, -L / 2 + r, L / 2 - r);
 }
 
-/* ---- Players ---- */
-function makeFig(color) {
-  const g = new THREE.Group(), jersey = lam(color);
-  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = true; g.add(m); return m; };
+/* ---- Players. Each figure is one mesh wearing one small painted sheet: the jersey front and back (the team's pattern,
+   its name, his number and his name), and plain patches for sleeves, trousers, shoes, mask, lens, gloves and marker.
+   One mesh a player keeps a 10-a-side game as cheap to draw as the old block figures were. ---- */
+const uvFace = (geo, f, x0, y0, x1, y1) => { const uv = geo.attributes.uv; for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, (x0 + uv.getX(i) * (x1 - x0)) / 256, 1 - (y1 - uv.getY(i) * (y1 - y0)) / 256); } return geo; };
+const uvPt = (geo, x, y) => { const uv = geo.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, x / 256, 1 - y / 256); return geo; };
+const SW = { pants: 0, shoe: 1, sole: 2, shell: 3, lens: 4, glove: 5, metal: 6, pod: 7 }, sw = (geo, k) => uvPt(geo, SW[k] * 32 + 16, 208);
+function figSheet(kit, o) {
+  const px = Q === 0 ? 128 : 256, c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), u = px / 256;
+  x.fillStyle = kit.c1; x.fillRect(0, 0, px, px);
+  PB.kitFill(x, 0, 0, 128 * u, 128 * u, kit, false); PB.kitFill(x, 128 * u, 0, 128 * u, 128 * u, kit, true);
+  x.fillStyle = kit.c2; x.fillRect(0, 119 * u, px, 9 * u);                                                  // the hem
+  if (o.chest) PB.kitText(x, String(o.chest).toUpperCase(), 64 * u, 30 * u, 22 * u, 112 * u, kit);
+  if (o.num != null) { PB.kitText(x, String(o.num), 64 * u, 76 * u, 44 * u, 80 * u, kit); PB.kitText(x, String(o.num), 192 * u, 76 * u, 74 * u, 112 * u, kit); }
+  if (o.name) PB.kitText(x, String(o.name).toUpperCase(), 192 * u, 22 * u, 22 * u, 116 * u, kit);
+  x.fillStyle = kit.c1; x.fillRect(0, 128 * u, 64 * u, 64 * u); x.fillStyle = kit.c2; x.fillRect(64 * u, 128 * u, 32 * u, 64 * u);   // sleeve cloth, cuff
+  ['#2b3036', kit.shoe.c1, kit.shoe.c2, kit.shell ? kit.c1 : '#14171a', PB.LENS[kit.lens].c, '#1d2126', '#4a5158', kit.c1].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 * u, 192 * u, 32 * u, 32 * u); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q === 0 ? 1 : 4; return t;
+}
+function makeFig(kit, o) {
+  const g = new THREE.Group(), tmp = new THREE.Group(), tex = figSheet(kit, o), mat = new THREE.MeshLambertMaterial({ map: tex });
+  const put = (geo, x, y, z, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; m.receiveShadow = true; tmp.add(m); return m; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  [-0.1, 0.1].forEach(x => {
+    put(sw(box(0.13, 0.1, 0.3), 'shoe'), x, 0.085, -0.04); put(sw(box(0.14, 0.035, 0.31), 'sole'), x, 0.0175, -0.04);   // shoe and sole
+    put(sw(box(0.15, 0.72, 0.19), 'pants'), x, 0.49, 0); put(sw(box(0.16, 0.13, 0.05), 'glove'), x, 0.5, -0.105);        // leg and knee pad
+  });
+  const t = box(0.48, 0.6, 0.27); [0, 1, 2, 3].forEach(f => uvFace(t, f, 8, 136, 56, 184)); uvFace(t, 5, 0, 0, 128, 128); uvFace(t, 4, 128, 0, 256, 128); put(t, 0, 1.14, 0);
+  const arm = (sx, sy, sz, hx, hy, hz) => {            // shoulder to hand: a sleeve, a cuff in the second colour, a glove
+    const s = new THREE.Vector3(sx, sy, sz), h = new THREE.Vector3(hx, hy, hz), len = s.distanceTo(h);
+    const m = put(uvPt(box(0.12, 0.12, len), 32, 160), 0, 0, 0); m.position.copy(s).lerp(h, 0.5); m.lookAt(h);
+    const c = put(uvPt(box(0.132, 0.132, 0.08), 80, 160), 0, 0, 0); c.position.copy(s).lerp(h, 0.84); c.lookAt(h);
+    const gl = put(sw(box(0.1, 0.1, 0.12), 'glove'), 0, 0, 0); gl.position.copy(s).lerp(h, 1.02); gl.lookAt(h.clone().add(h).sub(s));
+  };
+  arm(0.29, 1.36, 0, 0.2, 1.25, -0.34); arm(-0.29, 1.36, 0, 0.16, 1.25, -0.58);
+  put(sw(new THREE.SphereGeometry(0.16, 12, 10), 'shell'), 0, 1.63, 0); put(sw(box(0.27, 0.11, 0.08), 'lens'), 0, 1.65, -0.13);
+  put(sw(box(0.26, 0.03, 0.2), 'shell'), 0, 1.765, -0.1); put(sw(box(0.2, 0.11, 0.1), 'shell'), 0, 1.53, -0.1);          // visor and the mask's chin
+  put(sw(box(0.07, 0.1, 0.72), 'metal'), 0.2, 1.3, -0.44); put(sw(new THREE.SphereGeometry(0.09, 10, 8), 'pod'), 0.2, 1.43, -0.3);   // marker and loader
+  put(sw(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), 'metal'), 0.2, 1.21, -0.02, Math.PI / 2 - 0.3);                 // air tank
+  put(sw(box(0.32, 0.14, 0.09), 'glove'), 0, 0.8, 0.16); [-0.1, 0, 0.1].forEach(x => put(sw(new THREE.CylinderGeometry(0.035, 0.035, 0.17, 8), 'pod'), x, 0.82, 0.22));   // pod pack on the belt, under the number
+  weld(tmp); const body = tmp.children[0]; g.add(body);
   const sh = new THREE.Mesh(GEO.shade, M.shade); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
-  add(GEO.legs, M.pants, 0, 0.42, 0); add(GEO.torso, jersey, 0, 1.16, 0); add(GEO.head, M.mask, 0, 1.64, 0); add(GEO.visor, M.lens, 0, 1.65, -0.13);
-  add(GEO.gun, M.dark, 0.2, 1.3, -0.44); add(GEO.hop, jersey, 0.2, 1.43, -0.3);
   scene.add(g);
-  return { g, jersey, color: new THREE.Color(color) };
+  return { g, jersey: mat, color: new THREE.Color(0xffffff), tex, body };
 }
 const F = [];
-function setFigs(n) { F.forEach(f => { scene.remove(f.g); f.jersey.dispose(); }); F.length = 0; for (let i = 0; i < 2 * n; i++) F.push(makeFig(i < n ? team.color : team.them)); }
+// A number for anyone who has none of his own (guests, opponents): the same name always wears the same one.
+const numFor = (name, i) => { let h = 7 + i * 13; String(name || '').split('').forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return 2 + h % 97; };
+function setFigs(n) {
+  F.forEach(f => { scene.remove(f.g); f.jersey.dispose(); f.tex.dispose(); f.body.geometry.dispose(); }); F.length = 0;
+  const kit = PB.kitOf({ color: team.color, kit: SAVE && SAVE.kit }), oppName = MATCH ? String(MATCH.opp.name || 'Them') : 'Rivals', them = PB.kitFor(oppName, team.them);
+  const used = {}, free = v => { v = v | 0; while (v < 1 || v > 99 || used[v]) v = v >= 99 || v < 1 ? 2 : v + 1; used[v] = 1; return v; };
+  for (let i = 0; i < n; i++) { const p = team.pl[i] || {}; F.push(makeFig(kit, { chest: team.name, num: free(p.num || numFor(p.n, i)), name: p.ln || p.n })); }
+  const opp = MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : OPP.slice(0, n), usedB = {};
+  for (let i = 0; i < n; i++) { let v = numFor(opp[i], i); while (usedB[v]) v = v >= 99 ? 2 : v + 1; usedB[v] = 1; F.push(makeFig(them, { chest: oppName, num: v, name: opp[i] })); }
+}
 // Your own marker, in the corner of your view: body, barrel, loader, regulator, grip, tank and your two hands, from
 // plain shapes. A better marker body (tier 0 to 5) wears more of your team's colour.
 const vm = new THREE.Group(); vm.scale.setScalar(0.72); camera.add(vm);

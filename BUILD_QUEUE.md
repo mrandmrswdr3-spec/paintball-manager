@@ -532,7 +532,7 @@ Rules while he is away: test before every release; one release per finished piec
 6. DONE (v88). "We need a way to attract fans." : "Player social media" / "Paid advertising" / "Fan events that take player time"
 7. "Manager:"
    - DONE (v89). "Player injuries"
-   - "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
+   - DONE (v90). "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
    - "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
    - "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
 Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
@@ -601,3 +601,16 @@ All three are on the Fans card (Team, Sponsors tab). Two are set once and then r
 - Measured: a manager who never rests anyone (energy near zero) gets 2 to 2.5 injuries a season and has a starter hurt about 12% of the time. A rested team gets about one every two seasons.
 - Saved on the player as p.inj = { n, k, w, r, f }. New test injtest.js (dice forced). All 38 manager suites pass; a real 3D match books fine.
 - Not built yet: an athletic trainer who lowers the odds and speeds healing. That belongs with the staff rework (same list, "Staff recruits look like the player side"); the hook is there (injCare reads S.staff.trainer).
+
+## Done 12/28: uniforms, numbers and gear partners (version 90) (Tray: "Gear research based on sponsors: Shoe sponsor that lets you create shoes / Maks Sponsor / Maker sponsor / Uniform sponsor - This is next we have to look good")
+Looking good came first, as he asked.
+- Uniform designer (Gear room, Team gear page): eight patterns (Solid, Sash, Halves free; Stripes, Hoops with uniform v1; Chevron, Splat with v2; Fade with v3), ten second colours, front and back drawn live with the team name, a number and a player's name. Saved as S.kit = { pat, c2, lens, shell, shoe }.
+- Numbers: every player has his own (p.num, 1 to 99, nobody shares). Tap the #number on his card to change it; a teammate who wears it swaps.
+- 3D players rebuilt: arms, gloves, shoes with soles, knee pads, mask with visor and lens, air tank, pod pack, and a jersey painted with your pattern, team name, his number and his name on the back. Opponents get a made-up kit that is always the same for the same team name. Each player is one mesh with one small painted sheet (was seven meshes), so it costs no more to draw: same frames a second as before on every map in the test browser.
+- Create a shoe: once the shoe partner opens, name it, pick one of four cuts and two colours. Your players wear its colours in 3D. Masks: five lens tints, black or team-colour shell.
+- Gear partners (all invented names): Kitforge Teamwear (uniform, opens with the Backyard Brawl win), Turfhawk Footwear (shoes, State League or County Open win), Clearcrest Masks (Regional), Brasswing Airworks (markers, National). One project at a time; it costs money (1,200 x 1.5 per version) and takes 1 to 4 weeks; each finished version adds +5% merchandise (uniform), +1 Speed (shoes), +1 Stamina (masks) or +1 Accuracy (markers) for everyone. There is no last version. Counted inside PB.effective (S.gear.lab), so ratings, odds and the 3D game all see it. Booked as Gear partners in the P/L. HQ says when a version is ready.
+- Gear room now has two pages, Markers and Team gear, so a team with no marker of its own can still reach the uniform (before, cleats and masks hid behind a marker tab).
+- 2D matches: your players' shoulders are trimmed in the second colour.
+- Legal care: every pattern, number style and shoe is our own drawing. The shoe mark is a paint splat; no stripes, swooshes or other real brands' marks. A web search found no gear company using the four partner names; a first choice for the mask partner sat too close to a registered night-vision brand and was changed. A proper trademark check on all invented names belongs with the "Legal" item.
+- Tests: kittest.js (new), all 39 manager suites, every map at every team size in 3D (28 points, no errors), tagging at every size, a real 3D match booked, no memory growth over 24 rebuilds.
+- Not built: uniforms shown on the 2D player card art, a marker paint job, away kits.
