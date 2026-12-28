@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 31, t: '3D: three more maps, and a real look', d: 'Army with tanks, Apocalypse and Old West town. Every map now has textured ground and cover, shadows and a proper sky.', go: 'arena.html' },
     { v: 30, t: '3D: a real marker, and air', d: 'Your marker looks like one. Hold the trigger on a cheap marker and it runs short of air: paint sprays and drops. Fire in bursts, or buy a better body and tank.', go: 'arena.html' },
     { v: 29, t: '3D: new maps and bigger teams', d: 'Three new 3D maps: Warehouse, Woods and Boneyard. Play 3, 5, 7 or 10 a side in practice, and play your 5-player matches in 3D.', go: 'arena.html' },
     { v: 28, t: 'Staff unlocks in the Regional League', d: 'Staff and sponsors now open when you reach the Regional League. Top two in a league are invited to the lowest grand tournament they have not won yet.' },
