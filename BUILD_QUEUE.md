@@ -524,7 +524,7 @@ Rules while he is away: test before every release; one release per finished piec
 2. DONE (v83). "The marker. A realistic look in first-person model. Secondly, air pressure: rapid fire on a low-level marker loses pressure, so paint scatters and drops. A better body and tank hold it."
 3. DONE (v84), first pass. "Three more maps: Army with tanks, Apocalypse, Old West town." + "All maps have to look realistic. Take time to really get it right"
    - HONEST LIMIT to tell him: everything is drawn from shapes and code-made textures; it can look good and solid, not like a console shooter. Beyond that needs licensed 3D models (his decision, legal check).
-4. "Opponent levels checked on the new maps and big teams, and adjusted."
+4. DONE (v85): checked, no change needed. "Opponent levels checked on the new maps and big teams, and adjusted."
 5. "We really need to improve the complex. It looks cheap atm. Make that something the player can take pride in. It is home turf."
    - "The stadium needs to be impressive"
    - "The field needs to have the sponsor logos." / "Choose from tuff or grass" (turf or grass)
@@ -558,3 +558,9 @@ Sounding-board notes to keep giving him: this is many sessions of work; every ne
 - Speed: weld() joins each field's static parts into one mesh per surface (about 1,000 objects down to a few dozen). Detail level 2/1/0 (shadows and sharp, no shadows, softer picture) steps down by itself if the game draws under 24 frames a second for two seconds while you play; remembered on the device; "Detail: full/medium/low" on the first screen changes it by hand.
 - Checked: all 28 map and size pairs play a point with no errors; tagging at every size; real 3- and 5-player matches still book; team from a save; phone first screen and score bar; pictures of all seven looked at.
 - HONEST LIMITS: all of it is shapes and code-drawn textures, so it looks solid and clean, not like a console game. The test machine has no graphics chip, so real speed on his Mac and on a phone is not known; the automatic detail level is the safety net. No person has played any of it. Levels are still tuned on Home 3 v 3 only (item 4 next).
+
+## Done 12/28 early: opponent levels on the new maps and big teams (version 85) (Tray: "Opponent levels checked on the new maps and big teams, and adjusted.")
+- Computer-only fairness (a12.py, 160 points a cell, equal teams, all 7 maps x 3/5/7/10 a side): the first team wins 41% to 58% (chance spread around 50%), points last 40 s at 3 a side up to about 85 s at 10 a side, almost none run out of time. No map favours an end.
+- A scripted decent player (a11.py: runs to his bunker, leans out, 0.4 s to react, rough aim, fires in bursts; 8 points a cell; Home, Warehouse, Woods, Old West at 3, 5, 10 a side) with the no-save team of 50s: against level 2 the team wins 5 to 6 of 8 nearly everywhere; level 4: 2 to 4 of 8; level 6: 0 to 2 of 8. The order by level holds on every map and size. At 10 a side one player matters less, so the result follows the two teams' stats.
+- Decision: NO retune. Nothing measured is out of line. Small samples (8 points a cell), and no person has played it.
+- FOUND AND FIXED on the way: sounds were queued even when the device had sound held back (no tap yet, or the tab in the background); queued sounds never finish and pile up, and the test browser ran out of memory. Now nothing is queued until sound is running, sound is woken by the first tap, click or key, and at most about 20 sounds play at once.

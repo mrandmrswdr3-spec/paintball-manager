@@ -509,13 +509,18 @@ function scare(p, reach) {
 }
 
 /* ---- Sound: small synthesised pops, nothing downloaded ---- */
-let AC = null;
+let AC = null, voices = 0;
+// Sound has to be woken by a tap, a click or a key on most devices; until it is running nothing is queued (queued
+// sounds on a held-back device never finish and pile up in memory).
+const wakeSound = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running' && AC.resume) AC.resume(); } catch (e) { /* no sound on this device */ } };
+window.addEventListener('pointerdown', wakeSound); window.addEventListener('keydown', wakeSound);
 function sound(kind, dist, pitch) {
   if (team.mute) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') { if (AC.resume) AC.resume(); return; }
+    if (voices > 20) return;
     const t = AC.currentTime, vol = clamp(1 - (dist || 0) / 45, 0.08, 1), g = AC.createGain(); g.connect(AC.destination);
-    const tone = (f0, f1, d, type, v) => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); o.start(t); o.stop(t + d + 0.02); };
+    const tone = (f0, f1, d, type, v) => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); voices++; o.onended = () => { voices--; try { g.disconnect(); } catch (e) { /* already gone */ } }; o.start(t); o.stop(t + d + 0.02); };
     if (kind === 'pop') tone(520 * (pitch || 1), 90, 0.07, 'square', 0.16);
     else if (kind === 'far') tone(360, 80, 0.06, 'square', 0.07);
     else if (kind === 'splat') tone(180, 60, 0.05, 'sawtooth', 0.06);

@@ -90,3 +90,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 82 | Dec 27 22:37 | 3D: your paint counts on every opponent at 5, 7 and 10 a side; grand tournament cards say how to get in |
 | 83 | Dec 27 22:52 | 3D: a real-looking marker in your hands; rapid fire on a cheap marker loses air, so paint sprays and drops |
 | 84 | Dec 27 23:26 | 3D: Army, Apocalypse and Old West maps; textured surfaces, shadows and sky on every map |
+| 85 | Dec 27 23:38 | 3D: sound no longer piles up when the device holds it back; levels checked on all maps and sizes |
