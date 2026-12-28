@@ -448,6 +448,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 24, t: 'Training camp is worth the wait', d: 'Once a season: every player +4 in the stat you pick and +1 in the other two. A gym makes it +5. It no longer costs health.' },
+    { v: 23, t: 'In the game, in 3D', d: 'Play a point in first person as one of your players. Phone: left thumb moves, right thumb looks, aim at them and it fires. Computer: A W S D, trackpad looks, Space shoots.', go: 'arena.html' },
     { v: 22, t: 'Team practice', d: 'Once a week on HQ: play a 20-second drill and the whole team trains. Snap shots for Accuracy, Coach\'s call for Speed, Rhythm run for Stamina. Or spin the wheel for fewer points.' },
     { v: 21, t: 'A lesson, paint and teammates who back you up', d: 'The first time you play as a player, the point pauses and walks you through it. You now carry paint: 8 bursts in the hopper and 2 pods, and you reload tucked in. Teammates cover your runs, shoot at your target and fill the bunker you leave.' },
     { v: 20, t: 'New look', d: 'Poster ink: cream paper, thick black outlines and chunkier labels on every screen. Nothing moved.' },
@@ -479,7 +481,7 @@
   function newsCard() {
     const L = newsList(); if (!L.length) return '';
     return `<div class="card" style="border-color:var(--gold)"><div class="row"><div><div class="eyebrow">What's new</div><h3>${L.length} update${L.length === 1 ? '' : 's'} since you last played</h3></div><button class="btn small go" data-act="news-ok">Got it</button></div>
-      ${L.map(x => `<div class="newsrow"><span><b>${x.t}</b><br><span class="muted">${x.d}</span></span></div>`).join('')}</div>`;
+      ${L.map(x => `<div class="newsrow"><span><b>${x.t}</b><br><span class="muted">${x.d}</span></span>${x.go ? `<br><a class="btn small go" href="${x.go}" style="text-decoration:none;display:inline-block;margin-top:6px">Play</a>` : ''}</div>`).join('')}</div>`;
   }
   /* ---------- An icon on the Home Screen: the game opens like an app, full screen, one copy ---------- */
   const asApp = () => { try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
@@ -894,13 +896,8 @@
       ${t ? '' : meetingCard()}
       ${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}
       ${t ? '' : pracCard()}
+      ${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}
       ${t ? '' : dayLogCard()}
-      <div class="card">
-        <div class="row"><div><div class="eyebrow">Team rating</div><div class="big">${teamRating()}</div></div>
-        <div style="text-align:right"><div class="eyebrow">Record</div><div class="ovr">${S.wins}–${S.losses}</div></div></div>
-        ${lineup}
-        <button class="btn ghost wide" data-tab="team">Players and staff</button>
-      </div>
       ${ladderCard()}
       ${achCard()}
       <div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
@@ -913,7 +910,7 @@
   // Account screen (the person icon in the header): sign-in, saving, team colour, the lesson, starting over.
   function viewAccount() {
     return `<div class="row"><h2>Account</h2><button class="btn small ghost" data-tab="hq">Back to HQ</button></div>
-      <div class="card soft"><div class="eyebrow">Prototype</div><div><b>In the game.</b> A first try at playing a point yourself, from behind a bunker. It is separate from your team and changes nothing here.</div><a class="btn small" href="fps.html" style="align-self:flex-start;text-decoration:none">Try it</a></div>
+      <div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>
       ${slotsCard()}
       ${acctCard()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
@@ -1617,13 +1614,13 @@
   // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
   // week instead is always allowed, and the offer is gone once a day has been run.
   const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp && !S.tour && S.day === 1; };
-  const campGain = () => 1 + (cxLv('gym') > 0 ? 1 : 0);
+  const campGain = () => 4 + (cxLv('gym') > 0 ? 1 : 0);   // camp comes once a season, so it is worth several ordinary weeks
   function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; } return L.try; }
   function lgSpecial(pick) {
     const L = lg(), k = lgKind(); if (!lgSpecialOpen()) return;
     if (k === 'C') {
       if (pick === 'rest') { S.players.forEach(p => { p.health = 100; if (moodOn()) p.mood = PB.clamp(p.mood + 6, 0, 100); }); L.sp = { k, pick, note: 'Everyone is back to full health.' }; }
-      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { p[pick] = Math.min(97, p[pick] + g); p.health = Math.max(0, p.health - 10); }); L.sp = { k, pick, note: 'Every player gained +' + g + ' ' + STAT_LONG[pick] + '.' }; }
+      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { ['spd', 'acc', 'sta'].forEach(s => { p[s] = Math.min(97, p[s] + (s === pick ? g : 1)); }); }); L.sp = { k, pick, note: 'Every player gained +' + g + ' ' + STAT_LONG[pick] + ' and +1 in the other two.' }; }
       else return;
     } else if (k === 'S') {
       if (pick === 'fans') { const n = Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)); addFans(n); L.sp = { k, pick, note: n.toLocaleString('en-US') + ' new fans.' }; }
@@ -1649,10 +1646,10 @@
     if (L.sp) return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">${CAL_NAME[k]} · done</div><div>${esc(L.sp.note)} That was the week: no work days.</div></div>`;
     if (!lgSpecialOpen()) return `<div class="card soft"><div class="eyebrow">${CAL_NAME[k]}</div><div class="muted">You ran a normal week instead.</div></div>`;
     const g = campGain(), body = k === 'C'
-      ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina') + opt('rest', 'Rest week', 'Everyone back to full health')
+      ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed, +1 the rest') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy, +1 the rest') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina, +1 the rest') + opt('rest', 'Rest week', 'Everyone back to full health')
       : k === 'S' ? opt('fans', 'Autograph day', 'About ' + Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)).toLocaleString('en-US') + ' new fans') + opt('cash', 'Product shoot', money(Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10) + ' today')
       : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span></span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
-    const why = k === 'C' ? 'The team goes away for the week. Pick one. Camp costs each player 10 health' + (cxLv('gym') > 0 ? ', and your gym makes it worth +2' : '') + '.' : k === 'S' ? 'Your sponsors want the team for a day. Pick one.' : 'Three players showed up to try out. You can sign one for free.';
+    const why = k === 'C' ? 'The team goes away for the week. Pick one.' + (cxLv('gym') > 0 ? ' Your gym adds +1.' : '') : k === 'S' ? 'Your sponsors want the team for a day. Pick one.' : 'Three players showed up to try out. You can sign one for free.';
     return `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><div>${why} It takes the whole week, so nobody works or trains. Or skip it and run a normal week on HQ.</div>${body}</div>`;
   }
   function lgCard() {      // the season, at the top of the Tournaments tab
