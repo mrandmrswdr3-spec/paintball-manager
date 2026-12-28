@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798449770';
-import { buildComplex } from './stadium.js?v=1798449770';
+import { makeKit } from './kit3d.js?v=1798453227';
+import { buildComplex } from './stadium.js?v=1798453227';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -23,10 +23,10 @@ const LEVELS = ['Backyard', 'County', 'State', 'Regional', 'National', 'World'];
 const SKILL = [
   { aim: 0.6, react: 5, out: [6, 10], in: [5, 8], supp: 9, duck: 99 },
   { aim: 1.3, react: 4, out: [6, 9], in: [4, 7], supp: 8, duck: 1.2 },
-  { aim: 2.2, react: 3, out: [5, 8], in: [4, 6], supp: 7, duck: 0.9 },
-  { aim: 3.5, react: 2, out: [4, 7], in: [3, 5], supp: 5, duck: 0.7 },
-  { aim: 5.0, react: 2, out: [4, 6], in: [3, 5], supp: 4, duck: 0.55 },
-  { aim: 7.0, react: 1, out: [3, 5], in: [2, 4], supp: 3, duck: 0.45 }];
+  { aim: 2.2, react: 3, out: [5, 8], in: [4, 6], supp: 7, duck: 0.9, flank: 5 },      // flank: from State level up, keep to cover for about this many x 2.7 seconds and one of them works round to a bunker with a line on you
+  { aim: 3.5, react: 2, out: [4, 7], in: [3, 5], supp: 5, duck: 0.7, flank: 4 },
+  { aim: 5.0, react: 2, out: [4, 6], in: [3, 5], supp: 4, duck: 0.55, flank: 3 },
+  { aim: 7.0, react: 1, out: [3, 5], in: [2, 4], supp: 3, duck: 0.45, flank: 2 }];
 const MATES = { aim: 1, react: 3, out: [5, 8], in: [4, 6], supp: 6 };   // your two teammates snap shoot too
 const wx = x => (x - 0.5) * W, wz = y => (y - 0.5) * L, fx = x => x / W + 0.5, fy = z => z / L + 0.5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -97,7 +97,7 @@ const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.or
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
 function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w >= h ? 72 : 96; camera.updateProjectionMatrix(); }
-fit(); window.addEventListener('resize', fit);
+fit(); window.addEventListener('resize', () => { fit(); radarFit(); });
 
 const lam = c => new THREE.MeshLambertMaterial({ color: c });
 const M = { white: new THREE.MeshBasicMaterial({ color: 0xffffff }), dark: lam(0x1d2126),
@@ -509,6 +509,7 @@ function sound(kind, dist, pitch) {
     else if (kind === 'tag') { tone(660, 990, 0.14, 'triangle', 0.3); }
     else if (kind === 'out') tone(220, 55, 0.5, 'sawtooth', 0.3);
     else if (kind === 'horn') tone(300, 290, 0.45, 'square', 0.18);
+    else if (kind === 'call') tone(880, 620, 0.16, 'triangle', 0.22);   // a teammate's shout: a runner is coming
   } catch (e) { /* no sound on this device */ }
 }
 
@@ -529,7 +530,7 @@ function setup(mapI, n) {
     team.pl = roster(n);
     try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
   }
-  N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null;
+  N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null; radarFit();
   G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
   F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : OPP.slice(0, n));
   $('#top').classList.toggle('many', n > 5);
@@ -543,6 +544,17 @@ const look0 = () => MAPS[G.map].look === 'warehouse' ? 5.6 : 7;   // the view be
 const TO_WIN = MATCH ? (MATCH.need | 0) || 2 : 2;
 let X = null, rng = null;
 
+// Nobody stands inside a bunker. On the themed maps a wreck or a stack of crates can sit right where the engine would
+// put a player behind the next bunker along: he stands behind the wreck instead and uses that as his cover. If the wreck
+// is against the back line he stands beside it, on the side nearer the middle.
+function clearSpot(p) {
+  const dir = p.team === 0 ? 1 : -1, mx = 0.4 / W, my = 0.4 / L, hit = () => X.bk.find(c => Math.abs(p.tx - c.x) < c.hw + mx && Math.abs(p.ty - c.y) < c.hh + my);
+  for (let pass = 0; pass < 3; pass++) {
+    const c = hit(); if (!c) return;
+    const ty = c.y + dir * (c.hh + my + 0.004);
+    if (ty > 0.03 && ty < 0.97) p.ty = ty; else { p.tx = clamp(c.x + (c.x < 0.5 ? 1 : -1) * (c.hw + mx + 0.004), 0.03, 0.97); p.ty = clamp(c.y, 0.03, 0.97); }
+  }
+}
 function newPoint() {
   const r = (PB.TIERS0 || PB.TIERS)[G.level].rating, st = (a, b, c) => ({ spd: clamp(r + a, 1, 99), acc: clamp(r + b, 1, 99), sta: clamp(r + c, 1, 99) });
   const A = team.pl.map(p => p.st);
@@ -556,10 +568,12 @@ function newPoint() {
   X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
+  X.ps.forEach(p => { if (!p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
-    f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
+    f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall);
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, speed: 4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99 });
+  G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true); grab(false);
 }
 function setLevel(l) {
@@ -574,7 +588,7 @@ function onShot(s) {
   const ox = wx(sp.x) + (s.o || 0) * W, oz = wz(sp.y);
   let ax = toMe ? H.x : wx(tp.x) + (s.p || 0) * W, az = toMe ? H.z : wz(tp.y), ay = 1.15, kind = 'fx';
   const d = Math.hypot(ax - ox, az - oz) || 1, ux = (ax - ox) / d, uz = (az - oz) / d;
-  f.leanTo = leanOf(s.o); f.leanUntil = G.now + 0.3; f.face = Math.atan2(-ux, -uz);
+  f.leanTo = leanOf(s.o); f.leanUntil = G.now + 0.3; f.face = Math.atan2(-ux, -uz); f.shotAt = G.now;
   const from = tmpB.set(ox + ux * 0.5, 1.32, oz + uz * 0.5), wide = () => (Math.random() < 0.5 ? -1 : 1);
   if (toMe) {
     kind = 'atMe';
@@ -595,10 +609,12 @@ function tick() {
   const me = X.ps[G.slot];
   if (H.alive) { me.x = clamp(fx(H.x), 0.02, 0.98); me.y = clamp(fy(H.z), 0.02, 0.98); me.moving = Math.hypot(H.vx, H.vz) > 1.2; }
   const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true);
+  X.ps.forEach(p => { if (p.alive && p.moving && !p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx; f.pz = f.cz; f.cx = wx(p.x); f.cz = wz(p.y); f.moving = !!p.moving; if (!p.alive && !f.dead && !f.dieAt) f.dieAt = G.now; });
   for (let k = n0; k < X.shots.length; k++) onShot(X.shots[k]);
   if (X.shots.length > 4000) X.shots.length = 0;   // nothing reads old shots; keep the list short
   if (X.frames.length > 4) X.frames.length = 1;
+  spot();
   if (!paused) endPoint();
 }
 function youOut(by) {
@@ -723,6 +739,63 @@ function hud(force) {
 function show(big, small, ms) { const el = $('#msg'); el.innerHTML = big + (small ? '<small>' + small + '</small>' : ''); el.classList.add('on'); msgT = performance.now() + (ms || 1200); }
 function flashHit() { const c = $('#cross'); c.classList.add('hit'); setTimeout(() => c.classList.remove('hit'), 220); }
 
+/* ---- Radar: the field from above, your end at the bottom. Your own team always shows. An opponent shows only while
+   someone on your team can see him, or just after he fires (you can hear where paint comes from), and his dot fades
+   once he is lost. A ring round a dot is a man on the run. Out, you watch from above and see everyone. ---- */
+const RAD = { el: $('#radar'), g: null, w: 0, h: 0, at: 0, callAt: 0, callEnd: 0 }, CALL = $('#call');
+function radarFit() {
+  const el = RAD.el; if (!el) return;
+  const big = Math.min(window.innerWidth, window.innerHeight) >= 600, w = big ? 132 : 100, hh = Math.round(Math.min(big ? 210 : 150, w * L / W)), ww = Math.round(Math.min(w, hh * W / L)), k = Math.min(2, window.devicePixelRatio || 1);
+  RAD.w = ww; RAD.h = hh; el.style.width = ww + 'px'; el.style.height = hh + 'px'; el.width = Math.round(ww * k); el.height = Math.round(hh * k);
+  RAD.g = el.getContext('2d'); RAD.g.setTransform(k, 0, 0, k, 0, 0);
+}
+// A clear line at chest height between two places on the field: nothing solid in the way.
+function clearLine(x0, z0, x1, z1) {
+  const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.3);
+  for (let i = 1; i < n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; for (const c of COL) if (inside(c, x, 1.3, z)) return false; }
+  return true;
+}
+// Who your team can see right now. Runs once an engine tick.
+function spot() {
+  if (!X) return;
+  const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw);
+  for (let i = N; i < 2 * N; i++) {
+    const p = X.ps[i], f = F[i]; if (!p.alive || f.dead) { f.spot = false; continue; }
+    let s = !H.alive || G.now - (f.shotAt == null ? -9 : f.shotAt) < 1.2;
+    if (!s) for (let m = 0; m < N && !s; m++) { const q = X.ps[m]; s = m !== G.slot && q.alive && !!PB.canSee(q, p, X.bk); }
+    if (!s) { const dx = f.x - H.x, dz = f.z - H.z, d = Math.hypot(dx, dz) || 1; s = (dx * -sy + dz * -cy) / d > 0.6 && clearLine(H.x, H.z, f.x, f.z); }   // in front of you with nothing in the way
+    f.spot = s; if (s) f.spotAt = G.now;
+  }
+  // A runner coming your way: the first time anyone sees him, your team calls the side.
+  const mv = X.moves || []; for (let k = G.mv || 0; k < mv.length; k++) if (mv[k].who >= N) G.runner = mv[k].who; G.mv = mv.length;
+  if (G.runner != null) { const p = X.ps[G.runner], f = F[G.runner];
+    if (!p.alive || !p.moving) G.runner = null;
+    else if (f.spot && H.alive && G.now >= RAD.callAt) { G.runner = null; RAD.callAt = G.now + 4; RAD.callEnd = G.now + 1.8;
+      CALL.textContent = 'RUNNER ' + (f.x < -W / 6 ? 'LEFT' : f.x > W / 6 ? 'RIGHT' : 'MIDDLE'); CALL.hidden = false; sound('call', 0); } }
+}
+function radar() {
+  const g = RAD.g; if (!g || !X) return;
+  const w = RAD.w, h = RAD.h, pad = 5, sx = x => pad + (x + W / 2) / W * (w - 2 * pad), sz = z => pad + (z + L / 2) / L * (h - 2 * pad), kx = (w - 2 * pad) / W, kz = (h - 2 * pad) / L;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = 'rgba(20,23,26,.66)'; g.beginPath(); if (g.roundRect) g.roundRect(0, 0, w, h, 9); else g.rect(0, 0, w, h); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.strokeRect(pad + 0.5, pad + 0.5, w - 2 * pad - 1, h - 2 * pad - 1);
+  g.beginPath(); g.moveTo(pad, h / 2 + 0.5); g.lineTo(w - pad, h / 2 + 0.5); g.strokeStyle = 'rgba(255,255,255,.16)'; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.3)';
+  for (const c of COL) { if (c.h < 0.6) continue;
+    if (c.kind === 'cyl') { g.beginPath(); g.arc(sx(c.x), sz(c.z), Math.max(1.2, c.hx * kx), 0, 6.3); g.fill(); }
+    else g.fillRect(sx(c.x - c.hx), sz(c.z - c.hz), Math.max(1.5, 2 * c.hx * kx), Math.max(1.5, 2 * c.hz * kz)); }
+  const dot = (x, z, col, al, ring) => { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(sx(x), sz(z), 3, 0, 6.3); g.fill();
+    if (ring) { g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(sx(x), sz(z), 5.4, 0, 6.3); g.stroke(); } g.globalAlpha = 1; };
+  for (let i = 0; i < 2 * N; i++) { const p = X.ps[i], f = F[i]; if (i === G.slot || !p.alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
+    if (i < N) dot(f.x, f.z, '#ff5c8a', 1, false);
+    else { const al = f.spot ? 1 : clamp(1 - (G.now - (f.spotAt == null ? -9 : f.spotAt)) / 1.5, 0, 1); if (al > 0.02) dot(f.x, f.z, '#59b4ff', al, f.spot && p.moving); } }
+  if (H.alive) {   // you: an arrow pointing where you look, and how wide you can see
+    const x = sx(H.x), z = sz(H.z), dx = -Math.sin(H.yaw), dz = -Math.cos(H.yaw), nx = -dz, nz = dx;
+    g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x, z); g.arc(x, z, 26, Math.atan2(dz, dx) - 0.62, Math.atan2(dz, dx) + 0.62); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + dx * 6.5, z + dz * 6.5); g.lineTo(x - dx * 3.5 + nx * 4, z - dz * 3.5 + nz * 4); g.lineTo(x - dx * 3.5 - nx * 4, z - dz * 3.5 - nz * 4); g.closePath(); g.fill();
+  }
+}
+
 /* ---- Controls: two thumbs on a phone; keys and a mouse or trackpad on a computer ---- */
 const IN = { f: 0, s: 0, fire: false, keys: {}, stick: null, look: null, fireId: null };
 const SENS_TOUCH = 0.0055, SENS_MOUSE = 0.0024;
@@ -806,6 +879,7 @@ function frame(ts) {
   if (!G.hold) advance(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive);
+  RAD.el.hidden = !inMatch(); if (!inMatch() && !CALL.hidden) CALL.hidden = true;
   $('#cross').style.display = H.alive ? '' : 'none';
   const lh = $('#lockhint'), free = inMatch() && document.body.classList.contains('mouse') && !locked(); lh.hidden = !free;
   if (free) { const t = lockRefused() ? (framed ? 'OPEN THE GAME IN ITS OWN TAB TO AIM · OR SWIPE WITH TWO FINGERS' : 'THIS BROWSER WILL NOT CAPTURE THE POINTER · SWIPE WITH TWO FINGERS TO LOOK') : 'CLICK TO AIM'; if (lh.textContent !== t) lh.textContent = t; }
@@ -821,6 +895,8 @@ function advance(dt) {
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
   balls(dt); figs(dt); hud();
+  if (G.now >= RAD.at) { RAD.at = G.now + 0.06; radar(); }
+  if (!CALL.hidden && (G.now >= RAD.callEnd || !H.alive)) CALL.hidden = true;
   if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
     const sp = Math.min(1, Math.hypot(H.vx, H.vz) / 3); G.bob = (G.bob || 0) + dt * (3 + sp * 9); const turn = H.yaw - (G.yaw0 == null ? H.yaw : G.yaw0); G.yaw0 = H.yaw; G.sway = clamp((G.sway || 0) * Math.pow(0.002, dt) + clamp(turn, -0.15, 0.15) * 0.4, -0.05, 0.05);
     vm.position.set(Math.sin(G.bob * 0.5) * 0.005 * sp, -Math.abs(Math.sin(G.bob)) * 0.007 * sp, H.kick); vm.rotation.set(H.kick * 0.9, G.sway, 0);

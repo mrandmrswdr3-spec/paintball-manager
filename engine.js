@@ -105,6 +105,10 @@
   // The field as the screen draws it: a bunker unit across and along (in field units), and how much longer than wide it is.
   PB.GEO = { ux: 0.0397, uy: 0.0291, asp: 1.365 };
   PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, near: 0.21, tag: 0.8, back: 0.42, rush: 0.68 };
+  // The flank (the 3D game only). after: not before this far into a point. rest: the pause between runs (both in engine ticks).
+  // hop: the longest single run. far: the furthest they will go for it. clear: how close to one of yours they will stand (field distances).
+  // How long the player must keep to cover first, and the wait between tries, is the team's own skill number (X.rt.sk[team].flank).
+  PB.FLANK = { after: 4, rest: 0.7, hop: 0.42, far: 1.1, clear: 0.12, eyes: 0.25, max: 1 };   // eyes: how much he minds each extra opponent who could shoot at a spot. max: more than this many and he will not go there
   /* A field can also bring its own cover (the 3D game's maps do):
        kinds  [[half-width, half-depth], ...] in bunker units, in place of the four inflatable shapes
        rk, ck which of those kinds stand in the rows on each side, and which on the 50 (those are shared, so shallow)
@@ -303,6 +307,55 @@
       // Real time only: a runner whose man has moved keeps after him.
       if (RT && LOS) ps.forEach(p => { if (!p.alive || p.mark == null || p.moving) return; const q = ps[p.mark]; if (!q.alive) return;
         if (Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp) > PB.PUSH.near * 0.8) { p.tx = clamp(q.x + (p.x <= q.x ? -1 : 1) * PB.PUSH.beside / kx, 0.04, 0.96); p.ty = q.y; p.moving = true; p.settled = 0; } });
+      /* Real time only: the flank. When the player someone controls keeps to cover the other side cannot shoot into,
+         one of them works round: bunker to bunker, a run at a time, to a spot that does have a line on him. Only teams
+         whose skill says so (X.rt.sk[team].flank: how long he must keep to cover first, and the wait between tries), so easy levels never do it, and
+         none of it runs in the manager's own matches. */
+      if (RT && LOS && RT.sk) for (let team = 0; team < 2; team++) {
+        const k = RT.sk[team]; if (!k || !k.flank) continue;
+        const fr = ps.find(p => p.free && p.alive && p.team !== team); if (!fr) continue;
+        const FL = PB.FLANK, st = (X.flank || (X.flank = [{ hid: 0, at: 0, who: -1 }, { hid: 0, at: 0, who: -1 }]))[team];
+        // How long he has been working from cover: a tick nobody can see him adds one, a tick somebody can takes one off.
+        // So a player who only pops out for quick snap shots is still flanked, and one standing in the open is just shot.
+        const seen = ps.some(s => s.alive && s.team === team && !s.free && PB.canSee(s, fr, X.bk));
+        st.hid = seen ? Math.max(0, st.hid - 1) : Math.min(st.hid + 1, k.flank * rT * 2);
+        let p = st.who >= 0 ? ps[st.who] : null;
+        if (p && (!p.alive || p.mark != null || p.dug)) { p = null; st.who = -1; st.at = t; }       // tagged, or sent to do something else
+        if (p) {
+          if (p.moving) continue;                                                                    // on his way
+          if (PB.canSee(p, fr, X.bk)) { st.who = -1; st.at = t; st.hid = 0; continue; }              // he has the line: job done
+          if (p.settled < FL.rest * rT) continue;                                                    // catching his breath between runs
+        } else {
+          if (st.hid < k.flank * rT || t < FL.after * rT || (st.at && t - st.at < k.flank * rT)) continue;   // a patient team (a big flank number) waits longer, and longer between tries
+          if (ps.some(q => q.alive && q.team === team && !q.free && (q.moving || (q.mark != null && ps[q.mark].alive)))) continue;   // one mover at a time
+        }
+        const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp), dir = team === 0 ? 1 : -1;
+        // Where this player could stand: his side of any bunker nobody is at (or running to), and not on top of one of them.
+        const spots = q => { const out = []; X.bk.forEach(b => { const x = b.x, y = clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97);
+          if (X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006)) return;   // that spot is inside something solid (the next bunker along, or one against the back line)
+          if (ps.some(o => o.alive && o !== q && (FD(o.x, o.y, x, y) < (o.team === team ? 0.05 : FL.clear) || (o.moving && o.team === team && FD(o.tx, o.ty, x, y) < 0.05)))) return;
+          out.push({ x, y }); }); return out; };
+        // How many of the other side, besides the man he is after, could shoot at someone standing there: a spot half their team covers is a bad one.
+        const eyes = (s, him) => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && (him || o !== fr) && PB.canSee(o, d, X.bk)) n++; }); return n; };
+        let best = null, bs = 1e9;
+        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && q.mark == null && q.settled >= 2)).forEach(q => spots(q).forEach(s => {
+          const reach = FD(q.x, q.y, s.x, s.y); if (reach < 0.04 || reach > FL.far) return;         // he is there already, or it is the far end of the field
+          if (!PB.canSee({ x: s.x, y: s.y, team, moving: false }, fr, X.bk)) return;
+          const n = eyes(s); if (n > FL.max) return;                                                // too many of them cover it: that is not a flank, it is a way to get shot
+          const sc = reach + FD(fr.x, fr.y, s.x, s.y) * 0.5 + FL.eyes * n; if (sc < bs) { bs = sc; best = { q, s, reach }; } }));
+        st.at = t;                                                                                   // looked, found or not: wait before the next look
+        if (!best) { st.who = -1; continue; }
+        let hop = best.s;
+        if (best.reach > FL.hop) {                                                                   // too far for one run: the bunker within a run that gets him closest
+          let h = null, hd = 1e9;
+          spots(best.q).forEach(s => { const r = FD(best.q.x, best.q.y, s.x, s.y); if (r < 0.04 || r > FL.hop) return; const d = FD(s.x, s.y, best.s.x, best.s.y); if (d > best.reach - 0.05) return;   // every run has to get him nearer
+            const sc = d + FL.eyes * eyes(s, true); if (sc < hd) { hd = sc; h = s; } });   // on the way round he keeps out of the man's own sight too
+          if (!h) { st.who = -1; continue; }
+          hop = h;
+        }
+        const q = best.q, first = st.who < 0; q.tx = hop.x; q.ty = hop.y; q.moving = true; q.settled = 0; st.who = ps.indexOf(q);
+        (X.moves = X.moves || []).push({ t, who: st.who, on: ps.indexOf(fr), flank: 1, first, last: hop === best.s });
+      }
       C.t = RT ? t / rT : t; C.hot = {};
       const order = ps.map((_, i) => i);
       for (let i = order.length - 1; i > 0; i--) {

@@ -451,6 +451,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 43, t: 'They flank now, and you get a radar', d: 'In the 3D game, teams from State level up send a man round the side when you sit in cover. The radar in the corner shows your team and every opponent your team can see.' },
     { v: 42, t: '7 v 7 and 10 v 10', d: 'Pick the team size on the Tournaments page. Bigger sizes need that many players and pay more. Playing time now counts for everyone who played, so a big match keeps the whole team happy.' },
     { v: 41, t: 'The books', d: 'From HQ: a profit and loss statement, a balance sheet, a weekly budget, and how much is safe to spend after wages and fees.' },
     { v: 40, t: 'Fewer words, and a party when you win', d: 'Tap the ? beside a heading for how it works. Titles and promotions now get a pop-up with confetti.' },
@@ -998,7 +999,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798449770'), import('./stadium.js?v=1798449770')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798453227'), import('./stadium.js?v=1798453227')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
