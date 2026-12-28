@@ -834,3 +834,32 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 
 ## Correction to the mood note above (12/28)
 - The Staff meeting card on HQ, when open, already lists last week's mood change for each player and what was missing ("Last week in the locker room"). So the game does not hide it completely. It is not on the player card, it is only there once staff are unlocked and the card is open, and it shows the net change, not the plus 4 and minus 8 behind it.
+
+## Built 12/28, NOT released (would be version 103): fewer words, mood as a face, help buttons off (Tray: "I do not need to know earned by person", "Can we make mood a character face instead of words?", "give people a way to turn that off in the profile", "we have to cut down on words")
+- Day results: one total ("Earned $X"), then only what changed, grouped by kind (stat gains, raises, rested, no gain yet). No line per player.
+- What's new: the three newest, titles only, and a See all button. It used to list every update with its paragraph (46 of them on Tray's screen).
+- Mood is a drawn face in four colours (grin, smile, frown, scowl) on the day rows, the warning chip, the wants line and the player card. The word stays as the picture's label for screen readers.
+- Account screen: Help buttons on or off. Off hides every ? button.
+- Tests: all 49 manager suites; ladtest.js updated for the shorter What's new card. Pictures at phone size looked at.
+- Seen in Tray's screenshot, not fixed: two players on one team with the same full name (two Beck Lindqvists). The name picker does not check the roster.
+
+## First pass built 12/28, NOT released, NOT finished: the manager on the whole computer screen (Tray: "How do we get the computer version to use the entire screen?")
+- At 1000 pixels wide and up, the page uses the full width and cards sit in columns (index.html, one media query). Phones are untouched.
+- Looked at 1440 x 900: HQ and Complex are good enough to judge. Team is not: the squad field stretches too wide and a card overlaps it. Gear, Events, Account and the match screen have not been gone through.
+- Still to do before it could ship: a pass on every screen at computer size, and the rows are ragged where cards differ in height.
+
+## QUEUE: the tutorial (Tray 12/28: "Only tell people what they need to know when they are on the screen. Have you added the new tutorial for the new sections? Do we need a full tutorial section in the user profile?")
+- Today: a four-step first-week lesson, and six one-time tips (day results, Team, Gear room, Staff, Mood, Events). Sixteen ? buttons.
+- NOT covered by a first-visit tip: Complex, hosting, the books and budget, careers, the league, gear partners, fans and adverts, injuries, 7 and 10 a side, the 3D game, practice. Those have a ? button only.
+- "Show the first-week lesson again" exists on the Account screen, during prep week only. There is no How to play section.
+- The lesson and tips pass their tests (tut2test.js, obtest.js). No person has walked a new team through them since version 78.
+- To propose: one short first-visit tip for each new screen, and a How to play list on the Account screen that replays any of them.
+
+## Built 12/28 afternoon, NOT released (fourth local piece): Tray's list after lunch
+- Computer layout, finished as far as: HQ (prep-week players in columns), Team, Gear, Events, Complex, Account all looked at 1440 x 900 and usable. Fixed the Team overlap (rows were collapsing under tall blocks). NOT looked at: the 2D match screen and the coach screen at computer size. Known rough edge: a screen with one card (a tournament's pre-match card) sits at the left, not the middle.
+- New sections: HQ shows a "New for you" card naming up to three things that have opened and not been visited, each with a See it button. Each has one short tip the first time it is opened: Complex, Careers, Sponsors and fans, Gear partners, The books, The league. Not yet covered: hosting, injuries, 7 and 10 a side, the 3D game, practice.
+- Names: no two players on a team, in the recruit list or at tryouts share a name. A saved team that has a clash gets the later player renamed on load, look kept.
+- Player card: "Change name and look": name (filtered, must be unique), skin, hair colour, cut. The look is stored, so a rename no longer changes his face. NOT carried into the 3D game yet: 3D figures do not use these looks.
+- League banner of words removed (Tray: "The entire 'You are in National League' words need to go away. Each league has a look"). The header now carries the league: County bronze edge, State silver, Regional gold, National navy and gold, World black with a moving gold edge, plus the league's name before the rating. The explanation stays behind the ? on the Events page.
+- Tests: nametest2.js, newtiptest.js, lgtest.js updated; all 51 manager suites pass.
+- Later 12/28: the two gaps closed. A screen with one card or none (the pre-match card) is one centred column. The 2D match and the coach screen fit the height of a computer screen, field and buttons together, so a point can be followed without scrolling (looked at 1440 x 900). The field is tall and narrow by design, so at that size it is about 450 pixels wide with space either side.

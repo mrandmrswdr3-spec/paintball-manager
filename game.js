@@ -478,6 +478,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 51, t: 'New things say so', d: 'When a new part of the game opens, HQ tells you and takes you there, with one short tip the first time.' },
+    { v: 50, t: 'Name and look', d: 'Open a player to change his name, skin, hair and cut. No two players share a name now.' },
+    { v: 49, t: 'Fewer words, and faces', d: 'Mood is a face. Day results are one total. The ? buttons can be turned off on the Account screen.' },
     { v: 48, t: 'Sign-in that sticks', d: 'A fault that could sign you out when the game was open in two tabs is fixed. If you are ever signed out, the game now says so and from which account. The Account screen shows which account you are in.' },
     { v: 47, t: 'The P/L, the proper way', d: 'The books now run Revenue, Cost of goods sold, Gross profit, Expenses, Net profit. Food stands show their sales and what the food cost. The card on HQ shows the same numbers.' },
     { v: 46, t: 'A few new names', d: 'Two teams are now the Bunker Badgers and the Squeegee Sharks, two markers are the Wisp LT and the Meridian Pro, and two sponsors are Slicewagon Pizza and Thunderpop Energy. Only the names changed.' },
@@ -534,8 +537,11 @@
   function newsList() { const n = newsSeen(); return ui.newsAll ? NEWS : n == null ? NEWS : NEWS.filter(x => x.v > n); }
   function newsCard() {
     const L = newsList(); if (!L.length) return '';
-    return `<div class="card" style="border-color:var(--gold)"><div class="row"><div><div class="eyebrow">What's new</div><h3>${L.length} update${L.length === 1 ? '' : 's'} since you last played</h3></div><button class="btn small go" data-act="news-ok">Got it</button></div>
-      ${L.map(x => `<div class="newsrow"><span><b>${x.t}</b><br><span class="muted">${x.d}</span></span>${x.go ? `<br><a class="btn small go" href="${x.go}" style="text-decoration:none;display:inline-block;margin-top:6px">Play</a>` : ''}</div>`).join('')}</div>`;
+    // Fewer words (12/28): the three newest, titles only. The whole list, with its notes, only when he asks for it.
+    const all = !!ui.newsAll, show = all ? L : L.slice(0, 3);
+    return `<div class="card" style="border-color:var(--gold)"><div class="row"><div><div class="eyebrow">What's new</div><h3>${all ? 'Every update' : L.length + ' update' + (L.length === 1 ? '' : 's')}</h3></div><button class="btn small go" data-act="news-ok">Got it</button></div>
+      ${show.map(x => `<div class="newsrow"><span><b>${x.t}</b>${all ? '<br><span class="muted">' + x.d + '</span>' : ''}</span>${x.go ? `<br><a class="btn small go" href="${x.go}" style="text-decoration:none;display:inline-block;margin-top:6px">Play</a>` : ''}</div>`).join('')}
+      ${!all && L.length > show.length ? `<button class="btn small ghost" data-act="news-all" style="align-self:flex-start">See all ${L.length}</button>` : ''}</div>`;
   }
   /* ---------- An icon on the Home Screen: the game opens like an app, full screen, one copy ---------- */
   const asApp = () => { try { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
@@ -677,7 +683,7 @@
     food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
     complex: { t: 'Your complex', d: ['Buildings take real time to finish. Each builder does one job at a time.', 'This is the home field you play on in 3D.', 'Seating brings more fans for every win and sets the crowd when you host.', 'The field, the food stand, the gym and the pro shop each pay their own way.'] }
   };
-  const info = k => `<button class="infob" data-act="info" data-k="${k}" aria-label="How ${INFO[k] ? INFO[k].t.toLowerCase() : 'this'} works">?</button>`;
+  const info = k => S && S.noHelp ? '' : `<button class="infob" data-act="info" data-k="${k}" aria-label="How ${INFO[k] ? INFO[k].t.toLowerCase() : 'this'} works">?</button>`;
   const cheer = (title, lines, mark) => { if (!ui.pops) ui.pops = []; ui.pops.push({ title, lines: (lines || []).filter(Boolean), mark: mark || '🏆' }); };
   function paintPop() {
     const box = $('#pop'); if (!box) return;
@@ -880,15 +886,18 @@
   const moodOff = () => { if (!moodOn()) { S.players.concat(S.market || [], S.obPick || []).forEach(p => { p.mood = 60; }); S.moodLog = null; } };
   // Mood colours: green fired up, grey steady (no bonus, no penalty), gold unhappy, red wants out.
   const MOOD_CLS = { 'Fired up': 'good', Steady: 'steady', Unhappy: 'ok', 'Wants out': 'bad' };
-  const meters = p => { const ml = PB.moodLevel(p.mood); return `<div class="meters"${moodOn() ? '' : ' style="grid-template-columns:1fr"'}>${moodOn() ? meter('Mood', p.mood, { cls: MOOD_CLS[ml.name] || ml.cls }) : ''}${meter('Health', p.health, PB.healthLevel(p.health))}</div>`; };
+  // Mood is a face, not a word (12/28): grin, smile, frown, scowl, in the same four colours. The word stays as the picture's label.
+  const FACE = { 'Fired up': ['#4a9a35', 'M7 13.5 Q12 19.5 17 13.5 Z', ''], Steady: ['#9aa5ad', 'M8 14.5 Q12 17 16 14.5', ''], Unhappy: ['#e0a81e', 'M8 16.5 Q12 13.5 16 16.5', ''], 'Wants out': ['#d2443a', 'M8 17 Q12 13 16 17', 'M6 7.5 L10 9.2 M18 7.5 L14 9.2'] };
+  const moodFace = (p, px) => { const n = PB.moodLevel(p.mood).name, f = FACE[n] || FACE.Steady; return `<svg class="face" width="${px || 20}" height="${px || 20}" viewBox="0 0 24 24" role="img" aria-label="Mood: ${n}"><title>${n}</title><circle cx="12" cy="12" r="10.5" fill="${f[0]}" stroke="#15181a" stroke-width="1.6"/><circle cx="8.5" cy="10" r="1.5" fill="#15181a"/><circle cx="15.5" cy="10" r="1.5" fill="#15181a"/><path d="${f[1]}" fill="${n === 'Fired up' ? '#fff' : 'none'}" stroke="#15181a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>${f[2] ? `<path d="${f[2]}" fill="none" stroke="#15181a" stroke-width="1.6" stroke-linecap="round"/>` : ''}</svg>`; };
+  const meters = p => { const ml = PB.moodLevel(p.mood); return `<div class="meters"${moodOn() ? '' : ' style="grid-template-columns:1fr"'}>${moodOn() ? meter(moodFace(p), p.mood, { cls: MOOD_CLS[ml.name] || ml.cls }) : ''}${meter('Health', p.health, PB.healthLevel(p.health))}</div>`; };
   // On the main page a player only speaks up when something is wrong; the detail lives on his own page.
   // Injuries start with the league, so a first-week team never meets one. Care is the trainer's level (0 until one is hired).
   const injOn = () => !!S.lg, injCare = () => (S.staff && S.staff.trainer) || 0;
   const wks = n => n + ' week' + (n === 1 ? '' : 's');
   const hurtLines = L => (L.hurt || []).map(h => `<div><span class="chip down" style="white-space:normal">${esc(first(h.name))}: ${esc(h.n.toLowerCase())}${h.worse ? ' got worse' : ''} · ${wks(h.w)}${h.k ? ' · ' + STAT_LONG[h.k] + ' −' + PB.INJ.pen : ''}</span></div>`).join('');
-  const flag = p => { const ml = PB.moodLevel(p.mood), hl = PB.healthLevel(p.health), bits = [p.inj ? p.inj.n + ' (' + wks(p.inj.w) + ')' : '', moodOn() && ml.d < 0 ? ml.name : '', hl.d <= -5 ? hl.name : ''].filter(Boolean); return bits.length ? `<button class="chip down flagbtn" data-act="open-player" data-id="${p.id}">${bits.join(' and ')} · see why ›</button>` : ''; };
+  const flag = p => { const ml = PB.moodLevel(p.mood), hl = PB.healthLevel(p.health), bits = [p.inj ? p.inj.n + ' (' + wks(p.inj.w) + ')' : '', moodOn() && ml.d < 0 ? moodFace(p, 16) : '', hl.d <= -5 ? hl.name : ''].filter(Boolean); return bits.length ? `<button class="chip down flagbtn" data-act="open-player" data-id="${p.id}">${bits.join(' ')} · why ›</button>` : ''; };
   // What moves his mood, at a glance: each thing he plays for, green when met and red when not.
-  const wantLine = p => { const ml = PB.moodLevel(p.mood); return `<div class="wantline"><span class="muted">${ml.name}${ml.d ? ' (' + (ml.d > 0 ? '+' : '') + ml.d + ' all stats)' : ''} · plays for</span>${(p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<span class="chip ${w.ok ? 'up' : 'down'}">${w.ok ? '✓' : '✗'} ${PB.WANT_NAME[k]}</span>`; }).join('')}</div>`; };
+  const wantLine = p => { const ml = PB.moodLevel(p.mood); return `<div class="wantline"><span class="muted">${moodFace(p, 18)}${ml.d ? ' ' + (ml.d > 0 ? '+' : '') + ml.d + ' all stats' : ''}</span>${(p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<span class="chip ${w.ok ? 'up' : 'down'}">${w.ok ? '✓' : '✗'} ${PB.WANT_NAME[k]}</span>`; }).join('')}</div>`; };
   function jobSeg(p) {
     const j = S.jobs[p.id] || 'work';
     const hook = p.id === S.players[0].id ? k => ` data-tour="${k === 'work' || k === 'rest' ? k : 'train'}"` : () => '';
@@ -1034,7 +1043,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798491363'), import('./stadium.js?v=1798491363')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798491365'), import('./stadium.js?v=1798491365')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1123,7 +1132,8 @@
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
     return `
       ${S.ob || ui.tour >= 0 ? '' : newsCard()}
-      ${lgReview()}${ui.lgNew && lg() ? `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">New</div><h2>You are in the ${DIV_NAME[lg().div]} League</h2><div>Winning the Backyard Brawl got you in. A season is ${CAL.length} weeks on a set schedule: eight league matches, a training camp, a sponsor day, tryouts and finals week. Finish in the top two to go up a division. The grand tournaments are invite only.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>` : ''}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}
+      ${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}
+      ${openedCard()}
       ${lostCard() || backupCard()}
       ${moneyCard()}
       ${booksCard()}
@@ -1157,6 +1167,7 @@
       <div class="muted" style="text-align:center">Version ${esc((document.querySelector('meta[name=build]') || {}).content || '?')}</div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Privacy</div><div>Play time counting is <b>${(consent() || {}).track ? 'on' : 'off'}</b>.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="track-toggle">Turn ${(consent() || {}).track ? 'off' : 'on'}</button><button class="btn small ghost" data-act="priv-toggle">${ui.privOpen ? 'Hide' : 'What is kept'}</button></div></div>${ui.privOpen ? PRIVACY : ''}${POLICY}</div>
       <div class="card soft"><div class="eyebrow">Team color</div><div class="swatches">${COLORS.map(c => `<button data-act="recolor" data-c="${c}" aria-pressed="${c === S.color}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div></div>
+      <div class="card soft" id="helpcard"><div class="row"><div><div class="eyebrow">Help buttons</div><div>The ? buttons are <b>${S.noHelp ? 'off' : 'on'}</b>.</div></div><button class="btn small ghost" data-act="help-toggle">Turn ${S.noHelp ? 'on' : 'off'}</button></div></div>
       <div class="card soft"><div class="row"><div><div class="eyebrow">Sound</div><div>${S.mute ? 'Off' : 'On'}</div></div><div style="display:flex;gap:8px">${S.mute ? '' : '<button class="btn small" data-act="sfx-test">Test</button>'}<button class="btn small ghost" data-act="mute">${S.mute ? 'Turn on' : 'Turn off'}</button></div></div><div class="muted">Plays when a part is fitted or something is bought. If Test is silent, turn the phone's volume up.</div></div>
       ${prepping() ? '<button class="btn ghost small" data-act="tour-start" style="align-self:center">Show the first-week lesson again</button>' : ''}`;
   }
@@ -1312,15 +1323,15 @@
   }
   function dayLogCard() {
     const L = S.dayLog; if (!L) return '';
-    return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label)} results</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${L.rows.map(r => {
-      const bits = [];
-      if (r.cash) bits.push('earned ' + money(r.cash));
-      ['spd', 'acc', 'sta'].forEach(k => { if (r[k]) bits.push('+' + r[k] + ' ' + STAT_LONG[k]); });
-      if (r.raise) bits.push('got a raise');
-      if (r.rest) bits.push('rested ' + r.rest + ' day' + (r.rest > 1 ? 's' : ''));
-      if (r.miss) bits.push(r.miss + ' training day' + (r.miss > 1 ? 's' : '') + ' with no gain');
-      return `<div><b>${esc(r.n)}</b>: ${bits.join(', ')}</div>`;
-    }).join('')}</div>`;
+    // Fewer words (12/28): one total for the money, then only what changed, grouped. No line per player.
+    const names = f => L.rows.filter(f).map(r => esc(first(r.n))).join(', ');
+    const cash = L.rows.reduce((t, r) => t + (r.cash || 0), 0), out = [];
+    if (cash) out.push('Earned <b>' + money(cash) + '</b>');
+    ['spd', 'acc', 'sta'].forEach(k => { const w = L.rows.filter(r => r[k]).map(r => esc(first(r.n)) + ' +' + r[k]).join(', '); if (w) out.push('<b>' + STAT_LONG[k] + '</b> ' + w); });
+    if (names(r => r.raise)) out.push('<b>Raise</b> ' + names(r => r.raise));
+    if (names(r => r.rest)) out.push('<b>Rested</b> ' + names(r => r.rest));
+    if (names(r => r.miss)) out.push('<b>No gain yet</b> ' + names(r => r.miss));
+    return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label)}</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${out.map(x => '<div>' + x + '</div>').join('')}</div>`;
   }
   function runDays(n) {
     if (!prepping()) return;
@@ -1380,11 +1391,32 @@
     const pick = sel != null && sel >= 0 ? `<div class="pick"><div class="eyebrow">Who plays ${PB.SLOT_NAME[roles[sel]]}?</div>${S.players.filter(p => p.id !== L[sel]).map(p => `<button data-act="five-set" data-id="${p.id}"><span><b>${esc(p.name)}</b><br><span class="muted">Best at ${PB.SLOT_NAME[p.pref]} · rated ${PB.ovr(p)}</span></span><span class="muted">${L.includes(p.id) ? 'swap spots' : 'off the bench'}</span></button>`).join('')}</div>` : '';
     return `<div class="card"><div class="row"><div><div class="eyebrow">5-player lineup</div><h3>Rating ${teamRating(5)}</h3></div></div>${rows}${pick}</div>`;
   }
+  // A player's look: his own choice once it has been set (p.look), otherwise worked out from his id and name as before.
+  const SKINS = ['#f6d3b3', '#eabf95', '#d29c6c', '#b07a4c', '#8a5a36', '#5f3d24'], HAIRS = ['#1b1b1b', '#3a2718', '#6b4423', '#a4672b', '#d9b25f', '#8c8c8c', '#b23a2e'], HAIR_STYLES = 5;
+  function lookOf(p) {
+    if (p.look) return p.look;
+    const h = hashStr('look:' + (S.gid || '') + ':' + p.id + ':' + p.name);
+    return { sk: h % SKINS.length, hc: (h >>> 4) % HAIRS.length, st: ((h >>> 13) ^ (h >>> 3) ^ p.id) % HAIR_STYLES };
+  }
+  // Every name on a team and in its recruit lists is one of a kind. A clash gets a fresh name; the look he had is kept.
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  function uniqueNames(list, others) {
+    const taken = (others || []).map(x => x.name);
+    (list || []).forEach(q => { let n = 0; while (taken.some(t => sameName(t, q.name)) && n++ < 40) { if (S && !q.look) q.look = lookOf(q); q.name = PB.genPlayer(R, 40, 0).name; } taken.push(q.name); });
+  }
+  // Name and look, on his own card: he is yours to play, so he is yours to name.
+  function lookCard(p) {
+    if (ui.lookId !== p.id) return `<button class="btn small ghost" data-act="look-open" data-id="${p.id}" style="align-self:flex-start">Change name and look</button>`;
+    const L = lookOf(p), sw = (k, arr, cur) => `<div class="swatches">${arr.map((c, i) => `<button data-act="look-set" data-id="${p.id}" data-k="${k}" data-i="${i}" aria-pressed="${cur === i}" aria-label="${k === 'sk' ? 'Skin' : 'Hair colour'} ${i + 1}" style="background:${c}"></button>`).join('')}</div>`;
+    return `<div class="card" id="lookcard"><div class="row"><div class="eyebrow">Name and look</div><button class="btn small ghost" data-act="look-open" data-id="0">Done</button></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figure(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
+      <div class="eyebrow">Skin</div>${sw('sk', SKINS, L.sk)}<div class="eyebrow">Hair</div>${sw('hc', HAIRS, L.hc)}
+      <div class="seg" style="grid-template-columns:repeat(${HAIR_STYLES},1fr)">${Array.from({ length: HAIR_STYLES }, (_, i) => `<button data-act="look-set" data-id="${p.id}" data-k="st" data-i="${i}" aria-pressed="${L.st === i}">Cut ${i + 1}</button>`).join('')}</div></div>`;
+  }
   /* ---------- The squad on the field: every player drawn as a person, standing in his spot with his marker ---------- */
   // His look comes from his id, so he looks the same every time. The marker in his hands follows what he carries.
   function figure(p, w) {
-    const h = hashStr('look:' + (S.gid || '') + ':' + p.id + ':' + p.name), pick = (arr, sh) => arr[(h >>> sh) % arr.length];
-    const skin = pick(['#f6d3b3', '#eabf95', '#d29c6c', '#b07a4c', '#8a5a36', '#5f3d24'], 0), hair = pick(['#1b1b1b', '#3a2718', '#6b4423', '#a4672b', '#d9b25f', '#8c8c8c', '#b23a2e'], 4), style = ((h >>> 13) ^ (h >>> 3) ^ p.id) % 5;
+    const L = lookOf(p), skin = SKINS[L.sk], hair = HAIRS[L.hc], style = L.st;
     const C = S.color, ink = '#14171a', m = mkOf(p);
     const bi = m ? Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)) : 0, br = m ? Math.max(0, PB.CATALOG.barrel.findIndex(x => x.id === m.barrel)) : 0;
     const metal = !m ? '#8d949a' : ['#aab1b8', '#c9ced3', '#6f7780', '#2b3036', '#e7c14b'][Math.min(4, bi)], len = 15 + (m ? 3 + br * 3 : 0);
@@ -1510,7 +1542,7 @@
       stage: 'Enter the biggest tournament you have unlocked.', rest: 'Give him a Rest day this week.'
     };
     const wantHelp = (p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b><span class="chip ${w.ok ? 'up' : 'down'}">${w.ok ? '✓ Met' : '✗ Not met'}</span></div><div class="muted">${esc(w.note)}</div>${w.ok ? '' : '<div><b>What to do:</b> ' + DO[k] + '</div>'}</div>`; }).join('');
-    const well = moodOn() ? `<div class="card"><div class="eyebrow">Mood · ${ml.name}</div>
+    const well = moodOn() ? `<div class="card"><div class="eyebrow" style="display:flex;align-items:center;gap:8px">Mood ${moodFace(p, 26)}</div>
       ${ml.train !== 1 ? '<div class="muted">Training works ' + (ml.train > 1 ? 'better' : 'worse') + ' for him right now.</div>' : ''}${wantHelp}</div>` : '';
     const picker = ui.pickMk ? `<div class="pick">${S.markers.map(x => { const o = x.pid ? byId(x.pid) : null; return `<button data-act="p-marker" data-id="${p.id}" data-mk="${x.id}"><span><b>${esc(mkName(x))}</b><br><span class="muted">${mkSummary(x)}</span></span><span class="muted">${x.pid === p.id ? 'carrying' : o ? 'swap with ' + esc(first(o.name)) : 'in the gear bag'}</span></button>`; }).join('')}${m ? `<button data-act="p-marker" data-id="${p.id}" data-mk="0"><span><b>No marker</b><br><span class="muted">Use a rental and put this one in the gear bag</span></span><span class="muted">rental</span></button>` : ''}</div>` : '';
     const gear = `<div class="card"><div class="row"><div><div class="eyebrow">Carrying</div><h3>${m ? esc(mkName(m)) : 'Rental marker'}</h3></div><button class="btn small ghost" data-act="p-pickmk">${ui.pickMk ? 'Close' : 'Pick a marker'}</button></div>
@@ -1522,7 +1554,7 @@
       <div class="muted">Team gear: <b>${PB.GEAR.cleats.levels[S.gear.cleats]}</b>, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
       <button class="btn small ghost" data-act="go-shop" data-mk="${m ? m.id : 0}" style="align-self:flex-start">${m ? 'Upgrade this marker in the Gear room ›' : 'Buy him a marker in the Gear room ›'}</button></div>`;
     const sub = subFor(p), armed = ui.armed === 'rel' + p.id;
-    const release = `<div class="card soft"><div class="eyebrow">Release</div>
+    const release = lookCard(p) + `<div class="card soft"><div class="eyebrow">Release</div>
       ${S.players.length <= fmtN() ? '<div class="muted">You need ' + (fmtN() > 3 ? fmtN() + ' players for this tournament' : 'three players') + '. Sign a replacement from Recruits on the Team tab first.</div>'
         : `<div class="muted">${sl >= 0 ? esc(first(sub.name)) + ' comes off the bench to play ' + PB.SLOT_NAME[role] + '.' : 'He is on the bench, so the lineup does not change.'} His marker goes back to the gear bag.</div>
           <button class="btn small ${armed ? '' : 'ghost'}" data-act="release" data-id="${p.id}" style="align-self:flex-start">${armed ? 'Tap again to release ' + esc(first(p.name)) : 'Release ' + esc(first(p.name)) + ' from the team'}</button>`}</div>`;
@@ -2057,7 +2089,7 @@
   // week instead is always allowed, and the offer is gone once a day has been run.
   const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp; };   // open all week, until it is picked
   const campGain = () => 4 + (cxLv('gym') > 0 ? 1 : 0);   // camp comes once a season, so it is worth several ordinary weeks
-  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; } return L.try; }
+  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; uniqueNames(L.try, S.players.concat(S.market || [])); } return L.try; }
   function lgSpecial(pick) {
     const L = lg(), k = lgKind(); if (!lgSpecialOpen()) return;
     if (k === 'C') {
@@ -2369,7 +2401,7 @@
   ];
   // One short tip the first time a screen is seen, so nothing is taught before it is needed.
   const TIPS = {
-    daylog: { sel: '[data-tour=daylog]', title: 'That was one day', text: 'This report shows who got paid and whose stat went up. Your money is top right. Change what anyone does, then run the next day.' },
+    daylog: { sel: '[data-tour=daylog]', title: 'That was one day', text: 'What the team earned and whose stat went up. Your money is top right.' },
     team: { sel: '#view', title: 'Team', text: 'Your squad stands on the field. Tap a player to pick him, then open his card or tap another to swap spots. Your free signing is on the bench. Recruits are under the field; Staff and Fans are along the top.' },
     shop: { sel: '#view', title: 'Gear room', text: 'All equipment lives here. Buy a marker, or open one to change its barrel, feeder, trigger and tank. Lighter gear is faster, heavier gear hits harder.' },
     staff: { sel: '#view', title: 'You can hire staff now', text: 'Go to Team, then Staff. Each one costs a hiring fee plus a wage every week, so hire what you can keep paying. Miss a wage and that person sits out the week.' },
@@ -2410,8 +2442,26 @@
       else if (!ui.marker) { if (st !== 'markers') mark('[data-act=shop-tab][data-k=markers]'); else mark(`[data-act=mk-build][data-id="${a.mk}"]`); }
     }
   }
+  /* The newer sections. Each has one short tip the first time it is opened, and until then HQ says it is open and
+     takes him there. open(): is it available yet. here(): is he looking at it. go: the button that takes him. */
+  const OPENED = [
+    { k: 'cx', name: 'Complex', open: () => cxOpen(), here: () => tab === 'cx', go: 'data-tab="cx"', title: 'Your complex', text: 'Build your home ground here. Each building earns money or helps the team every week.' },
+    { k: 'careers', name: 'Careers', open: () => (S.week || 1) >= 2, here: () => tab === 'team' && ui.teamTab === 'careers' && !ui.player, go: 'data-act="new-go" data-k="careers"', title: 'Careers', text: 'A better job pays more every work day. Promotions cost money once.' },
+    { k: 'sponsors', name: 'Sponsors and fans', open: () => (S.trophies || []).some(n => n > 0), here: () => tab === 'team' && ui.teamTab === 'sponsors' && !ui.player, go: 'data-act="new-go" data-k="sponsors"', title: 'Sponsors and fans', text: 'Sponsors pay you every week. Fans buy merchandise and fill your stands.' },
+    { k: 'labs', name: 'Gear partners', open: () => PB.LAB_ORDER.some(labOpen), here: () => tab === 'shop' && ui.baySeg === 'gear', go: 'data-act="new-go" data-k="labs"', title: 'Gear partners', text: 'Companies that build gear with you. Pay for a project, wait, and the whole team gets better. They are at the bottom of this page.' },
+    { k: 'books', name: 'The books', open: () => (S.week || 1) >= 2, here: () => tab === 'hq' && !!ui.books, go: 'data-act="books" data-k="pl"', title: 'The books', text: 'Where the money came from and where it went: this week, last week and the season.' },
+    { k: 'league', name: 'The league', open: () => !!S.lg, here: () => tab === 'events', go: 'data-tab="events"', title: 'The league', text: 'A match every week on a set schedule. Finish in the top two to move up.' }
+  ];
+  const openedNew = () => S && S.seen && !S.ob ? OPENED.filter(x => !S.seen[x.k] && x.open()) : [];
+  // HQ: one small card naming what has opened and not been visited, each with a button that goes there.
+  function openedCard() {
+    const L = openedNew().filter(x => !x.here()); if (!L.length || match || prepLesson()) return '';
+    return `<div class="card" id="openedcard" style="border-color:var(--gold)"><div class="eyebrow">New for you</div>${L.slice(0, 3).map(x => `<div class="row"><b>${x.name}</b><button class="btn small go" ${x.go}>See it</button></div>`).join('')}</div>`;
+  }
+  const prepLesson = () => ui.tour >= 0;
   function tipFor() {
     if (!S || match || S.ob || !S.seen) return '';
+    const fresh = openedNew().find(x => x.here()); if (fresh && !ui.player && !ui.marker) return 'new:' + fresh.k;
     if (staffOpen() && !S.seen.staff && !S.tour && !ui.player && !ui.marker) return 'staff';
     if (moodOn() && !S.seen.mood && !ui.player && !ui.marker) return 'mood';
     const k = tab === 'hq' ? (S.dayLog && !S.tour ? 'daylog' : '') : (ui.player || ui.marker ? '' : tab);
@@ -2431,7 +2481,7 @@
         <b>${st.title}</b><div>${st.text()}</div>
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">${ui.tour ? '<button class="btn small ghost" data-act="tour-back" style="color:#fff;border-color:#fff">Back</button>' : '<span></span>'}<button class="btn small go" data-act="tour-next">${last ? 'Got it' : 'Next'}</button></div>`;
     } else {
-      const t = TIPS[tip]; sel = t.sel;
+      const t = tip.indexOf('new:') === 0 ? Object.assign({ sel: '#view' }, OPENED.find(x => x.k === tip.slice(4))) : TIPS[tip]; sel = t.sel;
       box.innerHTML = `<b>${t.title}</b><div>${t.text}</div><button class="btn small go" data-act="tip-ok" data-k="${tip}">Got it</button>`;
     }
     const targets = document.querySelectorAll(sel);
@@ -2468,7 +2518,8 @@
     $('#tabs').hidden = !S || !!match || !!S.ob;
     if (!S) { $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = tab === 'own' && own.rows ? viewOwner() : viewSetup(); paintTour(); return; }
     $('#tname').textContent = S.name;
-    $('#trec').textContent = `Rating ${teamRating()} · ${S.wins}–${S.losses}`;
+    $('#trec').textContent = `${lg() ? DIV_NAME[lg().div] + ' · ' : ''}Rating ${teamRating()} · ${S.wins}–${S.losses}`;
+    $('#top').setAttribute('data-div', lg() ? String(lg().div) : '');     // each league has its own look, richer as he climbs (12/28): no words needed
     $('#cash').style.visibility = 'visible';
     $('#cash').textContent = money(S.cash);
     const ideas = S.tour ? [] : PB.staffMeeting(S).filter(a => a.act);
@@ -2875,7 +2926,7 @@
     booksAdd(S.pnl.items);
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     lgAdvance();
-    S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6;
+    S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6; uniqueNames(S.market, S.players);
   }
 
   function finishTour() { closeTour(); go('hq'); }
@@ -2926,7 +2977,8 @@
       case 'bud': { const b = BUDGET.find(x => x.k === d.k); if (!b) return; const B = S.budget || (S.budget = {}), cur = B[b.k] || 0, step = cur >= 20000 ? 5000 : cur >= 5000 ? 1000 : cur >= 1000 ? 500 : 250; B[b.k] = Math.max(0, cur + (+d.d > 0 ? step : -(cur > 20000 ? 5000 : cur > 5000 ? 1000 : cur > 1000 ? 500 : 250))); break; }
       case 'pop-ok': if (ui.pops && ui.pops.length) ui.pops.shift(); else ui.info = ''; render(); return;
       case 'tour-more': ui.tourMore = !ui.tourMore; render(); return;
-      case 'tip-ok': S.seen[d.k] = 1; save(); render(); return;
+      case 'tip-ok': S.seen[String(d.k).replace(/^new:/, '')] = 1; save(); render(); return;
+      case 'new-go': if (d.k === 'labs') { tab = 'shop'; ui.books = ''; ui.player = 0; ui.marker = 0; ui.baySeg = 'gear'; } else { tab = 'team'; ui.books = ''; ui.player = 0; ui.teamTab = d.k; } render(); $('#view').scrollTop = 0; return;
       case 'tour-next': tourTo(ui.tour + 1); return;
       case 'tour-back': tourTo(ui.tour - 1); return;
       case 'tour-skip': tourTo(-1); return;
@@ -2956,7 +3008,7 @@
         const name = ($('#team-name').value || '').trim().slice(0, 18) || 'Paint Crew';
         if (nameBad(name)) { ui.nameErr = true; render(); return; }
         ui.nameErr = false;
-        S = PB.newGame(R, name, ui.setupColor); S.ok = consent(); newsMark(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
+        S = PB.newGame(R, name, ui.setupColor); uniqueNames(S.players, []); uniqueNames(S.market, S.players); S.ok = consent(); newsMark(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
         S.ob = 'match'; S.obPick = obCandidates(); break;
       }
       case 'reset':
@@ -3004,6 +3056,13 @@
       case 'kit-shell': S.kit = Object.assign({}, S.kit, { shell: +d.i ? 1 : 0 }); break;
       case 'shoe-st': if (!PB.SHOE_STYLES[+d.i] || !labOpen('shoe')) return; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { st: +d.i }) }); break;
       case 'shoe-c': if (PB.KIT_COLORS.indexOf(d.c) < 0 || (d.w !== 'c1' && d.w !== 'c2') || !labOpen('shoe')) return; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { [d.w]: d.c }) }); break;
+      case 'look-open': ui.lookId = +d.id || 0; ui.lookErr = ''; render(); return;
+      case 'look-set': { const q = byId(+d.id), i = +d.i; if (!q || !(i >= 0) || i >= (d.k === 'sk' ? SKINS.length : d.k === 'hc' ? HAIRS.length : d.k === 'st' ? HAIR_STYLES : 0)) return; q.look = Object.assign({}, lookOf(q), { [d.k]: i }); break; }
+      case 'look-name': { const q = byId(+d.id); if (!q) return; const v = (($('#p-name') || {}).value || '').replace(/\s+/g, ' ').trim().slice(0, 18);
+        if (v.length < 2) { ui.lookErr = 'A name needs at least two letters.'; render(); return; }
+        if (nameBad(v)) { ui.lookErr = 'That name is not allowed. Pick another.'; render(); return; }
+        if (S.players.concat(S.market || []).some(x => x.id !== q.id && sameName(x.name, v))) { ui.lookErr = 'Someone already has that name.'; render(); return; }
+        if (!q.look) q.look = lookOf(q); q.name = v; ui.lookErr = ''; break; }
       case 'shoe-name': { if (!labOpen('shoe')) return; const v = (($('#shoe-name') || {}).value || '').trim().slice(0, 18); if (v && nameBad(v)) { ui.shoeErr = true; break; } ui.shoeErr = false; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { name: v }) }); break; }
       case 'lab-go': { const k = d.k, L0 = PB.LABS[k]; if (!L0 || !labOpen(k) || S.gear.proj) return; const lv = labLv(k), cost = PB.labCost(lv); if (S.cash < cost) return;
         S.cash -= cost; book('out', 'Gear partners', L0.name + ' · ' + L0.what + ' v' + (lv + 1), cost); S.gear.proj = { k, w: PB.labWeeks(lv) }; sfx('cash'); break; }
@@ -3038,6 +3097,7 @@
       case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; if (nameBad(v)) { ui.nameErr = true; break; } ui.nameErr = false; S.name = v; ui.renameOpen = false; save(); break; }
       case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); const leave = () => location.reload(); if (PBStore.setSlot(n)) (clearing || Promise.resolve()).then(leave, leave); return; }
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
+      case 'help-toggle': S.noHelp = !S.noHelp; break;
       case 'merch': { const nx = MERCH[(S.merch || 0) + 1]; if (nx && S.cash >= nx.cost) { S.cash -= nx.cost; S.merch = (S.merch || 0) + 1; book('out', 'Merchandise setup', nx.name, nx.cost); sfx('cash'); } break; }
       case 'bay-mk': { const cur = bayMk(), a = cur && ui.baySeg !== 'new' ? S.markers.indexOf(cur) : S.markers.length, b2 = S.markers.findIndex(x => x.id === +d.id); ui.carDir = b2 > a ? 'L' : b2 < a ? 'R' : ''; } ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
       case 'bay-seg': ui.carDir = d.k === 'new' ? 'L' : ''; ui.baySeg = d.k; ui.giveMk = 0; break;
@@ -3553,6 +3613,7 @@
   /* ---------- Boot ---------- */
   function start(d) {
     S = (d && d.S && d.S.v === 1) ? migrate(d.S) : load();
+    if (S) { const was = JSON.stringify(S.players.map(x => x.name)); uniqueNames(S.players, []); uniqueNames(S.market, S.players); if (S.lg && S.lg.try) uniqueNames(S.lg.try, S.players.concat(S.market || [])); if (was !== JSON.stringify(S.players.map(x => x.name))) saveLocal(); }   // two players with one name (seen 12/28): the later one gets a new name, same look
     baselineAch();
     if (S && S.tut === false && !S.ob) ui.tour = 0;      // a new team that has not finished the tour picks it up again
     if (d && d.tab) tab = d.tab;
