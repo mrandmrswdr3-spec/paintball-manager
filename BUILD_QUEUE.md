@@ -486,7 +486,7 @@ NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only C
 - Why the price rises (unchanged, told to Tray): prices and pay both scale with the division, and each step costs about 1.6 times the one before.
 - Full manager set passes (28 suites).
 
-## IN PROGRESS 12/27: 3D maps and team sizes (Tray: "Build out more 3d maps. Warehouse / Woods / Paintball course with abandoned vehicles and planes. get 5v5 up and going and 7v7 and 10v 10"; then "do not copywrite or get us in legal trouble but use these maps for imspriration" with pictures; then "army map with tanks like WWW2 style. Apocalypse map. Old west town")
+## Done 12/27 (first three maps; three more queued): 3D maps and team sizes (Tray: "Build out more 3d maps. Warehouse / Woods / Paintball course with abandoned vehicles and planes. get 5v5 up and going and 7v7 and 10v 10"; then "do not copywrite or get us in legal trouble but use these maps for imspriration" with pictures; then "army map with tanks like WWW2 style. Apocalypse map. Old west town")
 - Calls made and told to Tray: 5v5 works in real matches and practice; 7v7 and 10v10 are 3D practice only (no manager format, guests fill the team). Pictures are ideas only: no layouts, names, logos or art copied; no film or game titles as map names; tanks carry no real insignia.
 - This release: Warehouse, Woods, Boneyard (vehicles and planes) + 3, 5, 7, 10 a side. NEXT RELEASE (queued, told to Tray): Army with tanks, Apocalypse, Old West town.
 - Engine done and checked (game3d/same.js): formats 7 and 10 (PB.FORMATS, PB.fmtOf, k = how much wider the field is), map-defined cover (field.kinds, rk, ck, set), PB.fieldSize, wide-field distances (X.kx), 3D run speed (X.rt.v). 1,600 same-seed 3- and 5-player points identical to the engine before.
@@ -495,3 +495,16 @@ NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only C
 - Cause (ours, from the seasons build): Staff and sponsors needed a Regional Major WIN, the Regional Major became invite only, and the invite went only to the tournament ABOVE your division. A team placed in the Regional League or higher could never be invited to it. Same dead end for the Nationals and level 3 buildings.
 - Fixed: Staff and sponsors open on reaching the Regional League (or winning the Regional Major). Level 3 buildings open on reaching the National League (or winning the Nationals). Top two are now invited to the LOWEST grand tournament they have never won, up to the one above their division, so every trophy can be reached.
 - New test divtest.js. Full manager set passes (29 suites). Released together with the engine changes for the 3D build (checked identical for 3 and 5 a side).
+- 3D built (arena.js): MAPS (field + look + skins), SKIN (cover objects from plain shapes), buildField(map, field, n) rebuilds the scene; setup(map, n) sets the field, figures, names and buttons; roster(n) keeps each of your players in his own position and fills the rest with guests as good as your average. First screen has two rows of chips: map and size (practice only), remembered on the device.
+- Maps: Home (unchanged), Warehouse (pallets, pillars, crates, racks, two containers, walls and roof), Woods (trees, boulders, log piles, plank forts, cable spools, a fallen tree, a cabin, fog), Boneyard (stacked cars, drums, truck cabs, helicopter hulls, concrete blocks, tyre stacks, a light plane, a bus; a big wreck and a tower outside the fence).
+- Sizes: 3, 5, 7, 10. Field widths at home: 28, 28, 36, 49 m. Opponents and teammates run at the same speed in metres on every map (measured 4.4 to 4.7 m/s fastest).
+- Real matches: 5-player matches can now be played in 3D (button on every match). A real match in 3D now uses the event's OWN FIELD layout, in clear weather (weather in 3D still to do).
+- Checked: every size on every map plays a point to the end with no errors (a7.py); 5-player tournament match through 3D booked (m2.py: win 2-1, round advanced, records); team built from a real save at every size (a9.py); phone first screen scrolls and the score bar fits 10 a side (a8.py); older 3D checks and the manager set pass.
+- Known: once in a while a player on the engine's side stops a step inside the edge of a wide piece of cover (seen 1 player in 2 of 16 runs). 10 a side on the Boneyard draws about 1,000 objects: not tried on a phone. Levels were tuned on Home 3 v 3 only. No person has played any of this yet.
+
+## BUILD QUEUE additions 12/27 (Tray asked; told they come in the next release)
+- 3D map: Army, WW2 style, with tanks (plain tanks, no real insignia).
+- 3D map: Apocalypse (ruined buildings; no film or game names).
+- 3D map: Old West town.
+- Ideas from his pictures to use across maps: pipes and culverts, big silos, tents, towers, an X-shaped centre piece, a long snake.
+- 3D: weather; 7 and 10 a side in the manager would need new formats and bigger rosters (not asked for).

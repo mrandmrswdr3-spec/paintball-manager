@@ -5,7 +5,8 @@
 import * as THREE from './vendor/three.module.min.js';
 
 const PB = window.PB, $ = s => document.querySelector(s);
-const W = 28, L = W * PB.GEO.asp;                       // the field in metres: the same shape the manager draws
+const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
+let W = W0, L = L0, N = 3;                              // this game's field and players a side: set by setup()
 const EYE = 1.6, R_BODY = 0.36, H_BODY = 1.8;
 const RT = { m: 2, T: 14 }, TICK = 0.19;                // engine real-time mode: about five engine ticks a second
 const GRAV = 3, MY_GRAV = 4.5, MY_SPEED = 55, AI_SPEED = 42, RATE = 8, HOPPER = 200;
@@ -29,6 +30,7 @@ const wx = x => (x - 0.5) * W, wz = y => (y - 0.5) * L, fx = x => x / W + 0.5, f
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 
 /* ---- Your team, from the manager's save on this device (read only) ---- */
+let SAVE = null;
 const team = { name: 'Your team', color: '#e0245e', them: '#1b7fd4', plan: 'hold', mute: false, level: 0,
   pl: ['Front', 'Mid', 'Back'].map(n => ({ n, st: { spd: 50, acc: 50, sta: 50 } })) };
 try {
@@ -38,14 +40,28 @@ try {
     team.level = clamp((S.lg ? S.lg.div : S.unlocked) | 0, 0, 5);   // start against your own division
     team.name = S.name || team.name; team.color = S.color || team.color; team.mute = !!S.mute; if (PB.PLANS[S.plan]) team.plan = S.plan;
     if (String(team.color).toLowerCase() === '#1b7fd4') team.them = '#e8590c';
-    S.lineup.slice(0, 3).forEach((id, i) => {
-      const p = S.players.find(q => q.id === id); if (!p) return;
-      let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 };
-      try { const mk = (S.markers || []).find(m => m.pid === p.id) || null, e = PB.effective(p, PB.SLOTS[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
-      team.pl[i] = { n: String(p.name || '').split(' ')[0] || team.pl[i].n, st };
-    });
+    SAVE = S;
   }
 } catch (e) { /* no save: an even team of 50s */ }
+// The n players you take into a practice game: your lineup, then your best others, then guests as good as your average.
+function roster(n) {
+  const roles = PB.rolesFor(n), S = SAVE, ids = roles.map(() => null);
+  if (S) {   // each of your players keeps the position he plays for you; the best of the rest fill what is left
+    const src = n >= 5 && Array.isArray(S.lineup5) ? S.lineup5.map((id, i) => [id, PB.FORMATS[5].roles[i]]) : S.lineup.map((id, i) => [id, PB.SLOTS[i]]);
+    const pool = src.filter(v => S.players.some(p => p.id === v[0]));
+    S.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a)).forEach(p => { if (!pool.some(v => v[0] === p.id)) pool.push([p.id, p.pref || '']); });
+    roles.forEach((r, i) => { const k = pool.findIndex(v => v[1] === r); if (k >= 0) ids[i] = pool.splice(k, 1)[0][0]; });
+    roles.forEach((r, i) => { if (ids[i] == null && pool.length) ids[i] = pool.shift()[0]; });
+  }
+  let gi = 0; const out = ids.map((id, i) => {
+    const p = id == null ? null : S.players.find(q => q.id === id); if (!p) return null;
+    let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 };
+    try { const mk = (S.markers || []).find(m => m.pid === p.id) || null, e = PB.effective(p, roles[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
+    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st };
+  });
+  const real = out.filter(Boolean), avg = k => real.length ? Math.round(real.reduce((t, p) => t + (p.st[k] || 50), 0) / real.length) : 50, base = { spd: avg('spd'), acc: avg('acc'), sta: avg('sta') };
+  return out.map((p, i) => p || { n: S ? 'Guest ' + (++gi) : PB.SLOT_NAME[roles[i]], st: base });
+}
 /* ---- A real match, handed over by the manager (arena.html?m=1). It says who is playing and the score so far; this
    page plays the points and writes back only a result, which the manager books. Without it, this is the practice game. ---- */
 const A_MATCH = 'paintball-arena-match', A_RESULT = 'paintball-arena-result';
@@ -53,12 +69,12 @@ let MATCH = null, RES = null;
 try {
   if (/[?&]m=1/.test(window.location.search)) {
     const p = JSON.parse(localStorage.getItem(A_MATCH) || 'null');
-    if (p && p.v === 1 && p.mid && Array.isArray(p.mine) && p.mine.length === 3 && p.opp && Array.isArray(p.opp.players) && p.opp.players.length === 3) MATCH = p;
+    if (p && p.v === 1 && p.mid && Array.isArray(p.mine) && (p.mine.length === 3 || p.mine.length === 5) && p.opp && Array.isArray(p.opp.players) && p.opp.players.length === p.mine.length) MATCH = p;
   }
 } catch (e) { /* no match: practice */ }
 if (MATCH) {
   team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
-  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || team.pl[i].n), st: p.st }));
+  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st }));
   const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
@@ -75,7 +91,7 @@ catch (e) { $('#menu .box').innerHTML = '<h1>No 3D here</h1><div>This device or 
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd0f2); scene.fog = new THREE.Fog(0x9fd0f2, 55, 140);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.order = 'YXZ'; scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
 function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w >= h ? 72 : 96; camera.updateProjectionMatrix(); }
 fit(); window.addEventListener('resize', fit);
@@ -91,33 +107,134 @@ const GEO = { legs: new THREE.BoxGeometry(0.36, 0.84, 0.26), torso: new THREE.Bo
   ball: new THREE.SphereGeometry(0.055, 8, 6), splat: new THREE.SphereGeometry(0.09, 12, 8) };
 
 const COL = [];   // everything solid: { x, z, hx, hz, h, kind: 'box' | 'cyl' | 'pyr', top }
-(function buildField() {
+/* ---- Maps. A map is a field for the match engine (so cover is real for both teams and for line of sight) plus a
+   look. kinds are footprints in bunker units and skins says what stands on each; the last two skins are the big
+   pieces in the corners. Everything is built here from plain shapes: nothing is downloaded or copied. ---- */
+const MAPS = [
+  { id: 'home', name: 'Home', look: 'turf', field: PB.FIELD0 },
+  { id: 'warehouse', name: 'Warehouse', look: 'warehouse', skins: ['pallets', 'pillar', 'crates', 'crate', 'rack', 'container', 'container'],
+    field: { name: 'Warehouse', len: 0.98, wid: 1, cover: 1.2, gaps: 0.85, snake: 1, theme: 0, seed: 3, wx: 'clear', extra: [[0.36, 0.72, 3], [0.64, 0.58, 1], [0.2, 0.575, 3]],
+      kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
+  { id: 'woods', name: 'Woods', look: 'woods', skins: ['logs', 'tree', 'boulder', 'fort', 'spool', 'fallen', 'cabin'],
+    field: { name: 'Woods', len: 1.28, wid: 1.14, cover: 1.05, gaps: 1.15, snake: 1.2, theme: 0, seed: 5, wx: 'clear', extra: [[0.38, 0.73, 1], [0.62, 0.6, 2], [0.15, 0.6, 1], [0.85, 0.72, 1]],
+      kinds: [[1.35, 0.45], [0.8, 0.8], [1.1, 0.9], [0.9, 0.85], [0.85, 0.85]], rk: [1, 2, 0, 1, 3, 4], ck: [0, 1, 4], set: [[0.12, 0.95, 5, 2.7, 0.93], [0.88, 0.95, 6, 2.1, 0.95]] } },
+  { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['cars', 'drums', 'cab', 'heli', 'blocks', 'tyres', 'plane', 'bus'],
+    field: { name: 'Boneyard', len: 1.15, wid: 1.1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 2, wx: 'clear', extra: [[0.39, 0.72, 1], [0.61, 0.58, 5], [0.17, 0.59, 4]],
+      kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } }
+];
+const LOOK = {
+  turf: { sky: 0x9fd0f2, fog: [55, 140], hemi: [0xffffff, 0x54714f, 2.1], sun: 2.3, ground: ['#2e7a4d', '#2a7046'], line: 0xffffff },
+  warehouse: { sky: 0x23272b, fog: [70, 190], hemi: [0xfff3dc, 0x5a5f66, 2.0], sun: 1.1, ground: ['#8d9296', '#878c90'], line: 0xe2b100 },
+  woods: { sky: 0xa9c2a3, fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.9], sun: 1.6, ground: ['#3f5a34', '#465f36'], line: 0xe2b100 },
+  boneyard: { sky: 0xdccba6, fog: [35, 160], hemi: [0xfff4dc, 0x8a7550, 2.0], sun: 2.4, ground: ['#b89c70', '#b09466'], line: 0xffffff }
+};
+const MAT = {}, mat = c => MAT[c] || (MAT[c] = new THREE.MeshLambertMaterial({ color: c }));
+// Small builders. Every part goes into a group standing on the ground at the middle of its footprint.
+function part(g, geo, c, x, y, z, edge) {
+  const m = new THREE.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.position.set(x, y, z); g.add(m);
+  if (edge) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), M.edge); e.position.set(x, y, z); g.add(e); }
+  return m;
+}
+const bx = (g, w, h, d, c, x, y, z, edge = true) => part(g, new THREE.BoxGeometry(w, h, d), c, x, y, z, edge);
+const cy = (g, r, h, c, x, y, z, edge = true, rTop, seg) => part(g, new THREE.CylinderGeometry(rTop == null ? r : rTop, r, h, seg || 16), c, x, y, z, edge);
+// a cylinder lying down along x or z; r is the radius at the low end of that axis, r2 at the high end
+const tube = (g, r, len, c, x, y, z, ax, edge = true, r2) => { const geo = new THREE.CylinderGeometry(r2 == null ? r : r2, r, len, 14); if (ax === 'x') geo.rotateZ(-Math.PI / 2); else geo.rotateX(Math.PI / 2); return part(g, geo, c, x, y, z, edge); };
+const wheels = (g, r, hx, hz, ax) => [-1, 1].forEach(sx => [-1, 1].forEach(sz => tube(g, r, 0.26, 0x1b1e21, sx * hx, r, sz * hz, ax, false)));
+/* What stands on a footprint. (g, hx, hz, q, i): the group, half the footprint in metres, the engine's bunker, a
+   number to vary colours with. Returns how tall it is and whether it is round, for paint and for walking into. */
+const SKIN = {
+  // warehouse
+  pallets: (g, hx, hz) => { bx(g, 2 * hx, 0.16, 2 * hz, 0x7a5a36, 0, 0.08, 0); bx(g, 2 * hx - 0.1, 1.95, 2 * hz - 0.08, 0xc49a62, 0, 1.13, 0); [0.8, 1.5].forEach(y => bx(g, 2 * hx - 0.06, 0.07, 2 * hz - 0.04, 0x2f6fb0, 0, y, 0, false)); return { h: 2.1 }; },
+  pillar: (g, hx) => { cy(g, hx, 7.2, 0xa7abad, 0, 3.6, 0, true, null, 12); cy(g, hx + 0.03, 1.0, 0xe2b100, 0, 0.5, 0, false, null, 12); return { h: 7.2, round: 1 }; },
+  crates: (g, hx, hz) => { bx(g, 2 * hx, 1.2, 2 * hz, 0xa87b45, 0, 0.6, 0); bx(g, 1.7 * hx, 1.05, 1.7 * hz, 0x8f6638, 0.1 * hx, 1.725, -0.1 * hz); return { h: 2.25 }; },
+  crate: (g, hx, hz) => { bx(g, 2 * hx, 2.1, 2 * hz, 0xb38a52, 0, 1.05, 0); [0.5, 1.6].forEach(y => bx(g, 2 * hx + 0.05, 0.14, 2 * hz + 0.05, 0x7a5a36, 0, y, 0, false)); return { h: 2.1 }; },
+  rack: (g, hx, hz) => { bx(g, 2 * hx - 0.16, 2.3, 2 * hz - 0.1, 0xc9a877, 0, 1.25, 0); [-1, 1].forEach(s => bx(g, 0.1, 2.7, 2 * hz, 0x2f5fa8, s * (hx - 0.05), 1.35, 0, false)); [0.08, 0.9, 1.75, 2.5].forEach(y => bx(g, 2 * hx, 0.1, 2 * hz + 0.03, 0xe07b1a, 0, y, 0, false)); return { h: 2.5 }; },
+  container: (g, hx, hz, q) => { const red = (q.x < 0.5) === (q.y > 0.5); bx(g, 2 * hx, 2.6, 2 * hz, red ? 0xb5452c : 0x2d6f9e, 0, 1.3, 0); for (let i = -4; i <= 4; i++) bx(g, 0.08, 2.4, 2 * hz + 0.06, red ? 0x953823 : 0x245a82, i * hx / 4.6, 1.3, 0, false); return { h: 2.6 }; },
+  // woods
+  logs: (g, hx, hz) => { [0.34, 1.02, 1.7].forEach((y, i) => tube(g, 0.34, 2 * hx - (i === 1 ? 0.3 : 0), 0x7a5533, 0, y, 0, 'x')); [-1, 1].forEach(sx => [-1, 1].forEach(sz => bx(g, 0.14, 2.2, 0.14, 0x4d3620, sx * (hx - 0.45), 1.1, sz * 0.42, false))); return { h: 2.05 }; },
+  tree: (g, hx, hz, q, i) => { const h = 7 + (i % 3), c = [0x2f6b36, 0x3a7a3c, 0x2a5f33][i % 3]; cy(g, hx, h, 0x6b4a2f, 0, h / 2, 0, true, hx * 0.72, 10); part(g, new THREE.ConeGeometry(3.4, 5.5, 9), c, 0, h + 1.2, 0, false); part(g, new THREE.ConeGeometry(2.4, 4.2, 9), c, 0, h + 4, 0, false); return { h, round: 1 }; },
+  boulder: (g, hx, hz, q, i) => { const geo = new THREE.DodecahedronGeometry(1, 0); geo.rotateY(i * 1.3); geo.scale(hx * 1.14, 1.45, hz * 1.14); part(g, geo, 0x8a8d88, 0, 1.05, 0, true); return { h: 2.3 }; },
+  fort: (g, hx, hz) => { bx(g, 2 * hx, 2.0, 2 * hz, 0x8a6a45, 0, 1.0, 0); for (let i = -2; i <= 2; i++) bx(g, 0.05, 2.0, 2 * hz + 0.04, 0x5e4528, i * hx / 2.6, 1.0, 0, false); bx(g, 2 * hx + 0.3, 0.14, 2 * hz + 0.3, 0x4d3620, 0, 2.07, 0); return { h: 2.1 }; },
+  spool: (g, hx) => { cy(g, hx, 0.16, 0xb08a55, 0, 0.08, 0); cy(g, hx * 0.8, 1.9, 0x8f6b3d, 0, 1.11, 0); cy(g, hx, 0.16, 0xb08a55, 0, 2.14, 0); return { h: 2.2, round: 1 }; },
+  fallen: (g, hx, hz) => { const r = hz * 0.98; tube(g, r * 0.8, 2 * hx - 0.5, 0x6b4a2f, -0.25, r, 0, 'x', true, r); const geo = new THREE.CylinderGeometry(r * 1.45, r * 1.45, 0.4, 9); geo.rotateZ(Math.PI / 2); part(g, geo, 0x4d3620, hx - 0.25, r * 1.15, 0, true); return { h: 2 * r }; },
+  cabin: (g, hx, hz, q) => { const s = q.y > 0.5 ? -1 : 1; bx(g, 2 * hx, 2.3, 2 * hz, 0x7a5533, 0, 1.15, 0); [0.45, 0.9, 1.35, 1.8].forEach(y => bx(g, 2 * hx + 0.05, 0.05, 2 * hz + 0.05, 0x4d3620, 0, y, 0, false));
+    const roof = new THREE.CylinderGeometry(0, 1, 1.3, 4); roof.rotateY(Math.PI / 4); roof.scale(2.3 * hx / Math.SQRT2, 1, 2.5 * hz / Math.SQRT2); part(g, roof, 0x4a3a2a, 0, 2.95, 0, true); bx(g, 0.9, 1.7, 0.08, 0x2a2018, 0.5, 0.85, s * (hz + 0.02), false); return { h: 2.3 }; },
+  // boneyard
+  cars: (g, hx, hz, q, i) => { const P = [0xa5522e, 0x4f7a8a, 0xc9a13a, 0x6e7468, 0x8a3b3b];
+    bx(g, 2 * hx, 0.62, 1.88 * hz, P[i % 5], 0, 0.62, 0); bx(g, 1.1 * hx, 0.5, 1.68 * hz, 0x2b3a44, -0.1 * hx, 1.18, 0); wheels(g, 0.33, hx * 0.62, hz * 0.86, 'z');
+    bx(g, 1.9 * hx, 0.55, 1.8 * hz, P[(i + 2) % 5], 0.05 * hx, 1.715, 0); bx(g, hx, 0.42, 1.6 * hz, 0x2b3a44, 0.15 * hx, 2.2, 0); return { h: 2.4 }; },
+  drums: (g, hx, hz, q, i) => { const P = [0x2d6f9e, 0xb5452c, 0xd1a521, 0x4e5b52]; [[-0.44, -0.28], [0.44, -0.28], [0, 0.46]].forEach((o, j) => [0, 1].forEach(k => cy(g, hx * 0.52, 1.0, P[(i + j + k) % 4], o[0] * hx, 0.5 + k * 1.02, o[1] * hx, true, null, 12))); return { h: 2.05, round: 1 }; },
+  cab: (g, hx, hz, q, i) => { const s = q.y > 0.5 ? -1 : 1;   // nose toward the middle of the field
+    bx(g, 2 * hx, 2.0, 2 * hz, [0x4e6b8a, 0xb07a2a, 0x5d7a55][i % 3], 0, 1.35, 0); bx(g, 2 * hx - 0.3, 0.7, 0.06, 0x2b3a44, 0, 1.8, s * (hz + 0.01), false); bx(g, 2 * hx + 0.1, 0.3, 0.2, 0x3a3f44, 0, 0.5, s * (hz + 0.06), false);
+    wheels(g, 0.42, hx - 0.1, hz * 0.55, 'x'); return { h: 2.35 }; },
+  heli: (g, hx, hz, q, i) => { const c = [0x5d6b4a, 0xd9d4c5][i % 2], body = new THREE.SphereGeometry(1, 14, 10); body.scale(hx, 1.14, hz); part(g, body, c, 0, 1.2, 0, false);
+    [-1, 1].forEach(s => bx(g, 1.8 * hx, 0.08, 0.08, 0x2a2d30, 0, 0.05, s * hz * 0.7, false)); bx(g, 0.06, 0.8, hz * 1.3, 0x2b3a44, -hx * 0.84, 1.45, 0, false);
+    tube(g, 0.24, 3.4, c, hx + 1.3, 2.35, 0, 'x', false, 0.1); bx(g, 0.1, 1.1, 0.7, c, hx + 2.9, 2.85, 0, false);   // tail boom and fin: above head height
+    cy(g, 0.12, 0.6, 0x2a2d30, 0, 2.6, 0, false); bx(g, 7.4, 0.05, 0.3, 0x2a2d30, 0, 2.95, 0, false); bx(g, 0.3, 0.05, 7.4, 0x2a2d30, 0, 2.95, 0, false); return { h: 2.3 }; },
+  blocks: (g, hx, hz) => { bx(g, 2 * hx, 1.0, 2 * hz, 0xa3a59f, 0, 0.5, 0); bx(g, 2 * hx - 0.25, 1.0, 2 * hz - 0.12, 0x979a94, 0, 1.5, 0); return { h: 2.0 }; },
+  tyres: (g, hx) => { for (let j = 0; j < 5; j++) { const geo = new THREE.TorusGeometry(hx * 0.64, hx * 0.36, 8, 16); geo.rotateX(Math.PI / 2); part(g, geo, j % 2 ? 0x26292c : 0x1b1e21, j % 2 ? 0.05 : -0.04, 0.32 + j * 0.44, 0, false); } return { h: 2.3, round: 1 }; },
+  plane: (g, hx, hz, q) => { const s = q.x < 0.5 ? -1 : 1, r = hz * 0.98, w = 0xe8e4d8;   // nose toward the side line, wing overhead
+    tube(g, r, 1.2 * hx, w, 0, r, 0, 'x'); tube(g, s > 0 ? r : r * 0.3, 0.4 * hx, w, s * 0.8 * hx, r, 0, 'x', true, s > 0 ? r * 0.3 : r); tube(g, s > 0 ? r * 0.35 : r, 0.4 * hx, w, -s * 0.8 * hx, r * 1.1, 0, 'x', true, s > 0 ? r : r * 0.35);
+    bx(g, 1.9, 0.2, 10.5, w, s * 0.15 * hx, 2 * r + 0.3, 0); bx(g, 0.9, 1.5, 0.12, 0xb5452c, -s * 0.9 * hx, 2 * r + 0.55, 0); bx(g, 0.8, 0.1, 3.2, w, -s * 0.9 * hx, 2 * r - 0.1, 0, false);
+    bx(g, 1.2 * hx, 0.22, 2 * r + 0.02, 0xb5452c, 0, r, 0, false); bx(g, 0.06, 2.2, 0.2, 0x2a2d30, s * (hx + 0.02), r, 0, false); return { h: 2 * r }; },
+  bus: (g, hx, hz) => { bx(g, 2 * hx, 2.3, 2 * hz, 0x3f8f8a, 0, 1.55, 0); bx(g, 2 * hx + 0.05, 0.75, 2 * hz + 0.05, 0x2b3a44, 0, 1.95, 0, false); bx(g, 2 * hx - 0.2, 0.12, 2 * hz - 0.2, 0xe8e4d8, 0, 2.76, 0, false); wheels(g, 0.45, hx * 0.62, hz - 0.12, 'z'); return { h: 2.7 }; }
+};
+let FG = null;
+const SPEC = new THREE.Vector3(0, 25, L / 2 + 5);   // where you watch from once you are out
+function buildField(MAP, FIELD, n) {
+  if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); }
+  FG = new THREE.Group(); scene.add(FG); COL.length = 0;
+  const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
+  W = W0 * size.w; L = L0 * size.l; SPEC.set(0, 20 + W * 0.2, L / 2 + 6);
+  scene.background.set(K.sky); scene.fog.color.set(K.sky); scene.fog.near = K.fog[0]; scene.fog.far = K.fog[1];
+  hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2]; sun.intensity = K.sun;
   const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g2 = c.getContext('2d');
-  g2.fillStyle = '#2e7a4d'; g2.fillRect(0, 0, 8, 32); g2.fillStyle = '#2a7046'; g2.fillRect(0, 32, 8, 32);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, (L + 40) / 9.6); tex.magFilter = THREE.NearestFilter;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 70, L + 40), new THREE.MeshLambertMaterial({ map: tex })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-  const line = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.white); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); scene.add(m); };
+  g2.fillStyle = K.ground[0]; g2.fillRect(0, 0, 8, 32); g2.fillStyle = K.ground[1]; g2.fillRect(0, 32, 8, 32);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, (L + 60) / 9.6); tex.magFilter = THREE.NearestFilter;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 110, L + 60), new THREE.MeshLambertMaterial({ map: tex })); ground.rotation.x = -Math.PI / 2; FG.add(ground);
+  const lineM = K.line === 0xffffff ? M.white : (MAT.line || (MAT.line = new THREE.MeshBasicMaterial({ color: K.line })));
+  const line = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineM); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); FG.add(m); };
   line(W, 0.14, 0, -L / 2); line(W, 0.14, 0, L / 2); line(0.14, L, -W / 2, 0); line(0.14, L, W / 2, 0); line(W, 0.1, 0, 0);
-  // netting round the field, and a start gate at each end
-  const NX = W / 2 + 1.3, NZ = L / 2 + 1.6, post = new THREE.BoxGeometry(0.16, 5, 0.16);
-  const net = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 5), M.net); m.position.set(x, 2.5, z); m.rotation.y = ry; scene.add(m); };
-  net(NX * 2, 0, -NZ, 0); net(NX * 2, 0, NZ, 0); net(NZ * 2, -NX, 0, Math.PI / 2); net(NZ * 2, NX, 0, Math.PI / 2);
-  for (let i = -3; i <= 3; i++) { [-NX, NX].forEach(x => { const p = new THREE.Mesh(post, M.dark); p.position.set(x, 2.5, i * NZ / 3); scene.add(p); }); }
-  for (let i = -2; i <= 2; i++) { [-NZ, NZ].forEach(z => { const p = new THREE.Mesh(post, M.dark); p.position.set(i * NX / 2, 2.5, z); scene.add(p); }); }
-  [[L / 2 - 0.5, team.color], [-L / 2 + 0.5, team.them]].forEach(([z, col]) => { const bar = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.3, 0.3), lam(col)); bar.position.set(0, 2.6, z); scene.add(bar);
-    [-2.2, 2.2].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.6, 0.2), M.dark); p.position.set(x, 1.3, z); scene.add(p); }); });
-  // bunkers: the very same layout and footprints the match engine uses for line of sight
-  const solid = (mesh, col) => { scene.add(mesh); const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 30), M.edge); e.position.copy(mesh.position); e.scale.copy(mesh.scale); scene.add(e); COL.push(col); };
-  PB.bunkers(PB.FIELD0, 3).forEach(q => {
-    const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L, mat = M.bunk[q.kind]; let m, col;
-    if (q.kind === 1) { const h = 2.3; m = new THREE.Mesh(new THREE.CylinderGeometry(hx, hx, h, 22), mat); m.position.set(x, h / 2, z); col = { x, z, hx, hz: hx, h, kind: 'cyl' }; }
-    else if (q.kind === 2) { const h = 2.4, top = 0.38, geo = new THREE.CylinderGeometry(top * Math.SQRT2, Math.SQRT2, h, 4); geo.rotateY(Math.PI / 4); m = new THREE.Mesh(geo, mat); m.scale.set(hx, 1, hz); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'pyr', top }; }
-    else { const h = q.kind === 0 ? 2.0 : 2.1; m = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, h, hz * 2), mat); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'box' }; }
+  // a start gate at each end, in the two teams' colours
+  [[L / 2 - 0.5, team.color], [-L / 2 + 0.5, team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z, false); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z, false)); });
+  const NX = W / 2 + 1.3, NZ = L / 2 + 1.6;
+  const wall = (w, h, x, y, z, ry, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; FG.add(p); };
+  const ring = (h, m) => { wall(NX * 2, h, 0, h / 2, -NZ, 0, m); wall(NX * 2, h, 0, h / 2, NZ, Math.PI, m); wall(NZ * 2, h, -NX, h / 2, 0, Math.PI / 2, m); wall(NZ * 2, h, NX, h / 2, 0, -Math.PI / 2, m); };
+  const posts = (h, m) => { const nx = Math.max(2, Math.round(NX / 3.6)), nz = Math.max(3, Math.round(NZ / 3.6));
+    for (let i = -nz; i <= nz; i++) [-NX, NX].forEach(x => bx(FG, 0.16, h, 0.16, m, x, h / 2, i * NZ / nz, false)); for (let i = -nx + 1; i < nx; i++) [-NZ, NZ].forEach(z => bx(FG, 0.16, h, 0.16, m, i * NX / nx, h / 2, z, false)); };
+  let seed = 7; const rnd01 = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (look === 'turf' || look === 'boneyard') { ring(5, M.net); posts(5, M.dark); }
+  if (look === 'warehouse') {   // four walls and a roof you only see from inside, beams and strip lights
+    ring(7.4, mat(0x74818c)); wall(NX * 2, 1.2, 0, 0.6, -NZ + 0.02, 0, mat(0xe2b100)); wall(NX * 2, 1.2, 0, 0.6, NZ - 0.02, Math.PI, mat(0xe2b100));
+    const roof = new THREE.Mesh(new THREE.PlaneGeometry(NX * 2, NZ * 2), mat(0x4a5058)); roof.rotation.x = Math.PI / 2; roof.position.y = 7.4; FG.add(roof);
+    const glow = MAT.glow || (MAT.glow = new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+    for (let z = -NZ + 3; z < NZ; z += 6) { bx(FG, NX * 2, 0.4, 0.3, 0x2a2d30, 0, 7.1, z, false); for (let x = -NX + 4; x < NX; x += 8) bx(FG, 2.2, 0.08, 0.35, glow, x, 6.85, z, false); }
+  }
+  if (look === 'woods') {       // tape round the field and the wood carrying on past it
+    const tape = MAT.tape || (MAT.tape = new THREE.MeshBasicMaterial({ color: 0xe2b100, side: THREE.DoubleSide })); wall(NX * 2, 0.08, 0, 1.0, -NZ, 0, tape); wall(NX * 2, 0.08, 0, 1.0, NZ, 0, tape); wall(NZ * 2, 0.08, -NX, 1.0, 0, Math.PI / 2, tape); wall(NZ * 2, 0.08, NX, 1.0, 0, Math.PI / 2, tape); posts(1.2, mat(0x4d3620));
+    for (let i = 0; i < 44; i++) { const side = i % 4, t = rnd01() * 2 - 1, out = 2.5 + rnd01() * 9, x = side < 2 ? (side ? 1 : -1) * (NX + out) : t * (NX + 6), z = side < 2 ? t * (NZ + 6) : (side === 2 ? 1 : -1) * (NZ + out), h = 7 + rnd01() * 4, g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g);
+      cy(g, 0.4, h, 0x6b4a2f, 0, h / 2, 0, false, 0.28, 8); part(g, new THREE.ConeGeometry(2.6 + rnd01(), 6, 8), [0x2f6b36, 0x3a7a3c, 0x2a5f33][i % 3], 0, h + 1, 0, false); }
+  }
+  if (look === 'boneyard') {    // outside the fence: a big wreck, a tower and a row of scrap
+    const g = new THREE.Group(); g.position.set(NX + 9, 0, -3); FG.add(g); const w = 0xcfcabb;
+    tube(g, 2.5, 20, w, 0, 2.5, 0, 'z'); tube(g, 0.8, 5, w, 0, 2.5, -12.5, 'z', true, 2.5); tube(g, 2.5, 6, w, 0, 2.9, 13, 'z', true, 1.0); bx(g, 0.3, 5.5, 3.6, 0x8a3b3b, 0, 7.4, 14.2); bx(g, 13, 0.5, 4.2, w, -6.5, 2.2, -1); bx(g, 3, 0.4, 2.6, w, 3.6, 1.2, 1);
+    const t = new THREE.Group(); t.position.set(-NX - 8, 0, 5); FG.add(t); bx(t, 3.2, 9, 3.2, 0xb9b2a0, 0, 4.5, 0); bx(t, 4.6, 1.9, 4.6, 0x2b3a44, 0, 9.95, 0); bx(t, 5, 0.3, 5, 0xb9b2a0, 0, 11.05, 0);
+    [[-NX - 5, -9], [-NX - 5.5, -3], [NX + 4.5, 14]].forEach((o, i) => { const k = new THREE.Group(); k.position.set(o[0], 0, o[1]); FG.add(k); SKIN.cars(k, 2.1, 0.95, null, i + 1); k.rotation.y = Math.PI / 2 + i * 0.2; });
+  }
+  // cover: the very same layout and footprints the match engine uses for line of sight
+  const solid = (mesh, col) => { FG.add(mesh); const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 30), M.edge); e.position.copy(mesh.position); e.scale.copy(mesh.scale); FG.add(e); COL.push(col); };
+  PB.bunkers(FIELD, n).forEach((q, i) => {
+    const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L;
+    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); const r = SKIN[MAP.skins[q.kind]](g, hx, hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { x, z, hx, hz, h: r.h, kind: 'box' }); return; }
+    const mt = M.bunk[q.kind]; let m, col;
+    if (q.kind === 1) { const h = 2.3; m = new THREE.Mesh(new THREE.CylinderGeometry(hx, hx, h, 22), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz: hx, h, kind: 'cyl' }; }
+    else if (q.kind === 2) { const h = 2.4, top = 0.38, geo = new THREE.CylinderGeometry(top * Math.SQRT2, Math.SQRT2, h, 4); geo.rotateY(Math.PI / 4); m = new THREE.Mesh(geo, mt); m.scale.set(hx, 1, hz); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'pyr', top }; }
+    else { const h = q.kind === 0 ? 2.0 : 2.1; m = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, h, hz * 2), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'box' }; }
     solid(m, col);
   });
-  // the snake down the left side: low, only scenery to the engine, but solid here
-  for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
-})();
+  // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
+  if (look === 'turf' && n <= 5) for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
+}
 function inside(c, x, y, z) {
   if (y < 0 || y > c.h) return false; const dx = Math.abs(x - c.x), dz = Math.abs(z - c.z);
   if (c.kind === 'cyl') return dx * dx + dz * dz < c.hx * c.hx;
@@ -146,7 +263,8 @@ function makeFig(color) {
   scene.add(g);
   return { g, jersey, color: new THREE.Color(color) };
 }
-const F = [0, 1, 2, 3, 4, 5].map(i => makeFig(i < 3 ? team.color : team.them));
+const F = [];
+function setFigs(n) { F.forEach(f => { scene.remove(f.g); f.jersey.dispose(); }); F.length = 0; for (let i = 0; i < 2 * n; i++) F.push(makeFig(i < n ? team.color : team.them)); }
 // your own marker, in the corner of your view
 const vm = new THREE.Group(); vm.scale.setScalar(0.72); camera.add(vm);
 { const a = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.62), M.dark); a.position.set(0.25, -0.25, -0.78); vm.add(a);
@@ -213,10 +331,33 @@ function sound(kind, dist) {
 }
 
 /* ---- The match ---- */
-const G = { state: 'menu', slot: 1, level: team.level, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0 };
+const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0 };
 if (!MATCH) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
 const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0 };
-const F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : ['Ace', 'Blitz', 'Cruz']);
+let F_NAME = [];
+const OPP = ['Ace', 'Blitz', 'Cruz', 'Dax', 'Echo', 'Finn', 'Gage', 'Hawk', 'Ivy', 'Jett'];
+const isPlain = f => !f || (f.len === 1 && f.wid === 1 && f.cover === 1 && f.gaps === 1 && f.snake === 1 && !(f.extra && f.extra.length) && !f.kinds);
+const esc = t => String(t).replace(/[<>&"]/g, '');
+// Everything that depends on the map and the team size: the field, the figures, the names, the buttons.
+function setup(mapI, n) {
+  if (MATCH) { n = MATCH.mine.length; mapI = 0; const f = MATCH.opts && MATCH.opts.field; G.field = isPlain(f) ? PB.FIELD0 : Object.assign({}, f, { wx: 'clear' }); }   // a real match: the event's own field, in clear weather
+  else {
+    n = [3, 5, 7, 10].indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
+    const f = MAPS[mapI].field; G.field = n > 5 && f !== PB.FIELD0 && f.wid > 1 ? Object.assign({}, f, { wid: 1 }) : f;   // big games are already on a wider field
+    team.pl = roster(n);
+    try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
+  }
+  N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null;
+  G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
+  F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : OPP.slice(0, n));
+  $('#top').classList.toggle('many', n > 5);
+  const roles = PB.rolesFor(n), list = n <= 5 ? team.pl.map((p, i) => ({ i, big: p.n, small: PB.SLOT_NAME[roles[i]] })) : ['F', 'M', 'B'].map(r => { const i = roles.indexOf(r); return { i, big: PB.SLOT_NAME[r], small: team.pl[i].n }; });
+  const def = roles.indexOf('M');
+  $('#m-pick').innerHTML = list.map(o => `<button class="btn${o.i === def ? ' go' : ''}" data-i="${o.i}">${esc(o.big)}<small${o.i === def ? ' style="color:#fff"' : ''}>${esc(o.small)}</small></button>`).join('');
+  document.querySelectorAll('#m-map button').forEach((b, i) => b.classList.toggle('on', i === mapI)); document.querySelectorAll('#m-size button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  if (G.state === 'menu') { camera.position.set(-W * 0.32, look0(), L / 2 + 6); camera.lookAt(2, 1, -2); }
+}
+const look0 = () => MAPS[G.map].look === 'warehouse' ? 5.6 : 7;   // the view behind the first screen stays under the warehouse roof
 const TO_WIN = MATCH ? (MATCH.need | 0) || 2 : 2;
 let X = null, rng = null;
 
@@ -226,10 +367,11 @@ function newPoint() {
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
     const k = (MATCH.k | 0) + RES.points.length, last = RES.points.length ? RES.points[RES.points.length - 1].opp : MATCH.opp.last, style = PB.PLANS[MATCH.opp.style] ? MATCH.opp.style : 'hold';
     G.oppPlan = k === 0 || !PB.PLANS[last] ? (PB.PLANS[MATCH.opp.plan] ? MATCH.opp.plan : PB.oppPlan(Math.random, style)) : (Math.random() < 0.7 ? last : PB.oppPlan(Math.random, style));
-    const o = Object.assign({}, MATCH.opts || {}); delete o.field;   // 3D plays the home-field layout for now, whatever the event's field
+    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field;
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
-  } else X = PB.pointInit(A, [st(2, -1, 0), st(0, 0, 0), st(-2, 2, 0)], team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], PB.FIELD0);   // practice: opponents as good as that division's teams
-  X.rt = { m: RT.m, T: RT.T, sk: [MATES, SKILL[G.level]] }; X.ticks = Math.round(X.ticks * RT.T);
+  } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
+    X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field); }
+  X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
@@ -242,7 +384,7 @@ function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = slot; G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -294,7 +436,7 @@ function endMatch() {
   $('#e-eye').textContent = G.score[0] + ' – ' + G.score[1] + (G.tags ? ' · ' + G.tags + (G.tags === 1 ? ' TAG' : ' TAGS') : '');
   $('#e-title').textContent = won ? 'You win' : 'You lose'; $('#end').hidden = false;
   const nx = $('#e-next'), up = !MATCH && won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
-  $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
+  $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : (G.map || N !== 3 ? MAPS[G.map].name.toUpperCase() + ' · ' + N + ' V ' + N + ' · ' : '') + LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
   if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'); bk.classList.add('go'); bk.textContent = 'Back to the manager'; }
 }
 
@@ -361,7 +503,7 @@ function figs(dt) {
     if (f.dieAt && G.now >= f.dieAt) {   // out: he drops his marker and goes grey, then leaves the field
       f.fall += dt; f.jersey.color.lerp(GREY, Math.min(1, dt * 6)); f.g.scale.y = Math.max(0.4, 1 - f.fall * 0.9); if (f.fall > 1.1) { f.dead = true; f.g.visible = false; } return; }
     let x = f.px + (f.cx - f.px) * a; const z = f.pz + (f.cz - f.pz) * a;
-    const p = X.ps[i], watching = i >= 3 && H.alive && p.sawF > 0 && p.pkOut !== false;   // out and looking at you, even before he fires
+    const p = X.ps[i], watching = i >= N && H.alive && p.sawF > 0 && p.pkOut !== false;   // out and looking at you, even before he fires
     const lt = f.moving || p.pkOut === false ? 0 : G.now < f.leanUntil ? f.leanTo : watching ? leanOf(p.sawO) : 0; f.lean += (lt - f.lean) * Math.min(1, dt * 12);
     if (watching && G.now >= f.leanUntil) f.face = Math.atan2(-(H.x - f.x), -(H.z - f.z));
     // a runner goes round a bunker, not through it
@@ -370,11 +512,11 @@ function figs(dt) {
       const prox = clamp(1 - (Math.abs(z - c.z) - c.hz) / 1.6, 0, 1); if (prox <= 0) continue;
       const side = Math.abs(dx) > 0.05 ? Math.sign(dx) : (f.cx - f.px >= 0 ? 1 : -1), n = side * (reach - Math.abs(dx)) * prox; if (Math.abs(n) > Math.abs(need)) need = n; }
     f.swerve += (need - f.swerve) * Math.min(1, dt * 8);
-    f.wv = (f.wv || 0) + ((f.moving ? (i >= 3 ? 0.25 + 0.09 * G.level : 0.3) : 0) - (f.wv || 0)) * Math.min(1, dt * 6);   // runners weave; better players weave more
+    f.wv = (f.wv || 0) + ((f.moving ? (i >= N ? 0.25 + 0.09 * G.level : 0.3) : 0) - (f.wv || 0)) * Math.min(1, dt * 6);   // runners weave; better players weave more
     x += f.lean + f.swerve + Math.sin(G.now * 7 + i * 2.1) * f.wv; f.x = x; f.z = z;
     f.g.position.set(x, f.moving ? Math.abs(Math.sin(G.now * 11 + i)) * 0.07 : 0, z);
     let face = f.face; const mx = f.cx - f.px, mz = f.cz - f.pz;
-    if (f.moving && Math.hypot(mx, mz) > 0.02) face = Math.atan2(-mx, -mz); else if (G.now > f.leanUntil + 1.2) face = i < 3 ? 0 : Math.PI;
+    if (f.moving && Math.hypot(mx, mz) > 0.02) face = Math.atan2(-mx, -mz); else if (G.now > f.leanUntil + 1.2) face = i < N ? 0 : Math.PI;
     f.g.rotation.y = lerpA(f.g.rotation.y, face, Math.min(1, dt * 10));
     f.g.rotation.z = -f.lean * 0.12;
   });
@@ -385,7 +527,7 @@ const GREY = new THREE.Color(0x8a8f94);
 let hudKey = '', msgT = 0;
 function hud(force) {
   if (!X) return;
-  const a = X.ps.slice(0, 3).map(p => p.alive ? 1 : 0).join(''), b = X.ps.slice(3).map(p => p.alive ? 1 : 0).join(''), key = a + b + G.score.join() + H.paint;
+  const a = X.ps.slice(0, N).map(p => p.alive ? 1 : 0).join(''), b = X.ps.slice(N).map(p => p.alive ? 1 : 0).join(''), key = a + b + G.score.join() + H.paint;
   if (key === hudKey && !force) return; hudKey = key;
   const pips = s => s.split('').map(c => `<i class="${c === '1' ? '' : 'x'}"></i>`).join('');
   $('#pipA').innerHTML = pips(a); $('#pipB').innerHTML = pips(b); $('#score').textContent = G.score[0] + ' – ' + G.score[1]; $('#balls').textContent = H.paint;
@@ -468,7 +610,6 @@ window.addEventListener('keyup', e => { IN.keys[String(e.key).toLowerCase()] = f
 window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
 
 /* ---- Every frame ---- */
-const SPEC = new THREE.Vector3(0, 25, L / 2 + 5);
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, G.last ? (ts - G.last) / 1000 : 0.016); G.last = ts;
@@ -499,7 +640,12 @@ function advance(dt) {
 (function menu() {
   $('#m-team').textContent = MATCH ? String(MATCH.label || 'Match').toUpperCase() + ' · VS ' + String(MATCH.opp.name || 'them').toUpperCase() : team.name.toUpperCase() + ' · 3D';
   if (MATCH) { $('#m-lvrow').hidden = true; $('#m-lv').hidden = true; $('#m-note').hidden = false; $('#m-note').textContent = 'First to ' + TO_WIN + (RES.sa || RES.sb ? ' · ' + RES.sa + ' – ' + RES.sb + ' so far' : '') + ' · it counts'; }
-  $('#m-pick').innerHTML = team.pl.map((p, i) => `<button class="btn${i === 1 ? ' go' : ''}" data-i="${i}">${p.n.replace(/[<>&]/g, '')}<small${i === 1 ? ' style="color:#fff"' : ''}>${PB.SLOT_NAME[PB.SLOTS[i]]}</small></button>`).join('');
+  let m0 = 0, n0 = 3; if (!MATCH) try { m0 = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('paintball-arena-map'))); n0 = +localStorage.getItem('paintball-arena-size') || 3; } catch (e) { /* home field, three a side */ }
+  $('#m-map').innerHTML = MAPS.map((m, i) => `<button data-m="${i}">${m.name}</button>`).join(''); $('#m-size').innerHTML = [3, 5, 7, 10].map(n => `<button data-n="${n}">${n} v ${n}</button>`).join('');
+  $('#m-map').hidden = $('#m-size').hidden = !!MATCH;
+  $('#m-map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(+b.dataset.m, N); });
+  $('#m-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(G.map, +b.dataset.n); });
+  setup(m0, n0);
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
@@ -511,9 +657,7 @@ function advance(dt) {
   setLevel(G.level);
   const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   if (!coarse) $('#m-diag').textContent = br + (/Electron/.test(ua) ? ' (in an app)' : '') + ' · ' + (framed ? 'inside a frame' : 'own tab') + ' · ' + (canvas.requestPointerLock ? 'aim capture ready' : 'no aim capture');
-  // the field behind the menu
-  camera.position.set(-9, 7, L / 2 + 6); camera.lookAt(2, 1, -2);
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, W, L };   // for the automated checks
+window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; } };   // for the automated checks

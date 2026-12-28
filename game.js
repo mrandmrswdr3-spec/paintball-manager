@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 29, t: '3D: new maps and bigger teams', d: 'Three new 3D maps: Warehouse, Woods and Boneyard. Play 3, 5, 7 or 10 a side in practice, and play your 5-player matches in 3D.', go: 'arena.html' },
     { v: 28, t: 'Staff unlocks in the Regional League', d: 'Staff and sponsors now open when you reach the Regional League. Top two in a league are invited to the lowest grand tournament they have not won yet.' },
     { v: 27, t: 'Promotions cost 20% less', d: 'Every career promotion and extra training is 20% cheaper.' },
     { v: 26, t: 'Play real matches in 3D', d: 'Any 3-player match now has a third button: Play it in 3D. You play it in first person against the team you drew, and the result counts.' },
@@ -1768,7 +1769,7 @@
         ${t.live
           ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button><button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
           : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button><button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>`}
-        ${fmtN() === 3 && !S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
+        ${!S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -2076,7 +2077,7 @@
      result like any other match. A match id ties the two together, so an old result can never land on a new match. ---- */
   const A_MATCH = 'paintball-arena-match', A_RESULT = 'paintball-arena-result';
   function play3d() {
-    const t = S.tour; if (!t || t.done || match || fmtN() !== 3 || S.ob) return;
+    const t = S.tour; if (!t || t.done || match || (fmtN() !== 3 && fmtN() !== 5) || S.ob) return;
     const opp = t.entrants[1];
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const lv = t.live, ids = lineupIds(), mine = lineupStats();
@@ -2096,7 +2097,7 @@
     const t = S && S.tour, lv = t && t.live;
     if (!r || !t || t.done || match || !lv || !lv.mid || r.mid !== lv.mid) return false;
     try { localStorage.removeItem(A_RESULT); localStorage.removeItem(A_MATCH); } catch (e) { /* ignore */ }
-    const opp = t.entrants[1], m = { points: [], score: [lv.sa, lv.sb], won: false, live: true, shown: [lv.sa, lv.sb] }, ok = n => n === (n | 0) && n >= 0 && n < 6;
+    const opp = t.entrants[1], m = { points: [], score: [lv.sa, lv.sb], won: false, live: true, shown: [lv.sa, lv.sb] }, ok = n => n === (n | 0) && n >= 0 && n < fmtN() * 2;
     (Array.isArray(r.points) ? r.points : []).slice(0, 3).forEach(p => {
       if (decided(m) || !p) return;
       const w = p.w ? 0 : 1;

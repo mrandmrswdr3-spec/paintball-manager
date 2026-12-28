@@ -86,3 +86,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 78 | Dec 27 20:23 | 3D game: pointer stays captured after you are tagged; firing stops when you let go; two-finger look where a browser will not capture |
 | 79 | Dec 27 20:36 | Every career promotion and extra training costs 20% less |
 | 80 | Dec 27 21:55 | Staff and sponsors open in the Regional League; every grand tournament can now be reached |
+| 81 | Dec 27 22:21 | 3D: Warehouse, Woods and Boneyard maps; 3, 5, 7 and 10 a side; 5-player matches playable in 3D |

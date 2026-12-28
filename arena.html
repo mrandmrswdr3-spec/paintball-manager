@@ -36,10 +36,16 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #quit{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:42px;height:42px;border-radius:10px;border:3px solid #fff;background:rgba(20,23,26,.6);color:#fff;font:400 16px/1 "Bungee",sans-serif;display:grid;place-items:center;text-decoration:none;z-index:3}
 .mouse #fire,.mouse #stick{display:none!important}
 .mouse.playing,.mouse.playing #touch,.mouse.playing #gl{cursor:none}
-.sheet{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(20,23,26,.86);display:grid;place-items:center;padding:18px;z-index:5}
+.sheet{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(20,23,26,.8);display:flex;overflow-y:auto;padding:14px;z-index:5}
 .sheet[hidden]{display:none}
-.box{width:min(420px,100%);background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:12px;padding:18px;display:grid;gap:12px;text-align:center}
-.box h1{margin:0;font:400 26px/1.05 "Bungee","Arial Black",sans-serif}
+.box{width:min(420px,100%);margin:auto;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:12px;padding:14px;display:grid;gap:10px;text-align:center}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chips[hidden]{display:none}
+.chips button{font:400 12px/1 "Bungee","Arial Black",sans-serif;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:7px 10px;cursor:pointer}
+.chips button.on{background:var(--ink);color:#fff}
+#top.many .pips{gap:3px}
+#top.many .pips i{width:7px;height:7px}
+.box h1{margin:0;font:400 22px/1.05 "Bungee","Arial Black",sans-serif}
 .box .eye{font:400 12px/1.2 "Bungee",sans-serif;letter-spacing:.06em;color:#4a4f55}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .btn{font:400 15px/1.05 "Bungee","Arial Black",sans-serif;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);padding:12px 4px;cursor:pointer;text-decoration:none;display:grid;gap:4px;justify-items:center}
@@ -80,6 +86,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <div class="sheet" id="menu">
   <div class="box">
     <div class="eye" id="m-team">IN THE GAME · 3D</div>
+    <div class="chips" id="m-map"></div>
+    <div class="chips" id="m-size"></div>
     <h1>Play as</h1>
     <div class="row3" id="m-pick"></div>
     <div class="eye" id="m-note" hidden></div>
@@ -99,7 +107,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798430111"></script>
-<script type="module" src="arena.js?v=1798430111"></script>
+<script src="engine.js?v=1798431666"></script>
+<script type="module" src="arena.js?v=1798431666"></script>
 </body>
 </html>
