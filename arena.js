@@ -8,7 +8,7 @@ const PB = window.PB, $ = s => document.querySelector(s);
 const W = 28, L = W * PB.GEO.asp;                       // the field in metres: the same shape the manager draws
 const EYE = 1.6, R_BODY = 0.36, H_BODY = 1.8;
 const RT = { m: 2, T: 14 }, TICK = 0.19;                // engine real-time mode: about five engine ticks a second
-const GRAV = 3, MY_SPEED = 60, AI_SPEED = 42, RATE = 8, HOPPER = 200, TO_WIN = 2;
+const GRAV = 3, MY_GRAV = 4.5, MY_SPEED = 55, AI_SPEED = 42, RATE = 8, HOPPER = 200, TO_WIN = 2;
 const STILL = 4, MOVING = 0.7;                          // how much easier you are to hit than the engine's bunkered player: standing in the open, and on the run
 const wx = x => (x - 0.5) * W, wz = y => (y - 0.5) * L, fx = x => x / W + 0.5, fy = z => z / L + 0.5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -130,7 +130,7 @@ function fireBall(from, aim, speed, t, kind, by, hitWho) {
   const b = BALLS.find(q => !q.on); if (!b) return;
   const fl = Math.max(0.02, from.distanceTo(aim) / speed);
   b.vel.copy(aim).sub(from).divideScalar(fl); b.vel.y += 0.5 * GRAV * fl;
-  b.pos.copy(from); b.on = true; b.m.visible = true; b.m.material = M.ball[t]; b.t = t; b.kind = kind; b.by = by; b.life = 0; b.hitWho = hitWho; b.max = hitWho >= 0 ? fl : 3;
+  b.pos.copy(from); b.on = true; b.m.visible = true; b.m.material = M.ball[t]; b.t = t; b.kind = kind; b.by = by; b.life = 0; b.hitWho = hitWho; b.max = hitWho >= 0 ? fl : 3; b.g = GRAV;
 }
 function killBall(b) { b.on = false; b.m.visible = false; }
 function balls(dt) {
@@ -138,7 +138,7 @@ function balls(dt) {
     if (!b.on) continue;
     const n = Math.max(1, Math.ceil(b.vel.length() * dt / 0.22)), h = dt / n;
     for (let i = 0; i < n && b.on; i++) {
-      tmpA.copy(b.pos); b.vel.y -= GRAV * h; b.pos.addScaledVector(b.vel, h); b.life += h;
+      tmpA.copy(b.pos); b.vel.y -= b.g * h; b.pos.addScaledVector(b.vel, h); b.life += h;
       const p = b.pos;
       if (b.hitWho >= 0 && b.life >= b.max) { killBall(b); break; }                                  // the engine already decided this one lands
       if (p.y <= 0.03) { splat(p.x, 0.03, p.z, b.t, true); killBall(b); break; }
@@ -189,7 +189,7 @@ function newPoint() {
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, speed: 4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99 });
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true);
 }
-function startMatch(slot) { G.slot = slot; G.score = [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); }
+function startMatch(slot) { G.slot = slot; G.score = [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 function onShot(s) {
   const f = F[s.from], sp = X.ps[s.from], tp = X.ps[s.to], toMe = s.to === G.slot && H.alive;
@@ -251,6 +251,16 @@ function onTarget(dir) {
   }
   return false;
 }
+// How far away the thing under the crosshair is: the first bunker, player or patch of ground along the line of sight.
+function aimDist(dir) {
+  for (let d = 3; d < 60; d += 0.25) {   // never nearer than 3 m: closer than that the ball would leave the barrel at a silly angle
+    const x = H.x + dir.x * d, y = EYE + dir.y * d, z = H.z + dir.z * d;
+    if (y <= 0.02) return d;
+    for (const c of COL) if (inside(c, x, y, z)) return d;
+    if (y < H_BODY) for (let i = 3; i < 6; i++) { const f = F[i]; if (f.dead) continue; if (Math.hypot(x - f.x, z - f.z) < R_BODY) return d; }   // opponents only: your paint passes your own team
+  }
+  return 60;
+}
 function human(dt) {
   // moving
   let f = IN.f, s = IN.s; const k = IN.keys;
@@ -265,10 +275,13 @@ function human(dt) {
   if (H.cool <= 0 && H.paint > 0 && (IN.fire || k[' '] || k.f || (IN.touch && onTarget(dir)))) {
     H.cool = 1 / RATE; H.paint--; H.kick = 0.05;
     const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
-    const acc = team.pl[G.slot].st.acc || 50, spread = (0.024 - 0.018 * clamp(acc, 1, 99) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1);
-    const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, 45); aim.x += rnd(-1, 1) * spread * 45; aim.y += rnd(-1, 1) * spread * 45; aim.z += rnd(-1, 1) * spread * 45;
+    // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on: it lands
+    // there at two metres or at thirty. Past that, each ball wanders (less with Accuracy, more on the run) and drops.
+    const acc = team.pl[G.slot].st.acc || 50, sd = (0.024 - 0.016 * clamp(acc, 1, 99) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1), dist = aimDist(dir);
+    const wob = () => (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) * sd * dist;   // roughly bell-shaped: most balls near the middle, a few well wide
+    const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, dist); aim.x += wob(); aim.y += wob(); aim.z += wob();
     const b0 = BALLS.find(q => !q.on);
-    if (b0) { const fl = from.distanceTo(aim) / MY_SPEED; b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; }
+    if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / MY_SPEED); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; }
     sound('pop', 0); hud();
   }
 }
@@ -337,9 +350,19 @@ const lift = e => {
 };
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
 const playing = () => G.state === 'play' || G.state === 'count';
-const grab = () => { if (playing() && canvas.requestPointerLock && document.pointerLockElement !== canvas) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* the browser said no: plain mouse movement still looks */ } } };
-// A trackpad or mouse looks just by moving: no button held. Capturing the pointer keeps it from running off the screen.
-document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas || (playing() && document.body.classList.contains('mouse'))) look(e.movementX || 0, e.movementY || 0, SENS_MOUSE); });
+const locked = () => document.pointerLockElement === canvas;
+const grab = () => { if (playing() && canvas.requestPointerLock && !locked()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* the browser said no: plain mouse movement still looks */ } } };
+// A trackpad or mouse looks just by moving: no button held. Capturing the pointer hides it and keeps it from running
+// off the screen. Where the browser will not allow that, the pointer is hidden anyway and holding it at the left or
+// right edge keeps the view turning.
+document.addEventListener('mousemove', e => { IN.mx = e.clientX; IN.gone = 0; if (locked() || (playing() && document.body.classList.contains('mouse'))) look(e.movementX || 0, e.movementY || 0, SENS_MOUSE); });
+document.documentElement.addEventListener('mouseleave', () => { if (IN.mx != null) IN.gone = IN.mx < window.innerWidth / 2 ? -1 : 1; });
+pad.addEventListener('click', grab); pad.addEventListener('mousedown', grab);
+function edgeTurn(dt) {
+  if (locked() || IN.mx == null || !document.body.classList.contains('mouse')) return;
+  const w = window.innerWidth, e = w * 0.1, t = IN.gone || (IN.mx < e ? -(1 - IN.mx / e) : IN.mx > w - e ? 1 - (w - IN.mx) / e : 0);
+  if (t) H.yaw -= t * 2.4 * dt;
+}
 window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); if ('wasd f'.includes(k) || k.startsWith('arrow')) grab(); } });
 window.addEventListener('keyup', e => { IN.keys[String(e.key).toLowerCase()] = false; });
 window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
@@ -351,6 +374,7 @@ function frame(ts) {
   const dt = Math.min(0.05, G.last ? (ts - G.last) / 1000 : 0.016); G.last = ts;
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
+  document.body.classList.toggle('playing', playing() && H.alive);
   renderer.render(scene, camera);
 }
 function advance(dt) {
@@ -358,7 +382,7 @@ function advance(dt) {
   G.now += dt;
   if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
   if (G.state === 'play') {
-    if (H.alive) human(dt);
+    if (H.alive) { edgeTurn(dt); human(dt); }
     G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
