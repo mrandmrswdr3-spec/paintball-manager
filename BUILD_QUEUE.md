@@ -717,3 +717,15 @@ Looking good came first, as he asked.
   - The lawyer's look itself. A brief for the lawyer is written and sent to Tray: what is collected, which rules may apply (children under 13 first), what is and is not in place, the list of made-up names to clear, and the questions to ask. It is not in this repository because the repository is public.
 - Tests: privtest.js (new, 35 checks), all manager suites pass; pictures of the page and the link at phone width looked at; the link opens the page and Back returns to the game.
 
+## Done 12/28: six names that matched real brands, retired (version 100) (Tray: "Keep me as legal as possible." / "Nothing real or copied in the game")
+- Found while drawing up the names list for the lawyer. Web searches showed:
+  - "Bunker Kings" (an opponent team): Bunkerkings is a real maker of paintball gear. Now the Bunker Badgers.
+  - "Featherlite" (a marker): the name of a real line of paintball clothing from that same maker. Now the Wisp LT.
+  - "Apex Pro" (the top marker): Apex is a real paintball barrel. Now the Meridian Pro.
+  - "Squeegee Squad" (an opponent team): a real window-cleaning chain. Now the Squeegee Sharks.
+  - "Corner Slice Pizza" and "Voltage Energy" (sponsors): close to a real pizzeria and a real soft-drink flavour as far as Claude knows (these two were not searched). Now Slicewagon Pizza and Thunderpop Energy.
+- These are MINE: I made those names up in earlier versions without checking them. A quick search found nothing in paintball called Meridian or Wisp, and nothing at all for the other four new names. That is a quick look, not a trademark clearance: the whole list goes to the lawyer.
+- Only names changed. Markers and sponsors are stored by number, so what a team owns and who sponsors it are untouched. Opponent names inside a saved team (the league table, the current tournament, the last result) are renamed when the save loads. A player who named his OWN team one of these keeps it: that is his choice, not the game's.
+- NOT changed, flagged for the lawyer instead: the top tournament is called the World Cup, which is also what the real national league calls its biggest event. The phrase is used by several paintball events and every other sport, and it is the goal of the whole game, so Claude left it for a lawyer's view and Tray's call.
+- Tests: nametest.js (new, 23 checks: the old names are nowhere in the code except the one line that renames old saves; new games draw the new teams; a save that met the old names is renamed on load and nothing else in it changes), all manager suites, a real match through the 3D game.
+

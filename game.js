@@ -46,7 +46,8 @@
     if (!s.staff) s.staff = { coach: 0, tech: 0, scout: 0 };
     PB.STAFF_ORDER.forEach(k => { if (!s.staff[k]) s.staff[k] = 0; });
     if (!s.hired) s.hired = Object.assign({}, s.staff);
-    { const fix = o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (typeof o[k] === 'string') { if (o[k].indexOf('Dorito Dust') >= 0) o[k] = o[k].split('Dorito Dust').join('Wedge Dust'); } else fix(o[k]); }); }; fix(s.lg); fix(s.tour); fix(s.last); fix(s.lostTo); fix(s.lgLast); }   // a team name that leaned on a snack brand was renamed
+    { const RENAMED = [['Dorito Dust', 'Wedge Dust'], ['Bunker Kings', 'Bunker Badgers'], ['Squeegee Squad', 'Squeegee Sharks']];   // opponent teams whose names turned out to be real brands (a snack, a paintball gear maker, a window-cleaning chain)
+      const fix = o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (typeof o[k] === 'string') RENAMED.forEach(r => { if (o[k].indexOf(r[0]) >= 0) o[k] = o[k].split(r[0]).join(r[1]); }); else fix(o[k]); }); }; fix(s.lg); fix(s.tour); fix(s.last); fix(s.lostTo); fix(s.lgLast); }
     if (!s.crew) s.crew = {};   // staff became people: anyone already hired gets a name and keeps his level
     PB.STAFF_ORDER.forEach(k => { if (s.hired[k] == null) s.hired[k] = 0; if (k !== 'field' && s.hired[k] > 0 && !s.crew[k]) s.crew[k] = { n: PB.staffName(Math.random), lv: s.hired[k], xp: 0 }; if (k !== 'field' && !(s.hired[k] > 0)) delete s.crew[k]; });
     if (s.fans == null) { s.fans = (s.wins || 0) * 8 + (s.trophies || []).reduce((a, n, i) => a + (n || 0) * (i + 1) * 40, 0); s.merch = 0; }
@@ -188,8 +189,8 @@
   }
   const board = { open: false, state: '', rows: [] };
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
-  const CPU = ['Zip Tie Crew', 'Pod Rippers', 'Mud Hornets', 'Chrono Kids', 'Splat Pack', 'Squeegee Squad', 'Gravel Gators', 'Tarp City', 'Neon Possums', 'Lane Wreckers', 'Hopper Heads', 'Barrel Sock Bandits',
-    'Fifty Dogs', 'Snake Charmers', 'Paint Vipers', 'Back Line Bruisers', 'Wedge Dust', 'Bunker Kings']     // every team you can meet in a tournament
+  const CPU = ['Zip Tie Crew', 'Pod Rippers', 'Mud Hornets', 'Chrono Kids', 'Splat Pack', 'Squeegee Sharks', 'Gravel Gators', 'Tarp City', 'Neon Possums', 'Lane Wreckers', 'Hopper Heads', 'Barrel Sock Bandits',
+    'Fifty Dogs', 'Snake Charmers', 'Paint Vipers', 'Back Line Bruisers', 'Wedge Dust', 'Bunker Badgers']     // every team you can meet in a tournament
     .map((n, i) => { const tier = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6][i]; return { cpu: true, user_id: 'cpu' + i, name: n, tier, titles: tier * 2 + i % 3, wins: 4 + i * 4, losses: 8 + i, rating: 36 + Math.round(i * 3.5), color: ['#8b9196', '#6b7280', '#a16207', '#7c3aed', '#0f766e', '#b91c1c'][i % 6] }; });
   async function boardLoad() {
     const A = window.PBAuth; if (!A || !A.user()) return;
@@ -451,6 +452,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 46, t: 'A few new names', d: 'Two teams are now the Bunker Badgers and the Squeegee Sharks, two markers are the Wisp LT and the Meridian Pro, and two sponsors are Slicewagon Pizza and Thunderpop Energy. Only the names changed.' },
     { v: 45, t: 'A written privacy policy', d: 'One page on what the game keeps, where, who can see it and how to delete it. Find it on the Account screen under Privacy. Parents: please read it.' },
     { v: 44, t: 'Weather in 3D', d: 'Rain, wind, heat and cold now play in the 3D game: mud slows you, wind bends long shots, heat bursts paint and tires legs, cold slows the feed and bounces paint. Real matches use the event\'s weather. In practice you pick it.', go: 'arena.html' },
     { v: 43, t: 'They flank now, and you get a radar', d: 'In the 3D game, teams from State level up send a man round the side when you sit in cover. The radar in the corner shows your team and every opponent your team can see.', go: 'arena.html' },
@@ -1002,7 +1004,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798456486'), import('./stadium.js?v=1798456486')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798457469'), import('./stadium.js?v=1798457469')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;

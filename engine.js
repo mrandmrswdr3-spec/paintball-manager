@@ -582,7 +582,7 @@
   /* ---------- Players, teams, economy ---------- */
   const FIRST = ['Jax', 'Rook', 'Milo', 'Tess', 'Dash', 'Remy', 'Kit', 'Nova', 'Bo', 'Zeke', 'Lena', 'Cruz', 'Ivy', 'Finn', 'Skye', 'Otto', 'Juno', 'Wes', 'Pax', 'Ruby', 'Colt', 'Mae', 'Gus', 'Nell', 'Ty', 'Vee', 'Hank', 'Sol', 'Indy', 'Beck'];
   const LAST = ['Maddox', 'Flores', 'Okafor', 'Lindqvist', 'Tanaka', 'Brandt', 'Castillo', 'Hale', 'Novak', 'Reyes', 'Byrne', 'Sato', 'Dupree', 'Kowalski', 'Amari', 'Whitlock', 'Ferro', 'Zhang', 'Abara', 'Holt'];
-  const TEAMS = ['Mud Hornets', 'Splat Pack', 'Bunker Kings', 'Gravel Gators', 'Neon Possums', 'Tarp City', 'Lane Wreckers', 'Hopper Heads', 'Wedge Dust', 'Snake Charmers', 'Fifty Dogs', 'Paint Vipers', 'Squeegee Squad', 'Barrel Sock Bandits', 'Back Line Bruisers', 'Chrono Kids', 'Pod Rippers', 'Zip Tie Crew'];
+  const TEAMS = ['Mud Hornets', 'Splat Pack', 'Bunker Badgers', 'Gravel Gators', 'Neon Possums', 'Tarp City', 'Lane Wreckers', 'Hopper Heads', 'Wedge Dust', 'Snake Charmers', 'Fifty Dogs', 'Paint Vipers', 'Squeegee Sharks', 'Barrel Sock Bandits', 'Back Line Bruisers', 'Chrono Kids', 'Pod Rippers', 'Zip Tie Crew'];
 
   PB.ovr = p => Math.round((p.spd + p.acc + p.sta) / 3);
 
@@ -622,9 +622,9 @@
       { id: 'm0', name: 'Rental Pump', price: 100, acc: 0, rof: 0, wt: 3.0 },
       { id: 'm1', name: 'Trailhead Mech', price: 350, acc: 2, rof: 6, wt: 3.2 },
       { id: 'm2', name: 'Volt E1', price: 900, acc: 3, rof: 14, wt: 2.6 },
-      { id: 'm3', name: 'Featherlite', price: 1600, acc: 2, rof: 10, wt: 1.9 },
+      { id: 'm3', name: 'Wisp LT', price: 1600, acc: 2, rof: 10, wt: 1.9 },
       { id: 'm4', name: 'Anvil HX', price: 2200, acc: 6, rof: 18, wt: 3.4 },
-      { id: 'm5', name: 'Apex Pro', price: 5000, acc: 7, rof: 22, wt: 2.3 }
+      { id: 'm5', name: 'Meridian Pro', price: 5000, acc: 7, rof: 22, wt: 2.3 }
     ],
     barrel: [
       { id: 'b0', name: 'Stock barrel', price: 0, acc: 0, wt: 0.4 },
@@ -822,11 +822,11 @@
   PB.STAFF_ORDER = ['coach', 'tech', 'scout', 'pit', 'mgr', 'trainer', 'field'];
   // Sponsors: win a tournament to qualify, then your manager can sign the deal. Paid once a week.
   PB.SPONSORS = [
-    { id: 's0', name: 'Corner Slice Pizza', tier: 0, pay: 60 },
+    { id: 's0', name: 'Slicewagon Pizza', tier: 0, pay: 60 },
     { id: 's1', name: 'Ridgeline Sports', tier: 1, pay: 160 },
     { id: 's2', name: 'Splatline Paint Co.', tier: 2, pay: 450 },
     { id: 's3', name: 'Ironbark Markers', tier: 3, disc: 0.15 },
-    { id: 's4', name: 'Voltage Energy', tier: 4, pay: 2200 },
+    { id: 's4', name: 'Thunderpop Energy', tier: 4, pay: 2200 },
     { id: 's5', name: 'Summit Tour', tier: 5, pay: 5500 }
   ];
   PB.sellFor = (it, tech, disc) => Math.round(it.price * PB.techSell(tech, disc));   // was 80% at level 3 against a 76% price: a money loop. Now always under the price.
