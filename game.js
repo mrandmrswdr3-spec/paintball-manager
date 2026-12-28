@@ -450,6 +450,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 39, t: 'A second way into the grand tournaments', d: 'Win the State Cup during the season and you are invited in finals week, wherever you finish in the league.' },
     { v: 38, t: 'Host your own tournament', d: 'Once a season, on a weekend with no league match: pick the teams, the purse, the referees, the field and the tickets. Your seats set the crowd. On the Tournaments page.' },
     { v: 37, t: 'Staff are people now', d: 'Each has a name and a level with no top. They get better with weeks on the job or on a course, new people look for work every week, and an athletic trainer keeps players fit.' },
     { v: 36, t: 'Uniforms, numbers and gear partners', d: 'In the Gear room, under Team: design your uniform, and work with partners on shoes, masks and markers that keep getting better. Your players wear their names and numbers in 3D.' },
@@ -944,7 +945,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798445461'), import('./stadium.js?v=1798445461')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798445963'), import('./stadium.js?v=1798445963')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1821,8 +1822,10 @@
     if (g0 == null) return 'Invites start in the State League.';
     if (i > g0) return 'Win the ' + esc(PB.TIERS[g0].name) + ' first.';
     if (i < g0) return 'Your next invite is the ' + esc(PB.TIERS[g0].name) + '.';
-    if (lgKind() === 'G') return 'You finished ' + pos + '. Only the top two were invited. Next chance: next season.';
-    return 'The top two in the ' + DIV_NAME[L.div] + ' League get in. You are <b>' + pos + '</b> at ' + L.w + '–' + L.l + '. Invites go out in week ' + CAL.length + ' (this is week ' + L.wk + ').';
+    const cup = esc(PB.TIERS[GRAND - 1].name);
+    if (lgKind() === 'G') return 'You finished ' + pos + ' and did not win the ' + cup + ' this season. Two ways in next season: top two in the league, or win the ' + cup + '.';
+    if (L.wild) return '<b>You are in:</b> you won the ' + cup + ' this season. Invites go out in week ' + CAL.length + ' (this is week ' + L.wk + ').';
+    return 'Two ways in: finish in the top two of the ' + DIV_NAME[L.div] + ' League (you are <b>' + pos + '</b> at ' + L.w + '–' + L.l + '), or win the ' + cup + ' this season. Invites go out in week ' + CAL.length + ' (this is week ' + L.wk + ').';
   }
   function lgStart(yr) {
     const div = Math.min(PB.TIERS.length - 1, S.unlocked), tier = PB.TIERS[div];
@@ -1852,7 +1855,7 @@
     if (!S.lg) { if (!CLASSIC && (S.trophies[0] || 0) > 0) { lgStart(1); ui.lgNew = 1; } return; }
     const L = S.lg; if (lgKind() === 'L' && L.res[lgMatchNo() - 1] == null) return;      // a league match still to play (a tournament from before the league was finishing)
     L.wk++; L.sp = null; L.try = null;
-    if (L.wk === CAL.length) L.invite = lgPos() <= 2 ? lgGrand() : null;
+    if (L.wk === CAL.length) L.invite = lgPos() <= 2 || L.wild ? lgGrand() : null;   // top two, or the wild card: the biggest open tournament won this season
     if (L.wk > CAL.length) lgWrap();
   }
   function lgWrap() {
@@ -1911,12 +1914,12 @@
         <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(fieldOf(L.div))}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn go wide" data-act="lg-enter" data-n="3" ${prep ? 'disabled' : ''}>${prep ? '3-player · finish prep week' : '3-player match'}</button><button class="btn ${five5 ? 'go' : ''} wide" data-act="lg-enter" data-n="5" ${prep || !five5 ? 'disabled' : ''}>${five5 ? '5-player match' : rung('t2') ? '5-player · needs 5 players' : '5-player · win the State Cup'}</button></div></div>`; }
     else if (k === 'G') week = L.invite != null
-      ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>You finished the league in the top two. Your invitation is below. Win it and you go up a division for certain.</div></div>`
-      : `<div class="card soft"><div class="eyebrow">Finals week</div><div>${L.div + 1 < GRAND ? 'Grand tournaments start at the State division. Finish in the top two to move up.' : 'No invitation this season. The top two in the league get one.'} You finished <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b>. Enter an open tournament, or end the week.</div></div>`;
+      ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>${pos <= 2 ? 'You finished the league in the top two.' : 'Your ' + esc(PB.TIERS[GRAND - 1].name) + ' win this season is your way in.'} Your invitation is below. Win it and you go up a division for certain.</div></div>`
+      : `<div class="card soft"><div class="eyebrow">Finals week</div><div>${L.div + 1 < GRAND ? 'Grand tournaments start at the State division. Finish in the top two to move up.' : 'No invitation this season. The top two in the league get one, and so does a ' + esc(PB.TIERS[GRAND - 1].name) + ' winner.'} You finished <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b>. Enter an open tournament, or end the week.</div></div>`;
     else week = lgSpecialCard();
     const end = k !== 'L' && !S.tour ? `<button class="btn wide" data-act="week-end" ${prep ? 'disabled' : ''}>${prep ? 'Finish the week on HQ first' : 'End the week without a tournament'}</button>` : '';
     return `<div class="row"><h2>Season ${L.yr}</h2><span class="tag you">${DIV_NAME[L.div]} League</span></div>
-      <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}. Top two go up a division${lgGrand() != null ? ' and are invited to the ' + esc(PB.TIERS[lgGrand()].name) : ''}.</div>
+      <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}. Top two go up a division${lgGrand() != null ? ' and are invited to the ' + esc(PB.TIERS[lgGrand()].name) + (L.wild ? '. <b>You already hold a wild card.</b>' : '. Winning the ' + esc(PB.TIERS[GRAND - 1].name) + ' is a wild card in') : ''}.</div>
       ${lgStrip()}${week}${end}
       <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>`;
   }
@@ -1996,6 +1999,7 @@
         <div class="row"><h3>${esc(t.name)}</h3>${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, 3) ? 'Entry ' + money(feeFor(i, 3)) + (locked ? '' : ' or ' + money(feeFor(i, 5))) : 'Free entry'}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
+        ${L && i === GRAND - 1 && lgGrand() != null ? (L.wild ? '<div><span class="tag gold">Wild card won this season</span></div>' : '<div><span class="tag gold">Wild card</span> Win it this season and you are invited to the ' + esc(PB.TIERS[lgGrand()].name) + '.</div>') : ''}
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
         ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
     }).join('');
@@ -2031,7 +2035,7 @@
       const unlockedNew = champ && t.tier < PB.TIERS.length - 1 && S.trophies[t.tier] === 1;
       return `<div class="eyebrow">${esc(tier.name)}</div>
         <div class="title">${champ ? '<em>Champions!</em>' : 'Out in the ' + esc(t.result.toLowerCase())}</div>
-        ${t.host ? hostReport(t) : ''}
+        ${t.host ? hostReport(t) : ''}${t.wild != null ? '<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Wild card</div><div>That win is your invitation to the <b>' + esc(PB.TIERS[t.wild].name) + '</b> in finals week, wherever you finish in the league.</div></div>' : ''}
         ${champ && t.host ? '<p style="margin:0">You won your own tournament.</p>' : champ ? `<p style="margin:0">${money(t.paid != null ? t.paid : prizeOf(t.tier, t.n))} prize money is in the bank.${unlockedNew ? ' <b>' + esc(PB.TIERS[t.tier + 1].name) + '</b> is now unlocked.' : ''}${t.tier === PB.TIERS.length - 1 ? ' You won the biggest event in paintball.' : ''}</p>${t.cup ? `<div class="card" style="border-color:var(--gold)"><div class="cup">${cupArt(t.cup)}</div><div class="eyebrow" style="text-align:center">Season ${t.cup} champions</div><div style="text-align:center">The cup is in your trophy case. <b>Season ${t.cup + 1}</b> starts now: every team is better and the prize money is bigger.</div></div>` : ''}` : `<p style="margin:0">${esc(t.champ)} took the title. Upgrade, train, and come back.</p>`}
         ${lastCard()}
         <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}</div></div>
@@ -2622,7 +2626,7 @@
         if (t.host) { /* your own event: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
         if (t.host) { /* nothing */ }
-        else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; }      // with the league on, divisions move you up, and a grand title makes it certain
+        else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; else if (t.tier === GRAND - 1 && lgGrand() != null && !lg().wild) { lg().wild = 1; t.wild = lgGrand(); } }      // with the league on, divisions move you up, and a grand title makes it certain
         else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
     } else {

@@ -536,7 +536,7 @@ Rules while he is away: test before every release; one release per finished piec
    - DONE (v91). "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
    - DONE (v92). "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
 Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
-- "A second way into a grand tournament, such as winning the State Cup that season."
+- DONE (v93). "A second way into a grand tournament, such as winning the State Cup that season."
 - "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
 - "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
 - "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
@@ -639,3 +639,10 @@ Looking good came first, as he asked.
 - All of it is on the books under Hosting. Rules live in PB.HOST and PB.hostPlan (engine), so the numbers are tested without the screen.
 - Tests: hosttest.js (new), all 41 manager suites pass.
 - Not built: picking invited teams one by one, a name you type for the event, weather on the day, a trophy of your own design. Worth asking Tray which of those he misses.
+
+## Done 12/28: the wild card (version 93) (Tray: "A second way into a grand tournament, such as winning the State Cup that season.")
+- Win the State Cup (the biggest open tournament) during a league season and you hold a wild card: in finals week you are invited to your grand tournament wherever you finish in the table. S.lg.wild, cleared with each new season.
+- Only where grand tournaments exist for you (State League and up). The invite is the same one the top two get: the lowest grand tournament you have never won.
+- Said in four places, one line each: the State Cup card ("Wild card: win it this season and you are invited to the Regional Major"), the locked grand tournament card ("Two ways in: ..."), the result screen when you win it, and the finals week card.
+- Tests: wildtest.js (new), divtest updated for the new wording, all 42 manager suites pass.
+- This also answers Tray's own case from 12/27 ("i am not invited to the Regional Major... i have won all the tournaments prior multiple times"): winning the State Cup now gets him in.
