@@ -863,3 +863,13 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 - League banner of words removed (Tray: "The entire 'You are in National League' words need to go away. Each league has a look"). The header now carries the league: County bronze edge, State silver, Regional gold, National navy and gold, World black with a moving gold edge, plus the league's name before the rating. The explanation stays behind the ? on the Events page.
 - Tests: nametest2.js, newtiptest.js, lgtest.js updated; all 51 manager suites pass.
 - Later 12/28: the two gaps closed. A screen with one card or none (the pre-match card) is one centred column. The 2D match and the coach screen fit the height of a computer screen, field and buttons together, so a point can be followed without scrolling (looked at 1440 x 900). The field is tall and narrow by design, so at that size it is about 450 pixels wide with space either side.
+
+## Released 12/28 on Tray's word ("Release it."): versions 101 (P/L), 102 (sign-in), 103 (computer layout, mood faces, fewer words, new-section tips, unique names, name and look, league looks). All 51 suites passed on the code before release.
+
+## QUEUE FOR A CONVERSATION, not a build (Tray 12/28: "That is a fundamental change to the game que it for a conversation")
+- His idea: a recruit is a known person. Each comes with innate traits that are judged, and some cannot be trained away ("Some people are just slow... Some people just have bad eyes"). How well they are judged gets better as the staff gets better.
+- His own question: "Is that good or bad???"
+- To bring to that talk: today every stat can be trained without limit (he asked for no caps, "we can just never say max"). Innate ceilings reverse that for some stats. It ties to the farm system and to scouting.
+
+## QUEUE: Coach it at 7 and 10 a side (Tray 12/28: "what happened to the coach it?")
+- Today the "Coach it or play it" button is only offered at 3 and 5 a side (game.js, fmtN() <= 5). At 7 and 10 a side the choices are Sim it or Play it in 3D. That was how 7 and 10 a side shipped in version 96; the 2D coach screen was never built for those sizes.
