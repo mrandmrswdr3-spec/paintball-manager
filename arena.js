@@ -299,7 +299,7 @@ function balls(dt) {
       if (hitC) { splat(tmpA.x, tmpA.y, tmpA.z, b.t, false); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
-        for (let k = 3; k < 6 && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
+        for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
           if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) { if (PB.tagOut(X, k, G.slot)) { f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
     }
@@ -309,7 +309,7 @@ const dist2me = p => Math.hypot(p.x - H.x, p.z - H.z);
 // Your paint going past an opponent, or splatting on his bunker, makes him duck back in. Better players pop back out sooner,
 // and after ducking he gets one clear look before he can be pinned again.
 function scare(p, reach) {
-  for (let k = 3; k < 6; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || G.now < f.suppAt || Math.hypot(p.x - f.x, p.z - f.z) > reach) continue;
+  for (let k = N; k < 2 * N; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || G.now < f.suppAt || Math.hypot(p.x - f.x, p.z - f.z) > reach) continue;
     const n = SKILL[G.level].supp; if (PB.suppress(X, k, n)) f.suppAt = G.now + n * TICK + 1.2; }
 }
 
@@ -444,7 +444,7 @@ function endMatch() {
 function onTarget(dir) { return aimedAt(dir) >= 0; }
 // Which opponent the crosshair is on, with nothing solid in between: his number, or -1.
 function aimedAt(dir) {
-  for (let i = 3; i < 6; i++) {
+  for (let i = N; i < 2 * N; i++) {
     const f = F[i]; if (!X.ps[i].alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
     const px = f.x - H.x, py = 1.1 - EYE, pz = f.z - H.z, t = px * dir.x + py * dir.y + pz * dir.z; if (t < 1.5 || t > 60) continue;
     if (Math.hypot(px - dir.x * t, pz - dir.z * t) > 0.5 || Math.abs(py - dir.y * t) > 0.85) continue;
@@ -460,7 +460,7 @@ function aimDist(dir) {
     const x = H.x + dir.x * d, y = EYE + dir.y * d, z = H.z + dir.z * d;
     if (y <= 0.02) return d;
     for (const c of COL) if (inside(c, x, y, z)) return d;
-    if (y < H_BODY) for (let i = 3; i < 6; i++) { const f = F[i]; if (f.dead) continue; if (Math.hypot(x - f.x, z - f.z) < R_BODY) return d; }   // opponents only: your paint passes your own team
+    if (y < H_BODY) for (let i = N; i < 2 * N; i++) { const f = F[i]; if (f.dead) continue; if (Math.hypot(x - f.x, z - f.z) < R_BODY) return d; }   // opponents only: your paint passes your own team
   }
   return 60;
 }
@@ -479,7 +479,7 @@ function human(dt) {
   const cp = Math.cos(H.pitch), dir = tmpA.set(-sy * cp, Math.sin(H.pitch), -cy * cp);
   // An opponent who is watching you does not stand there while you line him up: hold the crosshair on him too long and he ducks.
   const on = aimedAt(dir);
-  for (let i = 3; i < 6; i++) { const f = F[i], p = X.ps[i]; if (i !== on || !(p.sawF > 0) || p.moving || p.pkOut === false) { f.aimed = 0; continue; }
+  for (let i = N; i < 2 * N; i++) { const f = F[i], p = X.ps[i]; if (i !== on || !(p.sawF > 0) || p.moving || p.pkOut === false) { f.aimed = 0; continue; }
     f.aimed = (f.aimed || 0) + dt; if (f.aimed >= SKILL[G.level].duck && G.now >= f.suppAt) { const n = SKILL[G.level].in[1]; if (PB.suppress(X, i, n)) f.suppAt = G.now + n * TICK + 0.6; f.aimed = 0; } }
   if (H.cool <= 0 && H.paint > 0 && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
     H.cool = 1 / RATE; H.paint--; H.kick = 0.05;

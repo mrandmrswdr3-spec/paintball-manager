@@ -508,3 +508,13 @@ NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only C
 - 3D map: Old West town.
 - Ideas from his pictures to use across maps: pipes and culverts, big silos, tents, towers, an X-shaped centre piece, a long snake.
 - 3D: weather; 7 and 10 a side in the manager would need new formats and bigger rosters (not asked for).
+
+## Done 12/27 late: two fixes (version 82)
+- OUR BUG in version 81: five loops in arena.js still ran over figures 3 to 5 as "the opponents" (your paint hitting them, suppression, aim-to-fire, aim distance, ducking). In 5, 7 and 10 a side most opponents could not be tagged and teammates could. All five now run N to 2N. New check a10.py: at 3, 5, 7 and 10 a side the first and last opponent are tagged by you and a teammate is not. LESSON: after changing team size, search for every literal index, and test the human SHOOTING at every size, not only standing.
+- Regional invite (Tray: "We still have a problem i am not invited to the Regional Major. I do not see how. i have won all the tournaments prior multiple times."): the rule is top two in the league, invite in week 12. Could not see his save (the Chrome profile reachable through the extension holds a new team). Built: the locked grand-tournament card now says what gets you in, your place and record, and the week invites go out; in finals week outside the top two it says so; an invite stored under the old rule (the tournament above your division) is put right to the lowest one never won. divtest.js extended.
+- OFFERED, not built: a second way in (for example winning the State Cup that season).
+
+## OVERNIGHT 12/27 to 12/28 (Tray: "SO i am going to bed I need you to just run for a bit. what is the build que so we can give you a list to work on")
+Order sent to him; work top to bottom unless he sends another: (1) version 82 fixes; (2) the marker: realistic first-person model + air pressure (Tray: "In the 1st-person mode, the gun has to look more realistic. In real life.. When you rapid-fire, the low level gun loses air pressure, which impacts accuracy."); (3) maps: Army with tanks, Apocalypse, Old West town; (4) opponent levels checked on new maps and big teams; (5) 3D reload and crouch if time.
+NOT to build without his yes: the one-choice week; a second way into a grand tournament; roster churn; the word cut; 7 and 10 a side in the manager.
+Rules while he is away: test before every release; one release per finished piece; write each piece up here as it lands.

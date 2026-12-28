@@ -1582,6 +1582,15 @@
   // division. (It used to be only the one above, which left a team that joined in a high division with no way to
   // ever play the Regional Major or the Nationals.)
   const lgGrand = () => { const up = Math.min(PB.TIERS.length - 1, lg().div + 1); if (up < GRAND) return null; for (let i = GRAND; i < up; i++) if (!((S.trophies || [])[i] > 0)) return i; return up; };
+  // Why a grand tournament is shut, in one line: what gets you in and where you stand.
+  function lgWhy(i) {
+    const L = lg(), g0 = lgGrand(), pos = ['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1];
+    if (g0 == null) return 'Invites start in the State League.';
+    if (i > g0) return 'Win the ' + esc(PB.TIERS[g0].name) + ' first.';
+    if (i < g0) return 'Your next invite is the ' + esc(PB.TIERS[g0].name) + '.';
+    if (lgKind() === 'G') return 'You finished ' + pos + '. Only the top two were invited. Next chance: next season.';
+    return 'The top two in the ' + DIV_NAME[L.div] + ' League get in. You are <b>' + pos + '</b> at ' + L.w + '–' + L.l + '. Invites go out in week ' + CAL.length + ' (this is week ' + L.wk + ').';
+  }
   function lgStart(yr) {
     const div = Math.min(PB.TIERS.length - 1, S.unlocked), tier = PB.TIERS[div];
     const rivals = PB.genOpponents(R, tier, 4, 5).map((o, i) => { o.players.forEach(p => { const d = [-3, -1, 1, 3][i]; p.spd += d; p.acc += d; p.sta += d; }); return { name: o.name, style: o.style, players: o.players, drop: o.drop, rating: PB.rating([o.players[0], o.players[2], o.players[3]]), w: 0, l: 0 }; });
@@ -1688,6 +1697,8 @@
     if (S.tour) return viewTour();
     const rating = teamRating(), prep = prepping(), left = PB.PREP_DAYS + 1 - S.day;
     const L = lg(), kind = lgKind();
+    // An invite handed out under the old rule (always the tournament above your division) is put right: the lowest one never won.
+    if (L && kind === 'G' && L.invite != null && !L.champ && !S.tour) { const g0 = lgGrand(); if (g0 != null && g0 < L.invite) { L.invite = g0; save(); } }
     return (L ? lgCard() + `<h2>Tournaments</h2><p class="muted" style="margin:0">${kind === 'L' ? 'This is a league week, so the open tournaments are closed.' : 'Open tournaments can be entered this week. The grand tournaments are invite only.'}${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`
       : `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`) + PB.TIERS.map((t, i) => {
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, shut = L && (kind === 'L' || (grand && !invited));
@@ -1698,7 +1709,8 @@
         <div class="row"><h3>${esc(t.name)}</h3>${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, 3) ? 'Entry ' + money(feeFor(i, 3)) + (locked ? '' : ' or ' + money(feeFor(i, 5))) : 'Free entry'}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
-        ${locked ? `<button class="btn wide" disabled>${grand ? 'Top two in the league are invited' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
+        ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
+        ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
     }).join('');
   }
 
