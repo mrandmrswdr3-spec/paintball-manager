@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798453227';
-import { buildComplex } from './stadium.js?v=1798453227';
+import { makeKit } from './kit3d.js?v=1798455322';
+import { buildComplex } from './stadium.js?v=1798455322';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -138,7 +138,7 @@ const MAPS = [
    ground: picture, colour, metres per tile. */
 const LOOK = {
   turf: { sky: [0x3f8fdc, 0xcbe8f8], fog: [70, 180], hemi: [0xffffff, 0x54714f, 1.45], sun: [2.3, -0.5, 1, 0.45], ground: ['grass', 0x58a650, 3], line: 0xffffff, clouds: 1 },
-  warehouse: { sky: [0x1d2125, 0x2a2f34], fog: [80, 200], hemi: [0xfff3dc, 0x6a6f76, 1.55], sun: [1.2, 0.15, 1, 0.1], ground: ['crack', 0xa3a8ac, 6], line: 0xe2b100 },
+  warehouse: { indoor: 1, sky: [0x1d2125, 0x2a2f34], fog: [80, 200], hemi: [0xfff3dc, 0x6a6f76, 1.55], sun: [1.2, 0.15, 1, 0.1], ground: ['crack', 0xa3a8ac, 6], line: 0xe2b100 },
   woods: { sky: [0x7fa7b8, 0xb9cdb4], fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.35], sun: [1.9, -0.55, 1, 0.3], ground: ['grass', 0x56703f, 4], line: 0xe2b100 },
   boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['noise', 0xd2b684, 4], line: 0xffffff, clouds: 1 },
   army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['noise', 0x8a7a52, 4], line: 0xffffff, clouds: 1 },
@@ -263,11 +263,68 @@ const CLOUDS = new THREE.Group(); scene.add(CLOUDS);
   for (let i = 0; i < 11; i++) { const a = r() * Math.PI * 2, d = 90 + r() * 110, geo = new THREE.SphereGeometry(1, 10, 8); geo.scale(16 + r() * 16, 2.5 + r() * 2, 8 + r() * 8); const c = new THREE.Mesh(geo, m); c.position.set(Math.cos(a) * d, 52 + r() * 30, Math.sin(a) * d); CLOUDS.add(c); } }
 let FG = null;
 const SPEC = new THREE.Vector3(0, 25, L / 2 + 5);   // where you watch from once you are out
+
+/* ---- Weather. The match engine already knows what each kind does to everyone else on the field (mud, drift, burst
+   paint, bounces: PB.WX). This is what it looks like, and what it does to you:
+     rain  mud: you run slower, and slow legs suffer most. Grey sky, less light, rain.
+     wind  your paint drifts down wind: nothing at ten metres, most of a metre at thirty. Dust blows across.
+     hot   now and then a ball bursts in the marker and never leaves it; a long run saps your legs. Hard light.
+     cold  the feed runs slow (fewer balls a second) and about one hit in seven bounces off. Pale sky, snow.
+   Indoors there is none. ---- */
+const WX = {
+  rain: { tip: 'RAIN · MUD SLOWS EVERYONE', sky: [0x59646e, 0x98a3aa], fog: [0.45, 0.55], hemi: 0.82, sun: 0.45, ground: [0x000000, 0.2], clouds: 0, n: [260, 420, 520], v: [1.6, -17, 0.6], len: 0.6, top: 11, col: 0xdfe7ee, op: 0.42 },
+  wind: { tip: 'WIND · LONG SHOTS DRIFT', hemi: 1, sun: 1, n: [70, 120, 150], v: [11, 0, 0], len: 0.7, top: 4, col: 0xf3e6c8, op: 0.42 },
+  hot: { tip: 'HOT · PAINT BURSTS, LEGS TIRE', warm: 0.4, hemi: 1.12, sun: 1.3, clouds: 0, n: [0, 0, 0] },
+  cold: { tip: 'COLD · SLOW FEED, PAINT BOUNCES', sky: [0x94a9b8, 0xdfe8ec], fog: [0.6, 0.7], hemi: 0.95, sun: 0.7, ground: [0xffffff, 0.42], clouds: 0, n: [260, 420, 520], v: [0.7, -1.6, 0.25], sway: 0.9, top: 11, col: 0xffffff, op: 0.92, dots: 1 }
+};
+const WX_KEYS = ['clear', 'rain', 'wind', 'hot', 'cold'], WX_MAX = 520, CHOP = 0.06, BOUNCE = 0.14, COLD_FEED = 0.8, WIND = 5, HEAT_LEGS = 0.25;
+const mixHex = (a, b, t) => { const c = new THREE.Color(a).lerp(new THREE.Color(b), t); return c.getHex(); };
+const wxAt = new Float32Array(WX_MAX * 3), wxSeg = new Float32Array(WX_MAX * 6), WXS = { n: 0 };
+const wxLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xdfe7ee, transparent: true, opacity: 0.42, depthWrite: false, fog: false }));
+wxLines.geometry.setAttribute('position', new THREE.BufferAttribute(wxSeg, 3)); wxLines.frustumCulled = false; wxLines.visible = false; scene.add(wxLines);
+const flakeT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const wxDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffffff, map: flakeT, size: 0.085, sizeAttenuation: true, transparent: true, opacity: 0.92, depthWrite: false, fog: false }));
+wxDots.geometry.setAttribute('position', new THREE.BufferAttribute(wxAt, 3)); wxDots.frustumCulled = false; wxDots.visible = false; scene.add(wxDots);
+// Dress the field that buildField has just made for this weather, and start whatever falls or blows.
+function setWeather(wx, K, ground) {
+  const w = WX[wx] || null; G.wx = w ? wx : 'clear'; G.wind = null; WXS.n = 0; wxLines.visible = wxDots.visible = false;
+  if (!w) return;
+  let top = K.sky[0], hor = K.sky[1];
+  if (w.sky) { top = mixHex(top, w.sky[0], 0.8); hor = mixHex(hor, w.sky[1], 0.8); }
+  if (w.warm) { hor = mixHex(hor, 0xfff0c4, w.warm); top = mixHex(top, 0x9cc4ee, w.warm * 0.6); }
+  setSky(top, hor); scene.background.set(hor); scene.fog.color.set(hor);
+  if (w.fog) { scene.fog.near = K.fog[0] * w.fog[0]; scene.fog.far = K.fog[1] * w.fog[1]; }
+  hemi.intensity = K.hemi[2] * w.hemi; sun.intensity = K.sun[0] * w.sun; if (w.clouds === 0) CLOUDS.visible = false;
+  if (w.ground && ground) ground.material.color.lerp(new THREE.Color(w.ground[0]), w.ground[1]);
+  if (wx === 'wind') { const s = Math.random() < 0.5 ? -1 : 1, a = rnd(-0.4, 0.4); G.wind = { x: s * Math.cos(a) * WIND, z: Math.sin(a) * WIND }; }   // mostly across the field, one way all match
+  const n = w.n[Q]; if (!n) return;
+  const v = w.v.slice(); if (G.wind) { v[0] = G.wind.x / WIND * 11; v[2] = G.wind.z / WIND * 11; }
+  const sp = Math.hypot(v[0], v[1], v[2]) || 1; Object.assign(WXS, { n, vx: v[0], vy: v[1], vz: v[2], top: w.top, sway: w.sway || 0, dots: !!w.dots, lx: v[0] / sp * (w.len || 0), ly: v[1] / sp * (w.len || 0), lz: v[2] / sp * (w.len || 0), t: 0 });
+  for (let i = 0; i < n; i++) { wxAt[i * 3] = rnd(-15, 15); wxAt[i * 3 + 1] = rnd(0.2, w.top); wxAt[i * 3 + 2] = rnd(-15, 15); }
+  const obj = w.dots ? wxDots : wxLines; obj.material.color.set(w.col); obj.material.opacity = w.op; obj.geometry.setDrawRange(0, w.dots ? n : n * 2); obj.visible = true;
+  weather(0);
+}
+// Every frame: move what is falling or blowing, and keep it around whoever is looking.
+function weather(dt) {
+  const S = WXS, n = S.n; if (!n) return;
+  const c = camera.position, R = 15; S.t += dt;
+  for (let i = 0; i < n; i++) {
+    const k = i * 3; let x = wxAt[k] + S.vx * dt, y = wxAt[k + 1] + S.vy * dt, z = wxAt[k + 2] + S.vz * dt;
+    if (S.sway) { x += Math.sin(S.t * 1.3 + i) * S.sway * dt; z += Math.cos(S.t * 1.1 + i * 1.7) * S.sway * dt; }
+    if (y < 0) { y += S.top; x = c.x + rnd(-R, R); z = c.z + rnd(-R, R); }
+    if (x - c.x > R) x -= 2 * R; else if (x - c.x < -R) x += 2 * R;
+    if (z - c.z > R) z -= 2 * R; else if (z - c.z < -R) z += 2 * R;
+    if (S.dots && Math.abs(x - c.x) < 2 && Math.abs(z - c.z) < 2 && Math.abs(y - c.y) < 2) x += x >= c.x ? 3 : -3;   // a flake against your mask would fill the screen
+    wxAt[k] = x; wxAt[k + 1] = y; wxAt[k + 2] = z;
+    if (!S.dots) { const j = i * 6; wxSeg[j] = x; wxSeg[j + 1] = y; wxSeg[j + 2] = z; wxSeg[j + 3] = x + S.lx; wxSeg[j + 4] = y + S.ly; wxSeg[j + 5] = z + S.lz; }
+  }
+  (S.dots ? wxDots : wxLines).geometry.attributes.position.needsUpdate = true;
+}
 function buildField(MAP, FIELD, n) {
   if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); }
   FG = new THREE.Group(); scene.add(FG); COL.length = 0;
   const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
-  const mine = look === 'turf' && FIELD === PB.FIELD0 && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['noise', 0x41b05c, 2] : K.ground;   // your home field: your complex, your surface
+  const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['noise', 0x41b05c, 2] : K.ground;   // your home field: your complex, your surface
   W = W0 * size.w; L = L0 * size.l; SPEC.set(0, 20 + W * 0.2, L / 2 + 6);
   setSky(K.sky[0], K.sky[1]); scene.background.set(K.sky[1]); scene.fog.color.set(K.sky[1]); scene.fog.near = K.fog[0]; scene.fog.far = K.fog[1]; CLOUDS.visible = !!K.clouds;
   hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2];
@@ -276,6 +333,7 @@ function buildField(MAP, FIELD, n) {
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; FG.add(ground);
+  setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
   const lineM = K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
   [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => flat(a[0], a[1], a[2], a[3], lineM));
@@ -467,7 +525,7 @@ function balls(dt) {
     if (!b.on) continue;
     const n = Math.max(1, Math.ceil(b.vel.length() * dt / 0.22)), h = dt / n;
     for (let i = 0; i < n && b.on; i++) {
-      tmpA.copy(b.pos); b.vel.y -= b.g * h; b.pos.addScaledVector(b.vel, h); b.life += h;
+      tmpA.copy(b.pos); b.vel.y -= b.g * h; if (G.wind && b.kind === 'me') { b.vel.x += G.wind.x * h; b.vel.z += G.wind.z * h; } b.pos.addScaledVector(b.vel, h); b.life += h;
       const p = b.pos;
       if (b.hitWho >= 0 && b.life >= b.max) { killBall(b); break; }                                  // the engine already decided this one lands
       if (p.y <= 0.03) { splat(p.x, 0.03, p.z, b.t, true); killBall(b); break; }
@@ -477,7 +535,9 @@ function balls(dt) {
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
         for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
-          if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) { if (PB.tagOut(X, k, G.slot)) { f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
+          if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) {
+            if (G.wx === 'cold' && Math.random() < BOUNCE) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint does not always break
+            if (PB.tagOut(X, k, G.slot)) { f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
     }
   }
@@ -514,7 +574,8 @@ function sound(kind, dist, pitch) {
 }
 
 /* ---- The match ---- */
-const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0 };
+const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0, wx: 'clear', wxPick: 'clear', wind: null };
+if (!MATCH) try { const v = localStorage.getItem('paintball-arena-wx'); if (WX[v]) G.wxPick = v; } catch (e) { /* clear skies */ }
 if (!MATCH) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
 const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1 };
 let F_NAME = [];
@@ -523,10 +584,13 @@ const isPlain = f => !f || (f.len === 1 && f.wid === 1 && f.cover === 1 && f.gap
 const esc = t => String(t).replace(/[<>&"]/g, '');
 // Everything that depends on the map and the team size: the field, the figures, the names, the buttons.
 function setup(mapI, n) {
-  if (MATCH) { n = MATCH.mine.length; mapI = 0; const f = MATCH.opts && MATCH.opts.field; G.field = isPlain(f) ? PB.FIELD0 : Object.assign({}, f, { wx: 'clear' }); }   // a real match: the event's own field, in clear weather
+  if (MATCH) { n = MATCH.mine.length; mapI = 0; const f = MATCH.opts && MATCH.opts.field, wx = f && WX[f.wx] ? f.wx : 'clear';   // a real match: the event's own field, in the event's own weather
+    G.field = isPlain(f) ? (wx === 'clear' ? PB.FIELD0 : Object.assign({}, PB.FIELD0, { wx, home: 1 })) : Object.assign({}, f, { wx }); }
   else {
     n = [3, 5, 7, 10].indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
     const f = MAPS[mapI].field; G.field = n > 5 && f !== PB.FIELD0 && f.wid > 1 ? Object.assign({}, f, { wid: 1 }) : f;   // big games are already on a wider field
+    const wx = LOOK[MAPS[mapI].look].indoor || !WX[G.wxPick] ? 'clear' : G.wxPick;                                          // practice: the weather you picked, unless there is a roof
+    if (wx !== 'clear') G.field = Object.assign({}, G.field, { wx, home: G.field === PB.FIELD0 ? 1 : 0 });
     team.pl = roster(n);
     try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
   }
@@ -538,6 +602,7 @@ function setup(mapI, n) {
   const def = roles.indexOf('M');
   $('#m-pick').innerHTML = list.map(o => `<button class="btn${o.i === def ? ' go' : ''}" data-i="${o.i}">${esc(o.big)}<small${o.i === def ? ' style="color:#fff"' : ''}>${esc(o.small)}</small></button>`).join('');
   document.querySelectorAll('#m-map button').forEach((b, i) => b.classList.toggle('on', i === mapI)); document.querySelectorAll('#m-size button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  const wxRow = $('#m-wx'); wxRow.hidden = !!MATCH || !!LOOK[MAPS[mapI].look].indoor; wxRow.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === G.wx));
   if (G.state === 'menu') { camera.position.set(-W * 0.32, look0(), L / 2 + 6); camera.lookAt(2, 1, -2); }
 }
 const look0 = () => MAPS[G.map].look === 'warehouse' ? 5.6 : 7;   // the view behind the first screen stays under the warehouse roof
@@ -572,9 +637,9 @@ function newPoint() {
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall);
-  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, speed: 4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99 });
+  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? 0.6 + 0.4 * (team.pl[G.slot].st.spd || 50) / 99 : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
-  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true); grab(false);
+  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', WX[G.wx] ? WX[G.wx].tip : '', 700); hud(true); grab(false);
 }
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
@@ -669,7 +734,10 @@ function human(dt) {
   if (k.arrowleft || k.q) H.yaw += 2.2 * dt; if (k.arrowright || k.e) H.yaw -= 2.2 * dt;
   if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt);
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
-  const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * H.speed, tvz = (-cy * f - sy * s) * H.speed, e = Math.min(1, dt * 12);
+  // Heat: a long run saps your legs (less so with good Stamina), and standing still for a couple of seconds brings them back.
+  if (G.wx === 'hot') H.tire = clamp(H.tire + (Math.hypot(H.vx, H.vz) > 2 ? dt / (5 + 5 * (team.pl[G.slot].st.sta || 50) / 99) : -dt / 2.5), 0, 1);
+  const spd = H.speed * (1 - HEAT_LEGS * (H.tire || 0));
+  const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * spd, tvz = (-cy * f - sy * s) * spd, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
   H.x += H.vx * dt; H.z += H.vz * dt; pushOut(H, R_BODY + 0.04);
   // shooting
@@ -684,7 +752,7 @@ function human(dt) {
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
   const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
   if (H.cool <= 0 && H.paint > 0 && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
-    H.cool = 1 / RATE; H.paint--; H.kick = 0.05;
+    H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
     const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
@@ -694,7 +762,9 @@ function human(dt) {
     const far = 1 + Math.max(0, dist - 15) / 25;                             // past 15 m a paintball starts to wander: at 40 m it is twice as wild
     const wob = () => (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) * sd * far * dist;   // roughly bell-shaped: most balls near the middle, a few well wide
     const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, dist); aim.x += wob(); aim.y += wob(); aim.z += wob();
-    const b0 = BALLS.find(q => !q.on);
+    const chop = G.wx === 'hot' && Math.random() < CHOP;                       // heat: this one burst in the marker and never left it
+    if (chop) { G.chops = (G.chops || 0) + 1; sound('splat', 0); if (!G.chopTold) { G.chopTold = 1; show('BURST', 'Paint breaks in the heat', 1300); } }
+    const b0 = chop ? null : BALLS.find(q => !q.on);
     if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / (MY_SPEED * (0.7 + 0.3 * air))); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
@@ -784,6 +854,11 @@ function radar() {
   for (const c of COL) { if (c.h < 0.6) continue;
     if (c.kind === 'cyl') { g.beginPath(); g.arc(sx(c.x), sz(c.z), Math.max(1.2, c.hx * kx), 0, 6.3); g.fill(); }
     else g.fillRect(sx(c.x - c.hx), sz(c.z - c.hz), Math.max(1.5, 2 * c.hx * kx), Math.max(1.5, 2 * c.hz * kz)); }
+  if (G.wind) {   // which way the wind is blowing, bottom left, under the dots
+    const m = Math.hypot(G.wind.x, G.wind.z) || 1, ux = G.wind.x / m, uz = G.wind.z / m, cx0 = 15, cz0 = h - 15, px = -uz, pz = ux;
+    g.strokeStyle = '#ffe9a8'; g.fillStyle = '#ffe9a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx0 - ux * 8, cz0 - uz * 8); g.lineTo(cx0 + ux * 5, cz0 + uz * 5); g.stroke();
+    g.beginPath(); g.moveTo(cx0 + ux * 9, cz0 + uz * 9); g.lineTo(cx0 + ux * 3 + px * 4, cz0 + uz * 3 + pz * 4); g.lineTo(cx0 + ux * 3 - px * 4, cz0 + uz * 3 - pz * 4); g.closePath(); g.fill();
+  }
   const dot = (x, z, col, al, ring) => { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(sx(x), sz(z), 3, 0, 6.3); g.fill();
     if (ring) { g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(sx(x), sz(z), 5.4, 0, 6.3); g.stroke(); } g.globalAlpha = 1; };
   for (let i = 0; i < 2 * N; i++) { const p = X.ps[i], f = F[i]; if (i === G.slot || !p.alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
@@ -877,6 +952,7 @@ function frame(ts) {
   if (G.state === 'play' && real < 0.3) { G.pw = (G.pw || 0) + real; G.pf = (G.pf || 0) + 1; if (G.pw >= 2) { if (G.pf / G.pw < 24 && Q > 0) setQ(Q - 1); G.pw = G.pf = 0; } }   // too slow for two seconds: less detail
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
+  if (!G.hold) weather(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive);
   RAD.el.hidden = !inMatch(); if (!inMatch() && !CALL.hidden) CALL.hidden = true;
@@ -888,7 +964,7 @@ function frame(ts) {
 function advance(dt) {
   if (G.state === 'menu' || G.state === 'end' || !X) return;
   G.now += dt;
-  if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
+  if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), WX[G.wx] ? WX[G.wx].tip : '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
   if (G.state === 'play') {
     if (H.alive) human(dt);
     G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
@@ -911,9 +987,12 @@ function advance(dt) {
   let m0 = 0, n0 = 3; if (!MATCH) try { m0 = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('paintball-arena-map'))); n0 = +localStorage.getItem('paintball-arena-size') || 3; } catch (e) { /* home field, three a side */ }
   $('#m-map').innerHTML = MAPS.map((m, i) => `<button data-m="${i}">${m.name}</button>`).join(''); $('#m-size').innerHTML = [3, 5, 7, 10].map(n => `<button data-n="${n}">${n} v ${n}</button>`).join('');
   $('#m-map').hidden = $('#m-size').hidden = !!MATCH;
+  $('#m-wx').innerHTML = WX_KEYS.map(k => `<button data-w="${k}">${PB.WX[k].name}</button>`).join('');
+  $('#m-wx').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.wxPick = b.dataset.w; try { localStorage.setItem('paintball-arena-wx', G.wxPick); } catch (er) { /* not kept */ } setup(G.map, N); });
   $('#m-map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(+b.dataset.m, N); });
   $('#m-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(G.map, +b.dataset.n); });
   setup(m0, n0);
+  if (MATCH && WX[G.wx]) $('#m-note').textContent += ' · ' + PB.WX[G.wx].name.toUpperCase();
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
@@ -929,4 +1008,4 @@ function advance(dt) {
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ };   // for the automated checks
+window.__arena = { G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ };   // for the automated checks

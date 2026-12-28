@@ -115,7 +115,7 @@
        set    big pieces placed by hand: [x, y, kind, half-width, half-depth], mirrored to the other end
      Without kinds a field is laid out exactly as before. */
   PB.bunkers = function (F, n) {
-    const plain = !F || F === PB.FIELD0; F = F || PB.FIELD0;
+    const plain = !F || F === PB.FIELD0 || !!F.home; F = F || PB.FIELD0;   // home: the home field with something added (the 3D game's weather), laid out as the home field
     const fm = fmtOf(n), kx = fm.k || 1, own = !!F.kinds;
     const LN = fm.x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
     const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4, shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
@@ -133,7 +133,7 @@
     return out;
   };
   // How big a field is next to the home field (1 by 1): the 3D game builds its field to this.
-  PB.fieldSize = (F, n) => { const plain = !F || F === PB.FIELD0; return { w: (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))) * (fmtOf(n).k || 1), l: plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)) }; };
+  PB.fieldSize = (F, n) => { const plain = !F || F === PB.FIELD0 || !!F.home; return { w: (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))) * (fmtOf(n).k || 1), l: plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)) }; };
   // Does the straight line a-b pass through bunker q? (Segment against a box.)
   function hitsBox(ax, ay, bx, by, q) {
     let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
