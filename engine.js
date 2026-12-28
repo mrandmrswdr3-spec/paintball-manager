@@ -596,6 +596,11 @@
   PB.STOCK_WT = 6.6;          // rental pump with all stock parts
   PB.SPEED_PER_LB = 4;        // each pound lighter than stock is +4 Speed, each pound heavier is -4
   PB.MAX_MARKERS = 12;   // one for every player on a full roster of 10, and two spares
+  // How well a marker holds its air when it is fired fast, from 0 (a rental body on a steel tank) to 1. The body does
+  // most of it and the tank the rest. The 3D game uses it: a marker that cannot keep up sprays and drops its paint.
+  const partNo = id => Math.max(0, parseInt(String(id || '').slice(1), 10) || 0);
+  PB.airHold = mk => mk ? clamp(0.7 * partNo(mk.model) / 5 + 0.3 * partNo(mk.tank) / 4, 0, 1) : 0;
+  PB.gunTier = mk => mk ? Math.min(5, partNo(mk.model)) : 0;
   PB.newMarker = (id, pid, model) => ({ id, pid: pid || 0, model: model || 'm0', barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0' });
   PB.markerStats = function (m) {
     const out = { acc: 0, rof: 0, run: 0, sta: 0, wt: 0, spd: 0 };

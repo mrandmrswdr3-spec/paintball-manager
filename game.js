@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 30, t: '3D: a real marker, and air', d: 'Your marker looks like one. Hold the trigger on a cheap marker and it runs short of air: paint sprays and drops. Fire in bursts, or buy a better body and tank.', go: 'arena.html' },
     { v: 29, t: '3D: new maps and bigger teams', d: 'Three new 3D maps: Warehouse, Woods and Boneyard. Play 3, 5, 7 or 10 a side in practice, and play your 5-player matches in 3D.', go: 'arena.html' },
     { v: 28, t: 'Staff unlocks in the Regional League', d: 'Staff and sponsors now open when you reach the Regional League. Top two in a league are invited to the lowest grand tournament they have not won yet.' },
     { v: 27, t: 'Promotions cost 20% less', d: 'Every career promotion and extra training is 20% cheaper.' },
@@ -2096,7 +2097,7 @@
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
     const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2,
       label: t.league ? 'League match' : PB.roundName(PB.TIERS[t.tier].size, t.round),
-      mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i] })),
+      mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
       opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
     try { localStorage.removeItem(A_RESULT); localStorage.setItem(A_MATCH, JSON.stringify(pack)); } catch (e) { return; }

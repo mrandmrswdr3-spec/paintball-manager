@@ -25,6 +25,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #cross::after{top:10px;left:0;height:2px;width:22px}
 #cross.hit::before,#cross.hit::after{background:var(--gold)}
 #paint{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(20,23,26,.72);border-radius:999px;padding:6px 14px;font:400 18px/1 "Bungee","Arial Black",sans-serif}
+#paint small{font:400 10px/1 "Bungee","Arial Black",sans-serif;opacity:.75;margin-left:12px;vertical-align:middle}
+#air{display:inline-block;width:46px;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-left:5px;overflow:hidden;vertical-align:middle}
+#airbar{display:block;width:100%;height:100%;background:#fff;transform-origin:left center}
+#airbar.low{background:var(--gold)}
+#airbar.out{background:#ff5a4d}
 #paint b{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--you);margin-right:7px}
 #msg{top:26%;left:0;right:0;text-align:center;font:400 44px/1 "Bungee","Arial Black",sans-serif;text-shadow:0 3px 0 var(--ink),0 0 14px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #msg.on{opacity:1}
@@ -74,7 +79,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <div id="touch"></div>
 <div class="hud" id="top"><span style="color:var(--you)" class="pips" id="pipA"></span><span id="score">0 – 0</span><span style="color:var(--them)" class="pips" id="pipB"></span></div>
 <div class="hud" id="cross"></div>
-<div class="hud" id="paint"><b></b><span id="balls">200</span></div>
+<div class="hud" id="paint"><b></b><span id="balls">200</span><small>AIR</small><span id="air"><i id="airbar"></i></span></div>
 <div class="hud" id="msg"></div>
 <div class="hud" id="dead" hidden>OUT · WATCHING</div>
 <div class="hud" id="lockhint" hidden>CLICK TO AIM</div>
@@ -107,7 +112,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798432629"></script>
-<script type="module" src="arena.js?v=1798432629"></script>
+<script src="engine.js?v=1798433571"></script>
+<script type="module" src="arena.js?v=1798433571"></script>
 </body>
 </html>

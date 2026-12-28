@@ -55,12 +55,13 @@ function roster(n) {
   }
   let gi = 0; const out = ids.map((id, i) => {
     const p = id == null ? null : S.players.find(q => q.id === id); if (!p) return null;
-    let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 };
-    try { const mk = (S.markers || []).find(m => m.pid === p.id) || null, e = PB.effective(p, roles[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
-    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st };
+    let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 }; const mk = (S.markers || []).find(m => m.pid === p.id) || null;
+    try { const e = PB.effective(p, roles[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
+    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airHold(mk), gun: PB.gunTier(mk) };
   });
   const real = out.filter(Boolean), avg = k => real.length ? Math.round(real.reduce((t, p) => t + (p.st[k] || 50), 0) / real.length) : 50, base = { spd: avg('spd'), acc: avg('acc'), sta: avg('sta') };
-  return out.map((p, i) => p || { n: S ? 'Guest ' + (++gi) : PB.SLOT_NAME[roles[i]], st: base });
+  const air = real.length ? real.reduce((t, p) => t + p.air, 0) / real.length : 0.2, gun = real.length ? Math.round(real.reduce((t, p) => t + p.gun, 0) / real.length) : 1;
+  return out.map((p, i) => p || { n: S ? 'Guest ' + (++gi) : PB.SLOT_NAME[roles[i]], st: base, air, gun });
 }
 /* ---- A real match, handed over by the manager (arena.html?m=1). It says who is playing and the score so far; this
    page plays the points and writes back only a result, which the manager books. Without it, this is the practice game. ---- */
@@ -74,7 +75,7 @@ try {
 } catch (e) { /* no match: practice */ }
 if (MATCH) {
   team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
-  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st }));
+  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5) }));
   const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
@@ -265,11 +266,27 @@ function makeFig(color) {
 }
 const F = [];
 function setFigs(n) { F.forEach(f => { scene.remove(f.g); f.jersey.dispose(); }); F.length = 0; for (let i = 0; i < 2 * n; i++) F.push(makeFig(i < n ? team.color : team.them)); }
-// your own marker, in the corner of your view
+// Your own marker, in the corner of your view: body, barrel, loader, regulator, grip, tank and your two hands, from
+// plain shapes. A better marker body (tier 0 to 5) wears more of your team's colour.
 const vm = new THREE.Group(); vm.scale.setScalar(0.72); camera.add(vm);
-{ const a = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.62), M.dark); a.position.set(0.25, -0.25, -0.78); vm.add(a);
-  const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), lam(team.color)); b.position.set(0.25, -0.17, -0.64); vm.add(b);
-  const c = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.14, 0.06), M.dark); c.position.set(0.25, -0.34, -0.56); vm.add(c); }
+function buildGun(tier) {
+  while (vm.children.length) { const o = vm.children[0]; vm.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); }); }
+  const g = new THREE.Group(); g.position.set(0.3, -0.31, -0.6); g.rotation.set(0.05, 0.075, 0); vm.add(g);
+  const you = mat(team.color), body = mat(tier >= 4 ? 0x3b3f45 : 0x2b2e33), black = mat(0x15171a), rubber = mat(0x101214), glove = mat(0x23262b), steel = mat(0xb9bec4), acc = tier >= 2 ? you : mat(0x41454b);
+  const B = (w, h, d, m, x, y, z, rx) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
+  const Z = (r, len, m, x, y, z, rx, r2) => { const geo = new THREE.CylinderGeometry(r2 == null ? r : r2, r, len, 14); geo.rotateX(Math.PI / 2); const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
+  const Y = (r, h, m, x, y, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), m); o.position.set(x, y, z); g.add(o); return o; };
+  const E = (sx, sy, sz, m, x, y, z) => { const geo = new THREE.SphereGeometry(1, 14, 10); geo.scale(sx, sy, sz); const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  B(0.058, 0.08, 0.26, body, 0, 0, 0); B(0.06, 0.012, 0.2, acc, 0, 0.046, -0.01); if (tier >= 3) B(0.062, 0.03, 0.12, you, 0, -0.002, -0.03); B(0.05, 0.05, 0.03, black, 0, 0.004, 0.142);      // body, rail, side plate, back cap
+  Z(0.0155, 0.4, black, 0, 0.012, -0.33); Z(0.0205, 0.09, black, 0, 0.012, -0.5); Z(0.0215, 0.014, acc, 0, 0.012, -0.452); if (tier >= 5) Z(0.0215, 0.014, steel, 0, 0.012, -0.2);   // barrel, tip, rings
+  Y(0.021, 0.05, black, 0, 0.062, 0.02); E(0.054, 0.05, 0.1, mat(0x30343a), 0, 0.128, 0.045); E(0.045, 0.017, 0.074, you, 0, 0.163, 0.05); B(0.11, 0.011, 0.026, you, 0, 0.128, 0.0);   // feed neck, loader, lid, band
+  Y(0.02, 0.11, mat(0x1c1e22), 0, -0.09, -0.09); Y(0.0235, 0.016, acc, 0, -0.148, -0.09);                                                  // regulator under the front
+  B(0.036, 0.03, 0.12, body, 0, -0.052, 0.04); B(0.04, 0.115, 0.046, rubber, 0, -0.112, 0.088, -0.26); B(0.01, 0.01, 0.075, black, 0, -0.09, 0.02); B(0.008, 0.034, 0.01, steel, 0, -0.07, 0.036, 0.2);   // frame, grip, guard, trigger
+  Z(0.034, 0.22, mat(0x17191c), 0, -0.178, 0.215, -0.3); Z(0.0347, 0.04, acc, 0, -0.169, 0.185, -0.3); E(0.034, 0.034, 0.034, mat(0x17191c), 0, -0.211, 0.32);   // air tank behind the grip
+  B(0.056, 0.064, 0.074, glove, -0.004, -0.098, -0.09); const la = B(0.056, 0.056, 0.36, you, -0.095, -0.2, 0.03, 0.46); la.rotation.y = -0.55;   // front hand and sleeve
+  B(0.056, 0.085, 0.064, glove, 0.004, -0.108, 0.09, -0.26); B(0.066, 0.066, 0.32, you, 0.03, -0.215, 0.24, 0.55);                              // trigger hand and sleeve
+}
+buildGun(1);
 
 /* ---- Paintballs and splats ---- */
 const BALLS = [], SPLATS = []; let splatAt = 0;
@@ -315,13 +332,13 @@ function scare(p, reach) {
 
 /* ---- Sound: small synthesised pops, nothing downloaded ---- */
 let AC = null;
-function sound(kind, dist) {
+function sound(kind, dist, pitch) {
   if (team.mute) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
     const t = AC.currentTime, vol = clamp(1 - (dist || 0) / 45, 0.08, 1), g = AC.createGain(); g.connect(AC.destination);
     const tone = (f0, f1, d, type, v) => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); o.start(t); o.stop(t + d + 0.02); };
-    if (kind === 'pop') tone(520, 90, 0.07, 'square', 0.16);
+    if (kind === 'pop') tone(520 * (pitch || 1), 90, 0.07, 'square', 0.16);
     else if (kind === 'far') tone(360, 80, 0.06, 'square', 0.07);
     else if (kind === 'splat') tone(180, 60, 0.05, 'sawtooth', 0.06);
     else if (kind === 'tag') { tone(660, 990, 0.14, 'triangle', 0.3); }
@@ -333,7 +350,7 @@ function sound(kind, dist) {
 /* ---- The match ---- */
 const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0 };
 if (!MATCH) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
-const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0 };
+const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1 };
 let F_NAME = [];
 const OPP = ['Ace', 'Blitz', 'Cruz', 'Dax', 'Echo', 'Finn', 'Gage', 'Hawk', 'Ivy', 'Jett'];
 const isPlain = f => !f || (f.len === 1 && f.wid === 1 && f.cover === 1 && f.gaps === 1 && f.snake === 1 && !(f.extra && f.extra.length) && !f.kinds);
@@ -377,14 +394,14 @@ function newPoint() {
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall);
-  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, speed: 4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99 });
+  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, speed: 4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99 });
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true); grab(false);
 }
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -481,18 +498,24 @@ function human(dt) {
   const on = aimedAt(dir);
   for (let i = N; i < 2 * N; i++) { const f = F[i], p = X.ps[i]; if (i !== on || !(p.sawF > 0) || p.moving || p.pkOut === false) { f.aimed = 0; continue; }
     f.aimed = (f.aimed || 0) + dt; if (f.aimed >= SKILL[G.level].duck && G.now >= f.suppAt) { const n = SKILL[G.level].in[1]; if (PB.suppress(X, i, n)) f.suppAt = G.now + n * TICK + 0.6; f.aimed = 0; } }
+  /* Air. Every ball takes a little pressure and the marker's regulator puts it back. A cheap marker cannot keep up with
+     a held trigger: the pressure sags, and a ball fired on low pressure leaves slower (so it drops) and wanders more.
+     hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
+  const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
   if (H.cool <= 0 && H.paint > 0 && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
     H.cool = 1 / RATE; H.paint--; H.kick = 0.05;
+    const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
+    if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
     const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
     // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on: it lands
     // there at two metres or at thirty. Past that, each ball wanders (less with Accuracy, more on the run) and drops.
-    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 99) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1), dist = aimDist(dir);
+    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 99) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1) * (1 + 2.2 * Math.pow(1 - air, 1.5)), dist = aimDist(dir);
     const far = 1 + Math.max(0, dist - 15) / 25;                             // past 15 m a paintball starts to wander: at 40 m it is twice as wild
     const wob = () => (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) * sd * far * dist;   // roughly bell-shaped: most balls near the middle, a few well wide
     const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, dist); aim.x += wob(); aim.y += wob(); aim.z += wob();
     const b0 = BALLS.find(q => !q.on);
-    if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / MY_SPEED); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; }
-    sound('pop', 0); hud();
+    if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / (MY_SPEED * (0.7 + 0.3 * air))); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; }
+    sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
 }
 const lerpA = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
@@ -632,7 +655,10 @@ function advance(dt) {
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
   balls(dt); figs(dt); hud();
-  if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.position.z = H.kick; vm.visible = true; }
+  if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
+    const sp = Math.min(1, Math.hypot(H.vx, H.vz) / 3); G.bob = (G.bob || 0) + dt * (3 + sp * 9); const turn = H.yaw - (G.yaw0 == null ? H.yaw : G.yaw0); G.yaw0 = H.yaw; G.sway = clamp((G.sway || 0) * Math.pow(0.002, dt) + clamp(turn, -0.15, 0.15) * 0.4, -0.05, 0.05);
+    vm.position.set(Math.sin(G.bob * 0.5) * 0.005 * sp, -Math.abs(Math.sin(G.bob)) * 0.007 * sp, H.kick); vm.rotation.set(H.kick * 0.9, G.sway, 0);
+    const av = Math.round(H.air * 50) / 50; if (av !== G.airShown) { G.airShown = av; const ab = $('#airbar'); ab.style.transform = 'scaleX(' + av + ')'; ab.className = av < 0.45 ? 'out' : av < 0.7 ? 'low' : ''; } }
   else { camera.position.lerp(SPEC, Math.min(1, dt * 2)); camera.lookAt(0, 0, -2); vm.visible = false; }
 }
 
@@ -660,4 +686,4 @@ function advance(dt) {
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; } };   // for the automated checks
+window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm };   // for the automated checks

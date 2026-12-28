@@ -518,3 +518,29 @@ NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only C
 Order sent to him; work top to bottom unless he sends another: (1) version 82 fixes; (2) the marker: realistic first-person model + air pressure (Tray: "In the 1st-person mode, the gun has to look more realistic. In real life.. When you rapid-fire, the low level gun loses air pressure, which impacts accuracy."); (3) maps: Army with tanks, Apocalypse, Old West town; (4) opponent levels checked on new maps and big teams; (5) 3D reload and crouch if time.
 NOT to build without his yes: the one-choice week; a second way into a grand tournament; roster churn; the word cut; 7 and 10 a side in the manager.
 Rules while he is away: test before every release; one release per finished piece; write each piece up here as it lands.
+
+## THE LIST, 12/27 late night (Tray, typed before bed: "Build do not stop" and "you good to build for hours or until credits run out?"). Work it IN THIS ORDER. Release each finished piece after its tests pass. Write each piece up here as it lands. His words are quoted.
+1. DONE (v82). "Two fixes": tagging at 5, 7 and 10 a side; the Regional Major card says how to get in.
+2. IN PROGRESS (v83). "The marker. A realistic look in first-person model. Secondly, air pressure: rapid fire on a low-level marker loses pressure, so paint scatters and drops. A better body and tank hold it."
+3. "Three more maps: Army with tanks, Apocalypse, Old West town." + "All maps have to look realistic. Take time to really get it right"
+   - HONEST LIMIT to tell him: everything is drawn from shapes and code-made textures; it can look good and solid, not like a console shooter. Beyond that needs licensed 3D models (his decision, legal check).
+4. "Opponent levels checked on the new maps and big teams, and adjusted."
+5. "We really need to improve the complex. It looks cheap atm. Make that something the player can take pride in. It is home turf."
+   - "The stadium needs to be impressive"
+   - "The field needs to have the sponsor logos." / "Choose from tuff or grass" (turf or grass)
+   - "The concession stands need menu options and pricing. A chef you can hire."
+6. "We need a way to attract fans." : "Player social media" / "Paid advertising" / "Fan events that take player time"
+7. "Manager:"
+   - "Player injuries"
+   - "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
+   - "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
+   - "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
+Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
+- "A second way into a grand tournament, such as winning the State Cup that season."
+- "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
+- "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
+- "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
+- "3D: weather, radar, opponents that flank."
+- "Legal: written privacy policy and a lawyer's look"
+STILL NOT APPROVED (do not build): the one-choice week (four plan cards, one Run the week button); roster churn at season end.
+Sounding-board notes to keep giving him: this is many sessions of work; every new system gets one screen and few decisions; no real brands, people, logos or film/game names anywhere (sponsors are the game's own invented ones).
