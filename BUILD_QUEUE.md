@@ -740,3 +740,64 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 - Asked about but NOT approved, so not built: the one-choice week; players ageing out, quitting, asking for raises or being recruited away.
 - Ideas left in the 3D queue, none of them asked for on the list: reload and crouch; teammates who get better with level and who flank; rain and wind sound; a radar that turns with you; a server-side check on team names.
 
+
+## Done 12/28: the profit and loss statement, the proper way (version 101) (Tray: "On the p/l give me revenue, cogs, expenses and net profit")
+- The P/L page in the books now runs: Revenue, Total revenue; Cost of goods sold, Total COGS; Gross profit; Expenses, Total expenses; Net profit. Under that, as before: what was bought to keep (on the balance sheet), gear sold, and the change in cash. Three columns as before: this week, last week, the season.
+- What counts as cost of goods sold: what it cost to earn a line of revenue.
+  - Food (the ingredients behind food stand sales).
+  - Entry fees (the cost of going after prize money).
+  - Hosting costs (referees, field prep and visiting teams, against ticket and hosting income).
+- What counts as expenses: what it costs to run the team whether or not anything is earned. Staff wages, player signings, player careers, hiring and upgrades, advertising.
+- Food stands used to book one number: what the stand cleared. They now book their sales as revenue and what the food cost as cost of goods sold. The bank still gets the same money as before (checked: a level 1 stand with 1,000 fans still clears $150 a week, now shown as $190 of sales less $40 of food).
+- The card on HQ for last week shows the same four numbers (Revenue, COGS, Expenses, Net profit) and its open statement has a Cost of goods sold section. It used to count gear and buildings bought that week as expenses, so its profit did not match the books. Now it does: things bought to keep are listed under the profit, not in it.
+- Known and left alone:
+  - Merchandise has no cost in the game's model: the number booked is what the shop clears. It sits in revenue with nothing in cost of goods sold. A cost model for merchandise is a question for Tray.
+  - Day jobs and sponsors have no direct cost, so they carry straight to gross profit.
+  - The season column for a season already under way mixes the two ways of booking food: weeks played before this version hold what the stand cleared, weeks after hold sales and food cost. Gross profit and net profit for the season are right either way. Season revenue and season COGS are both low by the same amount (the food cost of the earlier weeks). It clears itself when the next season starts.
+  - Still no depreciation.
+- Tests: bookstest.js rewritten for the new rows (order of the sections, totals against the booked lines, gross profit, net profit, change in cash, food sales and food cost, the HQ card agreeing with the books); all manager suites; pictures of the page and the HQ card at phone widths looked at.
+- Two tests of mine were weak and are fixed: wildtest.js gave its team 15 tries to win the State Cup and hosttest.js gave its team 12 tries to win its own event. Each tripped once by chance in this release's two full runs. Measured, that test team (99 Speed, Accuracy and Stamina, rental markers) wins the State Cup about one try in five: 18 of 90 on this code, 14 of 75 on version 96. Same rate on both, so the tests were at fault, not the change. Both now allow 60 tries. Nothing in the game changed for that.
+- Noted, not acted on: that same measurement says a team with 99 Speed, Accuracy and Stamina and rental markers, simmed on the default plan, wins the State Cup about one time in five. That is the test's team, not a real save. Worth a look when match balance is next on the table.
+
+## QUEUE, from Tray's play-test call 12/28 (he played four weeks, 10 a side, in the 3D game). Nothing here is built yet.
+
+### Asked for: a farm system (Tray: "I'd love different levels of teams... like a single A, double A, triple A type team to where I can keep feeding the funnel of players")
+- Why, in his words: his team is now a professional team, so a new recruit cannot play for it, and he does not want to use a bench spot on one. With hosting, injuries and people leaving, he needs a way to refill the roster.
+- The shape he said yes to on the call ("That's right"):
+  - Start with ONE development squad, about six players. They train and play on their own. Each week he sees who is improving.
+  - Double A and Triple A come later, as unlocks, as he climbs divisions.
+  - Scouting then matters: he signs a player for who he will be in two seasons.
+- Added by him: players move between squads BOTH ways, call up and send down. His example: a first-team player who is unhappy about playing time can be sent down to get real matches there.
+- For the developer, to settle with Tray before building:
+  - Players ageing out, quitting or being recruited away is still NOT built and was never approved. He spoke of "people aging out" as if it is coming. A funnel only earns its place if people leave, so ask him whether that is now a yes.
+  - Keep it to one screen. Three full squads is thirty-odd names on a phone.
+  - Does playing for the development squad meet the Playing time want? His example assumes yes.
+
+### Found: the 10 a side back line can be rolled up (Tray: "they were always on hold... I charged to the back line, took out the whole team because they were standing in the line")
+- He was on one of the first three opponent levels (he started easy: it was his first time taking the whole team in, to lift their mood).
+- What the code does today (checked 12/28):
+  - At 10 a side a team is 3 front, 3 middle, 4 back. On a Hold plan the middles and backs all stay on the back row: 7 of 10 in one line.
+  - A team whose style is Hold picks Hold about 3 times in 4, and repeats its last plan 7 times in 10. So against that team nearly every point is a Hold.
+  - Nothing tells the back row to shift, fall back or cover the edge when their edge player goes down. They only shoot what they can see from where they are, and at the easy levels they are slow and wide.
+  - Opponents flank only from the third level up, and only one at a time.
+- NOT started. Fix to propose: spread a Hold over two rows at 7 and 10 a side; when an edge player is tagged, the two nearest turn to cover that side; make plans vary more within a match.
+
+### Found: resting a player does not visibly lift mood (Tray: "I sat Ruby out for a full week when she said she wanted rest. And mood barely increased... it never even incrementally increased")
+- The rule today (engine, PB.MOOD_STEP): each week a want that is met is +4, a want that is not met is -8, and mood drifts a fifth of the way back toward 60.
+  - One want met and one not: mood settles at about 40 and stays there. From 38 or 40 it does not move at all.
+  - One met and two not: it sinks toward 0.
+  - So giving a player the one thing he asked for is cancelled twice over by anything else he lacks. The player never sees that sum.
+- Also: Time off is met by a Rest DAY, not by being left out of the lineup. One rest day in the week is enough. Being on the bench is not rest.
+- Tray's save cannot be read from here, so which of the two happened to Ruby is not known.
+- NOT started. Fix to propose: show the week's mood sum on the player card (what added, what took away); make meeting a want worth as much as missing one costs; give a small bump the day the want is met.
+
+### Found: "a marker worth $9,000" reads like one item that does not exist (Tray: "I'm not even sure that it exists in the game")
+- It does exist, as a built marker: the body plus its four parts. Best body $5,000, best barrel $2,000, best loader $2,400, best trigger $1,400, best tank $2,000: $12,800 in all. Example that clears $9,000: Meridian Pro + Pro bore kit + Pro loader = $9,400.
+- $9,000 is what a gear-minded player expects once the World Cup is open (PB.GEAR_WANT, by top tournament open: $100, $400, $1,200, $2,500, $5,000, $9,000).
+- NOT started. Fix to propose: say "body plus parts" on the card and show a build that would do it. Worth asking Tray whether $9,000 for every gear-minded player is too steep.
+
+### Found: he did not see the gear research (Tray: "Did the R&D get in? I didn't see that")
+- It is in since version 90, named Gear partners: Uniform, Shoes, Masks, Markers. One project at a time, from $1,200, one to four weeks, and each version is better than the last. Create-a-shoe is on the same page.
+- Where it is: Gear tab, then the Team gear page, at the bottom under the uniform and the team gear. It is not in the sponsors area, which is where he looked for it, and it is not called R&D.
+- It opens by progress (trophies and division), not by which sponsors he has signed.
+- NOT started. Fix to propose: call it what he calls it, and put a way in next to the sponsors.

@@ -106,3 +106,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 98 | Dec 28 04:55 | 3D: weather. Rain, wind, heat and cold look the part and change how you play; real matches use the event's weather, practice has a picker |
 | 99 | Dec 28 05:14 | A written privacy policy on its own page, linked from the first screen and the Account screen |
 | 100 | Dec 28 05:31 | Six names that matched real brands retired: two teams, two markers, two sponsors; saved teams are renamed on load |
+| 101 | Dec 28 14:56 | The P/L the proper way: revenue, cost of goods sold, gross profit, expenses, net profit |

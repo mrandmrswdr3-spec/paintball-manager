@@ -452,6 +452,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 47, t: 'The P/L, the proper way', d: 'The books now run Revenue, Cost of goods sold, Gross profit, Expenses, Net profit. Food stands show their sales and what the food cost. The card on HQ shows the same numbers.' },
     { v: 46, t: 'A few new names', d: 'Two teams are now the Bunker Badgers and the Squeegee Sharks, two markers are the Wisp LT and the Meridian Pro, and two sponsors are Slicewagon Pizza and Thunderpop Energy. Only the names changed.' },
     { v: 45, t: 'A written privacy policy', d: 'One page on what the game keeps, where, who can see it and how to delete it. Find it on the Account screen under Privacy. Parents: please read it.' },
     { v: 44, t: 'Weather in 3D', d: 'Rain, wind, heat and cold now play in the 3D game: mud slows you, wind bends long shots, heat bursts paint and tires legs, cold slows the feed and bounces paint. Real matches use the event\'s weather. In practice you pick it.', go: 'arena.html' },
@@ -643,7 +644,7 @@
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
     pcard: { t: 'Reading a player', d: ['The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
-    books: { t: 'The books', d: ['Profit and loss: what came in and what was spent to run the team, this week, last week and this season.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
+    books: { t: 'The books', d: ['Profit and loss: revenue, less what it cost to earn it (cost of goods sold: the food, entry fees, putting on your own event), less what it cost to run the team (expenses), is net profit.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
     food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
@@ -936,8 +937,10 @@
   }
   const foodDemand = p => p === 0 ? 1.35 : p === 2 ? Math.min(1, 0.6 + 0.07 * chefLv()) : 1;
   const foodCost = x => FOOD[x.k].p * FOOD_PRICE[x.p];
-  const foodItemPay = x => (S.fans || 0) * FOOD_BASE[cxLv('conc')] * FOOD[x.k].a * foodDemand(x.p) * chefBoost(chefLv()) * (foodCost(x) - FOOD[x.k].c);
-  const cxConc = () => cxLv('conc') ? Math.round(foodMenu().reduce((s, x) => s + foodItemPay(x), 0) / 10) * 10 : 0;
+  const foodUnits = x => (S.fans || 0) * FOOD_BASE[cxLv('conc')] * FOOD[x.k].a * foodDemand(x.p) * chefBoost(chefLv());   // how many of a dish sell in a week
+  const foodItemPay = x => foodUnits(x) * (foodCost(x) - FOOD[x.k].c);
+  const cxConc = () => cxLv('conc') ? Math.round(foodMenu().reduce((s, x) => s + foodItemPay(x), 0) / 10) * 10 : 0;   // what the stands clear: sales less what the food cost to make
+  const foodSales = () => cxLv('conc') ? Math.max(cxConc(), Math.round(foodMenu().reduce((s, x) => s + foodUnits(x) * foodCost(x), 0) / 10) * 10) : 0;   // what they took at the till (foodCost is the price on the menu)
   const foodFans = () => cxLv('conc') ? Math.round(foodMenu().filter(x => x.p === 0).length * (S.fans || 0) * 0.004) : 0;
   const cxRest = () => [0, 2, 4, 6][cxLv('gym')];
   const cxMerch = () => 1 + [0, 0.2, 0.4, 0.6][cxLv('shop')];
@@ -1004,7 +1007,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798457469'), import('./stadium.js?v=1798457469')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798491361'), import('./stadium.js?v=1798491361')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1555,7 +1558,14 @@
      Money you spend on things you keep (gear, buildings, partner versions) is not an expense: it leaves the profit
      alone and shows up on the balance sheet. That is the difference between this and the weekly card below. ---- */
   const BK_REV = ['Day jobs', 'Prize money', 'Sponsors', 'Merchandise', 'Complex', 'Hosting', 'Achievements'];
-  const BK_EXP = ['Staff wages', 'Entry fees', 'Player signings', 'Player careers', 'Hiring and upgrades', 'Advertising', 'Hosting'];
+  const BK_COGS = ['Food cost', 'Entry fees', 'Hosting'];                                   // cost of goods sold: what it cost to earn that revenue (the food, getting into events, putting your own event on)
+  const BK_EXP = ['Staff wages', 'Player signings', 'Player careers', 'Hiring and upgrades', 'Advertising'];   // what it cost to run the team whether or not anything was earned
+  const BK_NAME = { 'in:Complex': 'Food stands', 'out:Complex': 'Buildings', 'out:Food cost': 'Food', 'out:Hosting': 'Hosting costs', 'out:Hiring and upgrades': 'Hiring & upgrades' };
+  const bkName = (d, c) => BK_NAME[d + ':' + c] || c;
+  // One week's items as the four numbers of a profit and loss statement, plus what was bought to keep and what gear was sold.
+  const bkWeek = items => { const s = f => (items || []).filter(f).reduce((a, x) => a + x.v, 0);
+    const rev = s(x => x.d === 'in' && x.c !== 'Gear sold'), cogs = s(x => x.d === 'out' && BK_COGS.includes(x.c)), cap = s(x => x.d === 'out' && BK_CAP.includes(x.c)), exp = s(x => x.d === 'out') - cogs - cap, sold = s(x => x.d === 'in' && x.c === 'Gear sold');
+    return { rev, cogs, gross: rev - cogs, exp, net: rev - cogs - exp, cap, sold }; };
   const BK_CAP = ['Markers and parts', 'Team gear', 'Complex', 'Gear partners', 'Merchandise setup'];
   const BUDGET = [{ k: 'gear', n: 'Gear', c: ['Markers and parts', 'Team gear'] }, { k: 'cx', n: 'Complex', c: ['Complex', 'Merchandise setup'] }, { k: 'staff', n: 'Staff', c: ['Hiring and upgrades'] },
     { k: 'players', n: 'Players', c: ['Player signings', 'Player careers'] }, { k: 'fans', n: 'Adverts', c: ['Advertising'] }, { k: 'labs', n: 'Partners', c: ['Gear partners'] }];
@@ -1610,29 +1620,37 @@
     const now = (S.wk || {}).items || [], lastW = (S.pnl || {}).items || [];
     const line = (d, c) => { const a = bkSum(now, d, c), b = bkSum(lastW, d, c), y = bkYtd(d, c) + a; return a || b || y ? { c, a, b, y } : null; };
     const sec = (d, cats) => cats.map(c => line(d, c)).filter(Boolean), tot = rows => ({ a: rows.reduce((s, r) => s + r.a, 0), b: rows.reduce((s, r) => s + r.b, 0), y: rows.reduce((s, r) => s + r.y, 0) });
-    const rev = sec('in', BK_REV), exp = sec('out', BK_EXP), cap = sec('out', BK_CAP), sold = sec('in', ['Gear sold']), R0 = tot(rev), E0 = tot(exp), C0 = tot(cap), S0 = tot(sold);
-    const row = (l, r, cls, sign) => `<div class="bkrow ${cls || ''}"><span>${l}</span>${['a', 'b', 'y'].map(k => `<b${sign && r[k] < 0 ? ' class="over"' : ''}>${sign ? (r[k] < 0 ? '−' : '') + (r[k] ? moneyK(Math.abs(r[k])) : '0') : m(r[k])}</b>`).join('')}</div>`;
-    const diff = (x, y2) => ({ a: x.a - y2.a, b: x.b - y2.b, y: x.y - y2.y });
-    const prof = diff(R0, E0), cashCh = diff({ a: prof.a + S0.a, b: prof.b + S0.b, y: prof.y + S0.y }, C0);
+    const rev = sec('in', BK_REV), cogs = sec('out', BK_COGS), exp = sec('out', BK_EXP), cap = sec('out', BK_CAP), sold = sec('in', ['Gear sold']), R0 = tot(rev), G0 = tot(cogs), E0 = tot(exp), C0 = tot(cap), S0 = tot(sold);
+    const row = (l, r, cls, sign) => `<div class="bkrow ${cls || ''}"><span>${esc(l)}</span>${['a', 'b', 'y'].map(k => `<b${sign && r[k] < 0 ? ' class="over"' : ''}>${sign ? (r[k] < 0 ? '−' : '') + (r[k] ? moneyK(Math.abs(r[k])) : '0') : m(r[k])}</b>`).join('')}</div>`;
+    const diff = (x, y2) => ({ a: x.a - y2.a, b: x.b - y2.b, y: x.y - y2.y }), none = '<div class="muted">Nothing yet.</div>';
+    const gross = diff(R0, G0), prof = diff(gross, E0), cashCh = diff({ a: prof.a + S0.a, b: prof.b + S0.b, y: prof.y + S0.y }, C0);
     return `${head}<div class="card bk"><div class="bkrow headrow"><span></span><b>This week</b><b>Last week</b><b>${lg() ? 'Season' : 'To date'}</b></div>
-      <div class="eyebrow">Revenue</div>${rev.map(r => row(r.c === 'Complex' ? 'Food stands' : r.c, r)).join('') || '<div class="muted">Nothing yet.</div>'}${row('Total revenue', R0, 'tot')}
-      <div class="eyebrow">Expenses</div>${exp.map(r => row(r.c, r)).join('') || '<div class="muted">Nothing yet.</div>'}${row('Total expenses', E0, 'tot')}
-      ${row('Profit', prof, 'net', true)}
-      <div class="eyebrow">Bought to keep · on the balance sheet</div>${cap.map(r => row(r.c === 'Complex' ? 'Buildings' : r.c, r)).join('') || '<div class="muted">Nothing yet.</div>'}${sold.length ? row('Gear sold', S0) : ''}
+      <div class="eyebrow">Revenue</div>${rev.map(r => row(bkName('in', r.c), r)).join('') || none}${row('Total revenue', R0, 'tot')}
+      <div class="eyebrow">Cost of goods sold</div>${cogs.map(r => row(bkName('out', r.c), r)).join('') || none}${row('Total COGS', G0, 'tot')}
+      ${row('Gross profit', gross, 'sub', true)}
+      <div class="eyebrow">Expenses</div>${exp.map(r => row(bkName('out', r.c), r)).join('') || none}${row('Total expenses', E0, 'tot')}
+      ${row('Net profit', prof, 'net', true)}
+      <div class="eyebrow">Bought to keep · on the balance sheet</div>${cap.map(r => row(bkName('out', r.c), r)).join('') || none}${sold.length ? row('Gear sold', S0) : ''}
       ${row('Change in cash', cashCh, 'net', true)}</div>`;
   }
   function pnlCard() {
     const p = S.pnl; if (!p || !staffOpen() || S.tour) return '';
-    const it = p.items || null, sum = d => it.filter(x => x.d === d).reduce((a, x) => a + x.v, 0);
-    const inn = it ? sum('in') : p.work + p.prize + p.ach + p.spon + (p.merch || 0), out = it ? sum('out') : p.wage + p.fee + p.buys, net = inn - out;
+    const it = p.items || null, w = it ? bkWeek(it) : null;
+    const inn = it ? w.rev : p.work + p.prize + p.ach + p.spon + (p.merch || 0), out = it ? w.cogs + w.exp : p.wage + p.fee + p.buys, net = inn - out;
     const row = (l, v) => v ? `<div class="row"><span class="muted">${l}</span><span>${money(v)}</span></div>` : '';
-    const group = d => { const cats = []; it.filter(x => x.d === d).forEach(x => { if (!cats.includes(x.c)) cats.push(x.c); });
+    const group = (d, pick) => { const cats = []; it.filter(x => x.d === d && pick(x.c)).forEach(x => { if (!cats.includes(x.c)) cats.push(x.c); });
       return cats.map(c => { const rows = it.filter(x => x.d === d && x.c === c).sort((a, b) => b.v - a.v), tot = rows.reduce((a, x) => a + x.v, 0);
-        return `<div class="row"><b>${esc(c)}</b><b>${money(tot)}</b></div>` + rows.map(x => `<div class="row pnlrow"><span class="muted">${esc(x.l)}</span><span class="muted">${money(x.v)}</span></div>`).join(''); }).join(''); };
+        return `<div class="row"><b>${esc(bkName(d, c))}</b><b>${money(tot)}</b></div>` + rows.map(x => `<div class="row pnlrow"><span class="muted">${esc(x.l)}</span><span class="muted">${money(x.v)}</span></div>`).join(''); }).join(''); };
+    const isCogs = c => BK_COGS.includes(c), isCap = c => BK_CAP.includes(c);
     const detail = !ui.pnlOpen ? '' : it
-      ? `<div class="eyebrow">Revenue · ${money(inn)}</div>${group('in') || '<div class="muted">Nothing came in.</div>'}<div class="eyebrow">Expenses · ${money(out)}</div>${group('out') || '<div class="muted">Nothing went out.</div>'}<div class="row" style="border-top:2px solid var(--ink);padding-top:8px"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}">${money(Math.abs(net))}</b></div>`
+      ? `<div class="eyebrow">Revenue · ${money(w.rev)}</div>${group('in', c => c !== 'Gear sold') || '<div class="muted">Nothing came in.</div>'}
+        ${w.cogs ? `<div class="eyebrow">Cost of goods sold · ${money(w.cogs)}</div>${group('out', isCogs)}` : ''}
+        <div class="eyebrow">Expenses · ${money(w.exp)}</div>${group('out', c => !isCogs(c) && !isCap(c)) || '<div class="muted">Nothing went out.</div>'}
+        <div class="row" style="border-top:2px solid var(--ink);padding-top:8px"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}">${money(Math.abs(net))}</b></div>
+        ${w.cap || w.sold ? `<div class="eyebrow">Bought to keep · not in the profit${w.cap ? ' · ' + money(w.cap) : ''}</div>${group('out', isCap)}${group('in', c => c === 'Gear sold')}` : ''}`
       : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Merchandise', p.merch) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
-    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><b>Revenue ${money(inn)} · Expenses ${money(out)}</b><div style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit ' : 'Net loss '}${money(Math.abs(net))}</b></div></div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
+    const top = it ? `Revenue ${money(w.rev)}${w.cogs ? ' · COGS ' + money(w.cogs) : ''} · Expenses ${money(w.exp)}` : `Revenue ${money(inn)} · Expenses ${money(out)}`;
+    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><b>${top}</b><div style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit ' : 'Net loss '}${money(Math.abs(net))}</b></div></div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
       ${detail}</div>`;
   }
@@ -2821,7 +2839,7 @@
     facesWeek();
     S.fit = S.players.filter(p => PB.healWeek(p, injCare(), R)).map(p => first(p.name));
     S.labDone = null; if (S.gear.proj && --S.gear.proj.w <= 0) { const k = S.gear.proj.k; if (!S.gear.lab) S.gear.lab = {}; S.gear.lab[k] = (S.gear.lab[k] || 0) + 1; S.labDone = { k, lv: S.gear.lab[k] }; S.gear.proj = null; }
-    const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], food);
+    const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) { const sales = foodSales(); book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], sales); book('out', 'Food cost', 'Ingredients', sales - food); }   // the books show sales and what the food cost; the bank gets the difference, as before
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     staffWeek();
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
