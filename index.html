@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="103">
+<meta name="build" content="104">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,26 +63,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #1b7fd4;outline-offse
 
 #view{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px;display:flex;flex-direction:column;gap:14px}
 #tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink)}
-/* On a computer: use the whole screen. Cards sit in columns across it instead of one phone-wide strip (12/28). */
-@media (min-width:1000px){
-  #app{max-width:none}
-  #top{padding:12px 28px}
-  #view{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));align-items:start;align-content:start;grid-auto-rows:max-content;gap:16px;padding:20px 28px}
-  #view>:not(.card):not(.job){grid-column:1/-1;max-width:1180px;width:100%;justify-self:center}
-  #view>.card[data-tour=prep]{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px 22px;align-items:start}
-  #view>.card[data-tour=prep]>:not(.job){grid-column:1/-1;max-width:860px}
-  #view>.title,#view>p{max-width:900px}
-  #view>.btn{justify-self:center;min-width:320px;width:auto}
-  #tabs{grid-template-columns:repeat(5,minmax(0,220px));justify-content:center}
-  #view>.squad,#view>.seg,#view>.bay,#view>.car{max-width:860px;width:100%;justify-self:center}
-  #view>.squad .sqfield{height:500px}
-  #tour{max-width:520px;margin-left:auto;margin-right:auto}
-  /* A screen with one card or none (a pre-match card, the match itself): one centred column, not a lone card at the left. */
-  #view:not(:has(>.card~.card)){display:flex;flex-direction:column;align-items:center}
-  #view:not(:has(>.card~.card))>*{width:100%;max-width:760px}
-  /* A match: the whole field fits the height of the screen, so nothing has to be scrolled to follow a point. */
-  #view:has(>.fieldwrap)>*{max-width:max(420px,calc((100vh - 300px)*.746))!important}
-}
 #tabs button{background:none;border:0;color:#aab1b5;font:700 14px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;padding:15px 4px 13px;border-top:4px solid transparent}
 #tabs button[aria-current="true"]{color:var(--paper);border-top-color:var(--you)}
 #tabs[hidden]{display:none}
@@ -447,11 +427,11 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798491365"></script>
-<script src="advice.js?v=1798491365"></script>
-<script src="storage.js?v=1798491365"></script>
-<script src="cloud.js?v=1798491365"></script>
-<script src="practice.js?v=1798491365"></script>
-<script src="game.js?v=1798491365"></script>
+<script src="engine.js?v=1798502334"></script>
+<script src="advice.js?v=1798502334"></script>
+<script src="storage.js?v=1798502334"></script>
+<script src="cloud.js?v=1798502334"></script>
+<script src="practice.js?v=1798502334"></script>
+<script src="game.js?v=1798502334"></script>
 </body>
 </html>

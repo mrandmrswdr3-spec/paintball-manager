@@ -873,3 +873,8 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 
 ## QUEUE: Coach it at 7 and 10 a side (Tray 12/28: "what happened to the coach it?")
 - Today the "Coach it or play it" button is only offered at 3 and 5 a side (game.js, fmtN() <= 5). At 7 and 10 a side the choices are Sim it or Play it in 3D. That was how 7 and 10 a side shipped in version 96; the 2D coach screen was never built for those sizes.
+
+## 12/28: the computer layout of version 103 is withdrawn (version 104) (Tray: "I do not like it. It is too much white space... just spread them out over a screen... not intuitive, it doesn't flow")
+- He is right: it was the phone cards spread over a wide screen, not a design. On a computer the game is back to the centred phone column.
+- His pick for what comes next: a TRUE computer layout (menu down the left, a dashboard that fills the screen), designed screen by screen. Mock-ups first, for him and his son to choose from, before anything is built.
+- Everything else in version 103 stays (mood faces, fewer words, tips, names, league looks).

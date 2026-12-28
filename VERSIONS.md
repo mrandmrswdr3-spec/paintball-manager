@@ -109,3 +109,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 101 | Dec 28 14:56 | The P/L the proper way: revenue, cost of goods sold, gross profit, expenses, net profit |
 | 102 | Dec 28 14:56 | Sign-in that sticks: a renewal fault fixed, which account you are in, and a Signed out card |
 | 103 | Dec 28 14:56 | Whole screen on a computer, mood faces, fewer words, new-section tips, unique names, name and look, league looks |
+| 104 | Dec 28 17:58 | Computer layout withdrawn: back to the centred column while a real computer design is drawn |
