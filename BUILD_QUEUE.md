@@ -454,3 +454,18 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - Engine: PB.suppress(X, who, ticks); snap/react only run when X.rt.sk is set. Manager matches checked same-dice: unchanged.
 - Tests: a2.py takes level, reactS, outFor, cycle; a6.py checks the level picker, stats and the Next button.
 - Still not built: crouch, reload, radar, flanking moves by opponents, your teammates getting better with level, playing this as the real match in a tournament.
+
+## Done 12/27: real matches in 3D (Tray: "can i play 1st person in the actual game progression?" then "build it")
+- Any 3-player match (tournament or league) has a third button under Sim it and Coach it: "Play it in 3D · first person". Not shown for 5-player matches or the first practice match.
+- How it works: the manager writes a hand-off (key paintball-arena-match: match id, both teams' names and stats as the manager computes them, your plan, their style and plan, the score so far, tiredness, the coach's opening spots) and opens arena.html?m=1. The 3D page plays the points against that real opponent (first to 2, carrying on from the score so far), and after every point writes a result (key paintball-arena-result: who won each point and who tagged whom). It still never touches the save. Back in the manager, arenaReturn() (called from render) checks the match id and books the points through the same bookMatch as any match: win or loss, prize, bracket or league table, fans, health, player records, growth.
+- Their level in 3D comes from their rating (nearest division), so no picker in a real match. Their stats are their real stats; tiredness per point is the manager's; your teammates run to the opening spots you set in Coach it.
+- Leaving part-way (the X): the points played are kept, the manager shows Continue the match with the score, and you can sim, coach or go back into 3D. Those points still count on player records when the match is finished.
+- A finished result that never made it back (tab closed) is picked up the next time the manager opens.
+- HIS RULING: a good player beating teams above his rating, and so moving through the game faster, is WANTED: "I am hoping for this player skill advancing the game faster is what makes people think they need to play and come back faster."
+- Tests: m1.py plays a tournament through the 3D page in a browser: win 2-0, leave after one point and return, lose 1-2. All booked correctly. Full manager set passes.
+- Known limits: the 3D page plays the home-field layout whatever the event's field or weather; with the pointer captured on a computer, press Esc before clicking the X.
+
+## BUILD QUEUE additions 12/27 (Tray asked for both to be queued)
+- 3D: 5-PLAYER matches (engine supports five; the 3D page builds PB.bunkers(F, 3) and three-a-side figures only; needs the 5-lane field, ten figures, and the Play it in 3D button opened to 5-player events).
+- 3D: MORE MAPS (build the 3D field from the event's own field instead of always the home field: length, width, bunker mix, snake, extra bunkers; then weather: rain, wind, heat, cold).
+- Already queued for 3D: crouch, reload, radar, opponents that flank, teammates that improve with level.

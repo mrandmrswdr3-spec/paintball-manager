@@ -8,7 +8,7 @@ const PB = window.PB, $ = s => document.querySelector(s);
 const W = 28, L = W * PB.GEO.asp;                       // the field in metres: the same shape the manager draws
 const EYE = 1.6, R_BODY = 0.36, H_BODY = 1.8;
 const RT = { m: 2, T: 14 }, TICK = 0.19;                // engine real-time mode: about five engine ticks a second
-const GRAV = 3, MY_GRAV = 4.5, MY_SPEED = 55, AI_SPEED = 42, RATE = 8, HOPPER = 200, TO_WIN = 2;
+const GRAV = 3, MY_GRAV = 4.5, MY_SPEED = 55, AI_SPEED = 42, RATE = 8, HOPPER = 200;
 const TUCK = 0.32;                                       // how much of a leaning player stays behind the edge of his bunker, in metres
 const STILL = 4, MOVING = 0.7;                          // how much easier you are to hit than the engine's bunkered player: standing in the open, and on the run
 /* Opponent levels, named after the manager's divisions. Each level sets the three opponents' stats (the division's
@@ -46,6 +46,24 @@ try {
     });
   }
 } catch (e) { /* no save: an even team of 50s */ }
+/* ---- A real match, handed over by the manager (arena.html?m=1). It says who is playing and the score so far; this
+   page plays the points and writes back only a result, which the manager books. Without it, this is the practice game. ---- */
+const A_MATCH = 'paintball-arena-match', A_RESULT = 'paintball-arena-result';
+let MATCH = null, RES = null;
+try {
+  if (/[?&]m=1/.test(window.location.search)) {
+    const p = JSON.parse(localStorage.getItem(A_MATCH) || 'null');
+    if (p && p.v === 1 && p.mid && Array.isArray(p.mine) && p.mine.length === 3 && p.opp && Array.isArray(p.opp.players) && p.opp.players.length === 3) MATCH = p;
+  }
+} catch (e) { /* no match: practice */ }
+if (MATCH) {
+  team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
+  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || team.pl[i].n), st: p.st }));
+  const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
+  try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
+  if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
+}
+const saveRes = () => { try { localStorage.setItem(A_RESULT, JSON.stringify(RES)); } catch (e) { /* the manager will see what was saved last */ } };
 document.documentElement.style.setProperty('--you', team.color);
 document.documentElement.style.setProperty('--them', team.them);
 
@@ -196,15 +214,21 @@ function sound(kind, dist) {
 
 /* ---- The match ---- */
 const G = { state: 'menu', slot: 1, level: team.level, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0 };
-try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
+if (!MATCH) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
 const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0 };
-const F_NAME = team.pl.map(p => p.n).concat(['Ace', 'Blitz', 'Cruz']);
+const F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : ['Ace', 'Blitz', 'Cruz']);
+const TO_WIN = MATCH ? (MATCH.need | 0) || 2 : 2;
 let X = null, rng = null;
 
 function newPoint() {
   const r = (PB.TIERS0 || PB.TIERS)[G.level].rating, st = (a, b, c) => ({ spd: clamp(r + a, 1, 99), acc: clamp(r + b, 1, 99), sta: clamp(r + c, 1, 99) });
-  const A = team.pl.map(p => p.st), B = [st(2, -1, 0), st(0, 0, 0), st(-2, 2, 0)];   // the opponents are as good as that division's teams
-  X = PB.pointInit(A, B, team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], PB.FIELD0);
+  const A = team.pl.map(p => p.st);
+  if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
+    const k = (MATCH.k | 0) + RES.points.length, last = RES.points.length ? RES.points[RES.points.length - 1].opp : MATCH.opp.last, style = PB.PLANS[MATCH.opp.style] ? MATCH.opp.style : 'hold';
+    G.oppPlan = k === 0 || !PB.PLANS[last] ? (PB.PLANS[MATCH.opp.plan] ? MATCH.opp.plan : PB.oppPlan(Math.random, style)) : (Math.random() < 0.7 ? last : PB.oppPlan(Math.random, style));
+    const o = Object.assign({}, MATCH.opts || {}); delete o.field;   // 3D plays the home-field layout for now, whatever the event's field
+    X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
+  } else X = PB.pointInit(A, [st(2, -1, 0), st(0, 0, 0), st(-2, 2, 0)], team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], PB.FIELD0);   // practice: opponents as good as that division's teams
   X.rt = { m: RT.m, T: RT.T, sk: [MATES, SKILL[G.level]] }; X.ticks = Math.round(X.ticks * RT.T);
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
@@ -215,10 +239,10 @@ function newPoint() {
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true);
 }
 function setLevel(l) {
-  G.level = clamp(l | 0, 0, 5); try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
+  G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = slot; G.score = [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = slot; G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -262,14 +286,16 @@ function endPoint() {
   if (G.state !== 'play') return;
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
+  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   show(won ? 'POINT' : 'THEIR POINT', G.score[0] + ' – ' + G.score[1], 2400); hud(true);
 }
 function endMatch() {
   const won = G.score[0] > G.score[1]; G.state = 'end'; document.exitPointerLock && document.exitPointerLock();
   $('#e-eye').textContent = G.score[0] + ' – ' + G.score[1] + (G.tags ? ' · ' + G.tags + (G.tags === 1 ? ' TAG' : ' TAGS') : '');
   $('#e-title').textContent = won ? 'You win' : 'You lose'; $('#end').hidden = false;
-  const nx = $('#e-next'), up = won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
-  $('#e-eye').textContent = LEVELS[G.level].toUpperCase() + ' · ' + $('#e-eye').textContent;
+  const nx = $('#e-next'), up = !MATCH && won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
+  $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
+  if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'); bk.classList.add('go'); bk.textContent = 'Back to the manager'; }
 }
 
 // On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.
@@ -445,7 +471,8 @@ function advance(dt) {
 
 /* ---- The first screen ---- */
 (function menu() {
-  $('#m-team').textContent = team.name.toUpperCase() + ' · 3D';
+  $('#m-team').textContent = MATCH ? String(MATCH.label || 'Match').toUpperCase() + ' · VS ' + String(MATCH.opp.name || 'them').toUpperCase() : team.name.toUpperCase() + ' · 3D';
+  if (MATCH) { $('#m-lvrow').hidden = true; $('#m-lv').hidden = true; $('#m-note').hidden = false; $('#m-note').textContent = 'First to ' + TO_WIN + (RES.sa || RES.sb ? ' · ' + RES.sa + ' – ' + RES.sb + ' so far' : '') + ' · it counts'; }
   $('#m-pick').innerHTML = team.pl.map((p, i) => `<button class="btn${i === 1 ? ' go' : ''}" data-i="${i}">${p.n.replace(/[<>&]/g, '')}<small${i === 1 ? ' style="color:#fff"' : ''}>${PB.SLOT_NAME[PB.SLOTS[i]]}</small></button>`).join('');
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -458,6 +485,7 @@ function advance(dt) {
   setLevel(G.level);
   // the field behind the menu
   camera.position.set(-9, 7, L / 2 + 6); camera.lookAt(2, 1, -2);
+  if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
 window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, tick, advance, out: youOut, W, L };   // for the automated checks

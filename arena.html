@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .btn.go{background:var(--you);color:#fff}
 .row6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .btn.lv{padding:10px 0}
-.btn[hidden]{display:none}
+.btn[hidden],.eye[hidden],.row6[hidden]{display:none}
 .keys{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font:700 16px/1.2 "Barlow Condensed",sans-serif;color:#4a4f55}
 .keys b{color:var(--ink)}
 #dead,#lockhint{left:50%;transform:translateX(-50%);background:var(--ink);border:3px solid #fff;border-radius:10px;padding:8px 14px;font:400 16px/1 "Bungee","Arial Black",sans-serif;white-space:nowrap}
@@ -79,7 +79,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
     <div class="eye" id="m-team">IN THE GAME · 3D</div>
     <h1>Play as</h1>
     <div class="row3" id="m-pick"></div>
-    <div class="eye">OPPONENTS · <span id="m-lvname">Backyard</span></div>
+    <div class="eye" id="m-note" hidden></div>
+    <div class="eye" id="m-lvrow">OPPONENTS · <span id="m-lvname">Backyard</span></div>
     <div class="row6" id="m-lv"></div>
     <div class="keys" id="m-keys"></div>
     <a class="btn" href="index.html" style="padding:9px">‹ Manager</a>
@@ -91,10 +92,10 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
     <h1 id="e-title">You win</h1>
     <button class="btn go" id="e-next" hidden>Next level</button>
     <button class="btn" id="e-again">Play again</button>
-    <a class="btn" href="index.html" style="padding:9px">‹ Manager</a>
+    <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798421776"></script>
-<script type="module" src="arena.js?v=1798421776"></script>
+<script src="engine.js?v=1798423550"></script>
+<script type="module" src="arena.js?v=1798423550"></script>
 </body>
 </html>

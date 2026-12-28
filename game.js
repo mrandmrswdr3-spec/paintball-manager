@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 26, t: 'Play real matches in 3D', d: 'Any 3-player match now has a third button: Play it in 3D. You play it in first person against the team you drew, and the result counts.' },
     { v: 25, t: 'Sponsor day, camp and tryouts are a bonus', d: 'They no longer use up the week. The choice sits at the top of HQ all week: pick one, then run your week as usual. Sponsors are under Team › Sponsors.' },
     { v: 24, t: 'Training camp is worth the wait', d: 'Once a season: every player +4 in the stat you pick and +1 in the other two. A gym makes it +5. It no longer costs health.' },
     { v: 23, t: 'In the game, in 3D', d: 'Play a point in first person as one of your players. Phone: left thumb moves, right thumb looks, aim at them and it fires. Computer: A W S D, trackpad looks, Space shoots.', go: 'arena.html' },
@@ -1760,6 +1761,7 @@
         ${t.live
           ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button><button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
           : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button><button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>`}
+        ${fmtN() === 3 && !S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -1942,6 +1944,7 @@
 
   function render() {
     noSide();
+    if (S && !match) arenaReturn();
     const view = $('#view');
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
@@ -2061,6 +2064,45 @@
     if (full) while (!decided(m)) livePoint(m, opp, true);
     startPlayback(m, opp, names, setup);
   }
+  /* ---- A real match played in 3D. The manager hands the match to the 3D page (arena.html): who is playing, their
+     stats, the score so far. The 3D page never touches the save; it writes only a result, and this file books that
+     result like any other match. A match id ties the two together, so an old result can never land on a new match. ---- */
+  const A_MATCH = 'paintball-arena-match', A_RESULT = 'paintball-arena-result';
+  function play3d() {
+    const t = S.tour; if (!t || t.done || match || fmtN() !== 3 || S.ob) return;
+    const opp = t.entrants[1];
+    if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
+    const lv = t.live, ids = lineupIds(), mine = lineupStats();
+    lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
+    const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2,
+      label: t.league ? 'League match' : PB.roundName(PB.TIERS[t.tier].size, t.round),
+      mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i] })),
+      opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
+      opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
+    try { localStorage.removeItem(A_RESULT); localStorage.setItem(A_MATCH, JSON.stringify(pack)); } catch (e) { return; }
+    save();
+    window.location.href = 'arena.html?m=1';
+  }
+  // Back from the 3D page: book whatever points were played. A finished match is booked; a match left part-way keeps its score.
+  function arenaReturn() {
+    let r = null; try { const raw = localStorage.getItem(A_RESULT); if (!raw) return false; r = JSON.parse(raw); } catch (e) { return false; }
+    const t = S && S.tour, lv = t && t.live;
+    if (!r || !t || t.done || match || !lv || !lv.mid || r.mid !== lv.mid) return false;
+    try { localStorage.removeItem(A_RESULT); localStorage.removeItem(A_MATCH); } catch (e) { /* ignore */ }
+    const opp = t.entrants[1], m = { points: [], score: [lv.sa, lv.sb], won: false, live: true, shown: [lv.sa, lv.sb] }, ok = n => n === (n | 0) && n >= 0 && n < 6;
+    (Array.isArray(r.points) ? r.points : []).slice(0, 3).forEach(p => {
+      if (decided(m) || !p) return;
+      const w = p.w ? 0 : 1;
+      m.points.push({ winner: w, frames: [], shots: [], outs: (Array.isArray(p.outs) ? p.outs : []).filter(o => o && ok(o.who) && ok(o.by)).map(o => ({ t: 0, who: o.who, by: o.by })) });
+      m.score[w]++; lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; if (PB.PLANS[p.opp]) lv.lastOpp = p.opp;
+    });
+    delete lv.mid;
+    if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); }
+    else { lv.p3 = (lv.p3 || []).concat(m.points.map(p => ({ winner: p.winner, outs: p.outs }))); save(); }   // left part-way: keep these points for the players' records
+    tab = 'events';
+    return true;
+  }
+  window.addEventListener('pageshow', e => { if (e.persisted && S) render(); });   // coming back with the browser's Back button
   // Money that has to fit a narrow card: $9,950 stays as it is, $52,581 becomes $52.6k, $1,240,000 becomes $1.24m.
   const moneyK = n => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : Math.abs(n) >= 1e4 ? '$' + (n / 1e3).toFixed(1) + 'k' : money(n);
   // Bring something into view by scrolling the page up or down only. The browser's own scrollIntoView also slides
@@ -2285,7 +2327,7 @@
       const c = byId(id).car || (byId(id).car = {});
       ['m', 'w', 'pts', 'tags', 'outs', 'surv', 't', 'tw'].forEach(k => { if (!c[k]) c[k] = 0; });
       c.m++; if (m.won) c.w++;
-      m.points.forEach(pt => { c.pts++; c.tags += pt.outs.filter(o => o.by === i).length; if (pt.outs.some(o => o.who === i)) c.outs++; else c.surv++; });
+      (lv.p3 || []).concat(m.points).forEach(pt => { c.pts++; c.tags += pt.outs.filter(o => o.by === i).length; if (pt.outs.some(o => o.who === i)) c.outs++; else c.surv++; });
       if (t.done && !t.league) { c.t++; if (t.result === 'champ') c.tw++; }
     });
     S.form = (S.form || []).concat(m.won ? 1 : 0).slice(-6);
@@ -2569,6 +2611,7 @@
       case 'plan': S.plan = d.k; break;
       case 'sim': simMatch(true); return;
       case 'coach': simMatch(false); return;
+      case 'play3d': play3d(); return;
       case 'finish': finishTour(); save(); return;
       case 'speed': if (match && !(youOn(match.m.points[match.pt]) || {}).alive) { match.speed = match.speed === 1 ? 2 : match.speed === 2 ? 4 : 1; b.textContent = 'Speed ×' + match.speed; } return;
       case 'skip': if (match) { if (match.tut) tutEnd(false); finishLive(); endPlayback(); } return;
