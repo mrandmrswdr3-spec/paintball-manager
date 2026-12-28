@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 32, t: 'Your complex, in 3D', d: 'The Complex page now shows your stadium in 3D: seats, crowd, lights, scoreboard and sponsor boards that grow as you build. It is the home field you play on in the 3D game. Pick grass or turf.', go: 'arena.html' },
     { v: 31, t: '3D: three more maps, and a real look', d: 'Army with tanks, Apocalypse and Old West town. Every map now has textured ground and cover, shadows and a proper sky.', go: 'arena.html' },
     { v: 30, t: '3D: a real marker, and air', d: 'Your marker looks like one. Hold the trigger on a cheap marker and it runs short of air: paint sprays and drops. Fire in bursts, or buy a better body and tank.', go: 'arena.html' },
     { v: 29, t: '3D: new maps and bigger teams', d: 'Three new 3D maps: Warehouse, Woods and Boneyard. Play 3, 5, 7 or 10 a side in practice, and play your 5-player matches in 3D.', go: 'arena.html' },
@@ -849,6 +850,53 @@
       ${part('stands', 104, 104, 152, 38, 'SEATING', stands)}${ppl}${part('field', 96, 150, 168, 78, 'FIELD LOT', field)}${part('gym', 14, 150, 62, 70, 'GYM', gym)}${part('shop', 284, 150, 62, 70, 'PRO SHOP', shop)}${part('conc', 146, 240, 68, 18, 'FOOD', conc)}
     </svg>`;
   }
+  /* ---------- The complex, in 3D ----------
+     The Complex page shows the same model the 3D game puts round your home field. The 3D code is fetched only when
+     that page is opened. A device that cannot draw it keeps the flat picture. */
+  const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0 };
+  const cx3Sig = () => JSON.stringify([S.cx && S.cx.lv, cxJobs().map(j => j.k), S.color, S.name, Math.floor((S.fans || 0) / 20), S.sponsors, S.cx && S.cx.surface]);
+  function cx3Mount() {
+    const host = document.getElementById('cx3d');
+    if (!host) { if (cx3.raf) { cancelAnimationFrame(cx3.raf); cx3.raf = 0; } return; }
+    if (cx3.bad || !window.WebGLRenderingContext) return;
+    if (!cx3.mod) {
+      if (cx3.busy) return; cx3.busy = true;
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798437306'), import('./stadium.js?v=1798437306')])
+        .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
+        .catch(() => { cx3.bad = true; cx3.busy = false; });
+      return;
+    }
+    const T = cx3.mod.T, kit = cx3.mod.kit;
+    try {
+      if (!cx3.r) {
+        const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
+        const scene = new T.Scene(); scene.background = new T.Color(0xbfe3f7); scene.fog = new T.Fog(0xbfe3f7, 120, 320);
+        scene.add(new T.HemisphereLight(0xffffff, 0x54714f, 1.45)); const sun = new T.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-45, 80, 40); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+        const sc = sun.shadow.camera; sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 1; sc.far = 260; sc.updateProjectionMatrix(); scene.add(sun); scene.add(sun.target);
+        const gt = kit.tex('grass').clone(); gt.needsUpdate = true; gt.repeat.set(60, 60); const ground = new T.Mesh(new T.PlaneGeometry(420, 420), new T.MeshLambertMaterial({ map: gt, color: 0x4f9648 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.receiveShadow = true; scene.add(ground);
+        const cam = new T.PerspectiveCamera(40, 1.6, 1, 700); cx3.r = r; cx3.scene = scene; cx3.cam = cam; cx3.group = null;
+        const el = r.domElement; el.style.touchAction = 'pan-y'; el.setAttribute('aria-label', 'Your complex in 3D. Drag to turn it.');
+        el.addEventListener('pointerdown', e => { cx3.drag = e.clientX; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+        el.addEventListener('pointermove', e => { if (cx3.drag == null) return; cx3.ang -= (e.clientX - cx3.drag) * 0.008; cx3.drag = e.clientX; });
+        const end = () => { cx3.drag = null; cx3.rest = Date.now() + 2500; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      }
+      const el = cx3.r.domElement; if (el.parentNode !== host) { host.textContent = ''; host.appendChild(el); host.classList.add('on3d'); }
+      const sig = cx3Sig();
+      if (sig !== cx3.sig) {
+        if (cx3.group) { cx3.scene.remove(cx3.group); cx3.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+        const built = cxLv('field') > 0, W = 28, L = 38.2;
+        const grp = cx3.mod.build(T, kit, { W, L, lv: (S.cx && S.cx.lv) || {}, jobs: cxJobs().reduce((a, j) => { a[j.k] = true; return a; }, {}), color: S.color, name: S.name, fans: S.fans || 0, surface: S.cx && S.cx.surface, field: built,
+          sponsors: (S.sponsors || []).map(id => sponsorOf(id).name).filter(Boolean) });
+        if (!built) { kit.bx(grp, W, 0.08, L, kit.tm('noise', 0x9a7f58, 4), 0, 0, 0); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(c => kit.bx(grp, 0.2, 1.4, 0.2, 0xf2b705, c[0] * W / 2, 0.7, c[1] * L / 2)); }
+        kit.weld(grp); cx3.scene.add(grp); cx3.group = grp; cx3.sig = sig; cx3.r.shadowMap.needsUpdate = true;
+        cx3.R = 44 + cxLv('stands') * 8; cx3.H = 22 + cxLv('stands') * 5;
+      }
+      const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(w * 0.62); if (cx3.w !== w) { cx3.w = w; cx3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; cx3.cam.aspect = w / h; cx3.cam.updateProjectionMatrix(); }
+      if (!cx3.raf) { const loop = ts => { cx3.raf = requestAnimationFrame(loop); if (!document.getElementById('cx3d')) { cancelAnimationFrame(cx3.raf); cx3.raf = 0; return; }
+        const dt = Math.min(0.1, cx3.last ? (ts - cx3.last) / 1000 : 0.016); cx3.last = ts; if (cx3.drag == null && Date.now() > cx3.rest) cx3.ang += dt * 0.1;
+        cx3.cam.position.set(Math.sin(cx3.ang) * cx3.R, cx3.H, Math.cos(cx3.ang) * cx3.R); cx3.cam.lookAt(0, 3, 0); cx3.r.render(cx3.scene, cx3.cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
+    } catch (e) { cx3.bad = true; }
+  }
   function viewComplex() {
     const open = cxOpen(), jobs = cxJobs(), crew = cxCrew(), sel = CX[ui.cxSel] ? ui.cxSel : (jobs[0] ? jobs[0].k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
     const spots = { stands: [29, 37, 42, 14], field: [27, 53, 46, 29], gym: [4, 53, 17, 26], shop: [79, 53, 17, 26], conc: [38, 85, 24, 8] };
@@ -862,6 +910,7 @@
         <div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div><span class="tag ${l ? 'gold' : 'line'}">Level ${l} of 3</span></div>
         <div class="muted">${b.what}</div>
         ${l ? `<div><b>Now:</b> ${b.fx(l)}</div>` : ''}
+        ${k === 'field' && l ? `<div class="row"><b>Surface</b><span style="display:flex;gap:6px">${['grass', 'turf'].map(s => `<button class="btn small ${((S.cx && S.cx.surface) || 'grass') === s ? 'go' : ''}" data-act="cx-surface" data-s="${s}">${s === 'grass' ? 'Grass' : 'Turf'}</button>`).join('')}</span></div>` : ''}
         ${l < 3 ? `<div><b>${l ? 'Next' : 'Build'}: ${b.lv[l]}</b> · ${b.fx(l + 1)}</div><div class="row"><span class="muted">${money(b.cost[l])} · takes ${span(b.min[l])}</span><button class="btn small ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${mine ? 'Building…' : why || 'Build'}</button></div>` : '<div class="muted">Fully built.</div>'}
       </div>`;
     };
@@ -874,12 +923,12 @@
     const builders = open ? `<div class="card" style="gap:8px"><div class="row"><div class="eyebrow">Builders</div><span class="tag ${jobs.length < crew ? 'you' : 'line'}">${crew - jobs.length} of ${crew} free</span></div>${Array.from({ length: crew }, (_, i) => brow(i)).join('')}${hire}${jobs.length ? '<div class="muted">Building keeps going while you play, and while the game is closed.</div>' : ''}</div>` : '';
     const weekly = cxConc(), bits = [cxFans() ? '+' + cxFans() + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
     return `<div class="row"><h2>Complex</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
-      <div class="site">${cxArt()}${hot}</div>
+      <div class="site" id="cx3d">${cxArt()}${hot}</div>
       ${builders}
       ${banner}
       ${bits ? `<div class="muted" style="text-align:center">Every week the complex brings in ${bits}.</div>` : ''}
       ${row(sel)}${CX_ORDER.filter(k => k !== sel).map(row).join('')}
-      <div class="muted">Each builder does one job at a time. Tap a spot on the site to see it.</div>`;
+      <div class="muted">Each builder does one job at a time. Drag the picture to turn it. This is the home field you play on in 3D.</div>`;
   }
 
   // A season cup. Each season's cup gets its own metal and ribbon, so the case fills with different ones.
@@ -2010,6 +2059,7 @@
     paintTour();
     paintHot(ideas);
     paintToast();
+    cx3Mount();
   }
   function fitPart(m, k, it) {
     if (!m || !it || it.slot !== k || m[k] === it.id) return false;
@@ -2495,6 +2545,7 @@
       case 'sfx-test': sfx('bolt'); return;
       case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
+      case 'cx-surface': cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
       case 'cx-hire': { const n = cxCrew(), c = BUILDER_COST[n]; if (n >= MAX_BUILDERS || !cxOpen() || S.cash < c) return; S.cash -= c; book('out', 'Complex', 'Builder ' + (n + 1), c); cx().crew = n + 1; break; }
       case 'box-open': { const t = $('#box-text'); if (t) box.text = t.value; box.open = !box.open; box.msg = ''; if (box.open && box.mine == null) boxLoad(); break; }
@@ -2997,7 +3048,7 @@
       ctx.fillText(M.banner.toUpperCase(), W / 2, H / 2 + 2);
     }
   }
-  window.addEventListener('resize', () => { if (match) draw(); });
+  window.addEventListener('resize', () => { if (match) draw(); cx3Mount(); });
   window.__match = () => match;   // read-only, for the automated checks
   document.addEventListener('pointerdown', e => {
     const c = e.target && e.target.id === 'field' ? e.target : null; if (!c || !match || match.phase !== 'play' || !match.geo) return;
