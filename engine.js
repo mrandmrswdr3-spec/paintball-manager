@@ -38,9 +38,15 @@
   // Team sizes. Each slot has a role and a lane across the field (0 = snake side, 1 = dorito side).
   PB.FORMATS = {
     3: { roles: ['F', 'M', 'B'], x: [0.2, 0.8, 0.5] },
-    5: { roles: ['F', 'F', 'M', 'B', 'B'], x: [0.1, 0.9, 0.5, 0.3, 0.7] }
+    5: { roles: ['F', 'F', 'M', 'B', 'B'], x: [0.1, 0.9, 0.5, 0.3, 0.7] },
+    // Big pick-up games, played in the 3D game only. k is how much wider the field is than a 5-player field: the
+    // bunkers stay the same size, there are simply more lanes of them. Only one Front sits on the snake side.
+    7: { roles: ['F', 'F', 'M', 'M', 'M', 'B', 'B'], x: [0.08, 0.92, 0.5, 0.22, 0.78, 0.36, 0.64], k: 1.3 },
+    10: { roles: ['F', 'F', 'F', 'M', 'M', 'M', 'B', 'B', 'B', 'B'], x: [0.05, 0.95, 0.65, 0.45, 0.25, 0.85, 0.15, 0.35, 0.55, 0.75], k: 1.75 }
   };
-  PB.rolesFor = n => PB.FORMATS[n === 5 ? 5 : 3].roles;
+  const fmtOf = n => (n === 5 || n === 7 || n === 10) ? PB.FORMATS[n] : PB.FORMATS[3];
+  PB.fmtOf = fmtOf;
+  PB.rolesFor = n => fmtOf(n).roles;
 
   /* ---------- Fields ----------
      Every tournament is played on its own field. A field changes the sim in five plain ways, the same for both teams:
@@ -99,18 +105,31 @@
   // The field as the screen draws it: a bunker unit across and along (in field units), and how much longer than wide it is.
   PB.GEO = { ux: 0.0397, uy: 0.0291, asp: 1.365 };
   PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, near: 0.21, tag: 0.8, back: 0.42, rush: 0.68 };
+  /* A field can also bring its own cover (the 3D game's maps do):
+       kinds  [[half-width, half-depth], ...] in bunker units, in place of the four inflatable shapes
+       rk, ck which of those kinds stand in the rows on each side, and which on the 50 (those are shared, so shallow)
+       set    big pieces placed by hand: [x, y, kind, half-width, half-depth], mirrored to the other end
+     Without kinds a field is laid out exactly as before. */
   PB.bunkers = function (F, n) {
     const plain = !F || F === PB.FIELD0; F = F || PB.FIELD0;
-    const LN = PB.FORMATS[n === 5 ? 5 : 3].x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
+    const fm = fmtOf(n), kx = fm.k || 1, own = !!F.kinds;
+    const LN = fm.x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
     const mix = (a, b) => ((F.seed || 0) + a * 7 + b * 13) % 4, shape = li => li < mid ? (li % 2 ? 2 : 0) : ((LN.length - 1 - li) % 2 ? 0 : 2);
+    const from = (a, b, list) => list[((F.seed || 0) + a * 7 + b * 13) % list.length];
     // One bunker unit in field units, matching how the screen sizes the field inside its canvas.
-    const ux = PB.GEO.ux / (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))), uy = PB.GEO.uy / (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
-    const add = (x, y, kind, id) => out.push({ x, y, kind, id: id || '', hw: BK[kind][0] * ux, hh: BK[kind][1] * uy });
-    ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : mix(li, di); add(x, y, kind, (di ? 'm' : 'b') + li); add(x, 1 - y, kind, (di ? 'M' : 'B') + li); }));
-    LN.forEach((lx, li) => add(PB.laneX(lx, F), 0.5, plain ? (li === mid ? 3 : shape(li)) : mix(li, 2), 'c' + li));
+    const ux = PB.GEO.ux / (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))) / kx, uy = PB.GEO.uy / (plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)));
+    let gap = 1; if (own) for (let i = 1; i < LN.length; i++) gap = Math.min(gap, PB.laneX(LN[i], F) - PB.laneX(LN[i - 1], F));   // nothing wider than its lane
+    const add = own ? (x, y, kind, id) => out.push({ x, y, kind, id: id || '', hw: Math.min(F.kinds[kind][0] * ux, 0.4 * gap), hh: F.kinds[kind][1] * uy })
+      : (x, y, kind, id) => out.push({ x, y, kind, id: id || '', hw: BK[kind][0] * ux, hh: BK[kind][1] * uy });
+    ['back', 'mid'].forEach((k, di) => LN.forEach((lx, li) => { const x = PB.laneX(lx, F), y = PB.DEPTH[k] - 0.055, kind = plain ? (li === mid ? (di === 1 ? 3 : 1) : shape(li)) : own ? from(li, di, F.rk) : mix(li, di); add(x, y, kind, (di ? 'm' : 'b') + li); add(x, 1 - y, kind, (di ? 'M' : 'B') + li); }));
+    LN.forEach((lx, li) => add(PB.laneX(lx, F), 0.5, plain ? (li === mid ? 3 : shape(li)) : own ? from(li, 2, F.ck) : mix(li, 2), 'c' + li));
     (F.extra || []).forEach((e, i) => { if (out.some(q => q.y >= 0.5 && Math.abs(q.x - e[0]) < 0.1 && Math.abs(q.y - e[1]) < 0.07)) return; add(e[0], e[1], e[2], 'x' + i); add(1 - e[0], 1 - e[1], e[2], 'X' + i); });
+    (F.set || []).forEach((e, i) => { [[e[0], e[1], 's'], [1 - e[0], 1 - e[1], 'S']].forEach(v => out.push({ x: v[0], y: v[1], kind: e[2], id: v[2] + i, hw: e[3] * ux, hh: e[4] * uy, set: 1 })); });
+    if (kx !== 1) out.kx = kx;
     return out;
   };
+  // How big a field is next to the home field (1 by 1): the 3D game builds its field to this.
+  PB.fieldSize = (F, n) => { const plain = !F || F === PB.FIELD0; return { w: (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))) * (fmtOf(n).k || 1), l: plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)) }; };
   // Does the straight line a-b pass through bunker q? (Segment against a box.)
   function hitsBox(ax, ay, bx, by, q) {
     let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
@@ -128,7 +147,7 @@
     if (p.moving || p.free) return [0];   // a runner, or a player moving freely in real time, is wherever he stands
     const own = ownBk(p, B);
     if (!own) return [0];
-    const e = own.hw + PB.LOS.edge;
+    const e = own.hw + PB.LOS.edge / (B.kx || 1);
     if (p.you) return [p.out ? own.x + p.out * e - p.x : own.x - p.x];   // a player you control leans one way, or is tucked in tight
     return [own.x - e - p.x, own.x + e - p.x];
   };
@@ -221,12 +240,14 @@
   // A point is built in three steps so a coach can stop it and make a call: pointInit, pointRun (as many times as
   // needed), pointEnd. simulatePoint runs all three straight through and is unchanged for everyone who makes no call.
   PB.pointInit = function (A, B, planA, planB, field) {
-    const ps = [], n = A.length, fmt = PB.FORMATS[n === 5 ? 5 : 3], F = field || PB.FIELD0;
+    const ps = [], n = A.length, fmt = fmtOf(n), F = field || PB.FIELD0;
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt, F));
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt, F));
-    return { ps, n, F, bk: PB.bunkers(F, n), ticks: Math.round(PB.MAX_TICKS * F.len), t: 0, winner: -1, reason: 'elim', done: false,
+    const X0 = { ps, n, F, bk: PB.bunkers(F, n), ticks: Math.round(PB.MAX_TICKS * F.len), t: 0, winner: -1, reason: 'elim', done: false,
       frames: [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }], shots: [], outs: [],
       C: { t: 0, gi: 0, hot: {}, field: F, cov: [0, 0], tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] } };
+    if (fmt.k) X0.kx = fmt.k;   // a wider field (7 and 10 a side): distances across it count for more
+    return X0;
   };
   // Runs ticks until the point is decided, time runs out, or stop(X) says to pause after a tick. Returns true when paused.
   PB.pointRun = function (X, rand, stop) {
@@ -238,15 +259,16 @@
        decided here; the shot is handed back with its chance (ch) for the 3D game to fly as a real paintball.
        Without X.rt none of this runs and a point is exactly as before. */
     const RT = X.rt || null, rm = RT ? RT.m : 1, rT = RT ? RT.T : 1;
+    const kx = X.kx || 1, rv = (RT && RT.v) || 1;   // kx: how much wider than a 5-player field. rv: the 3D game's running speed for this field
     while (X.t < X.ticks && X.winner < 0) {
       const t = ++X.t;
       for (const p of ps) {
         if (!p.alive) continue;
         if (p.free) { if (p.moving) p.settled = 0; else p.settled++; }
         else if (p.moving) {
-          const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
+          const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx * kx, dy);
           const mud = F.wx === 'rain' ? 0.6 + 0.4 * p.st.spd / 99 : 1;   // in the mud a slow player bogs down much more than a fast one
-          const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len / rm;   // a longer field is a longer run
+          const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len / rm * rv;   // a longer field is a longer run
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
         } else p.settled++;
@@ -262,7 +284,7 @@
       // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
       // A runner whose man is out does not stand in the open: he ducks behind the nearest bunker.
       if (LOS && PB.PUSH.on) ps.forEach(p => { if (!p.alive || p.mark == null || ps[p.mark].alive || p.moving) return; p.mark = null;
-        let q = null, bd = 9; X.bk.forEach(b => { const d = Math.hypot(b.x - p.x, (b.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; q = b; } });
+        let q = null, bd = 9; X.bk.forEach(b => { const d = Math.hypot((b.x - p.x) * kx, (b.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; q = b; } });
         if (q) { p.tx = q.x; p.ty = clamp(q.y + (p.team === 0 ? 1 : -1) * PB.OPEN_BEHIND, 0.03, 0.97); p.moving = true; p.settled = 0; } });
       if (LOS && PB.PUSH.on) for (let team = 0; team < 2; team++) {
         const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
@@ -272,15 +294,15 @@
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
         ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2) return;
-          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot(q.x - p.x, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
+          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
-        best.mark = mark; best.tx = clamp(q.x + side * PB.PUSH.beside, 0.04, 0.96); best.ty = q.y; best.moving = true; best.settled = 0; best.blind = 0;
+        best.mark = mark; best.tx = clamp(q.x + side * PB.PUSH.beside / kx, 0.04, 0.96); best.ty = q.y; best.moving = true; best.settled = 0; best.blind = 0;
         (X.pushAt = X.pushAt || [0, 0])[team] = t; (X.moves = X.moves || []).push({ t, who: ps.indexOf(best), on: mark });
       }
       // Real time only: a runner whose man has moved keeps after him.
       if (RT && LOS) ps.forEach(p => { if (!p.alive || p.mark == null || p.moving) return; const q = ps[p.mark]; if (!q.alive) return;
-        if (Math.hypot(q.x - p.x, (q.y - p.y) * PB.GEO.asp) > PB.PUSH.near * 0.8) { p.tx = clamp(q.x + (p.x <= q.x ? -1 : 1) * PB.PUSH.beside, 0.04, 0.96); p.ty = q.y; p.moving = true; p.settled = 0; } });
+        if (Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp) > PB.PUSH.near * 0.8) { p.tx = clamp(q.x + (p.x <= q.x ? -1 : 1) * PB.PUSH.beside / kx, 0.04, 0.96); p.ty = q.y; p.moving = true; p.settled = 0; } });
       C.t = RT ? t / rT : t; C.hot = {};
       const order = ps.map((_, i) => i);
       for (let i = order.length - 1; i > 0; i--) {
@@ -318,7 +340,7 @@
           if (g.moving) w += 1.5;
           if (lead && lead !== s && lead.team === s.team && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
           if (s.mark === gi) w += 4;                                   // the man he is running down
-          if (LOS && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
+          if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
           w = Math.pow(w, clamp(1 + (C.com[s.team] - 50) / PB.TUNE.comAim, 0.4, 2));   // Communication: the right target gets picked more often
@@ -342,8 +364,8 @@
         C.gi = s.team + ':' + gi;
         // Point blank. Nobody stands two steps apart trading paint: the man who ran him down almost always gets the tag,
         // and if the defender shoots first he has an even chance to catch the runner. It is over in a moment.
-        const near = LOS && Math.hypot(s.x - g.x, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near;
-        const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT;
+        const near = LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near;
+        const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT * (kx > 1 ? clamp(1.5 - Math.abs(s.x - g.x) * kx * 0.75, 0.25, 1) : 1);   // on a wide field a shot right across it is a long one
         let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
         if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
         const hit = g.free ? false : rand() < pHit;

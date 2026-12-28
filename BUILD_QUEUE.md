@@ -485,3 +485,13 @@ NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only C
 - Resident to Doctor is now: Backyard 2,860 / County 7,160 / State 18,600 / Regional 46,510 / National 107,330 / World 250,430.
 - Why the price rises (unchanged, told to Tray): prices and pay both scale with the division, and each step costs about 1.6 times the one before.
 - Full manager set passes (28 suites).
+
+## IN PROGRESS 12/27: 3D maps and team sizes (Tray: "Build out more 3d maps. Warehouse / Woods / Paintball course with abandoned vehicles and planes. get 5v5 up and going and 7v7 and 10v 10"; then "do not copywrite or get us in legal trouble but use these maps for imspriration" with pictures; then "army map with tanks like WWW2 style. Apocalypse map. Old west town")
+- Calls made and told to Tray: 5v5 works in real matches and practice; 7v7 and 10v10 are 3D practice only (no manager format, guests fill the team). Pictures are ideas only: no layouts, names, logos or art copied; no film or game titles as map names; tanks carry no real insignia.
+- This release: Warehouse, Woods, Boneyard (vehicles and planes) + 3, 5, 7, 10 a side. NEXT RELEASE (queued, told to Tray): Army with tanks, Apocalypse, Old West town.
+- Engine done and checked (game3d/same.js): formats 7 and 10 (PB.FORMATS, PB.fmtOf, k = how much wider the field is), map-defined cover (field.kinds, rk, ck, set), PB.fieldSize, wide-field distances (X.kx), 3D run speed (X.rt.v). 1,600 same-seed 3- and 5-player points identical to the engine before.
+
+## Done 12/27: Staff locked for ever in a high division (Tray: "what do i hae to do to get the regional invite?" then "well that is a problem as i am well in the game and have not unlocked staff")
+- Cause (ours, from the seasons build): Staff and sponsors needed a Regional Major WIN, the Regional Major became invite only, and the invite went only to the tournament ABOVE your division. A team placed in the Regional League or higher could never be invited to it. Same dead end for the Nationals and level 3 buildings.
+- Fixed: Staff and sponsors open on reaching the Regional League (or winning the Regional Major). Level 3 buildings open on reaching the National League (or winning the Nationals). Top two are now invited to the LOWEST grand tournament they have never won, up to the one above their division, so every trophy can be reached.
+- New test divtest.js. Full manager set passes (29 suites). Released together with the engine changes for the 3D build (checked identical for 3 and 5 a side).

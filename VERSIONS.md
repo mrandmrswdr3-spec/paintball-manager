@@ -85,3 +85,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 77 | Dec 27 20:05 | Play real matches in 3D: third button on any 3-player match, result counts |
 | 78 | Dec 27 20:23 | 3D game: pointer stays captured after you are tagged; firing stops when you let go; two-finger look where a browser will not capture |
 | 79 | Dec 27 20:36 | Every career promotion and extra training costs 20% less |
+| 80 | Dec 27 21:55 | Staff and sponsors open in the Regional League; every grand tournament can now be reached |

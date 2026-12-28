@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 28, t: 'Staff unlocks in the Regional League', d: 'Staff and sponsors now open when you reach the Regional League. Top two in a league are invited to the lowest grand tournament they have not won yet.' },
     { v: 27, t: 'Promotions cost 20% less', d: 'Every career promotion and extra training is 20% cheaper.' },
     { v: 26, t: 'Play real matches in 3D', d: 'Any 3-player match now has a third button: Play it in 3D. You play it in first person against the team you drew, and the result counts.' },
     { v: 25, t: 'Sponsor day, camp and tryouts are a bonus', d: 'They no longer use up the week. The choice sits at the top of HQ all week: pick one, then run your week as usual. Sponsors are under Team › Sponsors.' },
@@ -565,6 +566,7 @@
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;
+  const inDiv = i => !!S && !!S.lg && S.lg.div >= i;   // playing in that league division or a higher one
   const LADDER = [
     { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
     { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
@@ -572,8 +574,8 @@
     { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
-    { k: 't3', n: 'Staff and sponsors', when: 'Win the Regional Major', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(3) },
-    { k: 't4', n: 'The big build', when: 'Win the National Championship', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => won(4) },
+    { k: 't3', n: 'Staff and sponsors', when: 'Reach the Regional League', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(3) || inDiv(3) },
+    { k: 't4', n: 'The big build', when: 'Reach the National League', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => won(4) || inDiv(4) },
     { k: 't5', n: 'Seasons', when: 'Win the World Cup', gives: 'A cup for the trophy case and a new, tougher season with bigger prizes.', ok: () => won(5) }
   ];
   const rung = k => { const r = LADDER.find(x => x.k === k); return !!S && !!r && r.ok(); };
@@ -704,7 +706,7 @@
   // neutral 60, which changes nothing in a match or in training.
   // S.hired is who is under contract (levels). S.staff is who is working this week: the same, unless a wage was missed.
   const hired = k => (S && S.hired && S.hired[k]) || 0;
-  const staffOpen = () => !!S && (S.trophies[PB.STAFF_TIER] > 0 || PB.STAFF_ORDER.some(k => hired(k) > 0));
+  const staffOpen = () => !!S && (S.trophies[PB.STAFF_TIER] > 0 || inDiv(PB.STAFF_TIER) || PB.STAFF_ORDER.some(k => hired(k) > 0));
   const wageOf = lv => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.STAFF_WAGE[lv - 1] / 10) * 10 : 0;
   const wageBill = () => PB.STAFF_ORDER.reduce((s, k) => s + wageOf(hired(k)), 0);
   const tally = (k, v) => { if (!S.wk) S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash }; S.wk[k] = (S.wk[k] || 0) + v; };
@@ -809,7 +811,7 @@
     if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
     if (k !== 'field' && l >= cxLv('field')) return 'Upgrade the field first';
     if (l === 1 && !rung('t2')) return 'Win the State Cup';
-    if (l === 2 && !rung('t4')) return 'Win the National Championship';
+    if (l === 2 && !rung('t4')) return 'Reach the National League';
     if (S.cash < CX[k].cost[l]) return 'Need ' + money(CX[k].cost[l]);
     return '';
   }
@@ -1301,7 +1303,7 @@
   }
 
   function viewStaff() {
-    if (!staffOpen()) return `<h2>Staff</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Staff can be hired after you win the <b>${esc(PB.TIERS[PB.STAFF_TIER].name)}</b>.</div></div>`;
+    if (!staffOpen()) return `<h2>Staff</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Staff can be hired once you reach the <b>${DIV_NAME[PB.STAFF_TIER]} League</b>.</div></div>`;
     return `<h2>Staff and home field</h2><p class="muted" style="margin:0">A hiring fee, then a wage every week. Wages now: <b>${money(wageBill())}</b> a week. Miss a wage and that person sits out the week.</p>` + PB.STAFF_ORDER.map(k => {
       const d = PB.STAFF[k], costs = d.cost || PB.STAFF_COST, lv = hired(k), max = lv >= costs.length, cost = max ? 0 : costs[lv], off = lv > 0 && !S.staff[k];
       return `<div class="card"><div class="row"><h3>${d.name}</h3><span class="pips">${costs.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>
@@ -1330,7 +1332,7 @@
       ${detail}</div>`;
   }
   function viewSponsors() {
-    if (!staffOpen()) return `<h2>Sponsors</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Sponsors come with a team manager. Staff can be hired after you win the <b>${esc(PB.TIERS[PB.STAFF_TIER].name)}</b>.</div></div>`;
+    if (!staffOpen()) return `<h2>Sponsors</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Sponsors come with a team manager. Staff can be hired once you reach the <b>${DIV_NAME[PB.STAFF_TIER]} League</b>.</div></div>`;
     const slots = S.staff.mgr, used = S.sponsors.length;
     return `<div class="row"><h2>Sponsors</h2><span class="tag ${slots ? 'gold' : 'line'}">${used} of ${slots} signed</span></div>
       <p class="muted" style="margin:0">Win a tournament and its sponsor wants in. Your team manager signs the deals: one per manager level. Sponsors pay at the start of every prep week.${slots ? '' : ' <b>Hire a team manager under Staff to sign any.</b>'}</p>` + PB.SPONSORS.map(sp => {
@@ -1575,6 +1577,10 @@
   const lgKind = () => lg() ? CAL[Math.min(CAL.length, lg().wk) - 1] : '';
   const lgMatchNo = () => CAL.slice(0, lg().wk).filter(k => k === 'L').length;       // 1..8 on a league week
   const lgPay = () => Math.round(PB.TIERS[lg().div].prize * LG_WIN / 10) * 10;
+  // The grand tournament the top two are invited to: the lowest one they have never won, up to the one above their
+  // division. (It used to be only the one above, which left a team that joined in a high division with no way to
+  // ever play the Regional Major or the Nationals.)
+  const lgGrand = () => { const up = Math.min(PB.TIERS.length - 1, lg().div + 1); if (up < GRAND) return null; for (let i = GRAND; i < up; i++) if (!((S.trophies || [])[i] > 0)) return i; return up; };
   function lgStart(yr) {
     const div = Math.min(PB.TIERS.length - 1, S.unlocked), tier = PB.TIERS[div];
     const rivals = PB.genOpponents(R, tier, 4, 5).map((o, i) => { o.players.forEach(p => { const d = [-3, -1, 1, 3][i]; p.spd += d; p.acc += d; p.sta += d; }); return { name: o.name, style: o.style, players: o.players, drop: o.drop, rating: PB.rating([o.players[0], o.players[2], o.players[3]]), w: 0, l: 0 }; });
@@ -1603,7 +1609,7 @@
     if (!S.lg) { if (!CLASSIC && (S.trophies[0] || 0) > 0) { lgStart(1); ui.lgNew = 1; } return; }
     const L = S.lg; if (lgKind() === 'L' && L.res[lgMatchNo() - 1] == null) return;      // a league match still to play (a tournament from before the league was finishing)
     L.wk++; L.sp = null; L.try = null;
-    if (L.wk === CAL.length) { const up = Math.min(PB.TIERS.length - 1, L.div + 1); L.invite = lgPos() <= 2 && up >= GRAND ? up : null; }
+    if (L.wk === CAL.length) L.invite = lgPos() <= 2 ? lgGrand() : null;
     if (L.wk > CAL.length) lgWrap();
   }
   function lgWrap() {
@@ -1667,7 +1673,7 @@
     else week = lgSpecialCard();
     const end = k !== 'L' && !S.tour ? `<button class="btn wide" data-act="week-end" ${prep ? 'disabled' : ''}>${prep ? 'Finish the week on HQ first' : 'End the week without a tournament'}</button>` : '';
     return `<div class="row"><h2>Season ${L.yr}</h2><span class="tag you">${DIV_NAME[L.div]} League</span></div>
-      <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}. Top two go up a division${Math.min(5, L.div + 1) >= GRAND ? ' and are invited to the ' + esc(PB.TIERS[Math.min(5, L.div + 1)].name) : ''}.</div>
+      <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}. Top two go up a division${lgGrand() != null ? ' and are invited to the ' + esc(PB.TIERS[lgGrand()].name) : ''}.</div>
       ${lgStrip()}${week}${end}
       <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>`;
   }
