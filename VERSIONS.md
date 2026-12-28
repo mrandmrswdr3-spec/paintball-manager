@@ -93,3 +93,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 85 | Dec 27 23:38 | 3D: sound no longer piles up when the device holds it back; levels checked on all maps and sizes |
 | 86 | Dec 27 23:55 | Your complex in 3D: stadium, crowd, lights, scoreboard and sponsor boards, on the Complex page and round your home field; grass or turf |
 | 87 | Dec 28 00:04 | Concessions: a menu to choose, a price on each dish, and a chef to hire |
+| 88 | Dec 28 00:29 | Three ways to win fans: adverts, faces of the team who post every week, and fan events that take a prep day |

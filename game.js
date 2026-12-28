@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 34, t: 'Three ways to win fans', d: 'On Team, under Sponsors: order adverts, pick up to three players to post for the team, or hold a fan event that takes the team a prep day.' },
     { v: 33, t: 'A menu, prices and a chef', d: 'Your food stand now has a menu. Swap dishes, set each price low, fair or high, and hire a chef. Low prices bring fans. High prices need a good chef.' },
     { v: 32, t: 'Your complex, in 3D', d: 'The Complex page now shows your stadium in 3D: seats, crowd, lights, scoreboard and sponsor boards that grow as you build. It is the home field you play on in the 3D game. Pick grass or turf.', go: 'arena.html' },
     { v: 31, t: '3D: three more maps, and a real look', d: 'Army with tanks, Apocalypse and Old West town. Every map now has textured ground and cover, shadows and a proper sky.', go: 'arena.html' },
@@ -723,12 +724,49 @@
   const fansOn = () => (S.fans || 0) > 0 || (S.trophies || []).some(n => n > 0);
   const merchPay = () => Math.round((S.fans || 0) * MERCH[S.merch || 0].per * cxMerch() / 10) * 10;
   const addFans = n => { S.fans = Math.max(0, Math.round((S.fans || 0) + n)); };
+  /* Three ways to win fans, besides winning. Adverts: a standing weekly order, money for fans. Faces of the team: up to
+     three players post every week; more tags and more followers pull more fans, their following never stops growing,
+     and now and then a clip takes off. Both are set once and run by themselves: no weekly clicking. A fan event is the
+     one that is a choice each week: the whole team gives up a prep day to meet people. All of it grows with your division. */
+  const ADS = [{ n: 'No adverts', c: 0, f: 0 }, { n: 'Flyers', c: 150, f: 6 }, { n: 'Radio spot', c: 600, f: 20 }, { n: 'Billboard', c: 2000, f: 55 }];
+  const fanK = () => 1 + 0.5 * (S.unlocked || 0), fanCostK = () => 1 + 0.6 * (S.unlocked || 0);
+  const adCost = i => Math.round(ADS[i].c * fanCostK() / 10) * 10, adFans = i => Math.round(ADS[i].f * fanK());
+  const FACES = 3, postFans = p => (1.5 + car(p).tags * 0.02 + Math.sqrt(p.soc || 0) * 0.04) * fanK();
+  const faces = () => (S.faces || []).filter(id => byId(id));
+  const socTxt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'm' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+  function facesWeek() {                       // run when a week closes
+    const rows = [];
+    faces().forEach(id => {
+      const p = byId(id), roll = R(), k = roll < 0.08 ? 4 : roll > 0.92 ? 0.2 : 0.8 + R() * 0.4, n = Math.max(1, Math.round(postFans(p) * k));
+      addFans(n); p.soc = Math.round((p.soc || 0) + n * 12); p.health = Math.max(0, p.health - 3);
+      rows.push({ n: first(p.name), f: n, k: k === 4 ? 1 : k === 0.2 ? -1 : 0 });
+    });
+    S.faces = faces(); S.fanLog = rows.length ? rows : null;
+  }
+  const FANEV = [
+    { k: 'meet', n: 'Meet and greet', c: 0, f: () => 8 + 2 * S.players.length },
+    { k: 'clinic', n: 'Kids clinic', c: 300, mood: 4, f: () => 14 + 3 * S.players.length },
+    { k: 'open', n: 'Open practice', c: 0, f: () => 10 + [0, 10, 25, 60][cxLv('stands')], need: () => cxLv('stands') ? '' : 'Needs seating' }];
+  const fanEvCost = e => Math.round(e.c * fanCostK() / 10) * 10, fanEvFans = e => Math.round(e.f() * fanK());
+  const fanEvWhy = e => (S.fanEvWk === (S.week || 0) ? 'One a week' : !prepping() || S.day > PB.PREP_DAYS ? 'No prep day left' : e.need && e.need() ? e.need() : S.cash < fanEvCost(e) ? 'Need ' + money(fanEvCost(e)) : '');
+  function fanGrow() {
+    const fs = faces(), list = S.players.slice().sort((x, y) => postFans(y) - postFans(x)), show = list.filter((p, i) => i < 6 || fs.includes(p.id));
+    return `<div class="eyebrow">Adverts · every week</div>
+      <div class="fgrid two">${ADS.map((a, i) => `<button class="btn small ${(S.ads || 0) === i ? 'go' : 'ghost'}" data-act="ads" data-i="${i}"><b>${a.n}</b>${i ? `<small>${money(adCost(i))} · +${adFans(i)} fans</small>` : '<small>&nbsp;</small>'}</button>`).join('')}</div>
+      <div class="eyebrow">Faces of the team · ${fs.length} of ${FACES}</div>
+      <div class="muted">They post every week. Shown: fans a week · followers. Costs 3 energy each.</div>
+      <div class="fgrid">${show.map(p => { const on = fs.includes(p.id); return `<button class="btn small ${on ? 'go' : 'ghost'}" data-act="face" data-id="${p.id}" ${!on && fs.length >= FACES ? 'disabled' : ''}><b>${esc(first(p.name))}</b><small>+${Math.round(postFans(p))} · ${socTxt(p.soc || 0)}</small></button>`; }).join('')}</div>
+      ${S.fanLog ? `<div class="muted">Last week: ${S.fanLog.map(r => esc(r.n) + ' +' + r.f + (r.k > 0 ? ', it took off' : r.k < 0 ? ', it fell flat' : '')).join(' · ')}</div>` : ''}
+      <div class="eyebrow">Fan event · the whole team gives a prep day</div>
+      ${FANEV.map(e => { const why = fanEvWhy(e); return `<div class="row"><span><b>${e.n}</b><br><span class="muted">+${fanEvFans(e)} fans${fanEvCost(e) ? ' · ' + money(fanEvCost(e)) : ''}${e.mood && moodOn() ? ' · mood up' : ''}</span></span><button class="btn small ${why ? '' : 'go'}" data-act="fanev" data-k="${e.k}" ${why ? 'disabled' : ''}>${why || 'Hold it'}</button></div>`; }).join('')}`;
+  }
   function fansCard() {
     if (!fansOn()) return '';
     const lv = S.merch || 0, next = MERCH[lv + 1];
     return `<div class="card"><div class="row"><div><div class="eyebrow">Fans</div><div class="ovr">${(S.fans || 0).toLocaleString('en-US')}</div></div><div style="text-align:right"><div class="eyebrow">Merchandise</div><b>${lv ? money(merchPay()) + ' a week' : 'Not selling yet'}</b></div></div>
       <div class="muted">Wins bring fans and titles bring a crowd. Losing sends a few home. <b>${MERCH[lv].name}</b>${lv ? ': ' + money(MERCH[lv].per * 100) + ' a week for every 100 fans.' : '. Fans are worth nothing until you sell them something.'}</div>
-      ${next ? `<button class="btn wide ${S.cash >= next.cost ? 'go' : ''}" data-act="merch" ${S.cash < next.cost ? 'disabled' : ''}>${esc(next.name)} · ${money(next.cost)} · ${money(next.per * 100)} per 100 fans</button>` : '<div class="muted">Your merchandise is as big as it gets.</div>'}</div>`;
+      ${next ? `<button class="btn wide ${S.cash >= next.cost ? 'go' : ''}" data-act="merch" ${S.cash < next.cost ? 'disabled' : ''}>${esc(next.name)} · ${money(next.cost)} · ${money(next.per * 100)} per 100 fans</button>` : '<div class="muted">Your merchandise is as big as it gets.</div>'}
+      ${fanGrow()}</div>`;
   }
   // Start of a week: pay everyone who can be paid, in order. Anyone unpaid sits out until next payday.
   function payroll() {
@@ -888,7 +926,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798437899'), import('./stadium.js?v=1798437899')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798439360'), import('./stadium.js?v=1798439360')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1161,7 +1199,7 @@
   }
   function dayLogCard() {
     const L = S.dayLog; if (!L) return '';
-    return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label)} results</div>${L.rows.map(r => {
+    return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label)} results</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${L.rows.map(r => {
       const bits = [];
       if (r.cash) bits.push('earned ' + money(r.cash));
       ['spd', 'acc', 'sta'].forEach(k => { if (r[k]) bits.push('+' + r[k] + ' ' + STAT_LONG[k]); });
@@ -2455,6 +2493,8 @@
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
     addFans(cxFans() + foodFans());
+    if (S.ads) { const c = adCost(S.ads); if (S.cash >= c) { S.cash -= c; addFans(adFans(S.ads)); book('out', 'Advertising', ADS[S.ads].n, c); } else S.ads = 0; }   // adverts stop by themselves when the money is not there
+    facesWeek();
     const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], food);
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
@@ -2577,6 +2617,11 @@
       case 'own-load': ownLoad(true); return;
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
       case 'cx-surface': cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
+      case 'ads': { const i = +d.i; if (!ADS[i]) return; S.ads = i; break; }
+      case 'face': { const id = +d.id, fs = faces(); if (!byId(id)) return; if (fs.includes(id)) S.faces = fs.filter(x => x !== id); else if (fs.length < FACES) S.faces = fs.concat(id); else return; break; }
+      case 'fanev': { const e = FANEV.find(x => x.k === d.k); if (!e || fanEvWhy(e)) return; const c = fanEvCost(e), n = fanEvFans(e); S.cash -= c; if (c) book('out', 'Advertising', e.n, c); addFans(n);
+        S.players.forEach(p => { p.health = Math.max(0, p.health - 2); if (e.mood && moodOn()) p.mood = PB.clamp(p.mood + e.mood, 0, 100); }); S.fanEvWk = S.week || 0;
+        S.dayLog = { label: 'Day ' + S.day, rows: [], note: e.n + ': the whole team met the fans. +' + n + ' fans' + (e.mood && moodOn() ? ', and spirits are up.' : '.') }; S.day++; break; }
       case 'food-next': { const m = foodMenu(), i = +d.i; if (!m[i]) return; const ok = FOOD_ORDER.filter(k => (FOOD[k].lv || 1) <= cxLv('conc') && !m.some((x, j) => j !== i && x.k === k)); m[i].k = ok[(ok.indexOf(m[i].k) + 1) % ok.length]; cx().menu = m; ui.cxSel = 'conc'; break; }
       case 'food-price': { const m = foodMenu(), i = +d.i, p = +d.p; if (!m[i] || !(p === 0 || p === 1 || p === 2)) return; m[i].p = p; cx().menu = m; ui.cxSel = 'conc'; break; }
       case 'chef-hire': { const l = chefLv(), c = chefCost(l); if (!cxLv('conc') || S.cash < c) return; S.cash -= c; cx().chef = l + 1; book('out', 'Complex', chefName(l + 1), c); ui.cxSel = 'conc'; break; }

@@ -529,7 +529,7 @@ Rules while he is away: test before every release; one release per finished piec
    - "The stadium needs to be impressive"
    - "The field needs to have the sponsor logos." / "Choose from tuff or grass" (turf or grass)
    - "The concession stands need menu options and pricing. A chef you can hire."
-6. "We need a way to attract fans." : "Player social media" / "Paid advertising" / "Fan events that take player time"
+6. DONE (v88). "We need a way to attract fans." : "Player social media" / "Paid advertising" / "Fan events that take player time"
 7. "Manager:"
    - "Player injuries"
    - "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
@@ -581,3 +581,12 @@ Sounding-board notes to keep giving him: this is many sessions of work; every ne
 - Chef: hired and trained on the concession card (S.cx.chef). Sells more of everything: +8%, +14%, +20%... toward +40%, never capped. Costs 1,500 x 1.8 per level (1,500 / 2,700 / 4,900 / 8,700 ...). Names: line cook, grill cook, sous chef, head chef, executive chef, then stars.
 - Saved as S.cx.menu = [{k, p}] and S.cx.chef. New test foodtest.js. Manager suites pass.
 - Not built: a separate price for every level of fan, wages for the chef, food shown in the 3D stadium.
+
+## Done 12/28 early: three ways to win fans (version 88) (Tray: "We need a way to attract fans. 1. Player social media 2. Paid advertising 3. Fan events that take player time")
+All three are on the Fans card (Team, Sponsors tab). Two are set once and then run by themselves, so the week did not get more buttons; the third is a real choice each week.
+- Adverts (S.ads 0..3): No adverts, Flyers, Radio spot, Billboard. A standing weekly order charged when the week closes, booked as Advertising in the P/L. Base 150 / 600 / 2,000 for +6 / +20 / +55 fans; cost x(1 + 0.6 per tier unlocked), fans x(1 + 0.5 per tier). If the cash is not there the order is cancelled instead of putting the team in debt.
+- Faces of the team (S.faces, up to 3 players; p.soc is his followers): they post every week by themselves. Fans a week each = (1.5 + 0.02 x career tags + 0.04 x square root of followers) x tier factor; followers grow 12 for each fan won, so a face keeps getting better and never caps. 8% of weeks a clip takes off (x4), 8% it falls flat (x0.2). Costs him 3 energy a week. The card shows last week's result (S.fanLog). First build was a "post of the week" button; changed before release because a free click every week is exactly the kind of chore Tray asked us to stop adding.
+- Fan event (one a week, S.fanEvWk): the whole team gives up a prep day (no work, no training that day; 2 energy each). Meet and greet: free. Kids clinic: costs money, more fans, mood +4 when mood is on. Open practice: needs seating, bigger with a bigger stand. The day shows on HQ as a one-line day result.
+- Size check at Regional level: a league win there is 16 to 32 fans; flyers +15 a week, radio +50, billboard +138 for $5,600; three veteran faces about +60; a meet and greet about +40.
+- New test fantest.js. All 37 manager suites pass (runall.sh in the test folder; hqtest2.js and tourtest.js are old and have failed at boot since the privacy screen, on every version).
+- Not built: sponsors paying for appearances, players asking for more money as they get famous (that is roster churn by another name, which Tray has not approved).
