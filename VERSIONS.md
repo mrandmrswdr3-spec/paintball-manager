@@ -97,3 +97,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 89 | Dec 28 00:49 | Player injuries: tired players get hurt, one stat is down while it heals, and you choose whether to play him hurt |
 | 90 | Dec 28 01:27 | Uniform designer, player numbers, 3D players rebuilt with names and numbers, create-a-shoe, and four gear partners whose gear keeps improving |
 | 91 | Dec 28 01:56 | Staff are people: names, levels with no top, courses, weekly staff recruits, an athletic trainer; and a buy-and-sell money loop closed |
+| 92 | Dec 28 02:11 | Host your own tournament: teams, invites, purse, referees, field and tickets, with a crowd sized by your seating and a host's report |

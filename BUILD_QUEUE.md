@@ -530,11 +530,11 @@ Rules while he is away: test before every release; one release per finished piec
    - "The field needs to have the sponsor logos." / "Choose from tuff or grass" (turf or grass)
    - "The concession stands need menu options and pricing. A chef you can hire."
 6. DONE (v88). "We need a way to attract fans." : "Player social media" / "Paid advertising" / "Fan events that take player time"
-7. "Manager:"
+7. DONE (v89 to v92). "Manager:"
    - DONE (v89). "Player injuries"
    - DONE (v90). "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
    - DONE (v91). "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
-   - "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
+   - DONE (v92). "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
 Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
 - "A second way into a grand tournament, such as winning the State Cup that season."
 - "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
@@ -627,3 +627,15 @@ Looking good came first, as he asked.
 - Tests: crewtest.js (new), stafftest and injtest updated, all 40 manager suites pass.
 - MY MISTAKE, caught by the tests before release: rewriting the staff screen cut out the weekly money card function (pnlCard) that sat between two functions. Put back from the backup; a check now compares the list of functions before and after big edits.
 - Not built: staff with more than one skill, staff asking for raises or leaving (that is churn, not approved), names on the staff meeting card.
+
+## Done 12/28: host your own tournament (version 92) (Tray: "Hosting tournaments: Hire the referee / Prep the field / Set the tournament structure. / Invite teams / Anything a normal event host would do.")
+- Where and when: a card at the top of the Tournaments page. Needs a field at your complex. Once a season, on any weekend that is not a league match (camp, sponsor or tryout weeks, or finals week if you were not invited). Before the league: every 8 weeks.
+- Six choices, each one tap, with the price on the button: Teams (4 or 8), Invite (local clubs, league teams, big names: one level down, same, one level up; big names are paid to come instead of paying entry), Purse (small, standard, big), Referees (volunteers, certified, pro crew), Field (as it is, fresh lines and nets, full dress), Tickets (free, $5, $10).
+- Three numbers sum it up before you commit: the crowd (and whether the seats are full), what you pay now, what comes in. Stars (1 to 5) come from referees and field.
+- The crowd wants to be: (a quarter of your fans + 40 per league level) x teams x who is invited x purse x stars x ticket price. Your seating caps it: 60 standing, then 250, 800, 2,500 by seating level. So the complex is what makes hosting pay.
+- Money: costs and the purse are paid when you announce it. When it ends, entry fees, tickets and food come in (food needs a food stand). If your own team wins, the purse comes back. Example at Regional with a grandstand, 3,000 fans, standard choices, 8 teams: a full 800, $12,000 in, $720 + $3,900 out.
+- Your team plays in it, on your home field (in 3D that is your own stadium). It is a normal bracket; winning it gives the usual fans but no trophy for the case and opens no door, so it cannot be used to skip the ladder. S.hosted and S.hostWins count them.
+- A host's report on the result screen: crowd, fans, each line of money, what the event made.
+- All of it is on the books under Hosting. Rules live in PB.HOST and PB.hostPlan (engine), so the numbers are tested without the screen.
+- Tests: hosttest.js (new), all 41 manager suites pass.
+- Not built: picking invited teams one by one, a name you type for the event, weather on the day, a trophy of your own design. Worth asking Tray which of those he misses.

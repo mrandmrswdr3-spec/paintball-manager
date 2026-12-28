@@ -945,6 +945,36 @@
     };
   };
 
+  /* ---- Hosting your own tournament. Everything a host decides, and what each choice costs and brings. Money is sized
+     by the tournament level the teams come from (P = that level's prize, F = its entry fee). ---- */
+  PB.HOST = {
+    size: [{ n: '4 teams', v: 4, draw: 1 }, { n: '8 teams', v: 8, draw: 1.3 }],
+    inv: [{ n: 'Local clubs', d: -1, draw: 0.7, pays: 1, app: 0 }, { n: 'League teams', d: 0, draw: 1, pays: 1, app: 0 }, { n: 'Big names', d: 1, draw: 1.5, pays: 0, app: 0.12 }],   // big names do not pay to enter: you pay them to come
+    purse: [{ n: 'Small', k: 0.3, draw: 0.85 }, { n: 'Standard', k: 0.6, draw: 1 }, { n: 'Big', k: 1, draw: 1.25 }],
+    refs: [{ n: 'Volunteers', k: 0, q: 0 }, { n: 'Certified refs', k: 0.06, q: 1 }, { n: 'Pro crew', k: 0.15, q: 2 }],
+    prep: [{ n: 'As it is', k: 0, q: 0 }, { n: 'Fresh lines and nets', k: 0.05, q: 1 }, { n: 'Full dress', k: 0.12, q: 2 }],
+    tix: [{ n: 'Free', p: 0, dem: 1 }, { n: '$5', p: 5, dem: 0.75 }, { n: '$10', p: 10, dem: 0.5 }],
+    seats: [60, 250, 800, 2500]                          // room for a crowd by seating level; level 0 is standing room along the netting
+  };
+  PB.HOST_KEYS = ['size', 'inv', 'purse', 'refs', 'prep', 'tix'];
+  PB.hostPick = c => { const o = {}; PB.HOST_KEYS.forEach(k => { const v = c && c[k]; o[k] = PB.HOST[k][v] ? v : (k === 'size' ? 0 : 1); }); return o; };
+  // The plan for an event: what it costs now, the crowd it should draw and what comes in. o: { tier, fans, stands, conc }.
+  PB.hostPlan = function (c, o) {
+    c = PB.hostPick(c);
+    const H = PB.HOST, size = H.size[c.size], inv = H.inv[c.inv], purse = H.purse[c.purse], refs = H.refs[c.refs], prep = H.prep[c.prep], tix = H.tix[c.tix];
+    const base = clamp(o.tier | 0, 0, PB.TIERS.length - 1), tier = clamp(base + inv.d, 0, PB.TIERS.length - 1), T = PB.TIERS[base], r10 = v => Math.round(v / 10) * 10;
+    const stars = 1 + refs.q + prep.q, seats = H.seats[clamp(o.stands | 0, 0, 3)];
+    const want = ((o.fans || 0) * 0.25 + 40 * (base + 1)) * size.draw * inv.draw * purse.draw * (0.7 + 0.1 * stars) * tix.dem;
+    const crowd = Math.round(Math.min(seats, want)), others = size.v - 1;
+    const out = { tier, size: size.v, stars, seats, want: Math.round(want), crowd,
+      cost: r10(T.prize * (refs.k + prep.k)) + r10(T.prize * inv.app) * others,           // paid when you announce it
+      purse: r10(T.prize * purse.k),                                                       // paid out at the end, unless your own team wins it
+      entry: r10(T.fee * inv.pays) * others, gate: crowd * tix.p, food: Math.round(crowd * 1.5 * (o.conc | 0)),
+      fans: Math.round(crowd * 0.15 * stars / 3) };
+    out.take = out.entry + out.gate + out.food;
+    return out;
+  };
+
   /* ---- How the team looks. Drawing helpers shared by the manager and the 3D game. They touch nothing but the canvas
      context they are handed. Every pattern, shoe and number here is our own drawing: no real brand's marks. ---- */
   PB.KIT_PATS = [

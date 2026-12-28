@@ -450,6 +450,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 38, t: 'Host your own tournament', d: 'Once a season, on a weekend with no league match: pick the teams, the purse, the referees, the field and the tickets. Your seats set the crowd. On the Tournaments page.' },
     { v: 37, t: 'Staff are people now', d: 'Each has a name and a level with no top. They get better with weeks on the job or on a course, new people look for work every week, and an athletic trainer keeps players fit.' },
     { v: 36, t: 'Uniforms, numbers and gear partners', d: 'In the Gear room, under Team: design your uniform, and work with partners on shoes, masks and markers that keep getting better. Your players wear their names and numbers in 3D.' },
     { v: 35, t: 'Injuries', d: 'Players can pick up a knock in a match. Tired players get hurt far more, so rest matters. A hurt player can still play, but it can get worse.' },
@@ -943,7 +944,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798444567'), import('./stadium.js?v=1798444567')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798445461'), import('./stadium.js?v=1798445461')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1023,7 +1024,7 @@
     return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
   }
   function viewHQ() {
-    const t = S.tour, tier = PB.TIERS[t ? t.tier : S.unlocked];
+    const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
       ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">Start the next week</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
       : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]}</h2><div class="muted">You are ${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
@@ -1925,6 +1926,60 @@
       <div>${z.promo ? '<b>Promoted</b> to the ' + DIV_NAME[Math.min(5, z.div + 1)] + ' League. ' : 'You stay in the ' + DIV_NAME[z.div] + ' League. '}${z.cash ? money(z.cash) + ' in league prize money. ' : ''}A new season starts now, against new rivals.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>`;
   }
 
+  /* ---- Hosting. Once a season, on a weekend with no league match, you run your own tournament at your complex: who is
+     invited, how many, the purse, the referees, the field, the tickets. Your team plays in it. The crowd is limited by
+     your seating, so the complex is what makes hosting pay. ---- */
+  const tierOf = t => t.host ? Object.assign({}, PB.TIERS[t.tier], { name: t.host.name, size: t.host.size, fee: 0, prize: 0 }) : PB.TIERS[t.tier];
+  const hostName = () => first(S.name) + ' Invitational';
+  const hostCtx = () => ({ tier: PB.clamp(lg() ? lg().div : S.unlocked, 0, PB.TIERS.length - 1), fans: S.fans || 0, stands: cxLv('stands'), conc: cxLv('conc') });
+  const hostUsed = () => lg() ? !!lg().hosted : !!S.hostWk && (S.week || 1) - S.hostWk < 8;
+  const hostWhy = () => !cxLv('field') ? 'Build a field at your complex first' : prepping() ? 'Finish prep week first' : lg() && lgKind() === 'L' ? 'Not on a league weekend' : lg() && lgKind() === 'G' && lg().invite != null ? 'You are invited to a grand tournament' : hostUsed() ? (lg() ? 'One a season, and this season\'s is done' : 'Wait a few weeks before the next one') : '';
+  function hostCard() {
+    if (!cxOpen()) return '';
+    const why = hostWhy();
+    if (!cxLv('field') || hostUsed()) return `<div class="card soft"><div class="row"><h3>Host your own</h3><span class="tag line">${hostUsed() ? 'Done' : 'Locked'}</span></div><div class="muted">${why}.</div></div>`;
+    const c = PB.hostPick(ui.host), p = PB.hostPlan(c, hostCtx()), H = PB.HOST, T = PB.TIERS[hostCtx().tier], need = p.cost + p.purse;
+    const opt = (k, label) => `<div class="hostrow"><span class="eyebrow">${label}</span><div class="hostopts n${H[k].length}">${H[k].map((o, i) => {
+      const alt = PB.hostPlan(Object.assign({}, c, { [k]: i }), hostCtx());
+      const sub = k === 'purse' ? moneyK(alt.purse) : k === 'refs' || k === 'prep' ? (o.k ? moneyK(Math.round(T.prize * o.k / 10) * 10) : 'free') : k === 'inv' ? 'rated ' + PB.TIERS[alt.tier].rating : k === 'size' ? '' : '';
+      return `<button data-act="host-set" data-k="${k}" data-v="${i}" aria-pressed="${c[k] === i}"><b>${o.n}</b>${sub ? `<small>${sub}</small>` : ''}</button>`; }).join('')}</div></div>`;
+    const go = n => { const short = n === 5 && (S.players.length < 5 || !rung('t2')), poor = S.cash < need;
+      return `<button class="btn ${why || short || poor ? '' : 'go'} wide" data-act="host-go" data-n="${n}" ${why || short || poor ? 'disabled' : ''}>${short ? '5-player · not yet' : poor ? 'Need ' + moneyK(need) : 'Host it · ' + n + '-player'}</button>`; };
+    return `<div class="card" id="hostcard"><div class="row"><div><div class="eyebrow">Host your own · once a season</div><h3>${esc(hostName())}</h3></div><span class="stars" aria-label="${p.stars} of 5 stars">${'★'.repeat(p.stars)}<i>${'★'.repeat(5 - p.stars)}</i></span></div>
+      ${opt('size', 'Teams')}${opt('inv', 'Invite')}${opt('purse', 'Purse')}${opt('refs', 'Referees')}${opt('prep', 'Field')}${opt('tix', 'Tickets')}
+      <div class="hostsum"><div><span>Crowd</span><b>${p.crowd.toLocaleString('en-US')}</b><small>${p.want > p.seats ? 'full: ' + p.seats.toLocaleString('en-US') + ' seats' : 'of ' + p.seats.toLocaleString('en-US') + ' seats'}</small></div><div><span>Pay now</span><b>${moneyK(need)}</b><small>${moneyK(p.purse)} is the purse</small></div><div><span>Comes in</span><b>${moneyK(p.take)}</b><small>+${p.fans} fans</small></div></div>
+      <div class="muted">Win it yourself and the purse comes back.${why ? ' <b>' + why + '.</b>' : ''}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${go(3)}${go(5)}</div></div>`;
+  }
+  function hostGo(n) {
+    n = n === 5 ? 5 : 3; if (hostWhy() || S.tour || (n === 5 && (!five() || !rung('t2')))) return;
+    const c = PB.hostPick(ui.host), p = PB.hostPlan(c, hostCtx()), need = p.cost + p.purse; if (S.cash < need) return;
+    S.cash -= need; tally('fee', need); if (p.cost) book('out', 'Hosting', 'Referees, field and visiting teams', p.cost); book('out', 'Hosting', 'Purse set aside', p.purse);
+    const tier = Object.assign({}, PB.TIERS[p.tier], { size: p.size });
+    S.tour = { tier: p.tier, n, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, p.size - 1, n)), rounds: [], done: false, result: null, champ: '', host: { name: hostName(), size: p.size, c, plan: p } };
+    if (lg()) lg().hosted = 1; S.hostWk = S.week || 1; S.last = null; S.dayLog = null;
+    rollRound();
+  }
+  // The event is over: the money comes in, the fans go home happy, and the purse comes back if your own team won it.
+  function hostSettle(t, won) {
+    const p = t.host.plan, back = won ? p.purse : 0;
+    S.cash += p.take + back; tally('prize', p.take + back);
+    if (p.entry) book('in', 'Hosting', 'Entry fees · ' + (p.size - 1) + ' teams', p.entry);
+    if (p.gate) book('in', 'Hosting', 'Tickets · crowd of ' + p.crowd.toLocaleString('en-US'), p.gate);
+    if (p.food) book('in', 'Hosting', 'Food stands', p.food);
+    if (back) book('in', 'Hosting', 'Purse: your team won it', back);
+    addFans(p.fans); t.host.won = won; S.hosted = (S.hosted || 0) + 1; if (won) S.hostWins = (S.hostWins || 0) + 1;
+  }
+  function hostReport(t) {
+    const p = t.host.plan, won = t.host.won, net = p.take + (won ? 0 : -p.purse) - p.cost;
+    const row = (l, v, neg) => v ? `<div class="row"><span class="muted">${l}</span><span>${neg ? '−' : ''}${money(v)}</span></div>` : '';
+    return `<div class="card"><div class="row"><div class="eyebrow">Host's report</div><span class="stars">${'★'.repeat(p.stars)}<i>${'★'.repeat(5 - p.stars)}</i></span></div>
+      <div><b>${p.crowd.toLocaleString('en-US')}</b> came to watch${p.want > p.seats ? ', and more were turned away: every seat was taken' : ''}. <b>+${p.fans} fans.</b></div>
+      ${row('Entry fees', p.entry)}${row('Tickets', p.gate)}${row('Food stands', p.food)}${row('Referees, field and teams', p.cost, true)}${won ? '' : row('Purse paid to ' + esc(t.champ || 'the winners'), p.purse, true)}
+      <div class="row" style="border-top:2px solid var(--ink);padding-top:8px"><b>${net >= 0 ? 'The event made' : 'The event lost'}</b><b style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}">${money(Math.abs(net))}</b></div>
+      ${won ? '<div class="muted">Your team won it, so the purse stayed home.</div>' : ''}</div>`;
+  }
+
   function viewEvents() {
     if (S.tour) return viewTour();
     const rating = teamRating(), prep = prepping(), left = PB.PREP_DAYS + 1 - S.day;
@@ -1932,7 +1987,7 @@
     // An invite handed out under the old rule (always the tournament above your division) is put right: the lowest one never won.
     if (L && kind === 'G' && L.invite != null && !L.champ && !S.tour) { const g0 = lgGrand(); if (g0 != null && g0 < L.invite) { L.invite = g0; save(); } }
     return (L ? lgCard() + `<h2>Tournaments</h2><p class="muted" style="margin:0">${kind === 'L' ? 'This is a league week, so the open tournaments are closed.' : 'Open tournaments can be entered this week. The grand tournaments are invite only.'}${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`
-      : `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`) + PB.TIERS.map((t, i) => {
+      : `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`) + hostCard() + PB.TIERS.map((t, i) => {
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, shut = L && (kind === 'L' || (grand && !invited));
       const locked = L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked, enough = S.players.length >= 5, five5 = rung('t2');
       const btn = n => { const poor = S.cash < feeFor(i, n), short = n === 5 && (!enough || !five5);
@@ -1958,7 +2013,7 @@
   }
 
   function viewTour() {
-    const t = S.tour, tier = PB.TIERS[t.tier];
+    const t = S.tour, tier = tierOf(t);
     const played = t.rounds.map(r => `<div class="eyebrow" style="margin-top:6px">${r.name}</div>` + r.res.map(m => {
       const aw = m.sa > m.sb;
       return `<div class="m"><span class="${aw ? 'w' : ''} ${m.you ? 'me' : ''}">${esc(m.a)}</span><span class="num">${m.sa}–${m.sb}</span><span class="${aw ? '' : 'w'}" style="text-align:right">${esc(m.b)}</span></div>`;
@@ -1976,7 +2031,8 @@
       const unlockedNew = champ && t.tier < PB.TIERS.length - 1 && S.trophies[t.tier] === 1;
       return `<div class="eyebrow">${esc(tier.name)}</div>
         <div class="title">${champ ? '<em>Champions!</em>' : 'Out in the ' + esc(t.result.toLowerCase())}</div>
-        ${champ ? `<p style="margin:0">${money(t.paid != null ? t.paid : prizeOf(t.tier, t.n))} prize money is in the bank.${unlockedNew ? ' <b>' + esc(PB.TIERS[t.tier + 1].name) + '</b> is now unlocked.' : ''}${t.tier === PB.TIERS.length - 1 ? ' You won the biggest event in paintball.' : ''}</p>${t.cup ? `<div class="card" style="border-color:var(--gold)"><div class="cup">${cupArt(t.cup)}</div><div class="eyebrow" style="text-align:center">Season ${t.cup} champions</div><div style="text-align:center">The cup is in your trophy case. <b>Season ${t.cup + 1}</b> starts now: every team is better and the prize money is bigger.</div></div>` : ''}` : `<p style="margin:0">${esc(t.champ)} took the title. Upgrade, train, and come back.</p>`}
+        ${t.host ? hostReport(t) : ''}
+        ${champ && t.host ? '<p style="margin:0">You won your own tournament.</p>' : champ ? `<p style="margin:0">${money(t.paid != null ? t.paid : prizeOf(t.tier, t.n))} prize money is in the bank.${unlockedNew ? ' <b>' + esc(PB.TIERS[t.tier + 1].name) + '</b> is now unlocked.' : ''}${t.tier === PB.TIERS.length - 1 ? ' You won the biggest event in paintball.' : ''}</p>${t.cup ? `<div class="card" style="border-color:var(--gold)"><div class="cup">${cupArt(t.cup)}</div><div class="eyebrow" style="text-align:center">Season ${t.cup} champions</div><div style="text-align:center">The cup is in your trophy case. <b>Season ${t.cup + 1}</b> starts now: every team is better and the prize money is bigger.</div></div>` : ''}` : `<p style="margin:0">${esc(t.champ)} took the title. Upgrade, train, and come back.</p>`}
         ${lastCard()}
         <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}</div></div>
         <button class="btn go wide" data-act="finish">Back to HQ</button>`;
@@ -2002,7 +2058,7 @@
         ${t.report ? '<div class="muted">Your scout is right about ' + Math.round(t.q * 100) + '% of the time.</div>' : ''}</div>
       <div class="card soft"><div class="eyebrow">Team rankings · ${t.entrants.length} teams left</div>${rankings}</div>
       <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}${upcoming.length ? '<div class="eyebrow" style="margin-top:6px">Also this round</div>' + upcoming.join('') : ''}</div></div>` : '';
-    return `<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n === 5 ? '5-player · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${money(t.league ? lgPay() : prizeOf(t.tier, t.n))} to win</span></div>
+    return `<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n === 5 ? '5-player · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${t.host ? 'Your event · crowd of ' + t.host.plan.crowd.toLocaleString('en-US') : money(t.league ? lgPay() : prizeOf(t.tier, t.n)) + ' to win'}</span></div>
       ${t.rounds.length && S.last ? `<div class="muted">Last round: ${S.last.won ? 'won' : 'lost'} ${S.last.score[0]}–${S.last.score[1]} vs ${esc(S.last.opp)}${S.last.cash ? ', earned ' + money(S.last.cash) : ''}.</div>` : ''}
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
@@ -2328,7 +2384,7 @@
     const lv = t.live, ids = lineupIds(), mine = lineupStats();
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
     const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2,
-      label: t.league ? 'League match' : PB.roundName(PB.TIERS[t.tier].size, t.round),
+      label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
       opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
@@ -2543,9 +2599,9 @@
   }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
-    const tier = PB.TIERS[t.tier], E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
+    const tier = tierOf(t), E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
     const rn = t.league ? 'League match' : PB.roundName(tier.size, t.round);
-    const ids = lineupIds().slice(), prize = prizeOf(t.tier, t.n);
+    const ids = lineupIds().slice(), prize = t.host ? 0 : prizeOf(t.tier, t.n);   // at your own event the money is the gate, not a prize
 
     // Book the result first, so a reload mid-animation cannot replay the match.
     const round = { name: rn, res: [{ a: S.name, b: opp.name, sa: m.score[0], sb: m.score[1], you: true }] };
@@ -2562,9 +2618,11 @@
     } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; S.trophies[t.tier]++; addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
-        if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
-        if (lg()) { if (t.tier >= GRAND) lg().champ = 1; }      // with the league on, divisions move you up, and a grand title makes it certain
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host) S.trophies[t.tier]++; addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
+        if (t.host) { /* your own event: no trophy for the case, no door opened */ }
+        else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
+        if (t.host) { /* nothing */ }
+        else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; }      // with the league on, divisions move you up, and a grand title makes it certain
         else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
     } else {
@@ -2575,7 +2633,8 @@
       while (F.length > 1) { F = runBracketRound(F, PB.roundName(tier.size, r), t.rounds); r++; }
       t.champ = F[0].name;
     }
-    S.cash += cash; tally('prize', cash); book('in', 'Prize money', t.league ? 'League match' : PB.TIERS[S.tour ? S.tour.tier : S.unlocked].name, cash);
+    if (t.host && t.done) hostSettle(t, t.result === 'champ');
+    S.cash += cash; tally('prize', cash); book('in', 'Prize money', t.league ? 'League match' : tier.name, cash);
     ids.forEach((id, i) => {
       const c = byId(id).car || (byId(id).car = {});
       ['m', 'w', 'pts', 'tags', 'outs', 'surv', 't', 'tw'].forEach(k => { if (!c[k]) c[k] = 0; });
@@ -2904,6 +2963,8 @@
       }
       case 'enter': enter(+d.i, +d.n); break;
       case 'lg-enter': lgEnter(+d.n); break;
+      case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
+      case 'host-go': hostGo(+d.n); break;
       case 'lg-sp': lgSpecial(d.k); break;
       case 'lg-ok': S.lgLast = null; ui.lgNew = 0; break;
       case 'week-end': endWeek(); save(); return;
