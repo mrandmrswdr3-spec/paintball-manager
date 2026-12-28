@@ -729,3 +729,14 @@ Looking good came first, as he asked.
 - NOT changed, flagged for the lawyer instead: the top tournament is called the World Cup, which is also what the real national league calls its biggest event. The phrase is used by several paintball events and every other sport, and it is the goal of the whole game, so Claude left it for a lawyer's view and Tray's call.
 - Tests: nametest.js (new, 23 checks: the old names are nowhere in the code except the one line that renames old saves; new games draw the new teams; a save that met the old names is renamed on load and nothing else in it changes), all manager suites, a real match through the 3D game.
 
+## THE LIST, 12/27 late night: FINISHED 12/28 05:32 Central (versions 82 to 100)
+Every item Tray listed is released. Nothing on it is left to build. No further overnight check-ins are scheduled.
+- Waiting on Tray (not Claude's to do):
+  - Play it. Nothing from version 78 on has been played by a person: the pointer fix, the maps, the big team sizes, the marker and air, the stadium, food, fans, injuries, uniforms, staff, hosting, the books, flanking, the radar, weather.
+  - Legal: book a lawyer and hand over the brief; decide what contact details go on the privacy policy; decide who may play until then.
+  - A delete-my-account function and a rule for clearing old records need his database sign-in.
+  - The "World Cup" name: keep or change (the real national league's biggest event has the same name).
+  - Still unanswered from before: which browser he plays the 3D game in; whether Staff opened after reload; his son's sliding money screen; the wrench sound; Google sign-in from the Home Screen copy.
+- Asked about but NOT approved, so not built: the one-choice week; players ageing out, quitting, asking for raises or being recruited away.
+- Ideas left in the 3D queue, none of them asked for on the list: reload and crouch; teammates who get better with level and who flank; rain and wind sound; a radar that turns with you; a server-side check on team names.
+
