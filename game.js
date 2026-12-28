@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 35, t: 'Injuries', d: 'Players can pick up a knock in a match. Tired players get hurt far more, so rest matters. A hurt player can still play, but it can get worse.' },
     { v: 34, t: 'Three ways to win fans', d: 'On Team, under Sponsors: order adverts, pick up to three players to post for the team, or hold a fan event that takes the team a prep day.' },
     { v: 33, t: 'A menu, prices and a chef', d: 'Your food stand now has a menu. Swap dishes, set each price low, fair or high, and hire a chef. Low prices bring fans. High prices need a good chef.' },
     { v: 32, t: 'Your complex, in 3D', d: 'The Complex page now shows your stadium in 3D: seats, crowd, lights, scoreboard and sponsor boards that grow as you build. It is the home field you play on in the 3D game. Pick grass or turf.', go: 'arena.html' },
@@ -780,7 +781,11 @@
   const MOOD_CLS = { 'Fired up': 'good', Steady: 'steady', Unhappy: 'ok', 'Wants out': 'bad' };
   const meters = p => { const ml = PB.moodLevel(p.mood); return `<div class="meters"${moodOn() ? '' : ' style="grid-template-columns:1fr"'}>${moodOn() ? meter('Mood', p.mood, { cls: MOOD_CLS[ml.name] || ml.cls }) : ''}${meter('Health', p.health, PB.healthLevel(p.health))}</div>`; };
   // On the main page a player only speaks up when something is wrong; the detail lives on his own page.
-  const flag = p => { const ml = PB.moodLevel(p.mood), hl = PB.healthLevel(p.health), bits = [moodOn() && ml.d < 0 ? ml.name : '', hl.d <= -5 ? hl.name : ''].filter(Boolean); return bits.length ? `<button class="chip down flagbtn" data-act="open-player" data-id="${p.id}">${bits.join(' and ')} · see why ›</button>` : ''; };
+  // Injuries start with the league, so a first-week team never meets one. Care is the trainer's level (0 until one is hired).
+  const injOn = () => !!S.lg, injCare = () => (S.staff && S.staff.trainer) || 0;
+  const wks = n => n + ' week' + (n === 1 ? '' : 's');
+  const hurtLines = L => (L.hurt || []).map(h => `<div><span class="chip down" style="white-space:normal">${esc(first(h.name))}: ${esc(h.n.toLowerCase())}${h.worse ? ' got worse' : ''} · ${wks(h.w)}${h.k ? ' · ' + STAT_LONG[h.k] + ' −' + PB.INJ.pen : ''}</span></div>`).join('');
+  const flag = p => { const ml = PB.moodLevel(p.mood), hl = PB.healthLevel(p.health), bits = [p.inj ? p.inj.n + ' (' + wks(p.inj.w) + ')' : '', moodOn() && ml.d < 0 ? ml.name : '', hl.d <= -5 ? hl.name : ''].filter(Boolean); return bits.length ? `<button class="chip down flagbtn" data-act="open-player" data-id="${p.id}">${bits.join(' and ')} · see why ›</button>` : ''; };
   // What moves his mood, at a glance: each thing he plays for, green when met and red when not.
   const wantLine = p => { const ml = PB.moodLevel(p.mood); return `<div class="wantline"><span class="muted">${ml.name}${ml.d ? ' (' + (ml.d > 0 ? '+' : '') + ml.d + ' all stats)' : ''} · plays for</span>${(p.wants || []).map(k => { const w = PB.wantStatus(S, p, k); return `<span class="chip ${w.ok ? 'up' : 'down'}">${w.ok ? '✓' : '✗'} ${PB.WANT_NAME[k]}</span>`; }).join('')}</div>`; };
   function jobSeg(p) {
@@ -926,7 +931,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798439360'), import('./stadium.js?v=1798439360')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798440571'), import('./stadium.js?v=1798440571')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1190,6 +1195,7 @@
     return `<div class="card" data-tour="prep">
       <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : 'the tournament'}</span></div>
       ${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
+      ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       <div class="muted">Pick a plan, or set each player yourself. Then run the day.</div>
       ${planRow()}
       ${(S.week || 1) > 1 ? goalLine() : ''}
@@ -1218,7 +1224,7 @@
         if (cxRest()) p.health = Math.min(100, p.health + cxRest());
         const r = rows[p.id] || (rows[p.id] = { n: p.name, cash: 0, spd: 0, acc: 0, sta: 0, miss: 0, raise: 0, rest: 0 });
         const j = S.jobs[p.id] || 'work';
-        if (j === 'rest') { p.health = Math.min(100, p.health + PB.ENERGY.rest); p.rested = (p.rested || 0) + 1; r.rest++; S.jobs[p.id] = S.jobBack[p.id] || 'work'; return; }
+        if (j === 'rest') { p.health = Math.min(100, p.health + PB.ENERGY.rest); p.rested = (p.rested || 0) + 1; r.rest++; if (p.inj) p.inj.r = (p.inj.r || 0) + 1; S.jobs[p.id] = S.jobBack[p.id] || 'work'; return; }
         if (j === 'work') {
           const pay = PB.payFor(p, S.unlocked); S.cash += pay; r.cash += pay; p.job.d++; tally('work', pay); book('in', 'Day jobs', p.name, pay);
           p.health = Math.max(0, p.health + PB.energyCost(p, 'work'));
@@ -1418,6 +1424,7 @@
         <div class="muted">Striped is the bonus from gear and position.</div>
         ${meters(p)}
         <div class="muted"><b>${hl.name}</b>. ${fd === 0 ? 'Playing at his normal level.' : 'Playing <b>' + (fd > 0 ? '+' : '') + fd + '</b> on every stat because of ' + [moodOn() && ml.d ? 'mood' : '', hl.d ? 'health' : ''].filter(Boolean).join(' and ') + '.'} A Rest day gives back ${PB.ENERGY.rest} health.</div>
+        ${p.inj ? `<div class="chip down" style="white-space:normal;text-align:left"><b>${esc(p.inj.n)}</b>: ${STAT_LONG[p.inj.k]} −${PB.INJ.pen} for ${wks(p.inj.w)}. ${PB.INJ.restDays} Rest days in a week heal a week more${p.inj.r ? ' (' + p.inj.r + ' so far)' : ''}. Playing on it can make it worse.</div>` : injOn() ? `<div class="muted">Injury risk: ${Math.max(1, Math.round(PB.injuryRisk(p, injCare()) * 100))}% a match. Tired players get hurt more.</div>` : ''}
         <div class="muted">${sl >= 0 ? 'Starting at ' + PB.SLOT_NAME[role] + '.' : 'On the bench.'} Change his spot on the lineup field.</div></div>
       ${playerCard(p, role)}
       ${well}${week}${gear}${release}`;
@@ -1842,7 +1849,7 @@
       <h2>${L.won ? 'Won' : 'Lost'} ${L.score[0]}–${L.score[1]} vs ${esc(L.opp)}</h2>
       <div>You played ${PB.PLAN_INFO[L.plan].name}. They played ${PB.PLAN_INFO[L.oppPlan].name}.</div>
       ${L.odds != null ? '<div>You went in with a ' + L.odds + '% chance to win.</div>' : ''}
-      <div>${L.cash ? 'Earned ' + money(L.cash) + '. ' : ''}${grew}.</div></div>`;
+      <div>${L.cash ? 'Earned ' + money(L.cash) + '. ' : ''}${grew}.</div>${hurtLines(L)}</div>`;
   }
 
   function viewTour() {
@@ -2472,14 +2479,18 @@
       if (t.done && !t.league) { c.t++; if (t.result === 'champ') c.tw++; }
     });
     S.form = (S.form || []).concat(m.won ? 1 : 0).slice(-6);
-    const growth = [];
+    const growth = [], hurt = [];
     ids.forEach(id => {
       const p = byId(id);
+      if (injOn()) {                             // rolled on the energy he went in with
+        if (p.inj) { if (p.inj.w < PB.INJ.max && R() < PB.INJ.worse) { p.inj.w++; hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, worse: 1 }); } }
+        else if (R() < PB.injuryRisk(p, injCare())) { p.inj = PB.injure(R); hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, k: p.inj.k }); }
+      }
       p.health = Math.max(0, p.health + PB.energyCost(p, 'match'));
       if (moodOn()) p.mood = PB.clamp(p.mood + (m.won ? 2 : -1), 0, 100);
       if (R() < (m.won ? 0.6 : 0.35) + 0.1 * S.staff.coach) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97) { p[k]++; growth.push({ name: p.name, stat: k }); } }
     });
-    S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn };
+    S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn, hurt };
     save();
   }
 
@@ -2495,6 +2506,7 @@
     addFans(cxFans() + foodFans());
     if (S.ads) { const c = adCost(S.ads); if (S.cash >= c) { S.cash -= c; addFans(adFans(S.ads)); book('out', 'Advertising', ADS[S.ads].n, c); } else S.ads = 0; }   // adverts stop by themselves when the money is not there
     facesWeek();
+    S.fit = S.players.filter(p => PB.healWeek(p)).map(p => first(p.name));
     const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], food);
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
@@ -2956,7 +2968,7 @@
       if (over) over.innerHTML = `<div class="mcard ${L.won ? 'won' : 'lost'}">
         <h2>${L.won ? 'You won' : 'You lost'} ${L.score[0]}–${L.score[1]}</h2>
         <div>You played ${PB.PLAN_INFO[L.plan].name}. They played ${PB.PLAN_INFO[L.oppPlan].name}. Your chance going in was ${L.odds}%.</div>
-        <div>${L.cash ? 'Earned ' + money(L.cash) + '. ' : ''}${grew}</div>
+        <div>${L.cash ? 'Earned ' + money(L.cash) + '. ' : ''}${grew}</div>${hurtLines(L)}
         <button class="btn go wide" data-act="match-close">Continue</button></div>`;
     }
     $('#cash').textContent = money(S.cash);

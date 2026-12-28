@@ -531,7 +531,7 @@ Rules while he is away: test before every release; one release per finished piec
    - "The concession stands need menu options and pricing. A chef you can hire."
 6. DONE (v88). "We need a way to attract fans." : "Player social media" / "Paid advertising" / "Fan events that take player time"
 7. "Manager:"
-   - "Player injuries"
+   - DONE (v89). "Player injuries"
    - "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
    - "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
    - "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
@@ -590,3 +590,14 @@ All three are on the Fans card (Team, Sponsors tab). Two are set once and then r
 - Size check at Regional level: a league win there is 16 to 32 fans; flyers +15 a week, radio +50, billboard +138 for $5,600; three veteran faces about +60; a meet and greet about +40.
 - New test fantest.js. All 37 manager suites pass (runall.sh in the test folder; hqtest2.js and tourtest.js are old and have failed at boot since the privacy screen, on every version).
 - Not built: sponsors paying for appearances, players asking for more money as they get famous (that is roster churn by another name, which Tray has not approved).
+
+## Done 12/28 early: player injuries (version 89) (Tray, under "Manager:": "Player injuries")
+- When: rolled for each starter after every match that counts (Sim, coached, or played in 3D; all go through bookMatch). Only once the team is in the league, so a first-week team never meets one.
+- Odds a match: 1.2% fresh, 3.7% at half energy, 11.2% at zero (PB.injuryRisk). So rest is what prevents injuries. The player card shows his risk.
+- What: eight mild knocks (twisted ankle, pulled hamstring, tweaked knee, sore shoulder, sprained wrist, jammed finger, bruised ribs, sore back), 1 to 4 weeks. One stat is down 15 while it lasts (PB.INJ.pen), counted inside PB.effective so ratings, odds and the 3D game all see it.
+- Healing: one week off each week; two Rest days in a week take off one more. The week it happened in does not count (found in testing: otherwise a one-week knock healed before it ever mattered). "Fit again: name" shows on HQ.
+- He can still play. That is the decision: bench him, or play him hurt at a 30% chance it gets a week worse (never past 6 weeks).
+- Where it shows: the match result and last-match card, the squad list chip, and one line on his player card.
+- Measured: a manager who never rests anyone (energy near zero) gets 2 to 2.5 injuries a season and has a starter hurt about 12% of the time. A rested team gets about one every two seasons.
+- Saved on the player as p.inj = { n, k, w, r, f }. New test injtest.js (dice forced). All 38 manager suites pass; a real 3D match books fine.
+- Not built yet: an athletic trainer who lowers the odds and speeds healing. That belongs with the staff rework (same list, "Staff recruits look like the player side"); the hook is there (injCare reads S.staff.trainer).

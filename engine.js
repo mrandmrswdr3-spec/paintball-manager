@@ -624,12 +624,13 @@
     const b = p.pref === slotRole ? PB.ROLE_BONUS : 0, m = PB.markerStats(mk);
     if (mk && tech) m.rof += 2 * tech;   // the gear specialist keeps every marker tuned
     const c = PB.formDelta ? PB.formDelta(p) : 0;   // mood and health
+    const hurt = k => p.inj && p.inj.k === k ? PB.INJ.pen : 0;   // a knock takes one stat down while it lasts
     on = on || {};
     if (on.str && m.spd < 0) m.spd = Math.round(m.spd * clamp(1 - 1.6 * rel(p.str), 0.2, 1.8));   // Strength: heavy gear slows a strong player less
     const out = {
-      spd: clamp(p.spd + b + c + gear.cleats * PB.GEAR_STEP + m.spd, 1, 99),
-      acc: clamp(p.acc + b + c + m.acc, 1, 99),
-      sta: clamp(p.sta + b + c + gear.mask * PB.GEAR_STEP + m.sta, 1, 99),
+      spd: clamp(p.spd + b + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + m.spd, 1, 99),
+      acc: clamp(p.acc + b + c - hurt('acc') + m.acc, 1, 99),
+      sta: clamp(p.sta + b + c - hurt('sta') + gear.mask * PB.GEAR_STEP + m.sta, 1, 99),
       rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
     };
     if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
@@ -850,6 +851,25 @@
   PB.healthLevel = h => h >= 60 ? { name: 'Fresh', d: 0, cls: 'good' } : h >= 40 ? { name: 'Tired', d: -2, cls: 'ok' } : h >= 20 ? { name: 'Worn down', d: -5, cls: 'bad' } : { name: 'Exhausted', d: -9, cls: 'bad' };
   // Points added to (or taken off) every stat in a match because of mood and health.
   PB.formDelta = p => (p.mood == null ? 0 : PB.moodLevel(p.mood).d) + (p.health == null ? 0 : PB.healthLevel(p.health).d);
+  /* Injuries. A knock picked up in a match: one stat is down while it lasts and it heals a week at a time. Tired players
+     get hurt far more often, so rest is what prevents them. A hurt player can still play; it may get worse. */
+  PB.INJURIES = [
+    { n: 'Twisted ankle', k: 'spd', w: [1, 2] }, { n: 'Pulled hamstring', k: 'spd', w: [2, 3] }, { n: 'Tweaked knee', k: 'spd', w: [2, 4] },
+    { n: 'Sore shoulder', k: 'acc', w: [1, 2] }, { n: 'Sprained wrist', k: 'acc', w: [1, 3] }, { n: 'Jammed finger', k: 'acc', w: [1, 1] },
+    { n: 'Bruised ribs', k: 'sta', w: [1, 2] }, { n: 'Sore back', k: 'sta', w: [1, 3] }
+  ];
+  PB.INJ = { base: 0.012, tired: 0.10, pen: 15, worse: 0.3, max: 6, restDays: 2 };
+  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - Math.min(0.6, 0.15 * (care || 0)));
+  PB.injure = function (rand) { const d = PB.INJURIES[Math.floor(rand() * PB.INJURIES.length)]; return { n: d.n, k: d.k, w: d.w[0] + Math.floor(rand() * (d.w[1] - d.w[0] + 1)), f: 1 }; };   // f: fresh, picked up this week
+  // One week of healing: a week comes off, and a second one when he rested enough days. The week it happened in does not
+  // count: a one-week knock picked up on Saturday keeps him out of next week's match, not zero matches.
+  PB.healWeek = function (p) {
+    if (!p.inj) return false;
+    if (p.inj.f) { delete p.inj.f; p.inj.r = 0; return false; }
+    p.inj.w -= 1 + ((p.inj.r || 0) >= PB.INJ.restDays ? 1 : 0); p.inj.r = 0;
+    if (p.inj.w <= 0) { delete p.inj; return true; }
+    return false;
+  };
   PB.moodTrain = p => p.mood == null ? 1 : PB.moodLevel(p.mood).train;
   // End of week: every want is checked once and mood moves. Returns what changed, for the locker-room report.
   PB.weekMood = function (S, champion) {
