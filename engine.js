@@ -290,9 +290,21 @@
       const lead = ps.find(p => p.you && p.alive) || null;
       if (lead) { let any = false; ps.forEach(e => { e.cvd = false; if (!lead.moving || !e.alive || e.team === lead.team) return; e.cvd = ps.some(m => m.alive && m !== lead && m.team === lead.team && PB.canSee(m, e, X.bk)); any = any || e.cvd; });
         if (any && !lead.covTold) { lead.covTold = true; (X.notes = X.notes || []).push({ t, k: 'cover' }); } if (!lead.moving) lead.covTold = false; }
+      /* Real-time skill (X.rt.sk = one entry per team: { react, out: [a, b], in: [a, b] }, all in ticks).
+         A settled computer player snap-shoots: out for a moment, then tucked in for a moment, and he fires only while out.
+         And nobody fires at a free-moving player the instant he appears: he has to stay in a shooter's sight for that
+         shooter's reaction time first. s.sawF counts those ticks; s.sawO is which edge the shooter sees him from. */
+      if (RT && RT.sk) {
+        const fr = ps.find(p => p.free && p.alive) || null;
+        ps.forEach(s => { if (!s.alive || s.free) return; const k = RT.sk[s.team];
+          if (s.moving) { s.pkOut = true; s.pkEnd = null; }
+          else if (s.pkEnd == null || t >= s.pkEnd) { s.pkOut = s.pkEnd == null ? true : !s.pkOut; const r = s.pkOut ? k.out : k.in; s.pkEnd = t + r[0] + Math.floor(rand() * (r[1] - r[0] + 1)); }
+          if (fr && fr.team !== s.team) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; } });
+      }
       for (const si of order) {
         const s = ps[si];
         if (!s.alive) continue;
+        if (RT && RT.sk && !s.free && s.pkOut === false) continue;   // tucked in between snap shots
         if (s.you && (s.aim == null || (!s.out && !s.moving) || s.balls === 0)) continue;   // he shoots only when you say so, and never from tucked in
         const targets = [];
         let total = 0, blocked = -1;
@@ -300,6 +312,7 @@
           const g = ps[gi];
           if (!g.alive || g.team === s.team || (s.you && gi !== s.aim)) continue;
           const see = LOS ? PB.canSee(s, g, X.bk) : [0, 0];
+          if (see && g.free && RT && RT.sk && (s.sawF || 0) <= RT.sk[s.team].react) continue;   // he has seen him, but is not on him yet
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
@@ -347,6 +360,8 @@
     }
     return false;
   };
+  // Paint landing close makes a computer player duck back in for a while (real-time mode).
+  PB.suppress = function (X, who, ticks) { const s = X.ps[who]; if (!s || !s.alive || s.free || s.moving) return false; s.pkOut = false; s.pkEnd = X.t + ticks; return true; };
   // Someone outside the engine (the 3D game's paintballs) tagged a player.
   PB.tagOut = function (X, who, by) {
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
