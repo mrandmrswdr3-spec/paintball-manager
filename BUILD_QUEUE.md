@@ -469,3 +469,13 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 - 3D: 5-PLAYER matches (engine supports five; the 3D page builds PB.bunkers(F, 3) and three-a-side figures only; needs the 5-lane field, ten figures, and the Play it in 3D button opened to 5-player events).
 - 3D: MORE MAPS (build the 3D field from the event's own field instead of always the home field: length, width, bunker mix, snake, extra bunkers; then weather: rain, wind, heat, cold).
 - Already queued for 3D: crouch, reload, radar, opponents that flank, teammates that improve with level.
+
+## Done 12/27: 3D game, the pointer and the crosshair (Tray: "we have to figure out the mouse cursor locking to the cross hairs.")
+Two faults of ours found by test in Chrome, both fixed:
+- Being tagged let go of the pointer. From then on it came back only on a click or one of a short list of keys. Now only the end of the match lets go; each new point asks again; any key, click or button asks.
+- Mouse buttons were listened for on the touch overlay only. While the pointer is captured its events go to the canvas, so letting go of the button never arrived and the marker fired until empty. Now handled for the whole page.
+Added:
+- Fallback where a browser will not capture: a two-finger swipe looks around (no screen edge). The note under the crosshair then says so; inside a frame it says to open the game in its own tab.
+- One grey line on the first screen: browser · own tab or inside a frame · aim capture ready or not. For Tray to read out if it still fails.
+Checked (p1–p4.py, a3, a5, a6, m1): capture on start, kept when tagged, back on any key after a release, firing stops on button up, held key makes 5 requests a second not 40, two-finger look works and nothing turns with no input, phones unaffected, real matches still book.
+NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only Chrome on the test machine was tested; the Esc key could not be tested there.

@@ -236,7 +236,7 @@ function newPoint() {
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall);
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, speed: 4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99 });
-  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true);
+  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', '', 700); hud(true); grab(false);
 }
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
@@ -279,7 +279,7 @@ function tick() {
 }
 function youOut(by) {
   if (!H.alive) return;
-  H.alive = false; PB.tagOut(X, G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600); document.exitPointerLock && document.exitPointerLock();
+  H.alive = false; PB.tagOut(X, G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600);
   const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');   // a splash of their paint across the screen
 }
 function endPoint() {
@@ -402,7 +402,7 @@ const pad = $('#touch'), stickEl = $('#stick'), fireEl = $('#fire');
 const overFire = e => { const r = fireEl.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.7; };
 pad.addEventListener('pointerdown', e => {
   sound('', 0);   // wakes the sound up on the first touch
-  if (e.pointerType === 'mouse') { document.body.classList.add('mouse'); if (playing()) { grab(); IN.fire = true; } return; }
+  if (e.pointerType === 'mouse') return;   // the mouse is handled for the whole page, below
   IN.touch = true; pad.setPointerCapture && pad.setPointerCapture(e.pointerId);
   if (overFire(e)) { IN.fireId = e.pointerId; IN.fire = true; IN.fx = e.clientX; IN.fy = e.clientY; fireEl.classList.add('on'); }
   else if (e.clientX < window.innerWidth * 0.45 && IN.stick == null) { IN.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; stickEl.style.display = 'block'; stickEl.style.left = (e.clientX - 60) + 'px'; stickEl.style.top = (e.clientY - 60) + 'px'; stickEl.firstElementChild.style.transform = ''; }
@@ -415,7 +415,7 @@ pad.addEventListener('pointermove', e => {
   else if (e.pointerId === IN.fireId) { look(e.clientX - IN.fx, e.clientY - IN.fy, SENS_TOUCH); IN.fx = e.clientX; IN.fy = e.clientY; }
 });
 const lift = e => {
-  if (e.pointerType === 'mouse') { IN.fire = false; return; }
+  if (e.pointerType === 'mouse') return;
   if (IN.stick && e.pointerId === IN.stick.id) { IN.stick = null; IN.f = IN.s = 0; stickEl.style.display = 'none'; }
   if (IN.look && e.pointerId === IN.look.id) IN.look = null;
   if (e.pointerId === IN.fireId) { IN.fireId = null; IN.fire = false; fireEl.classList.remove('on'); }
@@ -423,7 +423,33 @@ const lift = e => {
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
 const playing = () => G.state === 'play' || G.state === 'count';
 const locked = () => document.pointerLockElement === canvas;
-const grab = () => { if (playing() && canvas.requestPointerLock && !locked()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* the browser said no: plain mouse movement still looks */ } } };
+// Capturing the pointer: the browser hides it and gives us its movement with no screen edge to stop at. The browser
+// only allows it from a click or a key press, so every one of those asks again until it is granted. lockFails counts
+// refusals, so the game can say so and offer two-finger looking in its place.
+let lockFails = 0, failAt = 0, askAt = 0, asking = false, askGesture = false;
+const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const lockFail = () => { if (!asking) return; asking = false; if (askGesture) { if (!lockFails) failAt = performance.now(); lockFails++; } };
+const inMatch = () => G.state === 'play' || G.state === 'count' || G.state === 'over';   // 'over' is the pause between points
+// by: false when the game asks by itself (a new point), which a browser may refuse without it meaning anything.
+const grab = (by, gap) => {
+  if (!inMatch() || locked() || !canvas.requestPointerLock || !document.body.classList.contains('mouse')) return;
+  const now = performance.now(); if (now - askAt < (gap || 30)) return;
+  askAt = now; asking = true; askGesture = by !== false;
+  try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(lockFail); } catch (e) { lockFail(); }
+};
+document.addEventListener('pointerlockerror', lockFail);
+// true once the browser has refused several real clicks or key presses over more than two seconds
+const lockRefused = () => lockFails >= 3 && performance.now() - failAt > 2000;
+// Mouse buttons, for the whole page: a click captures the pointer and fires; letting go stops. (While the pointer is
+// captured its events go to the canvas, so listening on the touch overlay alone left the marker firing for ever.)
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  if (e.target && e.target.closest && e.target.closest('a,button,.sheet')) return;
+  document.body.classList.add('mouse'); grab(); if (playing()) IN.fire = true;
+});
+document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') IN.fire = false; });
+// Some browsers only allow the capture from one kind of event, so the plain mouse events ask as well.
+['mousedown', 'mouseup', 'click'].forEach(t => document.addEventListener(t, e => { if (e.button === 0 && !(e.target && e.target.closest && e.target.closest('a,button,.sheet'))) grab(); }));
 // A trackpad or mouse looks just by moving: no button held. Capturing the pointer hides it and stops it at no edge.
 // The view only ever turns on real movement: a freak jump from the browser (they happen as the pointer is captured)
 // is thrown away, and nothing turns the view by itself.
@@ -433,12 +459,11 @@ document.addEventListener('mousemove', e => {
   if (Math.abs(mx) > 220 || Math.abs(my) > 220) return;
   if (locked() || (playing() && document.body.classList.contains('mouse'))) look(mx, my, SENS_MOUSE);
 });
-document.addEventListener('pointerlockchange', () => { IN.skip = 2; });
-pad.addEventListener('click', grab); pad.addEventListener('mousedown', grab);
+document.addEventListener('pointerlockchange', () => { IN.skip = 2; asking = false; if (locked()) lockFails = 0; else IN.fire = false; });
 // Two fingers on a trackpad would otherwise zoom the page or swipe back to the last page in the middle of a point.
-window.addEventListener('wheel', e => { if (playing()) e.preventDefault(); }, { passive: false });
+window.addEventListener('wheel', e => { if (!playing()) return; e.preventDefault(); if (!locked() && !e.ctrlKey && document.body.classList.contains('mouse')) look(-e.deltaX, -e.deltaY, SENS_MOUSE * 0.9); }, { passive: false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
-window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); if ('wasdqe f'.includes(k) || k.startsWith('arrow')) grab(); } });
+window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); grab(true, e.repeat ? 300 : 30); } });
 window.addEventListener('keyup', e => { IN.keys[String(e.key).toLowerCase()] = false; });
 window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
 
@@ -452,7 +477,8 @@ function frame(ts) {
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive);
   $('#cross').style.display = H.alive ? '' : 'none';
-  $('#lockhint').hidden = !(playing() && H.alive && document.body.classList.contains('mouse') && !locked());
+  const lh = $('#lockhint'), free = inMatch() && document.body.classList.contains('mouse') && !locked(); lh.hidden = !free;
+  if (free) { const t = lockRefused() ? (framed ? 'OPEN THE GAME IN ITS OWN TAB TO AIM · OR SWIPE WITH TWO FINGERS' : 'THIS BROWSER WILL NOT CAPTURE THE POINTER · SWIPE WITH TWO FINGERS TO LOOK') : 'CLICK TO AIM'; if (lh.textContent !== t) lh.textContent = t; }
   renderer.render(scene, camera);
 }
 function advance(dt) {
@@ -483,9 +509,11 @@ function advance(dt) {
   $('#m-lv').innerHTML = LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}">${i + 1}</button>`).join('');
   $('#m-lv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLevel(+b.dataset.l); });
   setLevel(G.level);
+  const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  if (!coarse) $('#m-diag').textContent = br + (/Electron/.test(ua) ? ' (in an app)' : '') + ' · ' + (framed ? 'inside a frame' : 'own tab') + ' · ' + (canvas.requestPointerLock ? 'aim capture ready' : 'no aim capture');
   // the field behind the menu
   camera.position.set(-9, 7, L / 2 + 6); camera.lookAt(2, 1, -2);
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, tick, advance, out: youOut, W, L };   // for the automated checks
+window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, W, L };   // for the automated checks

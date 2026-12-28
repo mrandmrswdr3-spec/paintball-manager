@@ -83,3 +83,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 75 | Dec 27 19:15 | 3D game: view no longer turns by itself; horizon stays on screen; clear OUT banner; arrows turn |
 | 76 | Dec 27 19:36 | 3D game: six opponent levels; opponents snap shoot, watch, duck and weave |
 | 77 | Dec 27 20:05 | Play real matches in 3D: third button on any 3-player match, result counts |
+| 78 | Dec 27 20:23 | 3D game: pointer stays captured after you are tagged; firing stops when you let go; two-finger look where a browser will not capture |
