@@ -537,7 +537,7 @@ Rules while he is away: test before every release; one release per finished piec
    - DONE (v92). "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
 Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
 - DONE (v93). "A second way into a grand tournament, such as winning the State Cup that season."
-- "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
+- DONE first pass (v94). "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
 - "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
 - "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
 - "3D: weather, radar, opponents that flank."
@@ -646,3 +646,13 @@ Looking good came first, as he asked.
 - Said in four places, one line each: the State Cup card ("Wild card: win it this season and you are invited to the Regional Major"), the locked grand tournament card ("Two ways in: ..."), the result screen when you win it, and the finals week card.
 - Tests: wildtest.js (new), divtest updated for the new wording, all 42 manager suites pass.
 - This also answers Tray's own case from 12/27 ("i am not invited to the Regional Major... i have won all the tournaments prior multiple times"): winning the State Cup now gets him in.
+
+## Done 12/28: fewer words, info pop-ups and celebrations (version 94) (Tray: "Cutting words across the whole game." / "Animate it? Pop-up cards only when you need the info from the screen you need it" / "Then for things you win, do a pop-up celebration/congratulations.")
+- A "?" beside the heading on 14 screens and cards (free agents, careers, staff, sponsors, fans, faces of the team, player card, uniform, gear partners, complex, food, the league, tournaments, hosting). Tap it and a small card pops up with three short lines on how it works; Got it closes it. The explanation is there when asked for and off the screen otherwise.
+- The paragraphs those cards replaced are gone from the screens. Explaining words counted on a mid-game save, before and after: Players 67 to 27, Careers 119 to 46, Staff 190 to 114, Sponsors and fans 127 to 73, Player card 159 to 81, Team gear 103 to 55, Complex 137 to 63, Tournaments 150 to 113. In total 1,094 to about 615, down 44%.
+- A word budget is now a test: every main screen has a ceiling on explaining words, so new features cannot quietly turn the game back into a page of text.
+- Celebrations: winning any tournament, a promotion, winning your league, and earning the wild card each get a pop-up over the screen with a trophy, what you won, and falling confetti in your team's colours. Achievements and unlocks keep their gold bar, which now slides in.
+- Animation is kept to those moments (pop-in, confetti, the trophy bobbing) and switches off for anyone whose device asks for reduced motion.
+- Also fixed: one opponent team, "Dorito Dust", leaned on a real snack brand (it is paintball slang for a triangle bunker, but the word is a trademark). Renamed Wedge Dust in new games and in saved ones. Marker model names (Trailhead Mech, Volt E1, Featherlite, Anvil HX, Apex Pro) are generic words but should be on the lawyer's list with the sponsor and partner names.
+- Tests: poptest.js (new: budgets, every "?" opens, a title and a promotion are celebrated), six suites updated for shorter wording, all 43 manager suites pass.
+- Still wordy, on purpose for now: the first-week lesson, the staff meeting card, and the match screen's "more" section. HQ was already short (about 40 explaining words).

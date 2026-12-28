@@ -529,7 +529,7 @@
   /* ---------- Players, teams, economy ---------- */
   const FIRST = ['Jax', 'Rook', 'Milo', 'Tess', 'Dash', 'Remy', 'Kit', 'Nova', 'Bo', 'Zeke', 'Lena', 'Cruz', 'Ivy', 'Finn', 'Skye', 'Otto', 'Juno', 'Wes', 'Pax', 'Ruby', 'Colt', 'Mae', 'Gus', 'Nell', 'Ty', 'Vee', 'Hank', 'Sol', 'Indy', 'Beck'];
   const LAST = ['Maddox', 'Flores', 'Okafor', 'Lindqvist', 'Tanaka', 'Brandt', 'Castillo', 'Hale', 'Novak', 'Reyes', 'Byrne', 'Sato', 'Dupree', 'Kowalski', 'Amari', 'Whitlock', 'Ferro', 'Zhang', 'Abara', 'Holt'];
-  const TEAMS = ['Mud Hornets', 'Splat Pack', 'Bunker Kings', 'Gravel Gators', 'Neon Possums', 'Tarp City', 'Lane Wreckers', 'Hopper Heads', 'Dorito Dust', 'Snake Charmers', 'Fifty Dogs', 'Paint Vipers', 'Squeegee Squad', 'Barrel Sock Bandits', 'Back Line Bruisers', 'Chrono Kids', 'Pod Rippers', 'Zip Tie Crew'];
+  const TEAMS = ['Mud Hornets', 'Splat Pack', 'Bunker Kings', 'Gravel Gators', 'Neon Possums', 'Tarp City', 'Lane Wreckers', 'Hopper Heads', 'Wedge Dust', 'Snake Charmers', 'Fifty Dogs', 'Paint Vipers', 'Squeegee Squad', 'Barrel Sock Bandits', 'Back Line Bruisers', 'Chrono Kids', 'Pod Rippers', 'Zip Tie Crew'];
 
   PB.ovr = p => Math.round((p.spd + p.acc + p.sta) / 3);
 
@@ -748,7 +748,7 @@
       now: lv => `Injuries are ${pc(PB.careRisk(lv))}% less likely, and each week a hurt player has a ${pc(PB.careHeal(lv))}% chance to heal a week faster.`,
       fx: lv => [{ l: 'Injury risk', v: '−' + pc(PB.careRisk(lv)) + '%', f: PB.eLv(lv) / 6 }, { l: 'Faster healing', v: pc(PB.careHeal(lv)) + '%', f: PB.eLv(lv) / 6 }] },
     field: { name: 'Home field', cost: [1000, 4000, 12000], levels: ['Rented practice time', 'Leased home field', 'Your own turf field'], blurb: 'A place to practice. Makes training keep working when stats get high.',
-      now: lv => `Training is certain up to ${50 + 5 * lv} and never drops below ${25 + 15 * lv}% (it bottoms out at 25% with no field).` }
+      now: lv => `Training always works up to ${50 + 5 * lv}, and never below ${25 + 15 * lv}%.` }
   };
   PB.careRisk = lv => 0.1 * PB.eLv(lv); PB.careHeal = lv => 0.15 * PB.eLv(lv);
   PB.scoutBonus = lv => lv > 3 ? Math.round((PB.eLv(lv) - 3) * 2) : 0;

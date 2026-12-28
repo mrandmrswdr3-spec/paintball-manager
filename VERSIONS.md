@@ -99,3 +99,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 91 | Dec 28 01:56 | Staff are people: names, levels with no top, courses, weekly staff recruits, an athletic trainer; and a buy-and-sell money loop closed |
 | 92 | Dec 28 02:11 | Host your own tournament: teams, invites, purse, referees, field and tickets, with a crowd sized by your seating and a host's report |
 | 93 | Dec 28 02:19 | A second way into the grand tournaments: win the State Cup during the season for a wild card |
+| 94 | Dec 28 02:43 | Fewer words: a ? opens a how-it-works card instead of paragraphs on every screen; pop-up celebrations with confetti for titles and promotions |
