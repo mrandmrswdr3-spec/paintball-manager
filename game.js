@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 27, t: 'Promotions cost 20% less', d: 'Every career promotion and extra training is 20% cheaper.' },
     { v: 26, t: 'Play real matches in 3D', d: 'Any 3-player match now has a third button: Play it in 3D. You play it in first person against the team you drew, and the result counts.' },
     { v: 25, t: 'Sponsor day, camp and tryouts are a bonus', d: 'They no longer use up the week. The choice sits at the top of HQ all week: pick one, then run your week as usual. Sponsors are under Team › Sponsors.' },
     { v: 24, t: 'Training camp is worth the wait', d: 'Once a season: every player +4 in the stat you pick and +1 in the other two. A gym makes it +5. It no longer costs health.' },

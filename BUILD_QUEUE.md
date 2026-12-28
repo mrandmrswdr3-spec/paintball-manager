@@ -479,3 +479,9 @@ Added:
 - One grey line on the first screen: browser · own tab or inside a frame · aim capture ready or not. For Tray to read out if it still fails.
 Checked (p1–p4.py, a3, a5, a6, m1): capture on start, kept when tagged, back on any key after a release, firing stops on button up, held key makes 5 requests a second not 40, two-finger look works and nothing turns with no input, phones unaffected, real matches still book.
 NOT KNOWN: which browser Tray plays in and whether it grants the capture. Only Chrome on the test machine was tested; the Esc key could not be tested there.
+
+## Done 12/27: promotion prices cut 20% (Tray, on a $58,140 Resident to Doctor promotion at Regional: "It is like the cost keep raising." Offered 40% or leave it; his ruling: "cut every promotion price 20%")
+- COURSE_WEEKS 10 to 8. Every promotion and every extra-training star is 20% cheaper. Changing field keeps its own fee.
+- Resident to Doctor is now: Backyard 2,860 / County 7,160 / State 18,600 / Regional 46,510 / National 107,330 / World 250,430.
+- Why the price rises (unchanged, told to Tray): prices and pay both scale with the division, and each step costs about 1.6 times the one before.
+- Full manager set passes (28 suites).

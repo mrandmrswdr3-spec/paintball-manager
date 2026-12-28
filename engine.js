@@ -619,7 +619,7 @@
   // Careers. Every player is in a career field and can be promoted up its seven steps. The first two small raises
   // still come from steady work; every step up after that is paid for by the team. Changing field costs a fee,
   // drops him one step, and halves his pay while he learns the new job.
-  PB.AUTO_RAISES = 2; PB.COURSE_WEEKS = 10; PB.CAREER_DIP = 5; PB.CAREER_DIP_PAY = 0.5;
+  PB.AUTO_RAISES = 2; PB.COURSE_WEEKS = 8; PB.CAREER_DIP = 5; PB.CAREER_DIP_PAY = 0.5;
   PB.FIELDS = {
     medicine: { name: 'Medicine', cost: 1.3, pay: [0.5, 0.81, 1.31, 2.12, 3.43, 5.56, 9.0], strain: 1.15, steps: ['Hospital volunteer', 'Nursing aide', 'EMT', 'Paramedic', 'Medical student', 'Resident', 'Doctor'] },
     law: { name: 'Law', cost: 1.3, pay: [0.5, 0.79, 1.26, 2.0, 3.17, 5.04, 8.0], strain: 1.15, steps: ['Mail clerk', 'Legal assistant', 'Paralegal', 'Law student', 'Junior associate', 'Attorney', 'Law partner'] },
@@ -640,7 +640,7 @@
     return { f: 'business', l: 0 };
   };
   // The next step up that actually pays more than he earns now.
-  // Past the top job there is always one more: a star each time, 8% more pay, and a price that climbs 40% a star.
+  // Past the top job there is always one more: a star each time, 8% more pay, and a price that climbs 15% a star.
   PB.STAR_PAY = 0.08; PB.STAR_COST = 1.15;
   PB.promo = p => {
     const at = PB.fieldOf(p.job), F = PB.FIELDS[at.f], last = F.pay.length - 1;
