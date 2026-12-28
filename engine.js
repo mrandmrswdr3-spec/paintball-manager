@@ -629,6 +629,9 @@
   PB.ROLE_BONUS = 4;
   PB.MAX_ROSTER = 10;   // a spare for every slot, even in 5-player events
   PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
+  PB.SIZES = [3, 5, 7, 10];
+  PB.sizePay = n => n === 10 ? 2.75 : n === 7 ? 2 : n === 5 ? PB.FIVE_PRIZE : 1;   // bigger events cost more to enter and pay more
+  PB.oddsRuns = n => n === 10 ? 14 : n === 7 ? 30 : 120;                            // big teams take longer to play out, so fewer trial matches behind each win chance
 
   // mk: the team marker this player is carrying, or nothing for a rental.
   // on: which later stats are unlocked for this team ({ str, tw, com }). A stat that is off is left out, which the
@@ -819,7 +822,7 @@
   PB.genOpponents = function (rand, tier, n, size) {
     const names = TEAMS.slice();
     const out = [];
-    const lv = PB.TIERS.indexOf(tier); // tougher fields carry better markers
+    const lv = Math.max(0, PB.TIERS.indexOf(tier) >= 0 ? PB.TIERS.indexOf(tier) : PB.TIERS.findIndex(t => t.name === tier.name)); // tougher fields carry better markers. A copy of a tier (a hosted event with its own size) is found by name.
     for (let i = 0; i < n; i++) {
       const name = names.splice(Math.floor(rand() * names.length), 1)[0];
       const target = tier.rating + ri(rand, -3, 3);
@@ -866,8 +869,10 @@
   };
   PB.markerValue = m => m ? PB.ITEM[m.model].price + PB.PART_SLOTS.reduce((s, k) => s + PB.ITEM[m[k]].price, 0) : 0;
   PB.wantStatus = function (S, p, k) {
-    const sl = S.lineup.indexOf(p.id), role = sl >= 0 ? PB.SLOTS[sl] : null, top = Math.min(S.unlocked, PB.TIERS.length - 1);
-    if (k === 'play') return sl >= 0 ? { ok: true, note: 'In the lineup.' } : { ok: false, note: 'On the bench. He wants a starting spot.' };
+    const sl = S.lineup.indexOf(p.id), top = Math.min(S.unlocked, PB.TIERS.length - 1);
+    // Playing time is about matches he actually played, in any size of event: this week or last (p.pw is the week, p.pr the spot).
+    const played = p.pw != null && (S.week || 1) - p.pw <= 1, role = sl >= 0 ? PB.SLOTS[sl] : played ? p.pr : null;
+    if (k === 'play') return sl >= 0 ? { ok: true, note: 'In the lineup.' } : played ? { ok: true, note: 'Played ' + ((S.week || 1) === p.pw ? 'this week.' : 'last week.') } : { ok: false, note: 'On the bench. He wants to play.' };
     if (k === 'pos') return role === p.pref ? { ok: true, note: 'Playing ' + PB.SLOT_NAME[p.pref] + ', his best spot.' }
       : { ok: false, note: 'Best at ' + PB.SLOT_NAME[p.pref] + ', but ' + (role ? 'playing ' + PB.SLOT_NAME[role] : 'on the bench') + '.' };
     if (k === 'win') {

@@ -539,7 +539,7 @@ Then, unnumbered (he moved these from "waiting on your yes" into the list, so th
 - DONE (v93). "A second way into a grand tournament, such as winning the State Cup that season."
 - DONE first pass (v94). "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
 - DONE (v95). "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
-- "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
+- DONE (v96). "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
 - "3D: weather, radar, opponents that flank."
 - "Legal: written privacy policy and a lawyer's look"
 STILL NOT APPROVED (do not build): the one-choice week (four plan cards, one Run the week button); roster churn at season end.
@@ -667,3 +667,14 @@ Looking good came first, as he asked.
 - A "?" explains the three pages in three lines.
 - Tests: bookstest.js (new: totals match the booked lines, capital purchases stay out of profit, net worth adds up, budget over and under, the season column fills after a week), all 44 manager suites pass.
 - Honest limits, for the CFO: no depreciation (gear is at resale, buildings at cost); wages are booked the week they are paid, with the next payday shown as owed; players and staff are not carried as assets. Say the word and any of those can be done properly.
+
+## Done 12/28: 7 v 7 and 10 v 10 in the manager (version 96) (Tray: "7 and 10 a side in the manager itself." / "Needed to keep the entire team happy. by letting them play.")
+- Team size is picked once at the top of the Tournaments page: 3 v 3, 5 v 5, 7 v 7, 10 v 10. A locked size says what it needs (that many players; the State Cup, as 5 v 5 always did). Every entry button below follows it: tournaments, the league match, hosting. So each card went from two buttons to one.
+- Bigger sizes cost more to enter and pay more: x1, x1.5, x2, x2.75 (PB.sizePay).
+- Lineups for 7 and 10 build themselves from the 5 plus the best fit for each open spot, then stay as arranged (S.lineup7, S.lineup10). The squad field shows 3, 5, 7 or 10 and swaps work the same at every size.
+- Opponents bring that many players. A league rival keeps five on file; in a bigger match the rest are his club mates, the same ones every time.
+- Matches: Sim it with the 2D replay (20 figures at 10 v 10) or Play it in 3D (the 3D game now takes real 7 and 10 a side matches). Coaching in 2D stays 3 and 5 a side: its bunker-by-bunker controls were not built for 10 lanes, and Tray's rule is not to ship clunk. Say if it is missed.
+- THE POINT OF IT, playing time: a player's "Playing time" used to mean being one of the three starters, so even 5 v 5 players sat unhappy. Now it means he actually played a match this week or last, at any size (p.pw, p.pr). "His position" counts from the spot he played. One 10 v 10 a fortnight keeps the whole roster content.
+- Win chances for big teams use fewer trial matches (30 at 7 a side, 14 at 10) because each one takes longer to play out; the number is a little rougher but the screen opens in a second or two instead of twenty.
+- FIXED, mine from version 92: teams at a hosted event came with rental-level markers because their level was looked up from a copy. Now found by name.
+- Tests: bigtest.js (new), fivetest and ladtest updated for the size picker, all 45 manager suites pass; a real 10 v 10 match from the manager through the 3D game and back books correctly (m10.py), and a real 3 v 3 still does.

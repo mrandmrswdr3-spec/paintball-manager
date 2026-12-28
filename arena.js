@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798448103';
-import { buildComplex } from './stadium.js?v=1798448103';
+import { makeKit } from './kit3d.js?v=1798449770';
+import { buildComplex } from './stadium.js?v=1798449770';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -72,7 +72,7 @@ let MATCH = null, RES = null;
 try {
   if (/[?&]m=1/.test(window.location.search)) {
     const p = JSON.parse(localStorage.getItem(A_MATCH) || 'null');
-    if (p && p.v === 1 && p.mid && Array.isArray(p.mine) && (p.mine.length === 3 || p.mine.length === 5) && p.opp && Array.isArray(p.opp.players) && p.opp.players.length === p.mine.length) MATCH = p;
+    if (p && p.v === 1 && p.mid && Array.isArray(p.mine) && PB.SIZES.indexOf(p.mine.length) >= 0 && p.opp && Array.isArray(p.opp.players) && p.opp.players.length === p.mine.length) MATCH = p;
   }
 } catch (e) { /* no match: practice */ }
 if (MATCH) {

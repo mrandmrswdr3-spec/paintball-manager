@@ -101,3 +101,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 93 | Dec 28 02:19 | A second way into the grand tournaments: win the State Cup during the season for a wild card |
 | 94 | Dec 28 02:43 | Fewer words: a ? opens a how-it-works card instead of paragraphs on every screen; pop-up celebrations with confetti for titles and promotions |
 | 95 | Dec 28 02:55 | The books: profit and loss over three periods, a balance sheet, a weekly budget and a safe-to-spend figure, from HQ |
+| 96 | Dec 28 03:22 | 7 v 7 and 10 v 10 in the manager: one team-size picker, bigger lineups, and playing time that counts for everyone who played |

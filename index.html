@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="95">
+<meta name="build" content="96">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -247,6 +247,8 @@ h3{font:700 17px/1.2 var(--body)}
 .sqr.off{background:#c8102e;color:#fff}
 .sqbench{padding:8px 10px 10px}
 .sqrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;padding-top:4px}
+.sqfield.many .sqn{font-size:12px;padding:1px 5px}
+.sqfield.many .sqr{font-size:9.5px;max-width:86px;text-align:center}
 .sqbench .sqp{position:static;transform:none;min-width:0;overflow:hidden}
 .sqbench .sqp .sqr{font-size:10px;white-space:nowrap}
 .calrow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
@@ -286,6 +288,9 @@ h3{font:700 17px/1.2 var(--body)}
 .hostopts{display:grid;gap:6px}
 .hostopts.n2{grid-template-columns:1fr 1fr}
 .hostopts.n3{grid-template-columns:1fr 1fr 1fr}
+.hostopts.n4{grid-template-columns:repeat(4,1fr)}
+.sizepick{margin-bottom:2px}
+.hostopts button:disabled{opacity:.45;cursor:default}
 .hostopts button{border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 2px;font:700 12.5px/1.15 var(--body);display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;cursor:pointer}
 .hostopts button small{font-weight:500;font-size:11px;opacity:.8}
 .hostopts button[aria-pressed=true]{background:var(--you);color:#fff;border-color:var(--ink)}
@@ -412,11 +417,11 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798448103"></script>
-<script src="advice.js?v=1798448103"></script>
-<script src="storage.js?v=1798448103"></script>
-<script src="cloud.js?v=1798448103"></script>
-<script src="practice.js?v=1798448103"></script>
-<script src="game.js?v=1798448103"></script>
+<script src="engine.js?v=1798449770"></script>
+<script src="advice.js?v=1798449770"></script>
+<script src="storage.js?v=1798449770"></script>
+<script src="cloud.js?v=1798449770"></script>
+<script src="practice.js?v=1798449770"></script>
+<script src="game.js?v=1798449770"></script>
 </body>
 </html>

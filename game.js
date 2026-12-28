@@ -451,6 +451,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 42, t: '7 v 7 and 10 v 10', d: 'Pick the team size on the Tournaments page. Bigger sizes need that many players and pay more. Playing time now counts for everyone who played, so a big match keeps the whole team happy.' },
     { v: 41, t: 'The books', d: 'From HQ: a profit and loss statement, a balance sheet, a weekly budget, and how much is safe to spend after wages and fees.' },
     { v: 40, t: 'Fewer words, and a party when you win', d: 'Tap the ? beside a heading for how it works. Titles and promotions now get a pop-up with confetti.' },
     { v: 39, t: 'A second way into the grand tournaments', d: 'Win the State Cup during the season and you are invited in finals week, wherever you finish in the league.' },
@@ -665,7 +666,7 @@
   }
   const mkOf = p => S.markers.find(m => m.pid === p.id) || null;
   // Team size of the tournament in progress (3 unless a 5-player event is running).
-  const fmtN = () => (S.tour && S.tour.n === 5) ? 5 : 3;
+  const fmtN = () => S.tour && PB.SIZES.indexOf(S.tour.n) >= 0 ? S.tour.n : 3;
   // The 5-player lineup: Front, Front, Mid, Back, Back. Built from the three starters plus the two best fits on the
   // bench the first time it is needed, then kept as the player sets it.
   function five() {
@@ -678,9 +679,25 @@
     S.lineup5 = [S.lineup[0], f2, S.lineup[1], S.lineup[2], b2];
     return S.lineup5;
   }
-  const lineupIds = n => (n || fmtN()) === 5 ? five() : S.lineup;
+  // The lineup for any team size. 3 and 5 are the ones he sets by hand first; 7 and 10 start from the 5 and add the best
+  // fit for each spot still open, then stay as he arranges them.
+  function lineupFor(n) {
+    if (n === 3) return S.lineup;
+    if (S.players.length < n) return null;
+    if (n === 5) return five();
+    const key = 'lineup' + n, L = S[key], roles = PB.rolesFor(n);
+    if (L && L.length === n && new Set(L).size === n && L.every(id => byId(id))) return L;
+    const base = five() || S.lineup, br = base.length === 5 ? PB.rolesFor(5) : PB.SLOTS, left = base.map((id, i) => ({ id, role: br[i] })), used = new Set(), out = roles.map(() => null);
+    roles.forEach((r, i) => { const k = left.findIndex(x => x.role === r); if (k >= 0) { out[i] = left.splice(k, 1)[0].id; used.add(out[i]); } });
+    roles.forEach((r, i) => { if (out[i] != null) return; const c = S.players.filter(p => !used.has(p.id)).sort((a, b) => (b.pref === r) - (a.pref === r) || PB.ovr(b) - PB.ovr(a))[0]; out[i] = c.id; used.add(c.id); });
+    S[key] = out; return out;
+  }
+  const lineupIds = n => lineupFor(n || fmtN());
+  // Why a team size cannot be entered yet ('' when it can), and the size picked on the Tournaments page.
+  const sizeWhy = n => n === 3 ? '' : S.players.length < n ? 'needs ' + n + ' players' : !rung('t2') ? 'win the State Cup' : '';
+  const evN = () => { const n = S.evN | 0; return PB.SIZES.indexOf(n) >= 0 && !sizeWhy(n) ? n : 3; };
   const lineupStats = n => { const roles = PB.rolesFor(n || fmtN()); return lineupIds(n).map((id, i) => PB.effective(byId(id), roles[i], S.gear, mkOf(byId(id)), S.staff.tech)); };
-  const prizeOf = (i, n) => Math.round(PB.TIERS[i].prize * (n === 5 ? PB.FIVE_PRIZE : 1));
+  const prizeOf = (i, n) => Math.round(PB.TIERS[i].prize * PB.sizePay(n));
   const teamRating = n => PB.rating(lineupStats(n));
   const slotOf = id => S.lineup.indexOf(id);
 
@@ -690,7 +707,7 @@
   function matchOdds() {
     const t = S.tour, opp = t.entrants[1], A = lineupStats();
     const key = JSON.stringify([A, opp.name, opp.rating, t.tier, t.round, t.report, t.q, fatigue(opp)]);
-    if (oddsCache.key !== key) { oddsCache.key = key; oddsCache.match = PB.matchOdds(A, opp.players, PB.planWeights(opp.style, t.report, t.q), PB.rng(hashStr(key)), 120, fatigue(opp)); oddsCache.tkey = ''; }
+    if (oddsCache.key !== key) { oddsCache.key = key; oddsCache.match = PB.matchOdds(A, opp.players, PB.planWeights(opp.style, t.report, t.q), PB.rng(hashStr(key)), PB.oddsRuns(A.length), fatigue(opp)); oddsCache.tkey = ''; }
     return oddsCache.match;
   }
   function titleOdds(pFirst) {
@@ -738,7 +755,7 @@
   const sponsorOf = id => PB.SPONSORS.find(x => x.id === id) || {};
   const sponsorDisc = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).disc || 0), 0);
   const sponsorPay = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).pay || 0), 0);
-  const feeFor = (i, n) => Math.round(PB.TIERS[i].fee * (n === 5 ? PB.FIVE_PRIZE : 1) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
+  const feeFor = (i, n) => Math.round(PB.TIERS[i].fee * PB.sizePay(n) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
   // Every tournament has its own field, new each week. The one you enter is kept with the tournament.
   // Fields change once the County Open is won; weather arrives with the State Cup. Before that it is the home field on a clear day.
   const fieldOf = i => { if (!rung('t1')) return Object.assign({}, PB.FIELD0); const f = PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i); if (!rung('t2')) f.wx = 'clear'; return f; };
@@ -981,7 +998,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798448103'), import('./stadium.js?v=1798448103')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798449770'), import('./stadium.js?v=1798449770')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1352,14 +1369,17 @@
     </svg>`;
   }
   // Which lineup the field shows: 3 or 5 players. It follows the tournament in progress unless he flips it.
-  const sqN = () => { const can = S.players.length >= 5; return !can ? 3 : ui.sqN === 3 || ui.sqN === 5 ? ui.sqN : fmtN(); };
-  const sqIds = () => sqN() === 5 ? five() : S.lineup;
+  const sqSizes = () => PB.SIZES.filter(n => S.players.length >= n);
+  const sqN = () => { const ok = sqSizes(); return ok.indexOf(ui.sqN) >= 0 ? ui.sqN : ok.indexOf(fmtN()) >= 0 ? fmtN() : 3; };
+  const sqIds = () => lineupFor(sqN());
   function squadField() {
     const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
-    const spot = n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
+    const spot = n === 10 ? [[14, 2], [50, 2], [86, 2], [20, 24], [50, 24], [80, 24], [10, 48], [37, 48], [63, 48], [90, 48]]
+      : n === 7 ? [[25, 2], [75, 2], [16, 26], [50, 26], [84, 26], [30, 50], [70, 50]]
+      : n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
     const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
-      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? (n === 5 ? 54 : 62) : 46)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
-    const pickN = S.players.length >= 5 ? `<div class="seg sqseg" style="grid-template-columns:1fr 1fr">${[3, 5].map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${k}-player lineup${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}">${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
+    const sizes = sqSizes(), pickN = sizes.length > 1 ? `<div class="seg sqseg" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
     const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
@@ -1393,7 +1413,7 @@
     </svg>`;
     const fname = ['Backyard', 'Practice field', 'Tournament field', 'Showcase field'][fl];
     const fnote = fl < 3 ? `${fname}. Upgrade Home turf at the Complex and this field changes with it.` : `${fname}. As good as it gets.`;
-    return `${pickN}<div class="squad"><div class="sqfield">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
+    return `${pickN}<div class="squad"><div class="sqfield${n >= 7 ? ' many' : ''}">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
       <div class="sqnote">${fnote}</div><div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div><b>${esc(first(sp.name))}</b> picked. Tap another player to swap.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Then open his card, or tap a second player to swap their spots.</p>'}`;
   }
@@ -1466,7 +1486,7 @@
       <button class="btn small ghost" data-act="go-shop" data-mk="${m ? m.id : 0}" style="align-self:flex-start">${m ? 'Upgrade this marker in the Gear room ›' : 'Buy him a marker in the Gear room ›'}</button></div>`;
     const sub = subFor(p), armed = ui.armed === 'rel' + p.id;
     const release = `<div class="card soft"><div class="eyebrow">Release</div>
-      ${S.players.length <= (fmtN() === 5 ? 5 : 3) ? '<div class="muted">You need ' + (fmtN() === 5 ? 'five players for this tournament' : 'three players') + '. Sign a replacement from Recruits on the Team tab first.</div>'
+      ${S.players.length <= fmtN() ? '<div class="muted">You need ' + (fmtN() > 3 ? fmtN() + ' players for this tournament' : 'three players') + '. Sign a replacement from Recruits on the Team tab first.</div>'
         : `<div class="muted">${sl >= 0 ? esc(first(sub.name)) + ' comes off the bench to play ' + PB.SLOT_NAME[role] + '.' : 'He is on the bench, so the lineup does not change.'} His marker goes back to the gear bag.</div>
           <button class="btn small ${armed ? '' : 'ghost'}" data-act="release" data-id="${p.id}" style="align-self:flex-start">${armed ? 'Tap again to release ' + esc(first(p.name)) : 'Release ' + esc(first(p.name)) + ' from the team'}</button>`}</div>`;
     return `<button class="btn small ghost" data-act="close-player" style="align-self:flex-start">‹ All players</button>
@@ -1944,10 +1964,16 @@
   const lgPos = () => lgTable().findIndex(t => t.you) + 1;
   const lgRival = () => { const L = lg(); return L.rivals[L.sched[lgMatchNo() - 1]]; };
   // The opponent for this week's league match, in the size being played.
-  const lgOpp = n => { const r = lgRival(), ps = n === 5 ? r.players : [r.players[0], r.players[2], r.players[3]]; return { name: r.name, style: r.style, players: ps, rating: PB.rating(ps), drop: r.drop }; };
+  const lgOpp = n => {
+    const r = lgRival(), base = r.players; let ps;
+    if (n === 5) ps = base; else if (n === 7 || n === 10) {       // a rival keeps five players on file; in a bigger match the rest are his club mates, the same ones every time
+      const rnd = PB.rng(hashStr(r.name + ':' + n)), pool = { F: [base[0], base[1]], M: [base[2]], B: [base[3], base[4]] }, used = { F: 0, M: 0, B: 0 }, j = () => Math.round((rnd() - 0.5) * 6);
+      ps = PB.rolesFor(n).map(role => { const src = pool[role], k = used[role]++; if (k < src.length) return src[k]; const o = src[k % src.length]; return Object.assign({}, o, { name: PB.staffName(rnd), spd: PB.clamp(o.spd + j(), 20, 97), acc: PB.clamp(o.acc + j(), 20, 97), sta: PB.clamp(o.sta + j(), 20, 97) }); });
+    } else ps = [base[0], base[2], base[3]];
+    return { name: r.name, style: r.style, players: ps, rating: PB.rating(ps), drop: r.drop }; };
   function lgEnter(n) {
-    const L = lg(); n = n === 5 ? 5 : 3;
-    if (!L || lgKind() !== 'L' || S.tour || prepping() || (n === 5 && (!five() || !rung('t2')))) return;
+    const L = lg(); n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
+    if (!L || lgKind() !== 'L' || S.tour || prepping() || sizeWhy(n) || !lineupFor(n)) return;
     S.tour = { tier: L.div, n, league: true, field: fieldOf(L.div), round: 0, entrants: [{ you: true }, lgOpp(n)], rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; rollRound();
   }
@@ -2021,7 +2047,7 @@
     if (k === 'L') { const r = lgRival(), o3 = lgOpp(3);
       week = `<div class="card" style="border-color:var(--you)"><div class="row"><div><div class="eyebrow">League match ${lgMatchNo()} of 8</div><h3>vs ${esc(r.name)}</h3></div><span class="tag gold">${money(lgPay())} to win</span></div>
         <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(fieldOf(L.div))}</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn go wide" data-act="lg-enter" data-n="3" ${prep ? 'disabled' : ''}>${prep ? '3-player · finish prep week' : '3-player match'}</button><button class="btn ${five5 ? 'go' : ''} wide" data-act="lg-enter" data-n="5" ${prep || !five5 ? 'disabled' : ''}>${five5 ? '5-player match' : rung('t2') ? '5-player · needs 5 players' : '5-player · win the State Cup'}</button></div></div>`; }
+        <button class="btn go wide" data-act="lg-enter" data-n="${evN()}" ${prep ? 'disabled' : ''}>${prep ? 'Finish prep week first' : 'Play the league match · ' + evN() + ' v ' + evN()}</button></div>`; }
     else if (k === 'G') week = L.invite != null
       ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>${pos <= 2 ? 'You finished the league in the top two.' : 'Your ' + esc(PB.TIERS[GRAND - 1].name) + ' win this season is your way in.'} Your invitation is below. Win it and you go up a division for certain.</div></div>`
       : `<div class="card soft"><div class="eyebrow">Finals week</div><div>${L.div + 1 < GRAND ? 'Grand tournaments start at the State division. Finish in the top two to move up.' : 'No invitation this season. The top two in the league get one, and so does a ' + esc(PB.TIERS[GRAND - 1].name) + ' winner.'} You finished <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b>. Enter an open tournament, or end the week.</div></div>`;
@@ -2055,16 +2081,16 @@
       const alt = PB.hostPlan(Object.assign({}, c, { [k]: i }), hostCtx());
       const sub = k === 'purse' ? moneyK(alt.purse) : k === 'refs' || k === 'prep' ? (o.k ? moneyK(Math.round(T.prize * o.k / 10) * 10) : 'free') : k === 'inv' ? 'rated ' + PB.TIERS[alt.tier].rating : k === 'size' ? '' : '';
       return `<button data-act="host-set" data-k="${k}" data-v="${i}" aria-pressed="${c[k] === i}"><b>${o.n}</b>${sub ? `<small>${sub}</small>` : ''}</button>`; }).join('')}</div></div>`;
-    const go = n => { const short = n === 5 && (S.players.length < 5 || !rung('t2')), poor = S.cash < need;
-      return `<button class="btn ${why || short || poor ? '' : 'go'} wide" data-act="host-go" data-n="${n}" ${why || short || poor ? 'disabled' : ''}>${short ? '5-player · not yet' : poor ? 'Need ' + moneyK(need) : 'Host it · ' + n + '-player'}</button>`; };
+    const go = n => { const poor = S.cash < need;
+      return `<button class="btn ${why || poor ? '' : 'go'} wide" data-act="host-go" data-n="${n}" ${why || poor ? 'disabled' : ''}>${poor ? 'Need ' + moneyK(need) : 'Host it · ' + n + ' v ' + n}</button>`; };
     return `<div class="card" id="hostcard"><div class="row"><div><div class="eyebrow">Host your own · once a season</div><h3>${esc(hostName())}${info('host')}</h3></div><span class="stars" aria-label="${p.stars} of 5 stars">${'★'.repeat(p.stars)}<i>${'★'.repeat(5 - p.stars)}</i></span></div>
       ${opt('size', 'Teams')}${opt('inv', 'Invite')}${opt('purse', 'Purse')}${opt('refs', 'Referees')}${opt('prep', 'Field')}${opt('tix', 'Tickets')}
       <div class="hostsum"><div><span>Crowd</span><b>${p.crowd.toLocaleString('en-US')}</b><small>${p.want > p.seats ? 'full: ' + p.seats.toLocaleString('en-US') + ' seats' : 'of ' + p.seats.toLocaleString('en-US') + ' seats'}</small></div><div><span>Pay now</span><b>${moneyK(need)}</b><small>${moneyK(p.purse)} is the purse</small></div><div><span>Comes in</span><b>${moneyK(p.take)}</b><small>+${p.fans} fans</small></div></div>
       ${why ? '<div class="muted"><b>' + why + '.</b></div>' : ''}
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${go(3)}${go(5)}</div></div>`;
+      ${go(evN())}</div>`;
   }
   function hostGo(n) {
-    n = n === 5 ? 5 : 3; if (hostWhy() || S.tour || (n === 5 && (!five() || !rung('t2')))) return;
+    n = PB.SIZES.indexOf(n) >= 0 ? n : 3; if (hostWhy() || S.tour || sizeWhy(n) || !lineupFor(n)) return;
     const c = PB.hostPick(ui.host), p = PB.hostPlan(c, hostCtx()), need = p.cost + p.purse; if (S.cash < need) return;
     S.cash -= need; tally('fee', need); if (p.cost) book('out', 'Hosting', 'Referees, field and visiting teams', p.cost); book('out', 'Hosting', 'Purse set aside', p.purse);
     const tier = Object.assign({}, PB.TIERS[p.tier], { size: p.size });
@@ -2098,19 +2124,22 @@
     const L = lg(), kind = lgKind();
     // An invite handed out under the old rule (always the tournament above your division) is put right: the lowest one never won.
     if (L && kind === 'G' && L.invite != null && !L.champ && !S.tour) { const g0 = lgGrand(); if (g0 != null && g0 < L.invite) { L.invite = g0; save(); } }
-    return (L ? lgCard() + `<h2>Tournaments${info('tourn')}</h2><p class="muted" style="margin:0">${kind === 'L' ? 'League week: open tournaments are closed.' : 'Open tournaments are on this week.'}${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`
+    const nSel = evN();
+    // One team size for the week, picked once. Every entry button below is for that size.
+    const sizes = `<div class="hostrow sizepick"><span class="eyebrow">Team size</span><div class="hostopts n4">${PB.SIZES.map(k => { const why = sizeWhy(k); return `<button data-act="ev-n" data-n="${k}" aria-pressed="${nSel === k}" ${why ? 'disabled' : ''}><b>${k} v ${k}</b>${why ? `<small>${why}</small>` : ''}</button>`; }).join('')}</div></div>`;
+    return sizes + (L ? lgCard() + `<h2>Tournaments${info('tourn')}</h2><p class="muted" style="margin:0">${kind === 'L' ? 'League week: open tournaments are closed.' : 'Open tournaments are on this week.'}${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`
       : `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`) + hostCard() + PB.TIERS.map((t, i) => {
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, shut = L && (kind === 'L' || (grand && !invited));
-      const locked = L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked, enough = S.players.length >= 5, five5 = rung('t2');
-      const btn = n => { const poor = S.cash < feeFor(i, n), short = n === 5 && (!enough || !five5);
-        return `<button class="btn ${locked || short ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || short || shut ? 'disabled' : ''}>${short ? (five5 ? '5-player · needs 5 players' : '5-player · win the State Cup') : prep ? n + '-player · finish prep week' : poor ? n + '-player · need ' + money(feeFor(i, n)) : n + '-player · win ' + money(prizeOf(i, n))}</button>`; };
+      const locked = L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked;
+      const btn = n => { const poor = S.cash < feeFor(i, n);
+        return `<button class="btn ${locked ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || shut ? 'disabled' : ''}>${prep ? 'Finish prep week first' : poor ? 'Need ' + money(feeFor(i, n)) : 'Enter ' + n + ' v ' + n + ' · win ' + money(prizeOf(i, n))}</button>`; };
       return `<div class="card ${locked ? 'soft' : ''}">
         <div class="row"><h3>${esc(t.name)}</h3>${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
-        <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, 3) ? 'Entry ' + money(feeFor(i, 3)) + (locked ? '' : ' or ' + money(feeFor(i, 5))) : 'Free entry'}</div>
+        <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
         ${L && i === GRAND - 1 && lgGrand() != null ? (L.wild ? '<div><span class="tag gold">Wild card won this season</span></div>' : '<div><span class="tag gold">Wild card</span> Win it this season and you are invited to the ' + esc(PB.TIERS[lgGrand()].name) + '.</div>') : ''}
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
-        ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${btn(3)}${btn(5)}</div>`}</div>`;
+        ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : btn(nSel)}</div>`;
     }).join('');
   }
 
@@ -2171,7 +2200,7 @@
         ${t.report ? '<div class="muted">Your scout is right about ' + Math.round(t.q * 100) + '% of the time.</div>' : ''}</div>
       <div class="card soft"><div class="eyebrow">Team rankings · ${t.entrants.length} teams left</div>${rankings}</div>
       <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}${upcoming.length ? '<div class="eyebrow" style="margin-top:6px">Also this round</div>' + upcoming.join('') : ''}</div></div>` : '';
-    return `<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n === 5 ? '5-player · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${t.host ? 'Your event · crowd of ' + t.host.plan.crowd.toLocaleString('en-US') : money(t.league ? lgPay() : prizeOf(t.tier, t.n)) + ' to win'}</span></div>
+    return `<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n > 3 ? t.n + ' v ' + t.n + ' · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${t.host ? 'Your event · crowd of ' + t.host.plan.crowd.toLocaleString('en-US') : money(t.league ? lgPay() : prizeOf(t.tier, t.n)) + ' to win'}</span></div>
       ${t.rounds.length && S.last ? `<div class="muted">Last round: ${S.last.won ? 'won' : 'lost'} ${S.last.score[0]}–${S.last.score[1]} vs ${esc(S.last.opp)}${S.last.cash ? ', earned ' + money(S.last.cash) : ''}.</div>` : ''}
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
@@ -2180,8 +2209,8 @@
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
         <div class="planrow">${plans}</div>
         ${t.live
-          ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button><button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
-          : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button><button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>`}
+          ? `${fmtN() <= 5 ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button>` : `<div class="muted" style="text-align:center">${t.live.sa}–${t.live.sb} so far</div>`}<button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
+          : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button>${fmtN() <= 5 ? '<button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>' : ''}`}
         ${!S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
@@ -2444,10 +2473,10 @@
 
   /* ---------- Actions ---------- */
   function enter(i, n) {
-    const tier = PB.TIERS[i]; n = n === 5 ? 5 : 3;
+    const tier = PB.TIERS[i]; n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
     if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
     else if (i > S.unlocked) return;
-    if (S.cash < feeFor(i, n) || S.tour || prepping() || (n === 5 && (!five() || !rung('t2')))) return;
+    if (S.cash < feeFor(i, n) || S.tour || prepping() || sizeWhy(n) || !lineupFor(n)) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; S.lastTier = i;
@@ -2491,7 +2520,7 @@
      result like any other match. A match id ties the two together, so an old result can never land on a new match. ---- */
   const A_MATCH = 'paintball-arena-match', A_RESULT = 'paintball-arena-result';
   function play3d() {
-    const t = S.tour; if (!t || t.done || match || (fmtN() !== 3 && fmtN() !== 5) || S.ob) return;
+    const t = S.tour; if (!t || t.done || match || S.ob) return;
     const opp = t.entrants[1];
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const lv = t.live, ids = lineupIds(), mine = lineupStats();
@@ -2757,9 +2786,9 @@
       if (t.done && !t.league) { c.t++; if (t.result === 'champ') c.tw++; }
     });
     S.form = (S.form || []).concat(m.won ? 1 : 0).slice(-6);
-    const growth = [], hurt = [];
-    ids.forEach(id => {
-      const p = byId(id);
+    const growth = [], hurt = [], rolesN = PB.rolesFor(t.n);
+    ids.forEach((id, slot) => {
+      const p = byId(id); p.pw = S.week || 1; p.pr = rolesN[slot];          // he played this week, in this spot: that is what playing time means
       if (injOn()) {                             // rolled on the energy he went in with
         if (p.inj) { if (p.inj.w < PB.INJ.max && R() < PB.INJ.worse) { p.inj.w++; hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, worse: 1 }); } }
         else if (R() < PB.injuryRisk(p, injCare())) { p.inj = PB.injure(R); hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, k: p.inj.k }); }
@@ -2970,6 +2999,7 @@
       case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; ui.marker = 0; ui.giveMk = 0; if (+d.mk && S.markers.some(x => x.id === +d.mk)) { ui.bayMk = +d.mk; if (ui.baySeg === 'new' || ui.baySeg === 'gear') ui.baySeg = ''; } else if (d.mk === '0') ui.baySeg = 'new'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'p-pickmk': ui.pickMk = !ui.pickMk; ui.slotPick = ''; break;
       case 'sq-n': ui.sqN = +d.n; ui.sqSel = 0; break;
+      case 'ev-n': { const n = +d.n; if (PB.SIZES.indexOf(n) < 0 || sizeWhy(n)) return; S.evN = n; break; }
       case 'sq-tap': {
         const id = +d.id, a = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0;
         if (!a) { ui.sqSel = id; break; }
@@ -3066,7 +3096,7 @@
       }
       case 'release': {
         const id = +d.id;
-        if (ui.armed === 'rel' + id) { const who = byId(id), sub = who && subFor(who); if (who && S.players.length > (fmtN() === 5 ? 5 : 3) && (slotOf(id) < 0 || sub)) { S.lineup5 = null; if (slotOf(id) >= 0) S.lineup[slotOf(id)] = sub.id; S.players = S.players.filter(p => p.id !== id); delete S.jobBack[id]; delete S.jobs[id]; S.markers.forEach(m => { if (m.pid === id) m.pid = 0; }); if (ui.player === id) ui.player = 0; } ui.armed = ''; }
+        if (ui.armed === 'rel' + id) { const who = byId(id), sub = who && subFor(who); if (who && S.players.length > fmtN() && (slotOf(id) < 0 || sub)) { S.lineup5 = null; if (slotOf(id) >= 0) S.lineup[slotOf(id)] = sub.id; S.players = S.players.filter(p => p.id !== id); delete S.jobBack[id]; delete S.jobs[id]; S.markers.forEach(m => { if (m.pid === id) m.pid = 0; }); if (ui.player === id) ui.player = 0; } ui.armed = ''; }
         else ui.armed = 'rel' + id;
         break;
       }
