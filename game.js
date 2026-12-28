@@ -451,6 +451,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 41, t: 'The books', d: 'From HQ: a profit and loss statement, a balance sheet, a weekly budget, and how much is safe to spend after wages and fees.' },
     { v: 40, t: 'Fewer words, and a party when you win', d: 'Tap the ? beside a heading for how it works. Titles and promotions now get a pop-up with confetti.' },
     { v: 39, t: 'A second way into the grand tournaments', d: 'Win the State Cup during the season and you are invited in finals week, wherever you finish in the league.' },
     { v: 38, t: 'Host your own tournament', d: 'Once a season, on a weekend with no league match: pick the teams, the purse, the referees, the field and the tickets. Your seats set the crowd. On the Tournaments page.' },
@@ -635,6 +636,7 @@
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
     pcard: { t: 'Reading a player', d: ['The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
+    books: { t: 'The books', d: ['Profit and loss: what came in and what was spent to run the team, this week, last week and this season.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
     food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
@@ -979,7 +981,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798447399'), import('./stadium.js?v=1798447399')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798448103'), import('./stadium.js?v=1798448103')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1058,6 +1060,7 @@
     return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
   }
   function viewHQ() {
+    if (ui.books) return viewBooks();
     const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
       ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">Start the next week</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
@@ -1070,6 +1073,7 @@
       ${lgReview()}${ui.lgNew && lg() ? `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">New</div><h2>You are in the ${DIV_NAME[lg().div]} League</h2><div>Winning the Backyard Brawl got you in. A season is ${CAL.length} weeks on a set schedule: eight league matches, a training camp, a sponsor day, tryouts and finals week. Finish in the top two to go up a division. The grand tournaments are invite only.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>` : ''}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}
       ${backupCard()}
       ${moneyCard()}
+      ${booksCard()}
       ${pnlCard()}
       ${t ? '' : meetingCard()}
       ${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}
@@ -1521,6 +1525,76 @@
   // Last week's money in one line, with the breakdown one tap away. Shown once there are wages to think about.
   // Profit and loss statement for the week just finished: revenue and expenses by category, and under each one
   // who or what the money was. Older saves have totals only.
+  /* ---- The books: a profit and loss statement over three periods, a balance sheet as of now, and a weekly budget.
+     Money you spend on things you keep (gear, buildings, partner versions) is not an expense: it leaves the profit
+     alone and shows up on the balance sheet. That is the difference between this and the weekly card below. ---- */
+  const BK_REV = ['Day jobs', 'Prize money', 'Sponsors', 'Merchandise', 'Complex', 'Hosting', 'Achievements'];
+  const BK_EXP = ['Staff wages', 'Entry fees', 'Player signings', 'Player careers', 'Hiring and upgrades', 'Advertising', 'Hosting'];
+  const BK_CAP = ['Markers and parts', 'Team gear', 'Complex', 'Gear partners', 'Merchandise setup'];
+  const BUDGET = [{ k: 'gear', n: 'Gear', c: ['Markers and parts', 'Team gear'] }, { k: 'cx', n: 'Complex', c: ['Complex', 'Merchandise setup'] }, { k: 'staff', n: 'Staff', c: ['Hiring and upgrades'] },
+    { k: 'players', n: 'Players', c: ['Player signings', 'Player careers'] }, { k: 'fans', n: 'Adverts', c: ['Advertising'] }, { k: 'labs', n: 'Partners', c: ['Gear partners'] }];
+  const bkSum = (items, d, c) => (items || []).filter(x => x.d === d && x.c === c).reduce((a, x) => a + x.v, 0);
+  // Season to date, kept by category. Added to when a week closes; starts again with each season.
+  function booksAdd(items) {
+    if (!items) return; const B = S.books || (S.books = { ytd: {}, wks: 0 });
+    items.forEach(x => { const k = x.d + ':' + x.c; B.ytd[k] = (B.ytd[k] || 0) + x.v; }); B.wks = (B.wks || 0) + 1;
+  }
+  const bkYtd = (d, c) => ((S.books && S.books.ytd) || {})[d + ':' + c] || 0;
+  // What is owned and owed right now. Each line says how it is valued.
+  function balance() {
+    const tech = S.staff.tech, dc = sponsorDisc(), sell = id => PB.ITEM[id] && PB.ITEM[id].price > 0 ? PB.sellFor(PB.ITEM[id], tech, dc) : 0;
+    const gear = S.markers.reduce((a, m) => a + sell(m.model) + PB.PART_SLOTS.reduce((b, k) => b + (m[k] !== PB.STOCK[k] ? sell(m[k]) : 0), 0), 0) + Object.keys(S.bag || {}).reduce((a, id) => a + (S.bag[id] > 0 ? sell(id) * S.bag[id] : 0), 0);
+    const upTo = (arr, lv) => arr.slice(0, lv).reduce((a, v) => a + v, 0), sumF = (f, lv) => { let t = 0; for (let i = 0; i < lv; i++) t += f(i); return t; };
+    const team = upTo(PB.GEAR_COST, S.gear.cleats) + upTo(PB.GEAR_COST, S.gear.mask);
+    const build = CX_ORDER.reduce((a, k) => a + upTo(CX[k].cost, cxLv(k)), 0) + upTo(BUILDER_COST, cxCrew()) + sumF(chefCost, chefLv()) + upTo(MERCH.map(m => m.cost), (S.merch || 0) + 1);
+    const pj = S.gear.proj, labs = PB.LAB_ORDER.reduce((a, k) => a + sumF(PB.labCost, labLv(k)), 0) + (pj ? PB.labCost(labLv(pj.k)) : 0);
+    const held = S.tour && S.tour.host && !S.tour.done ? S.tour.host.plan.purse : 0;
+    const A = [{ l: 'Cash', v: S.cash, how: '' }, { l: 'Markers and parts', v: gear, how: 'what they would sell for today' }, { l: 'Team gear', v: team, how: 'at cost' }, { l: 'Complex', v: build, how: 'at cost' }, { l: 'Partner versions', v: labs, how: 'at cost' }, { l: 'Purse set aside', v: held, how: 'yours again if you win' }].filter(x => x.v || x.l === 'Cash');
+    const due = wageBill(), ads = S.ads ? adCost(S.ads) : 0;
+    const Li = [{ l: 'Wages due next payday', v: due }, { l: 'Adverts ordered', v: ads }].filter(x => x.v);
+    const ta = A.reduce((a, x) => a + x.v, 0), tl = Li.reduce((a, x) => a + x.v, 0);
+    return { A, L: Li, ta, tl, net: ta - tl };
+  }
+  // What can be spent this week without missing a wage, an advert bill or the next entry fee.
+  const safeSpend = () => Math.max(0, S.cash - wageBill() - (S.ads ? adCost(S.ads) : 0) - (lg() ? 0 : feeFor(S.unlocked, 3)));
+  const budSpent = b => b.c.reduce((a, c) => a + bkSum((S.wk || {}).items, 'out', c), 0);
+  function booksCard() {
+    if (S.ob || ui.tour >= 0 || (S.week || 1) < 2) return '';
+    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Safe to spend this week</div><b style="font-size:20px">${money(safeSpend())}</b></div><button class="btn small" data-act="books" data-k="pl">Books</button></div></div>`;
+  }
+  function viewBooks() {
+    const tabs = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['pl', 'Profit and loss'], ['bs', 'Balance sheet'], ['bud', 'Budget']].map(([k, l]) => `<button data-act="books" data-k="${k}" aria-pressed="${ui.books === k}">${l}</button>`).join('')}</div>`;
+    const head = `<button class="btn small ghost" data-act="books" data-k="" style="align-self:flex-start">‹ HQ</button><div class="row"><h2>The books${info('books')}</h2><span class="tag line">Week ${S.week || 1}</span></div>${tabs}`;
+    const m = v => v ? moneyK(v) : '<span class="muted">–</span>';
+    if (ui.books === 'bs') {
+      const b = balance(), row = x => `<div class="bkrow two"><span>${x.l}${x.how ? `<small>${x.how}</small>` : ''}</span><b>${money(x.v)}</b></div>`;
+      return `${head}<div class="card bk"><div class="eyebrow">What you own</div>${b.A.map(row).join('')}<div class="bkrow two tot"><span>Total</span><b>${money(b.ta)}</b></div>
+        <div class="eyebrow">What you owe</div>${b.L.length ? b.L.map(row).join('') : '<div class="muted">Nothing.</div>'}${b.L.length ? `<div class="bkrow two tot"><span>Total</span><b>${money(b.tl)}</b></div>` : ''}
+        <div class="bkrow two net"><span>Team net worth</span><b>${money(b.net)}</b></div></div>`;
+    }
+    if (ui.books === 'bud') {
+      const B = S.budget || {}, rows = BUDGET.map(b => { const set = B[b.k] || 0, sp = budSpent(b), over = set > 0 && sp > set, left = Math.max(0, set - sp);
+        return `<div class="budrow"><div class="row"><b>${b.n}</b><span class="${over ? 'over' : 'muted'}">${set ? (over ? money(sp - set) + ' over' : money(left) + ' left') : sp ? money(sp) + ' spent' : 'no budget'}</span></div>
+          <div class="budbar"><i class="${over ? 'over' : ''}" style="width:${set ? Math.min(100, Math.round(sp / set * 100)) : 0}%"></i></div>
+          <div class="budset"><button data-act="bud" data-k="${b.k}" data-d="-1" aria-label="Less for ${b.n}" ${set ? '' : 'disabled'}>−</button><b>${set ? money(set) : 'None'}</b><button data-act="bud" data-k="${b.k}" data-d="1" aria-label="More for ${b.n}">+</button></div></div>`; }).join('');
+      const tot = BUDGET.reduce((a, b) => a + (B[b.k] || 0), 0), safe = safeSpend();
+      return `${head}<div class="card"><div class="row"><div><div class="eyebrow">This week</div><b>${money(tot)} budgeted</b></div><div style="text-align:right"><div class="eyebrow">Safe to spend</div><b style="color:${tot > safe ? 'var(--bad)' : 'inherit'}">${money(safe)}</b></div></div>
+        ${tot > safe ? '<div class="over">Your budgets add up to more than you can safely spend.</div>' : ''}${rows}</div>`;
+    }
+    const now = (S.wk || {}).items || [], lastW = (S.pnl || {}).items || [];
+    const line = (d, c) => { const a = bkSum(now, d, c), b = bkSum(lastW, d, c), y = bkYtd(d, c) + a; return a || b || y ? { c, a, b, y } : null; };
+    const sec = (d, cats) => cats.map(c => line(d, c)).filter(Boolean), tot = rows => ({ a: rows.reduce((s, r) => s + r.a, 0), b: rows.reduce((s, r) => s + r.b, 0), y: rows.reduce((s, r) => s + r.y, 0) });
+    const rev = sec('in', BK_REV), exp = sec('out', BK_EXP), cap = sec('out', BK_CAP), sold = sec('in', ['Gear sold']), R0 = tot(rev), E0 = tot(exp), C0 = tot(cap), S0 = tot(sold);
+    const row = (l, r, cls, sign) => `<div class="bkrow ${cls || ''}"><span>${l}</span>${['a', 'b', 'y'].map(k => `<b${sign && r[k] < 0 ? ' class="over"' : ''}>${sign ? (r[k] < 0 ? '−' : '') + (r[k] ? moneyK(Math.abs(r[k])) : '0') : m(r[k])}</b>`).join('')}</div>`;
+    const diff = (x, y2) => ({ a: x.a - y2.a, b: x.b - y2.b, y: x.y - y2.y });
+    const prof = diff(R0, E0), cashCh = diff({ a: prof.a + S0.a, b: prof.b + S0.b, y: prof.y + S0.y }, C0);
+    return `${head}<div class="card bk"><div class="bkrow headrow"><span></span><b>This week</b><b>Last week</b><b>${lg() ? 'Season' : 'To date'}</b></div>
+      <div class="eyebrow">Revenue</div>${rev.map(r => row(r.c === 'Complex' ? 'Food stands' : r.c, r)).join('') || '<div class="muted">Nothing yet.</div>'}${row('Total revenue', R0, 'tot')}
+      <div class="eyebrow">Expenses</div>${exp.map(r => row(r.c, r)).join('') || '<div class="muted">Nothing yet.</div>'}${row('Total expenses', E0, 'tot')}
+      ${row('Profit', prof, 'net', true)}
+      <div class="eyebrow">Bought to keep · on the balance sheet</div>${cap.map(r => row(r.c === 'Complex' ? 'Buildings' : r.c, r)).join('') || '<div class="muted">Nothing yet.</div>'}${sold.length ? row('Gear sold', S0) : ''}
+      ${row('Change in cash', cashCh, 'net', true)}</div>`;
+  }
   function pnlCard() {
     const p = S.pnl; if (!p || !staffOpen() || S.tour) return '';
     const it = p.items || null, sum = d => it.filter(x => x.d === d).reduce((a, x) => a + x.v, 0);
@@ -1898,6 +1972,7 @@
     if (promo) cheer('Promoted!', ['Up to the ' + DIV_NAME[L.div + 1] + ' League', 'Finished ' + ['1st', '2nd', '3rd', '4th', '5th'][pos - 1] + ' at ' + L.w + '–' + L.l], '⬆️');
     else if (pos === 1) cheer('League winners!', [DIV_NAME[L.div] + ' League', L.w + '–' + L.l], '🥇');
     S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos, w: L.w, l: L.l }).slice(-12);
+    S.books = { ytd: {}, wks: 0 };
     lgStart(L.yr + 1);
   }
   // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
@@ -2365,7 +2440,7 @@
   }
   function go(t) {
     if (S && S.tour && S.tour.done && !match && t !== 'events') { closeTour(); save(); }
-    tab = t; ui.pickSlot = -1; ui.armed = ''; ui.giveMk = 0; ui.player = 0; ui.pickMk = false; ui.slotPick = ''; ui.marker = 0; ui.pick5 = -1; if (t !== 'team') ui.teamTab = 'players'; render(); $('#view').scrollTop = 0; }
+    tab = t; ui.books = ''; ui.pickSlot = -1; ui.armed = ''; ui.giveMk = 0; ui.player = 0; ui.pickMk = false; ui.slotPick = ''; ui.marker = 0; ui.pick5 = -1; if (t !== 'team') ui.teamTab = 'players'; render(); $('#view').scrollTop = 0; }
 
   /* ---------- Actions ---------- */
   function enter(i, n) {
@@ -2716,6 +2791,7 @@
     staffWeek();
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
     S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, merch, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
+    booksAdd(S.pnl.items);
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     lgAdvance();
     S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6;
@@ -2763,6 +2839,8 @@
       case 'ach-toggle': ui.achOpen = !ui.achOpen; render(); return;
       case 'toast-ok': ui.toasts.shift(); render(); return;
       case 'info': ui.info = INFO[d.k] ? d.k : ''; render(); return;
+      case 'books': ui.books = ['pl', 'bs', 'bud'].indexOf(d.k) >= 0 ? d.k : ''; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
+      case 'bud': { const b = BUDGET.find(x => x.k === d.k); if (!b) return; const B = S.budget || (S.budget = {}), cur = B[b.k] || 0, step = cur >= 20000 ? 5000 : cur >= 5000 ? 1000 : cur >= 1000 ? 500 : 250; B[b.k] = Math.max(0, cur + (+d.d > 0 ? step : -(cur > 20000 ? 5000 : cur > 5000 ? 1000 : cur > 1000 ? 500 : 250))); break; }
       case 'pop-ok': if (ui.pops && ui.pops.length) ui.pops.shift(); else ui.info = ''; render(); return;
       case 'tour-more': ui.tourMore = !ui.tourMore; render(); return;
       case 'tip-ok': S.seen[d.k] = 1; save(); render(); return;

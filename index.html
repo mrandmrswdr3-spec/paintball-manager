@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="94">
+<meta name="build" content="95">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -294,6 +294,25 @@ h3{font:700 17px/1.2 var(--body)}
 .hostsum b{display:block;font:800 20px/1.2 var(--body)}
 .hostsum small{display:block;font-size:11.5px;color:var(--ink2)}
 .stars{color:var(--gold);font-size:17px;letter-spacing:1px;white-space:nowrap}
+.card.bk{gap:2px}
+.card.bk .eyebrow{margin-top:8px}
+.bkrow{display:grid;grid-template-columns:1fr 64px 64px 64px;gap:4px;align-items:baseline;font:500 14px/1.25 var(--body);padding:2px 0}
+.bkrow b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.bkrow.two{grid-template-columns:1fr auto}
+.bkrow small{display:block;font-size:11.5px;color:var(--ink2)}
+.bkrow.headrow b{font:700 10.5px/1.1 var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+.bkrow.tot{border-top:1px solid var(--line);font-weight:700}
+.bkrow.tot b{font-weight:800}
+.bkrow.net{border-top:2px solid var(--ink);margin-top:6px;padding-top:6px;font-weight:800;font-size:15px}
+.bkrow.net b{font-weight:800}
+.over{color:var(--bad)}
+.budrow{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px}
+.budbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.budbar i{display:block;height:100%;background:var(--good)}
+.budbar i.over{background:var(--bad)}
+.budset{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;text-align:center}
+.budset button{height:36px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:800 20px/1 var(--body);cursor:pointer}
+.budset button:disabled{opacity:.35}
 #pop{position:fixed;inset:0;z-index:60;background:rgba(10,12,14,.62);display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden}
 #pop[hidden]{display:none}
 .popcard{position:relative;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);padding:18px 16px 14px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:8px;animation:popin .22s cubic-bezier(.2,1.4,.4,1) both;max-height:86vh;overflow:auto}
@@ -393,11 +412,11 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
     <button data-tab="cx">Complex</button>
   </nav>
 </div>
-<script src="engine.js?v=1798447399"></script>
-<script src="advice.js?v=1798447399"></script>
-<script src="storage.js?v=1798447399"></script>
-<script src="cloud.js?v=1798447399"></script>
-<script src="practice.js?v=1798447399"></script>
-<script src="game.js?v=1798447399"></script>
+<script src="engine.js?v=1798448103"></script>
+<script src="advice.js?v=1798448103"></script>
+<script src="storage.js?v=1798448103"></script>
+<script src="cloud.js?v=1798448103"></script>
+<script src="practice.js?v=1798448103"></script>
+<script src="game.js?v=1798448103"></script>
 </body>
 </html>

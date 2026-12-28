@@ -538,7 +538,7 @@ Rules while he is away: test before every release; one release per finished piec
 Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
 - DONE (v93). "A second way into a grand tournament, such as winning the State Cup that season."
 - DONE first pass (v94). "Cutting words across the whole game." - "Animate it? Pop-up cards only when you need the info from the screen you need it" - "Then for things you win, do a pop-up celebration/congratulations."
-- "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
+- DONE (v95). "A real P/L and Balance sheet you can see from the HQ tab" - "Allows for budgeting and spending."
 - "7 and 10 a side in the manager itself." - "Needed to keep the entire team happy. by letting them play."
 - "3D: weather, radar, opponents that flank."
 - "Legal: written privacy policy and a lawyer's look"
@@ -656,3 +656,14 @@ Looking good came first, as he asked.
 - Also fixed: one opponent team, "Dorito Dust", leaned on a real snack brand (it is paintball slang for a triangle bunker, but the word is a trademark). Renamed Wedge Dust in new games and in saved ones. Marker model names (Trailhead Mech, Volt E1, Featherlite, Anvil HX, Apex Pro) are generic words but should be on the lawyer's list with the sponsor and partner names.
 - Tests: poptest.js (new: budgets, every "?" opens, a title and a promotion are celebrated), six suites updated for shorter wording, all 43 manager suites pass.
 - Still wordy, on purpose for now: the first-week lesson, the staff meeting card, and the match screen's "more" section. HQ was already short (about 40 explaining words).
+
+## Done 12/28: the books (version 95) (Tray: "A real P/L and Balance sheet you can see from the HQ tab" / "Allows for budgeting and spending.")
+- HQ has one new slim card: "Safe to spend this week $X" and a Books button. Safe to spend = cash less the wages due next payday, the advert order and (before the league) the next entry fee. Shown from week 2.
+- Books opens three pages in the HQ tab.
+- Profit and loss, in three columns: this week so far, last week, and the season to date (S.books.ytd, added to as each week closes, starts again each season). Revenue by line (day jobs, prize money, sponsors, merchandise, food stands, hosting, achievements) and expenses by line (staff wages, entry fees, player signings, player careers, hiring and courses, advertising, hosting), then Profit.
+- Capital spending is kept out of profit: markers and parts, team gear, buildings, partner versions and merchandise setup are listed under "Bought to keep · on the balance sheet", then "Change in cash". The older weekly card still shows everything as money out, which is the cash view.
+- Balance sheet, as of now, each line saying how it is valued: cash; markers and parts at what they would sell for today; team gear, complex (buildings, builders, chef, merchandise setup) and partner versions at cost; a purse set aside while you host. Owed: wages due next payday and the advert order. Then team net worth.
+- Budget: six lines (gear, complex, staff, players, adverts, partners). Plus and minus set a weekly limit; a bar shows spent against it, green then red with the amount over. It warns when the budgets add up to more than is safe to spend. It never blocks a purchase: a budget that stops a kid mid-tap would be the clunk Tray warned about.
+- A "?" explains the three pages in three lines.
+- Tests: bookstest.js (new: totals match the booked lines, capital purchases stay out of profit, net worth adds up, budget over and under, the season column fills after a week), all 44 manager suites pass.
+- Honest limits, for the CFO: no depreciation (gear is at resale, buildings at cost); wages are booked the week they are paid, with the next payday shown as owed; players and staff are not carried as assets. Say the word and any of those can be done properly.
