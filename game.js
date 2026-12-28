@@ -169,10 +169,12 @@
   function acctCard() {
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
-    if (u) return `<div class="card soft"><div class="eyebrow">Account</div><div>Signed in as <b>${esc(u.name)}</b>. ${cloud.state === 'on' ? 'Your team saves to your account and comes back on any phone.' : cloud.state === 'checking' ? 'Checking your account…' : 'The server did not answer, so the team is saving on this phone for now.'}</div>
+    if (u) return `<div class="card soft"><div class="eyebrow">Account</div><div>Signed in as <b>${esc(u.name)}</b>${acctTag(u)}. ${cloud.state === 'on' ? 'Your team saves to your account and comes back on any phone.' : cloud.state === 'checking' ? 'Checking your account…' : 'The server did not answer, so the team is saving on this phone for now.'}</div>
       <button class="btn small ghost" data-act="acct-out" style="align-self:flex-start">${ui.armed === 'out' ? 'Tap again to sign out' : 'Sign out'}</button></div>`;
+    const L = A.lost && A.lost();
+    if (L && L.how === 'username' && !acct.name) acct.name = L.who;
     return `<div class="card" style="border-color:var(--you)"><div class="eyebrow">Keep your team safe</div>
-      <div>Sign in and your team is saved to your account. It comes back on any phone, with no save code.</div>
+      ${L ? `<div id="lostnote"><b>You were signed out of ${esc(L.who)}${L.mail ? ' (' + esc(L.mail) + ')' : ''}.</b> Your team is still on this phone. Sign in ${L.how === 'google' ? 'with Google, using that same address,' : L.how === 'username' ? 'with that username' : 'again'} and it saves to your account again.</div>` : '<div>Sign in and your team is saved to your account. It comes back on any phone, with no save code.</div>'}
       ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button><div class="muted" style="text-align:center">or use a username. A username needs no email, so it is the one for kids.</div>' : ''}
       <label for="acct-name">Username<input type="text" id="acct-name" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(acct.name)}"></label>
       <label for="acct-pw">Password<input type="password" id="acct-pw" maxlength="72" autocomplete="current-password" value="${esc(acct.pw)}"></label>
@@ -180,6 +182,30 @@
       ${acct.msg ? '<div><b>' + esc(acct.msg) + '</b></div>' : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small go" data-act="acct-in" ${acct.busy ? 'disabled' : ''}>${acct.busy ? 'Working…' : 'Sign in'}</button><button class="btn small" data-act="acct-up" ${acct.busy ? 'disabled' : ''}>Create account</button></div>
       <div class="muted">New here? Pick a username and password, then tap Create account. Write the password down: there is no reset by email.</div></div>`;
+  }
+  // Which account: a Google account shows its address (two of them can carry the same name), a username account says so.
+  const acctTag = u => (u.mail ? ' · ' + esc(u.mail) : '') + (u.how === 'google' ? ' <span class="tag line">Google</span>' : u.how === 'username' ? ' <span class="tag line">Username</span>' : '');
+  // HQ: the game signed him out (the server ended the sign-in). Say so, name the account, and offer the way back in.
+  function lostCard() {
+    const A = window.PBAuth, L = A && A.enabled && A.lost && A.lost(); if (!L) return '';
+    return `<div class="card" id="lostcard" style="border-color:var(--bad)"><div class="eyebrow">Signed out</div>
+      <div>You were signed out of <b>${esc(L.who)}</b>${L.mail ? ' (' + esc(L.mail) + ')' : ''}. Your team is safe on this phone, but it is not saving to your account.</div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><button class="btn small go" data-tab="acct">Sign in again</button><button class="btn small ghost" data-act="lost-ok">Not now</button></div></div>`;
+  }
+  // Account screen: what this device knows about its sign-in, for a picture when something goes wrong. No token, no password.
+  const browserName = () => { const a = (navigator.userAgent || ''); const os = /iPhone|iPad|iPod/.test(a) ? 'iPhone or iPad' : /Android/.test(a) ? 'Android' : /CrOS/.test(a) ? 'Chromebook' : /Mac OS X/.test(a) ? 'Mac' : /Windows/.test(a) ? 'Windows' : /Linux|X11/.test(a) ? 'Linux' : 'another device'; const b = /Edg\//.test(a) ? 'Edge' : /CriOS|Chrome\//.test(a) ? 'Chrome' : /FxiOS|Firefox\//.test(a) ? 'Firefox' : /Safari\//.test(a) ? 'Safari' : 'other browser'; return b + ' on ' + os; };
+  function signinCard() {
+    const A = window.PBAuth; if (!A || !A.enabled || !A.log) return '';
+    if (!ui.sgOpen) return '<button class="btn ghost small" data-act="sg-toggle" style="align-self:center">Sign-in details</button>';
+    const u = A.user(), rows = A.log();
+    const when = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+    const line = x => when(x.t) + ' · ' + (x.e === 'in' ? 'Signed in' + (x.who ? ' as ' + x.who : '') + (x.how ? ' (' + x.how + ')' : '') : x.e === 'renew' ? 'Sign-in renewed' + (x.n > 1 ? ', ' + x.n + ' times' : '') : x.e === 'out' ? 'Signed out: ' + (x.why || 'no reason given') : 'Could not renew' + (x.n > 1 ? ', ' + x.n + ' times' : '') + ': ' + (x.why || ''));
+    return `<div class="card soft" id="sgcard"><div class="row"><div class="eyebrow">Sign-in details</div><button class="btn small ghost" data-act="sg-toggle">Hide</button></div>
+      <div class="muted">If the game ever signs you out, send a picture of this card.</div>
+      <div>${u ? 'Signed in as <b>' + esc(u.name) + '</b>' + acctTag(u) : '<b>Not signed in</b>'}</div>
+      <div>This window: <b>${A.where() === 'app' ? 'Home Screen app' : 'browser tab'}</b>, ${esc(browserName())}</div>
+      <div>Team: <b>${cloud.state === 'on' ? 'saving to the account' : cloud.state === 'checking' ? 'checking the account' : 'on this device only'}</b> · slot ${PBStore.slot}</div>
+      <div class="muted">${rows.length ? rows.slice().reverse().map(x => esc(line(x))).join('<br>') : 'Nothing written down yet.'}</div></div>`;
   }
   // Leaderboard: one public line per account (team name, record, titles). Sent along with every save.
   function boardRow() {
@@ -452,6 +478,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 48, t: 'Sign-in that sticks', d: 'A fault that could sign you out when the game was open in two tabs is fixed. If you are ever signed out, the game now says so and from which account. The Account screen shows which account you are in.' },
     { v: 47, t: 'The P/L, the proper way', d: 'The books now run Revenue, Cost of goods sold, Gross profit, Expenses, Net profit. Food stands show their sales and what the food cost. The card on HQ shows the same numbers.' },
     { v: 46, t: 'A few new names', d: 'Two teams are now the Bunker Badgers and the Squeegee Sharks, two markers are the Wisp LT and the Meridian Pro, and two sponsors are Slicewagon Pizza and Thunderpop Energy. Only the names changed.' },
     { v: 45, t: 'A written privacy policy', d: 'One page on what the game keeps, where, who can see it and how to delete it. Find it on the Account screen under Privacy. Parents: please read it.' },
@@ -1007,7 +1034,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798491361'), import('./stadium.js?v=1798491361')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798491363'), import('./stadium.js?v=1798491363')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1097,7 +1124,7 @@
     return `
       ${S.ob || ui.tour >= 0 ? '' : newsCard()}
       ${lgReview()}${ui.lgNew && lg() ? `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">New</div><h2>You are in the ${DIV_NAME[lg().div]} League</h2><div>Winning the Backyard Brawl got you in. A season is ${CAL.length} weeks on a set schedule: eight league matches, a training camp, a sponsor day, tryouts and finals week. Finish in the top two to go up a division. The grand tournaments are invite only.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>` : ''}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}
-      ${backupCard()}
+      ${lostCard() || backupCard()}
       ${moneyCard()}
       ${booksCard()}
       ${pnlCard()}
@@ -1121,6 +1148,7 @@
       <div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>
       ${slotsCard()}
       ${acctCard()}
+      ${signinCard()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${saveCard()}
       ${appCard()}
@@ -2871,6 +2899,8 @@
       case 'acct-in': acctDo('in'); return;
       case 'acct-up': acctDo('up'); return;
       case 'acct-google': if (window.PBAuth.googleStart() === 'window') { acct.err = ''; acct.msg = 'Finish signing in with Google in the window that opened, then come back here. This screen signs in by itself.'; window.PBAuth.pollHandoff(() => location.reload()); render(); } return;
+      case 'lost-ok': if (window.PBAuth && window.PBAuth.clearLost) window.PBAuth.clearLost(); render(); return;
+      case 'sg-toggle': ui.sgOpen = !ui.sgOpen; render(); return;
       case 'acct-out': if (ui.armed !== 'out') { ui.armed = 'out'; render(); return; } ui.armed = ''; window.PBAuth.signOut(); cloud.state = 'off'; cloud.remote = null; render(); return;
       case 'color': ui.setupName = $('#team-name').value; ui.setupColor = d.c; break;
       case 'ob-plan': ui.obPlan = d.k; render(); return;
@@ -3534,6 +3564,10 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ }
   // Start-up sign-in steps. If this page is the browser window that Google sign-in opened from the Home Screen app,
   // it has just passed the sign-in to the app: say so and stop there. If this is the app waiting for one, collect it.
+  if (window.PBAuth && window.PBAuth.enabled && window.PBAuth.onChange) window.PBAuth.onChange(now => {
+    if (now && !match) { cloud.state = 'checking'; cloud.remote = null; cloud.failed = false; render(); cloudInit(); }   // a different account, or signed in from another tab: check that account's team
+    else { cloud.state = 'off'; cloud.remote = null; if (!match) render(); }                                            // signed out, or mid-match: this device only until the next start, so nothing is written into the wrong account
+  });
   if (window.PBAuth && window.PBAuth.enabled) window.PBAuth.finishRedirect().catch(e => { acct.err = window.PBAuth.friendly(e); }).then(r => {
     if (r && r.handed) { ui.handed = true; render(); return; }
     cloudInit();

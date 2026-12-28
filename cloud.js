@@ -12,9 +12,20 @@
   const enabled = !(root.claude && root.claude.use) && !/claude/.test(host) && typeof fetch === 'function';
 
   const slotNow = () => (root.PBStore && root.PBStore.slot) || 1;
-  let sess = null;
+  let sess = null, canStore = true;            // canStore: this browser really keeps what we write (private windows may not)
   try { sess = JSON.parse(localStorage.getItem(STORE)); } catch (e) { sess = null; }
-  const keep = () => { try { if (sess) localStorage.setItem(STORE, JSON.stringify(sess)); else localStorage.removeItem(STORE); } catch (e) { /* ignore */ } };
+  const keep = () => { try { if (sess) localStorage.setItem(STORE, JSON.stringify(sess)); else localStorage.removeItem(STORE); canStore = true; } catch (e) { canStore = false; } };
+  /* A short diary of sign-in events on this device (signed in, renewed, signed out and why), for the Account screen.
+     It is how a sign-out that "just happened" can be explained afterwards. Never a token, never a password. */
+  const LOG = 'paintball-manager-signin-log', LOST = 'paintball-manager-signin-lost';
+  const jget = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const jset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+  function note(e, more) {
+    const list = Array.isArray(jget(LOG)) ? jget(LOG) : [], row = Object.assign({ t: Date.now(), e }, more || {});
+    if (list.length && list[list.length - 1].e === e && (e === 'renew' || e === 'fail')) list[list.length - 1] = Object.assign(row, { n: (list[list.length - 1].n || 1) + 1 });   // a run of the same thing is one line with a count
+    else list.push(row);
+    jset(LOG, list.slice(-12));
+  }
 
   async function call(path, opt, token) {
     const o = opt || {};
@@ -30,32 +41,62 @@
   }
   function take(d, name) {
     if (!d || !d.access_token || !d.user) throw new Error('No session came back.');
-    sess = { at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, id: d.user.id, name: name || nameOf(d.user) };
+    sess = { at: d.access_token, rt: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, id: d.user.id, name: name || nameOf(d.user), mail: mailOf(d.user), how: howOf(d.user) };
     keep();
     return sess;
   }
   const nameOf = u => { const e = (u && u.email) || ''; return e.endsWith(MAIL) ? e.slice(0, -MAIL.length) : ((u && u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || e || 'player'); };
-  // Renewing the sign-in. A renewal token works once, so two renewals at the same moment (two tabs, or two requests
-  // in one tab) used to leave the second one holding a dead token and sign the player out. Now: only one renewal
-  // runs at a time, a tab first checks whether another tab already renewed, and a failed renewal signs the player
-  // out only if nothing newer has been stored meanwhile.
+  // Which account this is, in words the player can check: a Google account shows its address, a username account shows none
+  // (its address is made up). Two Google accounts can carry the same name, so the name alone does not say which one this is.
+  const mailOf = u => { const e = (u && u.email) || ''; return e.endsWith(MAIL) ? '' : e; };
+  const howOf = u => { const e = (u && u.email) || ''; return e.endsWith(MAIL) ? 'username' : ((u && u.app_metadata && u.app_metadata.provider) || 'google'); };
+  /* Renewing the sign-in. A renewal token works once. The server forgives the same token for ten seconds and forgives the
+     one just before the newest (an answer that never arrived), but a token older than that ends the sign-in for every
+     window that holds it. So the rule here is: ALWAYS renew with the newest token this browser has stored, never with
+     the one this page happens to remember. A page that slept in the background while another tab renewed twice used to
+     break that rule (12/28) and signed the player out everywhere.
+     Also: only one renewal runs at a time, a failed renewal looks once more at what is stored before giving up, no
+     connection never signs anyone out, and when the server really has ended the sign-in the reason is written down. */
   const stored = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } };
   const fresh = x => !!(x && x.at && x.rt && x.exp - Date.now() > 60000);
+  const watchers = [];
+  // Catch up with what is stored: another tab may have renewed, signed out, or signed in as someone else.
+  function sync() {
+    if (!canStore) return;                                   // nothing we write is kept here, so what is stored says nothing
+    const x = stored(), was = sess ? sess.id : null;
+    if (!x || !x.rt) { if (sess) sess = null; }
+    else if (!sess || x.id !== sess.id || (x.rt !== sess.rt && x.exp >= sess.exp)) sess = x;
+    const now = sess ? sess.id : null;
+    if (now !== was) watchers.forEach(f => { try { f(now, was); } catch (e) { /* ignore */ } });
+  }
+  const ended = e => e && (e.status === 400 || e.status === 401 || e.status === 403);
+  const ask = rt => call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: rt } });
   let renewing = null;
   async function renew() {
-    const other = stored();
-    if (sess && other && other.id === sess.id && other.rt !== sess.rt && fresh(other)) { sess = other; return sess.at; }   // another tab did it
-    const used = sess.rt;
-    try { take(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: used } }), sess.name); }
+    sync();
+    if (!sess) throw new Error('signed out');
+    if (fresh(sess)) return sess.at;                         // another tab already did it
+    const who = sess.id, used = sess.rt;
+    try { take(await ask(used), sess.name); note('renew'); return sess.at; }
     catch (e) {
-      const now = stored();
-      if (sess && now && now.id === sess.id && now.rt !== used && now.exp > Date.now()) { sess = now; return sess.at; }   // lost the race to another tab; use its result
-      if (e.status === 400 || e.status === 401 || e.status === 403) { sess = null; keep(); }
-      throw e;
+      let err = e;
+      sync();                                                // did another tab renew while this request was out?
+      if (sess && sess.id === who && sess.rt !== used) {
+        if (fresh(sess)) return sess.at;
+        try { take(await ask(sess.rt), sess.name); note('renew'); return sess.at; } catch (e2) { err = e2; }
+      }
+      if (ended(err) && sess && sess.id === who) {           // the server has ended this sign-in: say so, and remember why
+        const why = String(err.code || err.message || err.status || '').slice(0, 80);
+        note('out', { why, who: sess.name, mail: sess.mail || '', how: sess.how || '' });
+        jset(LOST, { t: Date.now(), who: sess.name, mail: sess.mail || '', how: sess.how || '', why });
+        sess = null; keep();
+        watchers.forEach(f => { try { f(null, who); } catch (x) { /* ignore */ } });
+      } else if (!ended(err)) note('fail', { why: String(err.message || err.status || '').slice(0, 80) });
+      throw err;
     }
-    return sess.at;
   }
   async function token() {
+    sync();
     if (!sess) throw new Error('signed out');
     if (sess.exp - Date.now() > 60000) return sess.at;
     if (!renewing) {
@@ -65,8 +106,14 @@
     }
     return renewing;
   }
-  // Keep tabs in step: when another tab renews, signs in or signs out, this one follows.
-  try { root.addEventListener('storage', e => { if (e.key === STORE) { const x = stored(); if (!x) sess = null; else if (!sess || x.id !== sess.id || x.exp >= sess.exp) sess = x; } }); } catch (e) { /* ignore */ }
+  // Keep tabs in step: when another tab renews, signs in or signs out, this one follows. A page that was asleep does not
+  // hear those changes, so it also catches up every time it is shown again.
+  try {
+    root.addEventListener('storage', e => { if (!e || e.key === STORE || e.key == null) sync(); });
+    root.addEventListener('pageshow', sync);
+    root.addEventListener('focus', sync);
+    if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', () => { if (root.document.visibilityState !== 'hidden') sync(); });
+  } catch (e) { /* ignore */ }
   /* Hand-off helpers: a one-time secret, hashed for the lookup key and used to encrypt the sign-in in transit. */
   const PEND = 'paintball-manager-handoff';
   let polling = false;
@@ -96,17 +143,28 @@
 
   const PBAuth = {
     enabled, google: GOOGLE_ON,
-    user() { return sess ? { id: sess.id, name: sess.name } : null; },
+    user() { return sess ? { id: sess.id, name: sess.name, mail: sess.mail || '', how: sess.how || '' } : null; },
     friendly,
+    // Told when the signed-in account changes under this page (another tab signed out, or in as someone else).
+    onChange(f) { if (typeof f === 'function') watchers.push(f); },
+    // The last time the server ended the sign-in on this device (not the player signing out), until someone signs in again.
+    lost() { const x = jget(LOST); return !sess && x && x.who ? x : null; },
+    clearLost() { jset(LOST, null); },
+    // The sign-in diary, newest last, and where this page is running (the Home Screen app keeps its own sign-in).
+    log() { const x = jget(LOG); return Array.isArray(x) ? x : []; },
+    where() { let app = false; try { app = !!(root.navigator.standalone || (root.matchMedia && root.matchMedia('(display-mode: standalone)').matches)); } catch (e) { app = false; } return app ? 'app' : 'browser'; },
     async signUp(name, pw) {
       name = clean(name); const bad = check(name, pw); if (bad) throw new Error(bad);
       const d = await call('/auth/v1/signup', { method: 'POST', body: { email: name + MAIL, password: pw, data: { username: name } } });
       if (!d || !d.access_token) throw new Error('The account was made but could not sign in. Try Sign in.');
-      return take(d, name);
+      take(d, name); jset(LOST, null); note('in', { how: 'new username', who: sess.name });
+      return sess;
     },
     async signIn(name, pw) {
       name = clean(name); const bad = check(name, pw); if (bad) throw new Error(bad);
-      return take(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: name + MAIL, password: pw } }), name);
+      take(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: name + MAIL, password: pw } }), name);
+      jset(LOST, null); note('in', { how: 'username', who: sess.name });
+      return sess;
     },
     // Signing in with Google from the Home Screen app. On an iPhone the Google pages open in a separate browser
     // window with its own storage, so the sign-in used to land there and the app stayed signed out. Now the app makes
@@ -138,7 +196,7 @@
         if (busy) return; busy = true;
         try {
           const got = await call('/rest/v1/rpc/handoff_take', { method: 'POST', body: { k: await sha('h:' + x.s) } });
-          if (got) { const v = JSON.parse(await unseal(x.s, got)); if (v && v.at && v.rt && v.id) { sess = v; keep(); try { localStorage.removeItem(PEND); } catch (e) { /* ignore */ } stop(); done(); return; } }
+          if (got) { const v = JSON.parse(await unseal(x.s, got)); if (v && v.at && v.rt && v.id) { sess = v; keep(); jset(LOST, null); note('in', { how: 'google, passed to the app', who: sess.name, mail: sess.mail || '' }); try { localStorage.removeItem(PEND); } catch (e) { /* ignore */ } stop(); done(); return; } }
         } catch (e) { /* try again on the next tick */ }
         busy = false;
         if (polling) setTimeout(tick, 2500);
@@ -153,12 +211,12 @@
       const p = new URLSearchParams(h.slice(1));
       const secret = ((/[?&]handoff=([0-9a-f]{64})(?:&|$)/.exec(root.location.search || '') || [])[1]) || '';
       try { root.history.replaceState(null, '', root.location.pathname); } catch (e) { /* ignore */ }
-      if (!p.get('access_token')) throw new Error(p.get('error_description') || 'Google sign-in did not finish.');
+      if (!p.get('access_token')) { note('fail', { why: ('google: ' + (p.get('error_description') || p.get('error') || 'did not finish')).slice(0, 80) }); throw new Error(p.get('error_description') || 'Google sign-in did not finish.'); }
       const u = await call('/auth/v1/user', {}, p.get('access_token'));
       const mine = pend();
       take({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
-      if (!secret || !canHand()) return sess;
-      if (mine && mine.s === secret) { try { localStorage.removeItem(PEND); } catch (e) { /* ignore */ } return sess; }   // it came back into the app itself
+      if (!secret || !canHand()) { jset(LOST, null); note('in', { how: 'google', who: sess.name, mail: sess.mail || '' }); return sess; }
+      if (mine && mine.s === secret) { try { localStorage.removeItem(PEND); } catch (e) { /* ignore */ } jset(LOST, null); note('in', { how: 'google', who: sess.name, mail: sess.mail || '' }); return sess; }   // it came back into the app itself
       // This is the browser window, not the app: pass the sign-in to the app and forget it here.
       await call('/rest/v1/rpc/handoff_put', { method: 'POST', body: { k: await sha('h:' + secret), p: await seal(secret, JSON.stringify(sess)) } }, sess.at);
       sess = null; keep();
@@ -180,7 +238,7 @@
     async ownerReport() { if (!sess) return null; return call('/rest/v1/rpc/owner_report', { method: 'POST', body: {} }, await token()); },
     async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
     async signOut() {
-      const t = sess && sess.at; sess = null; keep();
+      const t = sess && sess.at; if (sess) note('out', { why: 'you signed out', who: sess.name }); jset(LOST, null); sess = null; keep();
       if (t) { try { await call('/auth/v1/logout', { method: 'POST' }, t); } catch (e) { /* already gone */ } }
     }
   };
@@ -190,22 +248,25 @@
     root.PBStore.mayHaveRemote = () => was() || !!sess;
     root.PBStore.remotes.push(async function gameAccount() {
       if (!sess) return null;
+      // This adapter belongs to ONE account. If the account changes under this page (another tab signed in as someone
+      // else), it stops, so this page's team is never written into a different account's save.
+      const uid = sess.id, mine = tk => { if (!sess || sess.id !== uid) throw new Error('account changed'); return tk; };
       return {
         name: 'your game account',
         async read() {
-          const rows = await call('/rest/v1/saves?select=data&slot=eq.' + slotNow(), {}, await token());
+          const rows = await call('/rest/v1/saves?select=data&slot=eq.' + slotNow(), {}, mine(await token()));
           return rows && rows.length ? JSON.stringify(rows[0].data) : null;
         },
         async write(json, meta) {
           await call('/rest/v1/saves?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-            body: { user_id: sess.id, slot: slotNow(), data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, await token());
-          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: sess.id, slot: slotNow(), updated_at: new Date().toISOString() }, meta.board) }, await token()); } catch (e) { /* the leaderboard line can wait for the next save */ } }
+            body: { user_id: uid, slot: slotNow(), data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, mine(await token()));
+          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: uid, slot: slotNow(), updated_at: new Date().toISOString() }, meta.board) }, mine(await token())); } catch (e) { /* the leaderboard line can wait for the next save */ } }
         },
         // Deleting a team removes its save and its leaderboard line.
         async clear() {
-          const sl = slotNow(), tk = await token();
-          await call('/rest/v1/saves?user_id=eq.' + sess.id + '&slot=eq.' + sl, { method: 'DELETE' }, tk);
-          try { await call('/rest/v1/board?user_id=eq.' + sess.id + '&slot=eq.' + sl, { method: 'DELETE' }, tk); } catch (e) { /* the save is gone; the board line goes on the next try */ }
+          const sl = slotNow(), tk = mine(await token());
+          await call('/rest/v1/saves?user_id=eq.' + uid + '&slot=eq.' + sl, { method: 'DELETE' }, tk);
+          try { await call('/rest/v1/board?user_id=eq.' + uid + '&slot=eq.' + sl, { method: 'DELETE' }, tk); } catch (e) { /* the save is gone; the board line goes on the next try */ }
         }
       };
     });

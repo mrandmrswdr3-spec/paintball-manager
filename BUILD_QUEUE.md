@@ -801,3 +801,36 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 - Where it is: Gear tab, then the Team gear page, at the bottom under the uniform and the team gear. It is not in the sponsors area, which is where he looked for it, and it is not called R&D.
 - It opens by progress (trophies and division), not by which sponsors he has signed.
 - NOT started. Fix to propose: call it what he calls it, and put a way in next to the sponsors.
+
+## Built 12/28, NOT released (waits for Tray's word; would be version 102): sign-in that sticks (Tray: "The loging stability is also still a thing.. I have 3 accounts now. I rarely can get back into my account and google logs out.")
+- One fault found in my own renewal code, and shown in a test before it was fixed:
+  - A sign-in is renewed about once an hour with a one-time token. The server (Supabase's published rules, read 12/28) forgives the same token for ten seconds and forgives the one just before the newest. A token older than that ends the sign-in for EVERY window that holds it.
+  - A game tab left asleep in the background kept the token it had when it went to sleep. If another tab of the game renewed twice meanwhile and had gone quiet, the old tab renewed with its own stale token when it woke. Result: signed out in every tab of that browser.
+  - Proof: authtest2.js plays that story against a stand-in server that follows those rules. Against the live code (version 100) it fails at "a tab that slept through two renewals does not end the sign-in for every window". Against the fix it passes.
+  - NOT proven: that this is what has been signing Tray out. It needs two tabs of the game in one browser. It has not been tried against the real server either (that takes a throwaway account, which needs his yes).
+- The fix (cloud.js):
+  - Always renew with the newest token the browser has stored, never the one the page remembers.
+  - Every page catches up with what is stored when it is shown again (and before every request).
+  - A failed renewal looks once more at what is stored and tries that before giving up.
+  - No connection never signs anyone out (already true; now tested).
+  - The save link belongs to ONE account. If the account changes under an open page (another tab signs in as someone else), that page stops saving instead of writing its team into the other account. Mid-match it stays on the device until the next start.
+- What the player now sees (game.js):
+  - The Account screen says WHICH account: name, the Google address, and a Google or Username tag. Two Google accounts can carry the same name, and before this the screen showed only the name.
+  - If the server ends the sign-in, HQ shows a Signed out card naming the account, and the Account screen says how to get back into that same account. Before this the game just went quiet and showed the back-up card.
+  - Account screen, Sign-in details (closed until tapped): the account, Home Screen app or browser tab, which browser, where the team is saving, and a short diary (signed in, renewed, signed out and why). No token, no password. If it happens again, a picture of this card says what happened.
+- Tests: authtest2.js (20 checks: the stale tab, waking up, a lost answer, no connection, a sign-in the server ended, a sign-out in another tab, an account change under an open page, what is written down), signintest.js (17 checks, the screens), authtest.js unchanged and passing, all manager suites.
+- Not touched, and still not verified on a real phone: Google sign-in from the Home Screen icon (the hand-off between the app and the browser window). No part of the Google flow changed.
+
+## QUEUE from the same message: three accounts
+- Found in the code: signing in to an account that has no team copies the team on the device into it (that was the design for a first sign-in). With several accounts that makes forks: each account holds a copy of the team as it was on the day it was signed in to. Signing in to an older one later looks like lost progress.
+- Not known: what Tray's three accounts are (a username and two Google addresses is a guess), and which holds the newest team.
+- To propose: tie a team to the account it belongs to and ask before copying it into a second account; a way to pick the one account to keep and move the best team into it (the save code already does this by hand).
+
+## QUEUE: the manager on a computer (Tray: "When you pull it up on a computer it takes only 1/4 of the screen")
+- Why: the manager is one column, 480 pixels wide, on every screen (index.html, #app). On a 1920-wide monitor that is a quarter. There is no computer layout at all. The 3D game already fills the screen.
+- Two ways, put to Tray 12/28:
+  1. Bigger on a computer: on a wide screen show the same layout about 40% larger. About half an hour with pictures. Nothing to keep in step afterwards. (Recommended first.)
+  2. A real computer layout: tabs down the left, two columns of cards, a side panel. Several hours, and every screen from then on is built and checked twice.
+
+## Correction to the mood note above (12/28)
+- The Staff meeting card on HQ, when open, already lists last week's mood change for each player and what was missing ("Last week in the locker room"). So the game does not hide it completely. It is not on the player card, it is only there once staff are unlocked and the card is open, and it shows the net change, not the plus 4 and minus 8 behind it.
