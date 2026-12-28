@@ -425,3 +425,9 @@ Done Dec 26: **Change the plan between points.** Matches play one point at a tim
 
 ## OPEN DECISION 12/27: the week (Tray: "So everyone works every week; then we decide what is trained additionally? The clicks for everyone are a pain." then "is that the right call? We had a decision to make improve or work or rest.. You had to manage the money, training moral.. We are taking that out.")
 - My answer to him: keep the decision, cut the taps. One choice a week for the whole team (Earn: full pay, practice normal / Train: little or no pay, practice about double / Rest: little pay, health and morale back, practice less). Per-player buttons become an optional override on the player card. Day-by-day running goes. NOT BUILT; waiting on his go. Both ways of training currently count and stack.
+
+## Done 12/27: sponsor week and sponsors (Tray: "I see sponsor week but what do you do? I do not even see sponsors anymore." / "Players and staff do not go on the home page.")
+- Cause 1: the special-week choice (camp, sponsor day, tryouts) only showed on day 1; run one day first and it vanished for the week ("You ran a normal week instead"). Now it stays at the top of HQ all week until picked, and picking it NO LONGER uses up the week: it is a bonus on top of a normal week.
+- Cause 2: sponsors were under Team > "Fans". The tab is now "Sponsors" (sponsors first, fans card below). Sponsors still need a team manager (Staff), which unlocks after the first staff tournament.
+- HQ: the team rating / lineup / "Players and staff" card was already removed in v72. Still on HQ: the Staff meeting card and the per-player day buttons in prep week; those go with the open decision about the week.
+- lgtest updated for the new special-week rule.

@@ -448,6 +448,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 25, t: 'Sponsor day, camp and tryouts are a bonus', d: 'They no longer use up the week. The choice sits at the top of HQ all week: pick one, then run your week as usual. Sponsors are under Team › Sponsors.' },
     { v: 24, t: 'Training camp is worth the wait', d: 'Once a season: every player +4 in the stat you pick and +1 in the other two. A gym makes it +5. It no longer costs health.' },
     { v: 23, t: 'In the game, in 3D', d: 'Play a point in first person as one of your players. Phone: left thumb moves, right thumb looks, aim at them and it fires. Computer: A W S D, trackpad looks, Space shoots.', go: 'arena.html' },
     { v: 22, t: 'Team practice', d: 'Once a week on HQ: play a 20-second drill and the whole team trains. Snap shots for Accuracy, Coach\'s call for Speed, Rhythm run for Stamina. Or spin the wheel for fewer points.' },
@@ -1215,10 +1216,10 @@
   function viewTeam() {
     if (ui.player && byId(ui.player)) return viewPlayer(byId(ui.player));
     if (ui.teamTab === 'recruits') ui.teamTab = 'players';   // recruits now live under the squad, on the Players page
-    const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['careers', 'Careers'], ['staff', 'Staff'], ['sponsors', 'Fans']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
+    const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['careers', 'Careers'], ['staff', 'Staff'], ['sponsors', 'Sponsors']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
     if (ui.teamTab === 'careers') return seg + viewCareers();
     if (ui.teamTab === 'staff') return seg + viewStaff();
-    if (ui.teamTab === 'sponsors') return seg + fansCard() + viewSponsors();
+    if (ui.teamTab === 'sponsors') return seg + viewSponsors() + fansCard();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
     return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating(sqN())}</span></div>
       ${squadField()}
@@ -1613,7 +1614,7 @@
   }
   // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
   // week instead is always allowed, and the offer is gone once a day has been run.
-  const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp && !S.tour && S.day === 1; };
+  const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp; };   // open all week, until it is picked
   const campGain = () => 4 + (cxLv('gym') > 0 ? 1 : 0);   // camp comes once a season, so it is worth several ordinary weeks
   function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; } return L.try; }
   function lgSpecial(pick) {
@@ -1630,7 +1631,6 @@
       const p = lgTryouts().find(q => q.id === +pick); if (!p || S.players.length >= PB.MAX_ROSTER) return;
       S.players.push(p); L.try = null; L.sp = { k, pick: p.id, note: p.name + ' joined the team.' };
     } else return;
-    S.day = PB.PREP_DAYS + 1; S.dayLog = null;
   }
   function lgStrip() {
     const L = lg(); let m = 0;
@@ -1643,14 +1643,14 @@
   }
   function lgSpecialCard() {
     const L = lg(), k = lgKind(), opt = (act, title, sub, dis) => `<button class="rowbtn" data-act="lg-sp" data-k="${act}" ${dis ? 'disabled' : ''}><span><b>${title}</b><br><span class="muted">${sub}</span></span><span class="tag ${dis ? 'line' : 'you'}">${dis ? dis : 'Choose'}</span></button>`;
-    if (L.sp) return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">${CAL_NAME[k]} · done</div><div>${esc(L.sp.note)} That was the week: no work days.</div></div>`;
-    if (!lgSpecialOpen()) return `<div class="card soft"><div class="eyebrow">${CAL_NAME[k]}</div><div class="muted">You ran a normal week instead.</div></div>`;
+    if (L.sp) return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">${CAL_NAME[k]} · done</div><div>${esc(L.sp.note)}</div></div>`;
+    if (!lgSpecialOpen()) return '';
     const g = campGain(), body = k === 'C'
       ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed, +1 the rest') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy, +1 the rest') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina, +1 the rest') + opt('rest', 'Rest week', 'Everyone back to full health')
       : k === 'S' ? opt('fans', 'Autograph day', 'About ' + Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)).toLocaleString('en-US') + ' new fans') + opt('cash', 'Product shoot', money(Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10) + ' today')
       : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span></span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
-    const why = k === 'C' ? 'The team goes away for the week. Pick one.' + (cxLv('gym') > 0 ? ' Your gym adds +1.' : '') : k === 'S' ? 'Your sponsors want the team for a day. Pick one.' : 'Three players showed up to try out. You can sign one for free.';
-    return `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><div>${why} It takes the whole week, so nobody works or trains. Or skip it and run a normal week on HQ.</div>${body}</div>`;
+    const why = k === 'C' ? 'The team goes to camp.' + (cxLv('gym') > 0 ? ' Your gym adds +1.' : '') : k === 'S' ? 'Your sponsors want the team for a day.' : 'Three players showed up to try out. Sign one for free.';
+    return `<div class="card" style="border-color:var(--gold)"><div class="row"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><span class="tag gold">Pick one</span></div><div>${why}</div>${body}</div>`;
   }
   function lgCard() {      // the season, at the top of the Tournaments tab
     const L = lg(), k = lgKind(), prep = prepping(), five5 = rung('t2') && S.players.length >= 5, pos = lgPos();

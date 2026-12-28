@@ -78,3 +78,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 70 | Dec 27 17:53 | Team practice: three 20-second drills or a wheel, once a week, trains the whole team |
 | 71 | Dec 27 18:09 | Snap shots slower, more time on a trackpad; Rhythm run takes A S D keys |
 | 72 | Dec 27 18:39 | 3D first-person game (In the game); training camp worth +4 and +1; team rating off HQ |
+| 73 | Dec 27 18:45 | Sponsor day, camp and tryouts no longer use up the week; Sponsors tab named |
