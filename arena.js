@@ -226,6 +226,7 @@ function tick() {
 function youOut(by) {
   if (!H.alive) return;
   H.alive = false; PB.tagOut(X, G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600); document.exitPointerLock && document.exitPointerLock();
+  const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');   // a splash of their paint across the screen
 }
 function endPoint() {
   if (G.state !== 'play') return;
@@ -264,7 +265,9 @@ function aimDist(dir) {
 function human(dt) {
   // moving
   let f = IN.f, s = IN.s; const k = IN.keys;
-  if (k.w || k.arrowup) f += 1; if (k.s || k.arrowdown) f -= 1; if (k.d || k.arrowright) s += 1; if (k.a || k.arrowleft) s -= 1;
+  if (k.w) f += 1; if (k.s) f -= 1; if (k.d) s += 1; if (k.a) s -= 1;
+  if (k.arrowleft || k.q) H.yaw += 2.2 * dt; if (k.arrowright || k.e) H.yaw -= 2.2 * dt;
+  if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt);
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * H.speed, tvz = (-cy * f - sy * s) * H.speed, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
@@ -325,7 +328,8 @@ function flashHit() { const c = $('#cross'); c.classList.add('hit'); setTimeout(
 /* ---- Controls: two thumbs on a phone; keys and a mouse or trackpad on a computer ---- */
 const IN = { f: 0, s: 0, fire: false, keys: {}, stick: null, look: null, fireId: null };
 const SENS_TOUCH = 0.0055, SENS_MOUSE = 0.0024;
-function look(dx, dy, k) { H.yaw -= dx * k; H.pitch = clamp(H.pitch - dy * k, -1.2, 1.2); }
+const PITCH_MAX = 0.6;   // about 34 degrees up or down: the horizon never leaves the screen
+function look(dx, dy, k) { H.yaw -= dx * k; H.pitch = clamp(H.pitch - dy * k * 0.75, -PITCH_MAX, PITCH_MAX); }
 const pad = $('#touch'), stickEl = $('#stick'), fireEl = $('#fire');
 const overFire = e => { const r = fireEl.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.7; };
 pad.addEventListener('pointerdown', e => {
@@ -352,18 +356,21 @@ pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', l
 const playing = () => G.state === 'play' || G.state === 'count';
 const locked = () => document.pointerLockElement === canvas;
 const grab = () => { if (playing() && canvas.requestPointerLock && !locked()) { try { const pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* the browser said no: plain mouse movement still looks */ } } };
-// A trackpad or mouse looks just by moving: no button held. Capturing the pointer hides it and keeps it from running
-// off the screen. Where the browser will not allow that, the pointer is hidden anyway and holding it at the left or
-// right edge keeps the view turning.
-document.addEventListener('mousemove', e => { IN.mx = e.clientX; IN.gone = 0; if (locked() || (playing() && document.body.classList.contains('mouse'))) look(e.movementX || 0, e.movementY || 0, SENS_MOUSE); });
-document.documentElement.addEventListener('mouseleave', () => { if (IN.mx != null) IN.gone = IN.mx < window.innerWidth / 2 ? -1 : 1; });
+// A trackpad or mouse looks just by moving: no button held. Capturing the pointer hides it and stops it at no edge.
+// The view only ever turns on real movement: a freak jump from the browser (they happen as the pointer is captured)
+// is thrown away, and nothing turns the view by itself.
+document.addEventListener('mousemove', e => {
+  const mx = e.movementX || 0, my = e.movementY || 0;
+  if (IN.skip > 0) { IN.skip--; return; }
+  if (Math.abs(mx) > 220 || Math.abs(my) > 220) return;
+  if (locked() || (playing() && document.body.classList.contains('mouse'))) look(mx, my, SENS_MOUSE);
+});
+document.addEventListener('pointerlockchange', () => { IN.skip = 2; });
 pad.addEventListener('click', grab); pad.addEventListener('mousedown', grab);
-function edgeTurn(dt) {
-  if (locked() || IN.mx == null || !document.body.classList.contains('mouse')) return;
-  const w = window.innerWidth, e = w * 0.1, t = IN.gone || (IN.mx < e ? -(1 - IN.mx / e) : IN.mx > w - e ? 1 - (w - IN.mx) / e : 0);
-  if (t) H.yaw -= t * 2.4 * dt;
-}
-window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); if ('wasd f'.includes(k) || k.startsWith('arrow')) grab(); } });
+// Two fingers on a trackpad would otherwise zoom the page or swipe back to the last page in the middle of a point.
+window.addEventListener('wheel', e => { if (playing()) e.preventDefault(); }, { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); if ('wasdqe f'.includes(k) || k.startsWith('arrow')) grab(); } });
 window.addEventListener('keyup', e => { IN.keys[String(e.key).toLowerCase()] = false; });
 window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
 
@@ -375,6 +382,9 @@ function frame(ts) {
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
+  $('#dead').hidden = !(G.state === 'play' && !H.alive);
+  $('#cross').style.display = H.alive ? '' : 'none';
+  $('#lockhint').hidden = !(playing() && H.alive && document.body.classList.contains('mouse') && !locked());
   renderer.render(scene, camera);
 }
 function advance(dt) {
@@ -382,7 +392,7 @@ function advance(dt) {
   G.now += dt;
   if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
   if (G.state === 'play') {
-    if (H.alive) { edgeTurn(dt); human(dt); }
+    if (H.alive) human(dt);
     G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
@@ -398,10 +408,10 @@ function advance(dt) {
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
-    : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> or mouse looks</span><span><b>Space</b> shoots</span>';
+    : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> looks</span><span><b>Space</b> shoots</span><span><b>Arrows</b> turn too</span>';
   $('#e-again').addEventListener('click', () => startMatch(G.slot));
   // the field behind the menu
   camera.position.set(-9, 7, L / 2 + 6); camera.lookAt(2, 1, -2);
 })();
 requestAnimationFrame(frame);
-window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, tick, advance, W, L };   // for the automated checks
+window.__arena = { G, H, F, IN, COL, BALLS, team, start: startMatch, get X() { return X; }, tick, advance, out: youOut, W, L };   // for the automated checks
