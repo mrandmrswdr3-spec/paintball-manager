@@ -17,8 +17,8 @@
   const prepping = S => !S.tour && S.day <= PB.PREP_DAYS;
   const benefit = sp => sp.pay ? money(sp.pay) + ' every week' : Math.round(sp.disc * 100) + '% off markers and parts';
   const worth = sp => sp.pay || sp.disc * 10000;
-  PB.wageFor = (S, lv) => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.STAFF_WAGE[lv - 1] / 10) * 10 : 0;
-  PB.feeFor = (S, i) => Math.round(PB.TIERS[i].fee * (1 - 0.1 * S.staff.mgr) / 10) * 10;
+  PB.wageFor = (S, lv) => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.staffWage(lv) / 10) * 10 : 0;
+  PB.feeFor = (S, i) => Math.round(PB.TIERS[i].fee * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
   PB.teamScore = S => S.lineup.reduce((a, id, i) => a + score(eff(S, byId(S, id), PB.SLOTS[i])), 0) / S.lineup.length;
 
   // Turn a staff idea into two or three choices. They are not all good ideas: the staff member's own pick is
@@ -43,7 +43,7 @@
 
   function coach(S) {
     const lv = S.staff.coach; if (!lv) return null;
-    const who = PB.STAFF.coach.levels[lv - 1], out = { role: 'Coach', who };
+    const who = PB.staffTitle('coach', lv), out = { role: 'Coach', who };
     const cur = S.lineup.map((id, i) => score(eff(S, byId(S, id), PB.SLOTS[i])));
     // 1. A bench player who would be clearly better in a starting spot.
     let best = null;
@@ -90,7 +90,7 @@
 
   function tech(S) {
     const lv = S.staff.tech; if (!lv) return null;
-    const out = { role: 'Gear specialist', who: PB.STAFF.tech.levels[lv - 1] };
+    const out = { role: 'Gear specialist', who: PB.staffTitle('tech', lv) };
     const starters = S.lineup.map((id, i) => ({ p: byId(S, id), role: PB.SLOTS[i] }));
     // 1. A starter on a rental while a marker sits unused.
     const spare = S.markers.filter(m => !m.pid).sort((a, b) => PB.ITEM[b.model].price - PB.ITEM[a.model].price)[0];
@@ -140,7 +140,7 @@
 
   function scout(S) {
     const lv = S.staff.scout; if (!lv) return null;
-    const out = { role: 'Scout', who: PB.STAFF.scout.levels[lv - 1] };
+    const out = { role: 'Scout', who: PB.staffTitle('scout', lv) };
     const mine = PB.teamScore(S);
     const chance = i => Math.pow(PB.ratingOdds(mine, PB.TIERS[i].rating), Math.log2(PB.TIERS[i].size));
     let rec = 0;
@@ -166,7 +166,7 @@
 
   function manager(S) {
     const lv = S.staff.mgr; if (!lv) return null;
-    const out = { role: 'Team manager', who: PB.STAFF.mgr.levels[lv - 1] };
+    const out = { role: 'Team manager', who: PB.staffTitle('mgr', lv) };
     const open = lv - S.sponsors.length;
     const ready = PB.SPONSORS.filter(sp => S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id)).sort((a, b) => worth(b) - worth(a));
     if (ready.length > 1 && open > 0) {
@@ -188,7 +188,7 @@
     const mine = PB.FATIGUE - lv, theirs = PB.FATIGUE - Math.min(3, Math.ceil(S.unlocked * 0.6)), t = PB.TIERS[S.unlocked];
     const text = mine <= theirs ? `Between points we lose ${mine} off every stat and ${t.name} teams lose ${theirs}. We are as fresh as anyone there.`
       : `Between points we lose ${mine} off every stat. Teams at the ${t.name} only lose ${theirs}. Their crews are better than ours.`;
-    return { role: 'Pit crew', who: PB.STAFF.pit.levels[lv - 1], text, label: mine > theirs ? 'See staff' : '', act: mine > theirs ? { type: 'goto', tab: 'team', sub: 'staff' } : null };
+    return { role: 'Pit crew', who: PB.staffTitle('pit', lv), text, label: mine > theirs ? 'See staff' : '', act: mine > theirs ? { type: 'goto', tab: 'team', sub: 'staff' } : null };
   }
 
   // The unhappiest (or most worn out) player says what is bothering him.

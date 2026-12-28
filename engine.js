@@ -635,7 +635,7 @@
   // match engine reads as neutral.
   PB.effective = function (p, slotRole, gear, mk, tech, on) {
     const b = p.pref === slotRole ? PB.ROLE_BONUS : 0, m = PB.markerStats(mk);
-    if (mk && tech) m.rof += 2 * tech;   // the gear specialist keeps every marker tuned
+    if (mk && tech) m.rof += 2 * PB.eLv(tech);   // the gear specialist keeps every marker tuned
     const c = PB.formDelta ? PB.formDelta(p) : 0;   // mood and health
     const hurt = k => p.inj && p.inj.k === k ? PB.INJ.pen : 0;   // a knock takes one stat down while it lasts
     on = on || {};
@@ -708,7 +708,7 @@
     if (v >= 97) return 0;
     const f = field || 0, easy = 50 + 5 * f;
     const base = v < easy ? 1 : Math.max(0.25 + 0.15 * f, 1 - (v - easy) / 45);
-    return Math.min(1, base * (1 + 0.2 * (coach || 0)));
+    return Math.min(1, base * (1 + 0.2 * PB.eLv(coach)));
   };
 
   // Support staff, hired for the whole team.
@@ -718,22 +718,52 @@
   // a staff member who cannot be paid sits out that week.
   PB.STAFF_TIER = 3;
   PB.STAFF_WAGE = [1, 2.5, 5];     // weekly wage per level, in days of one player's work pay at the top tournament open
+  /* Staff are people: a name and a level that never stops climbing. Levels 1 to 3 are worth what they always were; past
+     that each level is worth a little less than the one before, so there is always something to gain and never a top. */
+  PB.eLv = lv => !(lv > 0) ? 0 : lv <= 3 ? lv : 3 + 3 * (1 - Math.pow(0.85, lv - 3));       // 1, 2, 3, 3.45, 3.83, 4.16 ... toward 6
+  PB.scoutAcc = lv => !(lv > 0) ? 0 : lv <= 3 ? PB.SCOUT_ACC[lv] : Math.min(0.99, 0.92 + 0.07 * (1 - Math.pow(0.8, lv - 3)));
+  PB.staffWage = lv => !(lv > 0) ? 0 : lv <= 3 ? PB.STAFF_WAGE[lv - 1] : 5 + 2 * (lv - 3);
+  PB.staffCost = (k, lv) => { const c = (PB.STAFF[k] && PB.STAFF[k].cost) || PB.STAFF_COST; return lv < c.length ? c[lv] : Math.round(c[c.length - 1] * Math.pow(2.5, lv - c.length + 1) / 100) * 100; };   // to go from lv to lv + 1
+  PB.staffTitle = (k, lv) => { const L = PB.STAFF[k].levels; return !(lv > 0) ? '' : lv <= L.length ? L[lv - 1] : L[L.length - 1] + ' ' + '★'.repeat(Math.min(5, lv - L.length)) + (lv - L.length > 5 ? '+' + (lv - L.length - 5) : ''); };
+  PB.staffXpNeed = lv => 10 + 4 * lv;                                                         // paid weeks on the job before he gets better by himself
+  PB.techSell = (lv, disc) => Math.min(0.5 + 0.1 * PB.eLv(lv), (1 - 0.08 * PB.eLv(lv)) * (1 - (disc || 0)) * 0.9);   // never more than nine tenths of what it costs to buy back
+  const r1 = v => Math.round(v * 10) / 10, pc = v => Math.round(v * 100);
   PB.STAFF = {
     coach: { name: 'Coach', levels: ['Volunteer parent', 'Former division player', 'Former pro'], blurb: 'Runs practice so training days pay off more often.',
-      now: lv => `Training works ${20 * lv}% more often, and players are ${10 * lv} points likelier to improve after a match.` },
+      now: lv => { const e = PB.eLv(lv); return `Training works ${Math.round(20 * e)}% more often, and players are ${Math.round(10 * e)} points likelier to improve after a match.`; },
+      fx: lv => { const e = PB.eLv(lv); return [{ l: 'Training', v: '+' + Math.round(20 * e) + '%', f: e / 6 }, { l: 'Match growth', v: '+' + Math.round(10 * e) + '%', f: e / 6 }]; } },
     tech: { name: 'Gear specialist', levels: ['Field tech', 'Certified airsmith', 'Factory tech'], blurb: 'Keeps the markers tuned and finds deals on gear.',
-      now: lv => `Markers and parts cost ${8 * lv}% less and sell back for ${50 + 10 * lv}%. Every marker shoots ${2 * lv}% faster.` },
-    pit: { name: 'Pit crew', levels: ['Friends and family', 'Trained pit crew', 'Pro pit crew'], blurb: 'Refills pods and air, wipes hits and fixes markers between points.',
-      now: lv => lv >= 3 ? 'Your team loses nothing between points. Late points are played as fresh as the first.' : `Your team loses ${PB.FATIGUE - lv} off every stat for each point already played, instead of ${PB.FATIGUE}.` },
-    mgr: { name: 'Team manager', levels: ['Team parent', 'Part-time manager', 'Full-time general manager'], blurb: 'Signs sponsors, negotiates entry fees, and looks after the players: hiring one turns on player mood.',
-      now: lv => `Lets you sign ${lv} sponsor${lv > 1 ? 's' : ''} and takes ${10 * lv}% off every entry fee.` },
-    field: { name: 'Home field', cost: [1000, 4000, 12000], levels: ['Rented practice time', 'Leased home field', 'Your own turf field'], blurb: 'A place to practice. Makes training keep working when stats get high.',
-      now: lv => `Training is certain up to ${50 + 5 * lv} and never drops below ${25 + 15 * lv}% (it bottoms out at 25% with no field).` },
+      now: lv => { const e = PB.eLv(lv); return `Markers and parts cost ${Math.round(8 * e)}% less, and selling one gets back ${pc(PB.techSell(lv) / (1 - 0.08 * e))}% of what it costs. Every marker shoots ${r1(2 * e)}% faster.`; },
+      fx: lv => { const e = PB.eLv(lv); return [{ l: 'Prices', v: '−' + Math.round(8 * e) + '%', f: e / 6 }, { l: 'Fire rate', v: '+' + r1(2 * e) + '%', f: e / 6 }]; } },
     scout: { name: 'Scout', levels: ['Friend with a camera', 'Tape scout', 'Pro scout'], blurb: 'Watches the other team and calls their plan before each match.',
-      now: lv => `Calls the other team's plan before each match and is right about ${Math.round(PB.SCOUT_ACC[lv] * 100)}% of the time. Finds ${lv} more free agent${lv > 1 ? 's' : ''}.` }
+      now: lv => `Calls the other team's plan before each match and is right about ${pc(PB.scoutAcc(lv))}% of the time. Finds ${Math.min(3, lv)} more free agent${lv > 1 ? 's' : ''}${lv > 3 ? ', each rated ' + PB.scoutBonus(lv) + ' higher' : ''}.`,
+      fx: lv => [{ l: 'Plan calls', v: pc(PB.scoutAcc(lv)) + '%', f: PB.scoutAcc(lv) }, { l: 'Free agents', v: '+' + Math.min(3, lv) + (lv > 3 ? ', +' + PB.scoutBonus(lv) + ' rating' : ''), f: PB.eLv(lv) / 6 }] },
+    pit: { name: 'Pit crew', levels: ['Friends and family', 'Trained pit crew', 'Pro pit crew'], blurb: 'Refills pods and air, wipes hits and fixes markers between points.',
+      now: lv => { const e = PB.eLv(lv); return lv > 3 ? `Your team gains ${r1(e - 3)} on every stat for each point already played: fresh paint, full air and clean markers every time.` : lv === 3 ? 'Your team loses nothing between points. Late points are played as fresh as the first.' : `Your team loses ${PB.FATIGUE - lv} off every stat for each point already played, instead of ${PB.FATIGUE}.`; },
+      fx: lv => { const e = PB.eLv(lv); return [{ l: 'Between points', v: e > 3 ? '+' + r1(e - 3) : e === 3 ? '0' : '−' + (PB.FATIGUE - e), f: e / 6 }]; } },
+    mgr: { name: 'Team manager', levels: ['Team parent', 'Part-time manager', 'Full-time general manager'], blurb: 'Signs sponsors, negotiates entry fees, and looks after the players: hiring one turns on player mood.',
+      now: lv => `Lets you sign ${Math.min(PB.SPONSORS.length, lv)} sponsor${lv > 1 ? 's' : ''} and takes ${Math.round(10 * PB.eLv(lv))}% off every entry fee.`,
+      fx: lv => [{ l: 'Sponsors', v: String(Math.min(PB.SPONSORS.length, lv)), f: Math.min(PB.SPONSORS.length, lv) / PB.SPONSORS.length }, { l: 'Entry fees', v: '−' + Math.round(10 * PB.eLv(lv)) + '%', f: PB.eLv(lv) / 6 }] },
+    trainer: { name: 'Athletic trainer', levels: ['First-aid volunteer', 'Certified trainer', 'Sports physio'], blurb: 'Tapes ankles, treats knocks and gets hurt players back sooner.',
+      now: lv => `Injuries are ${pc(PB.careRisk(lv))}% less likely, and each week a hurt player has a ${pc(PB.careHeal(lv))}% chance to heal a week faster.`,
+      fx: lv => [{ l: 'Injury risk', v: '−' + pc(PB.careRisk(lv)) + '%', f: PB.eLv(lv) / 6 }, { l: 'Faster healing', v: pc(PB.careHeal(lv)) + '%', f: PB.eLv(lv) / 6 }] },
+    field: { name: 'Home field', cost: [1000, 4000, 12000], levels: ['Rented practice time', 'Leased home field', 'Your own turf field'], blurb: 'A place to practice. Makes training keep working when stats get high.',
+      now: lv => `Training is certain up to ${50 + 5 * lv} and never drops below ${25 + 15 * lv}% (it bottoms out at 25% with no field).` }
   };
-  PB.priceFor = (it, tech, disc) => Math.round(it.price * (1 - 0.08 * (tech || 0)) * (1 - (disc || 0)) / 10) * 10;
-  PB.STAFF_ORDER = ['coach', 'tech', 'scout', 'pit', 'mgr', 'field'];
+  PB.careRisk = lv => 0.1 * PB.eLv(lv); PB.careHeal = lv => 0.15 * PB.eLv(lv);
+  PB.scoutBonus = lv => lv > 3 ? Math.round((PB.eLv(lv) - 3) * 2) : 0;
+  // Staff looking for work this week: a few people, each with a seat he fills and a level. Better divisions draw better people.
+  PB.genStaffMarket = function (rand, tierIdx, n) {
+    const seats = PB.STAFF_ORDER.filter(k => k !== 'field'), top = Math.max(1, Math.min(9, tierIdx - 1)), out = [];
+    for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)), t = seats[i]; seats[i] = seats[j]; seats[j] = t; }      // a different seat each, while there are seats left
+    for (let i = 0; i < (n || 4); i++) out.push({ id: 1 + Math.floor(rand() * 1e9), k: seats[i % seats.length], n: FIRST[Math.floor(rand() * FIRST.length)] + ' ' + LAST[Math.floor(rand() * LAST.length)], lv: 1 + Math.floor(Math.pow(rand(), 1.6) * top) });
+    return out;
+  };
+  PB.staffName = rand => FIRST[Math.floor(rand() * FIRST.length)] + ' ' + LAST[Math.floor(rand() * LAST.length)];
+  // What it costs to sign someone at that level: less than training your own person up to it.
+  PB.staffFee = (k, lv) => { let t = 0; for (let i = 0; i < lv; i++) t += PB.staffCost(k, i); return Math.round(t * 0.7 / 10) * 10; };
+  PB.priceFor = (it, tech, disc) => Math.round(it.price * (1 - 0.08 * PB.eLv(tech)) * (1 - (disc || 0)) / 10) * 10;
+  PB.STAFF_ORDER = ['coach', 'tech', 'scout', 'pit', 'mgr', 'trainer', 'field'];
   // Sponsors: win a tournament to qualify, then your manager can sign the deal. Paid once a week.
   PB.SPONSORS = [
     { id: 's0', name: 'Corner Slice Pizza', tier: 0, pay: 60 },
@@ -743,7 +773,7 @@
     { id: 's4', name: 'Voltage Energy', tier: 4, pay: 2200 },
     { id: 's5', name: 'Summit Tour', tier: 5, pay: 5500 }
   ];
-  PB.sellFor = (it, tech) => Math.round(it.price * (0.5 + 0.1 * (tech || 0)));
+  PB.sellFor = (it, tech, disc) => Math.round(it.price * PB.techSell(tech, disc));   // was 80% at level 3 against a 76% price: a money loop. Now always under the price.
   // How likely each plan is, from the team's usual style and (if there is one) the scout's call for this match.
   PB.planWeights = function (style, report, q) {
     const plans = ['rush', 'hold', 'flank'], w = {};
@@ -810,7 +840,7 @@
   PB.genMarket = function (rand, tierIdx, nextId, extra) {
     const base = PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].rating;
     const out = [];
-    for (let i = 0; i < 3 + (extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8), nextId + i));
+    for (let i = 0; i < 3 + Math.min(3, extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8) + PB.scoutBonus(extra || 0), nextId + i));   // a scout finds up to three more, and past level 3 better ones
     return out;
   };
 
@@ -872,14 +902,14 @@
     { n: 'Bruised ribs', k: 'sta', w: [1, 2] }, { n: 'Sore back', k: 'sta', w: [1, 3] }
   ];
   PB.INJ = { base: 0.012, tired: 0.10, pen: 15, worse: 0.3, max: 6, restDays: 2 };
-  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - Math.min(0.6, 0.15 * (care || 0)));
+  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0));
   PB.injure = function (rand) { const d = PB.INJURIES[Math.floor(rand() * PB.INJURIES.length)]; return { n: d.n, k: d.k, w: d.w[0] + Math.floor(rand() * (d.w[1] - d.w[0] + 1)), f: 1 }; };   // f: fresh, picked up this week
   // One week of healing: a week comes off, and a second one when he rested enough days. The week it happened in does not
   // count: a one-week knock picked up on Saturday keeps him out of next week's match, not zero matches.
-  PB.healWeek = function (p) {
+  PB.healWeek = function (p, care, rand) {
     if (!p.inj) return false;
     if (p.inj.f) { delete p.inj.f; p.inj.r = 0; return false; }
-    p.inj.w -= 1 + ((p.inj.r || 0) >= PB.INJ.restDays ? 1 : 0); p.inj.r = 0;
+    p.inj.w -= 1 + ((p.inj.r || 0) >= PB.INJ.restDays ? 1 : 0) + (care && rand && rand() < PB.careHeal(care) ? 1 : 0); p.inj.r = 0;   // the trainer can take a week off too
     if (p.inj.w <= 0) { delete p.inj; return true; }
     return false;
   };
@@ -910,7 +940,7 @@
       gear: { cleats: 0, mask: 0 }, unlocked: 0, trophies: PB.TIERS.map(() => 0),
       wins: 0, losses: 0, plan: 'hold', market: PB.genMarket(rand, 0, 10), nextId: 20, tour: null, last: null, day: 1, jobs: {}, dayLog: null,
       markers: players.map((p, i) => PB.newMarker(i + 1, p.id)), nextMk: 4, bag: {},
-      staff: { coach: 0, tech: 0, scout: 0, pit: 0, mgr: 0, field: 0 }, sponsors: [], weekPay: 0, week: 1, form: [], lastTier: null, moodLog: null, jobBack: {},
+      staff: { coach: 0, tech: 0, scout: 0, pit: 0, mgr: 0, trainer: 0, field: 0 }, sponsors: [], weekPay: 0, week: 1, form: [], lastTier: null, moodLog: null, jobBack: {},
       gid: Math.floor(rand() * 1e9).toString(36) + Date.now().toString(36), t: 0
     };
   };

@@ -533,7 +533,7 @@ Rules while he is away: test before every release; one release per finished piec
 7. "Manager:"
    - DONE (v89). "Player injuries"
    - DONE (v90). "Gear research based on sponsors": "Shoe sponsor that lets you create shoes" / "Maks Sponsor" (mask) / "Maker sponsor" (marker) / "Uniform sponsor" - "This is next we have to look good"
-   - "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
+   - DONE (v91). "Staff recruits look like the player side" - "These can not cap out either and all of them have to improve something or give a benefit."
    - "Hosting tournaments": "Hire the referee" / "Prep the field" / "Set the tournament structure." / "Invite teams" / "Anything a normal event host would do."
 Then, unnumbered (he moved these from "waiting on your yes" into the list, so they are approved):
 - "A second way into a grand tournament, such as winning the State Cup that season."
@@ -614,3 +614,16 @@ Looking good came first, as he asked.
 - Legal care: every pattern, number style and shoe is our own drawing. The shoe mark is a paint splat; no stripes, swooshes or other real brands' marks. A web search found no gear company using the four partner names; a first choice for the mask partner sat too close to a registered night-vision brand and was changed. A proper trademark check on all invented names belongs with the "Legal" item.
 - Tests: kittest.js (new), all 39 manager suites, every map at every team size in 3D (28 points, no errors), tagging at every size, a real 3D match booked, no memory growth over 24 rebuilds.
 - Not built: uniforms shown on the 2D player card art, a marker paint job, away kits.
+
+## Done 12/28: staff are people (version 91) (Tray: "Staff recruits look like the player side. These can not cap out either and all of them have to improve something or give a benefit.")
+- Each seat (coach, gear specialist, scout, pit crew, team manager, and a new athletic trainer) holds a person: a name and a level (S.crew[k] = { n, lv, xp }). S.hired and S.staff still carry the level, so every older formula kept working. The home field stays a place with three steps.
+- Staff recruits: four people look for work every week, each for a different seat, drawn like the player recruits (name, big level, role, bars for what he does, Sign). Signing one takes the seat from whoever holds it. Fee is 70% of what the courses to that level would cost, so a good recruit is a bargain worth checking for. Better leagues and later seasons draw higher levels.
+- No top level. Two ways up: a course (400, 1,500, 5,000, then x2.5 each: 12,500, 31,300 ...) or paid weeks on the job (10 + 4 x level weeks, by himself). Wage grows with level. Titles go on with stars.
+- What a level is worth (PB.eLv): 1, 2, 3 exactly as before, then 3.45, 3.83, 4.16 ... always more, never reaching 6. So nobody caps and nobody breaks the game.
+- Every seat does something at every level: coach (training odds, growth after matches, practice points), gear specialist (prices, sell-back, fire rate), scout (plan calls toward 99%, up to three more free agents and past level 3 better ones), pit crew (less lost between points; past level 3 the team gains a little each point), team manager (one sponsor per level up to all six, entry fees toward 60% off), athletic trainer (injury odds down 10% a level-worth, and a chance each week to heal a week faster).
+- Let go: two taps. Letting the manager go, or signing a weaker one, drops the sponsors he could not keep.
+- FIXED, found while here: a money loop. A level 3 gear specialist bought parts at 76% of list (65% with the marker sponsor) and sold them back at 80%. Sell-back is now never more than nine tenths of today's price. Checked across every item, level and discount.
+- HQ shows who moved up. Old saves: anyone already hired gets a name and keeps his level; recruits show straight away.
+- Tests: crewtest.js (new), stafftest and injtest updated, all 40 manager suites pass.
+- MY MISTAKE, caught by the tests before release: rewriting the staff screen cut out the weekly money card function (pnlCard) that sat between two functions. Put back from the backup; a check now compares the list of functions before and after big edits.
+- Not built: staff with more than one skill, staff asking for raises or leaving (that is churn, not approved), names on the staff meeting card.

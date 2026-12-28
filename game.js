@@ -46,6 +46,8 @@
     if (!s.staff) s.staff = { coach: 0, tech: 0, scout: 0 };
     PB.STAFF_ORDER.forEach(k => { if (!s.staff[k]) s.staff[k] = 0; });
     if (!s.hired) s.hired = Object.assign({}, s.staff);
+    if (!s.crew) s.crew = {};   // staff became people: anyone already hired gets a name and keeps his level
+    PB.STAFF_ORDER.forEach(k => { if (s.hired[k] == null) s.hired[k] = 0; if (k !== 'field' && s.hired[k] > 0 && !s.crew[k]) s.crew[k] = { n: PB.staffName(Math.random), lv: s.hired[k], xp: 0 }; if (k !== 'field' && !(s.hired[k] > 0)) delete s.crew[k]; });
     if (s.fans == null) { s.fans = (s.wins || 0) * 8 + (s.trophies || []).reduce((a, n, i) => a + (n || 0) * (i + 1) * 40, 0); s.merch = 0; }
     if (!s.season) {   // seasons arrived later: every World Cup already won counts as a finished season
       const cups = (s.trophies && s.trophies[PB.TIERS.length - 1]) || 0;
@@ -435,7 +437,7 @@
     { k: 'squad5', n: 'Full squad', d: 'Have 5 players on the team', r: 100, ok: () => S.players.length >= 5, p: () => [S.players.length, 5] },
     { k: 'squad8', n: 'Deep bench', d: 'Have 8 players on the team', r: 300, ok: () => S.players.length >= 8, p: () => [S.players.length, 8] },
     { k: 'staff1', n: 'Help wanted', d: 'Hire your first staff member', r: 100, ok: () => PB.STAFF_ORDER.some(k => S.staff[k] > 0) },
-    { k: 'staff6', n: 'Front office', d: 'Fill all six staff seats', r: 500, ok: () => PB.STAFF_ORDER.every(k => S.staff[k] > 0), p: () => [PB.STAFF_ORDER.filter(k => S.staff[k] > 0).length, PB.STAFF_ORDER.length] },
+    { k: 'staff6', n: 'Front office', d: 'Fill every staff seat', r: 500, ok: () => PB.STAFF_ORDER.every(k => S.staff[k] > 0), p: () => [PB.STAFF_ORDER.filter(k => S.staff[k] > 0).length, PB.STAFF_ORDER.length] },
     { k: 'spons', n: 'Sponsored', d: 'Sign a sponsor', r: 200, ok: () => S.sponsors.length > 0 },
     { k: 'tags25', n: 'Sharpshooter', d: 'One player reaches 25 career tags', r: 150, ok: () => anyP(p => carOf(p).tags >= 25), p: () => [Math.max(0, ...S.players.map(p => carOf(p).tags || 0)), 25] },
     { k: 'tags100', n: 'Legend', d: 'One player reaches 100 career tags', r: 1000, ok: () => anyP(p => carOf(p).tags >= 100), p: () => [Math.max(0, ...S.players.map(p => carOf(p).tags || 0)), 100] },
@@ -448,6 +450,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 37, t: 'Staff are people now', d: 'Each has a name and a level with no top. They get better with weeks on the job or on a course, new people look for work every week, and an athletic trainer keeps players fit.' },
     { v: 36, t: 'Uniforms, numbers and gear partners', d: 'In the Gear room, under Team: design your uniform, and work with partners on shoes, masks and markers that keep getting better. Your players wear their names and numbers in 3D.' },
     { v: 35, t: 'Injuries', d: 'Players can pick up a knock in a match. Tired players get hurt far more, so rest matters. A hurt player can still play, but it can get worse.' },
     { v: 34, t: 'Three ways to win fans', d: 'On Team, under Sponsors: order adverts, pick up to three players to post for the team, or hold a fan event that takes the team a prep day.' },
@@ -696,7 +699,7 @@
   const sponsorOf = id => PB.SPONSORS.find(x => x.id === id) || {};
   const sponsorDisc = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).disc || 0), 0);
   const sponsorPay = () => S.sponsors.reduce((a, id) => a + (sponsorOf(id).pay || 0), 0);
-  const feeFor = (i, n) => Math.round(PB.TIERS[i].fee * (n === 5 ? PB.FIVE_PRIZE : 1) * (1 - 0.1 * S.staff.mgr) / 10) * 10;
+  const feeFor = (i, n) => Math.round(PB.TIERS[i].fee * (n === 5 ? PB.FIVE_PRIZE : 1) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
   // Every tournament has its own field, new each week. The one you enter is kept with the tournament.
   // Fields change once the County Open is won; weather arrives with the State Cup. Before that it is the home field on a clear day.
   const fieldOf = i => { if (!rung('t1')) return Object.assign({}, PB.FIELD0); const f = PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i); if (!rung('t2')) f.wx = 'clear'; return f; };
@@ -707,7 +710,7 @@
     'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
     'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
-  const fatigue = opp => { const o = { dropA: PB.FATIGUE - S.staff.pit, dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); return o; };
+  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); return o; };
   const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
@@ -715,7 +718,7 @@
   // S.hired is who is under contract (levels). S.staff is who is working this week: the same, unless a wage was missed.
   const hired = k => (S && S.hired && S.hired[k]) || 0;
   const staffOpen = () => !!S && (S.trophies[PB.STAFF_TIER] > 0 || inDiv(PB.STAFF_TIER) || PB.STAFF_ORDER.some(k => hired(k) > 0));
-  const wageOf = lv => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.STAFF_WAGE[lv - 1] / 10) * 10 : 0;
+  const wageOf = lv => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.staffWage(lv) / 10) * 10 : 0;
   const wageBill = () => PB.STAFF_ORDER.reduce((s, k) => s + wageOf(hired(k)), 0);
   const tally = (k, v) => { if (!S.wk) S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash }; S.wk[k] = (S.wk[k] || 0) + v; };
   // The week's ledger behind the profit and loss statement: every dollar in or out, by category and by who or what.
@@ -777,6 +780,14 @@
     return { paid, out };
   }
   const moodOn = () => hired('mgr') > 0;
+  // A paid week on the job is a week of experience; enough of them and he moves up a level by himself. Then a new list of
+  // people looking for work.
+  function staffWeek() {
+    S.staffUp = [];
+    PB.STAFF_ORDER.forEach(k => { const c = k !== 'field' && S.crew && S.crew[k]; if (!c || !S.staff[k]) return; c.xp = (c.xp || 0) + 1;
+      if (c.xp >= PB.staffXpNeed(c.lv)) { c.lv++; c.xp = 0; S.hired[k] = c.lv; S.staff[k] = c.lv; S.staffUp.push(c.n + ' · ' + PB.STAFF[k].name.toLowerCase() + ' level ' + c.lv); } });
+    S.staffMarket = staffOpen() ? PB.genStaffMarket(R, Math.max(S.unlocked || 0, S.lg ? S.lg.div : 0) + (S.season || 1) - 1, 4) : [];
+  }
   const moodOff = () => { if (!moodOn()) { S.players.concat(S.market || [], S.obPick || []).forEach(p => { p.mood = 60; }); S.moodLog = null; } };
   // Mood colours: green fired up, grey steady (no bonus, no penalty), gold unhappy, red wants out.
   const MOOD_CLS = { 'Fired up': 'good', Steady: 'steady', Unhappy: 'ok', 'Wants out': 'bad' };
@@ -932,7 +943,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798442864'), import('./stadium.js?v=1798442864')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798444567'), import('./stadium.js?v=1798444567')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1143,7 +1154,7 @@
   const pracNeed = v => Math.round(30 * Math.pow(1.05, Math.max(0, v - 30))) * (v >= pracCap() ? 4 : 1);
   const pracReady = () => !!S && !S.ob && ui.tour < 0 && !S.tour && !(S.prac && S.prac.wk === (S.week || 1));
   function pracApply(stat, base) {
-    const pts = Math.round(base * (1 + 0.1 * ((S.staff && S.staff.coach) || 0))), ups = []; let near = null;
+    const pts = Math.round(base * (1 + 0.1 * PB.eLv((S.staff && S.staff.coach) || 0))), ups = []; let near = null;
     S.players.forEach(p => {
       p.xp = p.xp || {}; const v0 = p[stat]; let x = (p.xp[stat] || 0) + pts;
       while (p[stat] < 99 && x >= pracNeed(p[stat])) { x -= pracNeed(p[stat]); p[stat]++; }
@@ -1197,6 +1208,7 @@
       <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : 'the tournament'}</span></div>
       ${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
+      ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
       ${S.labDone && PB.LABS[S.labDone.k] ? '<div><span class="tag gold">' + PB.LABS[S.labDone.k].what + ' v' + S.labDone.lv + ' is ready: ' + PB.LABS[S.labDone.k].gain + '</span></div>' : ''}
       <div class="muted">Pick a plan, or set each player yourself. Then run the day.</div>
       ${planRow()}
@@ -1433,16 +1445,44 @@
       ${well}${week}${gear}${release}`;
   }
 
+  /* ---- Staff are people. Each seat holds one person with a name and a level; the recruits list is who is looking for
+     work this week. He gets better with paid weeks on the job, or at once on a course. No level is the last one. ---- */
+  const SEATS = PB.STAFF_ORDER.filter(k => k !== 'field'), crewOf = k => (S.crew && S.crew[k]) || null;
+  const fxRows = (k, lv) => '<div class="fx">' + PB.STAFF[k].fx(lv).map(r => `<div class="fxrow"><span>${r.l}</span><span class="track"><span class="fill" style="width:${Math.round(Math.max(0.03, Math.min(1, r.f)) * 100)}%"></span></span><b>${r.v}</b></div>`).join('') + '</div>';
   function viewStaff() {
     if (!staffOpen()) return `<h2>Staff</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Staff can be hired once you reach the <b>${DIV_NAME[PB.STAFF_TIER]} League</b>.</div></div>`;
-    return `<h2>Staff and home field</h2><p class="muted" style="margin:0">A hiring fee, then a wage every week. Wages now: <b>${money(wageBill())}</b> a week. Miss a wage and that person sits out the week.</p>` + PB.STAFF_ORDER.map(k => {
-      const d = PB.STAFF[k], costs = d.cost || PB.STAFF_COST, lv = hired(k), max = lv >= costs.length, cost = max ? 0 : costs[lv], off = lv > 0 && !S.staff[k];
-      return `<div class="card"><div class="row"><h3>${d.name}</h3><span class="pips">${costs.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>
+    const seats = SEATS.map(k => {
+      const d = PB.STAFF[k], c = crewOf(k), lv = hired(k), cost = PB.staffCost(k, lv), off = lv > 0 && !S.staff[k], armed = ui.armed === 'go' + k;
+      if (!c || !lv) return `<div class="card soft"><div class="row"><h3>${d.name}</h3><span class="tag line">Seat is empty</span></div><div class="muted">${d.blurb}</div>
+        <button class="btn wide" data-act="hire" data-k="${k}" ${S.cash < cost ? 'disabled' : ''}>Hire a ${d.levels[0].toLowerCase()} · ${money(cost)}</button></div>`;
+      const left = PB.staffXpNeed(lv) - (c.xp || 0);
+      return `<div class="card"><div class="row"><span class="pname">${esc(c.n)}</span><span class="ovr">${lv}</span></div>
+        <div><span class="tag you">${d.name}</span> <span class="tag line">${PB.staffTitle(k, lv)} · ${money(wageOf(lv))}/week</span></div>
         ${off ? '<div><span class="tag you">Sitting out this week: not paid</span></div>' : ''}
-        <div class="muted"><b>${lv ? d.levels[lv - 1] + ' · ' + money(wageOf(lv)) + ' a week' : (k === 'field' ? 'No home field' : 'Nobody hired')}</b><br>${lv ? d.now(lv) : d.blurb}${max ? '' : '<br><b>Next: ' + d.levels[lv] + ' · ' + money(wageOf(lv + 1)) + ' a week.</b> ' + d.now(lv + 1)}</div>
-        <button class="btn wide" data-act="hire" data-k="${k}" ${max || S.cash < cost ? 'disabled' : ''}>${max ? 'Fully upgraded' : (lv ? 'Upgrade' : (k === 'field' ? 'Get one' : 'Hire')) + ' · ' + money(cost)}</button></div>`;
+        ${fxRows(k, lv)}
+        <div class="muted">Level ${lv + 1} in ${wks(Math.max(1, left))} on the job, or now on a course.</div>
+        <div class="staffbtns"><button class="btn ${S.cash >= cost ? 'go' : ''}" data-act="hire" data-k="${k}" ${S.cash < cost ? 'disabled' : ''}>Course · ${moneyK(cost)}</button><button class="btn ghost" data-act="staff-go" data-k="${k}">${armed ? 'Tap again' + (k === 'mgr' ? ': sponsors leave too' : '') : 'Let go'}</button></div></div>`;
     }).join('');
+    const f = PB.STAFF.field, flv = hired('field'), fmax = flv >= f.cost.length, fcost = fmax ? 0 : f.cost[flv];
+    const field = `<div class="card"><div class="row"><h3>${f.name}</h3><span class="pips">${f.cost.map((_, i) => `<i class="${i < flv ? 'on' : ''}"></i>`).join('')}</span></div>
+      ${flv > 0 && !S.staff.field ? '<div><span class="tag you">Closed this week: not paid</span></div>' : ''}
+      <div class="muted"><b>${flv ? f.levels[flv - 1] + ' · ' + money(wageOf(flv)) + ' a week' : 'No home field'}</b><br>${flv ? f.now(flv) : f.blurb}${fmax ? '' : '<br><b>Next: ' + f.levels[flv] + ' · ' + money(wageOf(flv + 1)) + ' a week.</b> ' + f.now(flv + 1)}</div>
+      <button class="btn wide" data-act="hire" data-k="field" ${fmax || S.cash < fcost ? 'disabled' : ''}>${fmax ? 'Fully upgraded' : (flv ? 'Upgrade' : 'Get one') + ' · ' + money(fcost)}</button></div>`;
+    if (!S.staffMarket) S.staffMarket = PB.genStaffMarket(R, Math.max(S.unlocked || 0, S.lg ? S.lg.div : 0) + (S.season || 1) - 1, 4);   // a team that already had staff sees recruits straight away
+    const mk = S.staffMarket;
+    const recruits = mk.length ? mk.map(c => {
+      const d = PB.STAFF[c.k], fee = PB.staffFee(c.k, c.lv), cur = crewOf(c.k), have = hired(c.k);
+      return `<div class="card">
+        <div class="row"><span class="pname">${esc(c.n)}</span><span class="ovr">${c.lv}</span></div>
+        <div><span class="tag you">${d.name}</span> <span class="tag line">${PB.staffTitle(c.k, c.lv)} · ${money(wageOf(c.lv))}/week</span></div>
+        ${fxRows(c.k, c.lv)}
+        <div class="muted">${cur && have ? (c.lv > have ? 'Better than ' : c.lv === have ? 'The same level as ' : 'Not as good as ') + esc(cur.n) + ' (level ' + have + '). He takes that seat.' : 'Your ' + d.name.toLowerCase() + ' seat is empty.'}</div>
+        <button class="btn wide ${S.cash >= fee && c.lv > have ? 'go' : ''}" data-act="staff-sign" data-id="${c.id}" ${S.cash < fee ? 'disabled' : ''}>Sign · ${money(fee)}</button></div>`;
+    }).join('') : '<p class="muted" style="margin:0">Nobody is looking for work this week.</p>';
+    return `<h2>Your staff</h2><p class="muted" style="margin:0">A wage every week: <b>${money(wageBill())}</b> now. Miss a wage and that person sits out the week.</p>${seats}${field}
+      <div id="staffrecruits"><h2>Staff recruits</h2><p class="muted" style="margin:0">New people look for work every week. Better leagues draw better people.</p>${recruits}</div>`;
   }
+
 
   // Last week's money in one line, with the breakdown one tap away. Shown once there are wages to think about.
   // Profit and loss statement for the week just finished: revenue and expenses by category, and under each one
@@ -1601,13 +1641,13 @@
         return `<div class="bayrow"><div><b>${esc(it.name)}</b><div class="muted">${itemBits(it)}</div></div><button class="btn small" data-act="buy-marker" data-model="${it.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Rack is full' : 'Buy · ' + money(cost)}</button></div>`; }).join('') + '</div>';
     }
     const s = PB.markerStats(m), owner = m.pid ? byId(m.pid) : null, giving = ui.giveMk === m.id;
-    if (owner && S.staff.tech) s.rof += 2 * S.staff.tech;
+    if (owner && S.staff.tech) s.rof = Math.round((s.rof + 2 * PB.eLv(S.staff.tech)) * 10) / 10;
     const cell = (label, val) => `<div class="cell"><span>${label}</span><b>${val}</b></div>`;
     const give = giving ? givePanel(m, owner, 'Put it on the rack') : '';
     const bench = `<div class="bench${ui.carDir ? ' slide' + ui.carDir : ''}" data-swipe="1"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
       ${give}${markerArt(m, seg === 'gear' ? '' : seg)}
       <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>
-      ${!giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech)) + (owner ? ' · ' + esc(first(owner.name)) + ' gets a rental' : '')}</button>` : ''}</div>`;
+      ${!giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc())) + (owner ? ' · ' + esc(first(owner.name)) + ' gets a rental' : '')}</button>` : ''}</div>`;
     ui.carDir = '';   // slide in once, not on every redraw
     const tabs = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${PB.PART_SLOTS.map(x => `<button data-act="mk-slot" data-k="${x}" aria-pressed="${seg === x}">${x === 'tank' ? 'Tank' : PB.SLOT_LABEL[x]}<small>${m[x] === PB.STOCK[x] ? 'stock' : 'upgraded'}</small></button>`).join('')}</div>`;
     let list;
@@ -1619,7 +1659,7 @@
         const btn = fitted ? '<span class="tag you">Fitted</span>'
           : (stock || have) ? `<button class="btn small go" data-act="mk-fit" data-part="${x.id}">Fit${have ? ' · have ' + S.bag[x.id] : ''}</button>`
           : `<button class="btn small" data-act="mk-fit" data-part="${x.id}" ${S.cash < cost ? 'disabled' : ''}>${money(cost)}</button>`;
-        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech))}</button>` : ''}</div>${btn}</div>`;
+        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
       }).join('');
     }
     return `<div class="bay">${top}${bench}${tabs}${list}</div>`;
@@ -1647,7 +1687,7 @@
       const open = ui.openMk === m.id, giving = ui.giveMk === m.id, owner = m.pid ? byId(m.pid) : null, sl = owner ? slotOf(owner.id) : -1;
       const parts = open ? partsPanel(m) : '';
       const give = giving ? givePanel(m, owner, 'Put it in the gear bag') : '';
-      const sell = true ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech)) + ' (parts go to the bag)'}</button>` : '';
+      const sell = true ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc())) + ' (parts go to the bag)'}</button>` : '';
       return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + (sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench') : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small" data-act="mk-build" data-id="${m.id}">Upgrade parts</button><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : 'Give to a player'}</button></div>${give}${sell}</div>`;
     }).join('');
@@ -1661,7 +1701,7 @@
 
   function shopParts() {
     const spare = Object.keys(S.bag).filter(id => S.bag[id] > 0 && PB.ITEM[id]);
-    const bag = spare.length ? spare.map(id => { const it = PB.ITEM[id]; return `<div class="part"><div><span class="eyebrow">${PB.SLOT_LABEL[it.slot]} · ×${S.bag[id]}</span><br><b>${esc(it.name)}</b><div class="muted">${itemBits(it)}</div></div><button class="btn small ghost" data-act="sell-part" data-part="${id}">Sell ${money(PB.sellFor(it, S.staff.tech))}</button></div>`; }).join('')
+    const bag = spare.length ? spare.map(id => { const it = PB.ITEM[id]; return `<div class="part"><div><span class="eyebrow">${PB.SLOT_LABEL[it.slot]} · ×${S.bag[id]}</span><br><b>${esc(it.name)}</b><div class="muted">${itemBits(it)}</div></div><button class="btn small ghost" data-act="sell-part" data-part="${id}">Sell ${money(PB.sellFor(it, S.staff.tech, sponsorDisc()))}</button></div>`; }).join('')
       : '<div class="muted">No spare parts. Parts you buy land here until you fit them to a marker.</div>';
     const store = PB.PART_SLOTS.map(k => `<h2>${PB.SLOT_LABEL[k]}s</h2>` + PB.CATALOG[k].filter(it => it.price > 0).map(it => `<div class="card soft"><div class="row"><h3>${esc(it.name)}</h3>${S.bag[it.id] > 0 ? `<span class="tag you">×${S.bag[it.id]} in bag</span>` : ''}</div>
       <div class="muted">${itemBits(it)}</div>
@@ -2248,7 +2288,7 @@
   function rollRound() {
     const t = S.tour; if (!t || t.done) return;
     t.oppPlan = PB.oppPlan(R, t.entrants[1].style);
-    t.q = PB.SCOUT_ACC[S.staff.scout];
+    t.q = PB.scoutAcc(S.staff.scout);
     t.report = PB.scoutReport(R, t.oppPlan, t.q);
   }
 
@@ -2553,7 +2593,7 @@
       }
       p.health = Math.max(0, p.health + PB.energyCost(p, 'match'));
       if (moodOn()) p.mood = PB.clamp(p.mood + (m.won ? 2 : -1), 0, 100);
-      if (R() < (m.won ? 0.6 : 0.35) + 0.1 * S.staff.coach) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97) { p[k]++; growth.push({ name: p.name, stat: k }); } }
+      if (R() < (m.won ? 0.6 : 0.35) + 0.1 * PB.eLv(S.staff.coach)) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97) { p[k]++; growth.push({ name: p.name, stat: k }); } }
     });
     S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn, hurt };
     save();
@@ -2571,10 +2611,11 @@
     addFans(cxFans() + foodFans());
     if (S.ads) { const c = adCost(S.ads); if (S.cash >= c) { S.cash -= c; addFans(adFans(S.ads)); book('out', 'Advertising', ADS[S.ads].n, c); } else S.ads = 0; }   // adverts stop by themselves when the money is not there
     facesWeek();
-    S.fit = S.players.filter(p => PB.healWeek(p)).map(p => first(p.name));
+    S.fit = S.players.filter(p => PB.healWeek(p, injCare(), R)).map(p => first(p.name));
     S.labDone = null; if (S.gear.proj && --S.gear.proj.w <= 0) { const k = S.gear.proj.k; if (!S.gear.lab) S.gear.lab = {}; S.gear.lab[k] = (S.gear.lab[k] || 0) + 1; S.labDone = { k, lv: S.gear.lab[k] }; S.gear.proj = null; }
     const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp); if (food) book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], food);
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
+    staffWeek();
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
     S.pnl = { work: k.work, prize: k.prize, ach: k.ach, spon: S.weekPay, merch, wage: pr.paid + back, fee: k.fee, buys, out: pr.out, items: k.full ? (k.items || []) : null, week: (S.week || 2) - 1 };
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
@@ -2597,7 +2638,7 @@
     if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') { slotsLoad(); boxLoad(); } if (b.dataset.tab === 'own') ownLoad(true); } return; }
     const act = b.dataset.act; if (!act) return;
     const d = b.dataset;
-    if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out') ui.armed = '';
+    if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out' && act !== 'staff-go') ui.armed = '';
     switch (act) {
       case 'board-toggle': board.open = !board.open; if (board.open) boardLoad(); else render(); return;
       case 'acct-in': acctDo('in'); return;
@@ -2774,9 +2815,26 @@
         else if (m.pid !== pid) { if (cur) cur.pid = m.pid; m.pid = pid; }   // take it; whoever had it gets this player's old one
         ui.pickMk = false; ui.slotPick = ''; break;
       }
-      case 'hire': {
-        const costs = (PB.STAFF[d.k] && PB.STAFF[d.k].cost) || PB.STAFF_COST, lv = hired(d.k), cost = costs[lv];
-        if (PB.STAFF[d.k] && staffOpen() && lv < costs.length && S.cash >= cost) { S.cash -= cost; if (!S.hired) S.hired = Object.assign({}, S.staff); S.hired[d.k] = lv + 1; S.staff[d.k] = lv + 1; book('out', 'Hiring and upgrades', PB.STAFF[d.k].name, cost); }
+      case 'hire': {            // an empty seat: hire a beginner. A filled one: send him on a course. The field: upgrade it.
+        const k = d.k, D0 = PB.STAFF[k]; if (!D0 || !staffOpen()) return;
+        const lv = hired(k), cost = PB.staffCost(k, lv); if (S.cash < cost || (k === 'field' && lv >= D0.cost.length)) return;
+        S.cash -= cost; if (!S.hired) S.hired = Object.assign({}, S.staff); if (!S.crew) S.crew = {};
+        if (k !== 'field') { if (!S.crew[k] || !lv) S.crew[k] = { n: PB.staffName(R), lv: 0, xp: 0 }; S.crew[k].lv = lv + 1; S.crew[k].xp = 0; }
+        S.hired[k] = lv + 1; S.staff[k] = lv + 1; book('out', 'Hiring and upgrades', k === 'field' ? D0.name : S.crew[k].n + ' · ' + D0.name, cost);
+        break;
+      }
+      case 'staff-sign': {
+        const c = (S.staffMarket || []).find(x => x.id === +d.id); if (!c || !PB.STAFF[c.k] || !staffOpen()) return;
+        const fee = PB.staffFee(c.k, c.lv); if (S.cash < fee) return;
+        S.cash -= fee; if (!S.hired) S.hired = Object.assign({}, S.staff); if (!S.crew) S.crew = {};
+        S.crew[c.k] = { n: c.n, lv: c.lv, xp: 0 }; S.hired[c.k] = c.lv; S.staff[c.k] = c.lv; S.staffMarket = S.staffMarket.filter(x => x !== c);
+        if (c.k === 'mgr') S.sponsors = S.sponsors.slice(0, c.lv);
+        book('out', 'Hiring and upgrades', c.n + ' · ' + PB.STAFF[c.k].name, fee); sfx('cash'); break;
+      }
+      case 'staff-go': {
+        const k = d.k; if (!PB.STAFF[k] || k === 'field' || !hired(k)) return;
+        if (ui.armed !== 'go' + k) { ui.armed = 'go' + k; render(); return; }
+        ui.armed = ''; if (S.crew) delete S.crew[k]; S.hired[k] = 0; S.staff[k] = 0; if (k === 'mgr') { S.sponsors = []; moodOff(); }
         break;
       }
       case 'sponsor': {
@@ -2802,7 +2860,7 @@
       }
       case 'sell-part': {
         const it = PB.ITEM[d.part];
-        if (it && S.bag[it.id] > 0) { S.bag[it.id]--; S.cash += PB.sellFor(it, S.staff.tech); book('in', 'Gear sold', it.name, PB.sellFor(it, S.staff.tech)); }
+        if (it && S.bag[it.id] > 0) { S.bag[it.id]--; S.cash += PB.sellFor(it, S.staff.tech, sponsorDisc()); book('in', 'Gear sold', it.name, PB.sellFor(it, S.staff.tech, sponsorDisc())); }
         break;
       }
       case 'buy-marker': {
@@ -2820,7 +2878,7 @@
           if (m) {
             const at = S.markers.indexOf(m);
             PB.PART_SLOTS.forEach(k => { if (m[k] !== PB.STOCK[k]) S.bag[m[k]] = (S.bag[m[k]] || 0) + 1; });
-            S.cash += PB.sellFor(PB.ITEM[m.model], S.staff.tech); book('in', 'Gear sold', PB.ITEM[m.model].name, PB.sellFor(PB.ITEM[m.model], S.staff.tech)); S.markers = S.markers.filter(x => x !== m);
+            S.cash += PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc()); book('in', 'Gear sold', PB.ITEM[m.model].name, PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc())); S.markers = S.markers.filter(x => x !== m);
             const nx = S.markers[Math.min(at, S.markers.length - 1)];      // stay where he was in the rack, on the next marker
             if (nx) { ui.bayMk = nx.id; if (ui.marker) ui.marker = nx.id; if (ui.openMk === id) ui.openMk = 0; } else ui.baySeg = 'new';
           }

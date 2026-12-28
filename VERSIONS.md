@@ -96,3 +96,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 88 | Dec 28 00:29 | Three ways to win fans: adverts, faces of the team who post every week, and fan events that take a prep day |
 | 89 | Dec 28 00:49 | Player injuries: tired players get hurt, one stat is down while it heals, and you choose whether to play him hurt |
 | 90 | Dec 28 01:27 | Uniform designer, player numbers, 3D players rebuilt with names and numbers, create-a-shoe, and four gear partners whose gear keeps improving |
+| 91 | Dec 28 01:56 | Staff are people: names, levels with no top, courses, weekly staff recruits, an athletic trainer; and a buy-and-sell money loop closed |
