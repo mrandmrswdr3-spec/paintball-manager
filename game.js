@@ -478,6 +478,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 60, t: 'The week at the top', d: 'Monday to Friday runs along the top of every page. On HQ, tap a tournament and pick the division right there.' },
     { v: 59, t: 'A truer marker', d: 'The trigger is a thin blade now, barrels stay silver or black, and the best barrel has a slotted tip.' },
     { v: 58, t: 'Challenge a team', d: 'On Events, pick a team near your rating and play them for pride. One day, no prize.' },
     { v: 57, t: 'Tournaments in order', d: 'Events lists them one to six. Pick the division when you enter. The league table moved to HQ.' },
