@@ -1056,8 +1056,8 @@
         const scene = new T.Scene(); scene.environment = mk3.mod.studio(T, r);
         const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(-6, 14, 10); scene.add(key);
         const rim = new T.DirectionalLight(0xffffff, 0.9); rim.position.set(8, 4, -12); scene.add(rim); mk3.rim = rim;
-        const table = new T.Mesh(new T.CylinderGeometry(11, 11.6, 0.5, 64), new T.MeshStandardMaterial({ color: 0x15181c, metalness: 0.9, roughness: 0.35 })); table.position.y = -7.4; scene.add(table);
-        const ring = new T.Mesh(new T.TorusGeometry(10.6, 0.09, 8, 96), new T.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = -7.12; scene.add(ring); mk3.ring = ring;
+        const table = new T.Mesh(new T.CylinderGeometry(9.5, 10, 0.5, 64), new T.MeshStandardMaterial({ color: 0x15181c, metalness: 0.9, roughness: 0.35 })); table.position.y = -7.4; scene.add(table);
+        const ring = new T.Mesh(new T.TorusGeometry(9.2, 0.09, 8, 96), new T.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = -7.12; scene.add(ring); mk3.ring = ring;
         const cam = new T.PerspectiveCamera(26, 2, 1, 200); mk3.r = r; mk3.scene = scene; mk3.cam = cam; mk3.group = null; mk3.pivot = new T.Group(); scene.add(mk3.pivot);
         const el = r.domElement; el.style.touchAction = 'pan-y'; el.style.cursor = 'grab'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'The marker in 3D. Drag to turn it.');
         el.addEventListener('pointerdown', e => { mk3.drag = e.clientX; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
@@ -1078,7 +1078,7 @@
       if (mk3.w !== w) { mk3.w = w; mk3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; mk3.cam.aspect = w / h; mk3.cam.updateProjectionMatrix(); }
       if (!mk3.raf) { const loop = ts => { mk3.raf = requestAnimationFrame(loop); if (!document.getElementById('mk3d')) { cancelAnimationFrame(mk3.raf); mk3.raf = 0; return; }
         const dt = Math.min(0.1, mk3.last ? (ts - mk3.last) / 1000 : 0.016); mk3.last = ts; if (mk3.drag == null && Date.now() > mk3.rest) mk3.ang += dt * 0.35;
-        mk3.pivot.rotation.y = mk3.ang; const d = (mk3.len || 26) * 1.55; mk3.cam.position.set(0, d * 0.2, d); mk3.cam.lookAt(0, -1.2, 0); mk3.r.render(mk3.scene, mk3.cam); }; mk3.last = 0; mk3.raf = requestAnimationFrame(loop); }
+        mk3.pivot.rotation.y = mk3.ang; const d = (mk3.len || 26) * 1.28; mk3.cam.position.set(0, d * 0.16, d); mk3.cam.lookAt(0, -1.6, 0); mk3.r.render(mk3.scene, mk3.cam); }; mk3.last = 0; mk3.raf = requestAnimationFrame(loop); }
     } catch (e) { mk3.bad = true; }
   }
 
