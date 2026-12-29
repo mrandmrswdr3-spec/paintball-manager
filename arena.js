@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798513722';
-import { buildComplex } from './stadium.js?v=1798513722';
+import { makeKit } from './kit3d.js?v=1798514094';
+import { buildComplex } from './stadium.js?v=1798514094';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
