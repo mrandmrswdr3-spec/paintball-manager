@@ -479,6 +479,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 67, t: 'A new start, and unlocks you win', d: 'New teams begin with single matches: win one for Training, two for the Gear room and a free marker, three for tournaments. Careers now open with the Town Showdown and staff with the State Cup. Anything you already had stays open.' },
     { v: 66, t: 'Names and tidying', d: 'Season standings and World rankings. Your cash sits under the team name on a computer. Staff cards are all one size. Books opens from the week\'s profit and loss.' },
     { v: 65, t: 'A cleaner HQ', d: 'The week card, team practice and the trophy card are off HQ. The trophy case is at the Complex. The week\'s profit and loss reads top to bottom. The leaderboard shows the top five.' },
     { v: 64, t: 'Six new 3D maps', d: 'Tire Yard, Rec Ball, Pipe Works, Timber Fort, The Arena and World Stage are in the 3D map list.' },
