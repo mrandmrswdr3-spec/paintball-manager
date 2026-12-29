@@ -1214,7 +1214,7 @@
       ladder: `${ladderCard()}`,
       ach: `${achCard()}`,
       trophy: `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
-        ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here. Every season has its own.</div>'}
+        ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here.</div>'}
         <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>`,
       board: `${boardCard()}`,
       signin: `${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`,
@@ -1391,7 +1391,7 @@
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
       ${S.labDone && PB.LABS[S.labDone.k] ? '<div><span class="tag gold">' + PB.LABS[S.labDone.k].what + ' v' + S.labDone.lv + ' is ready: ' + PB.LABS[S.labDone.k].gain + '</span></div>' : ''}
-      ${all ? '<div class="muted">Pick a plan, or set each player yourself. Then run the day.</div>' : ''}
+      ${all ? '<div class="muted">Pick a plan, then run the day.</div>' : ''}
       ${planRow()}
       ${(S.week || 1) > 1 ? goalLine() : ''}
       ${rows}
