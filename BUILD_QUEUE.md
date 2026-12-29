@@ -1062,3 +1062,4 @@ CREDITS: he is watching his weekly usage ("I'm at 25% for the week"); do not run
   Not built.
 - Final full run on the held spine (12/28 late): 54 of 54 older suites pass with the opening off, and opentest passes with it on. Held on Tray's word ('You can do a held copy'). Not live.
 - Checked 12/28 late (Tray: 'they just know where I'm at'): in 3D, shooting needs line of sight (PB.canSee), but the flank run (engine.js ~line 310, PB.FLANK) is sent at wherever the human is actually hiding once he has kept to cover long enough: it does not use a last-seen spot. So at higher levels they do come to where he IS. Change wanted: flank toward where he was last seen. 'Tie-dye' does not appear anywhere in the game's files; source unknown.
+- v115 live 12/29 on Tray's 'Yes' to putting the spine live: the opening for new teams, unlock moves, unlock pop-ups. Roll-back 114 (a roll-back does not undo a save already changed). Prize problem still unfixed.
