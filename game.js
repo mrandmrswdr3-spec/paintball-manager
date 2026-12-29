@@ -478,6 +478,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 64, t: 'Six new 3D maps', d: 'Tire Yard, Rec Ball, Pipe Works, Timber Fort, The Arena and World Stage are in the 3D map list.' },
+    { v: 63, t: 'Thirteen tournaments', d: 'Seven new tournaments sit between the big six, each with its own team size and map. Win one to open the next.' },
     { v: 62, t: 'Your day is on Team', d: 'Team says what day it is. Train, Work or Rest is the whole team\'s day. Tap a player to set him differently. The coach\'s word sits under the player it is about.' },
     { v: 61, t: 'Back out', d: 'Entered a tournament by mistake? Back out before the first match and the fee comes back.' },
     { v: 60, t: 'The week at the top', d: 'Monday to Friday runs along the top of every page. On HQ, tap a tournament and pick the division right there.' },
