@@ -939,3 +939,7 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - He asked for a mock-up before the build. Design updated in place (HQ, Team, Gear, Complex): https://claude.ai/artifact/BHyGeUZyye9YrbEfpyG1tH
 - Staff page wording (Tray): he does not understand "Course" and the number, and does not like the word. Settled: the button says "Train" with the price on it; the number reads "Level N".
 - Staff skills idea (Tray, same call): staff should have different training options, like players. Example: the gear specialist only has Prices and Fire rate; nothing for reliability or accuracy. "Send him to different courses to learn the different trainings." Proposed shape, not agreed: each staff member has 3 or 4 skills; pressing Train asks which one to raise. Not checked: whether the engine has anything like marker reliability today.
+
+## QUEUED, to talk through before building: staff skills (Tray, 12/28 night: "Add it to the build queue. Should maybe talk about later.")
+- Each staff member has 3 or 4 skills; Train asks which one to raise; one skill at a time per person.
+- Open: the skill list per role; whether marker reliability (jams) exists in a match or needs adding; where it sits on the ladder (with staff).
