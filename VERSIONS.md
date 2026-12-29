@@ -116,3 +116,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 108 | Dec 28 21:08 | The week along the top of every page; HQ tournament buttons enter directly |
 | 109 | Dec 28 21:14 | Week bar on Team and Events only |
 | 110 | Dec 28 21:18 | Back out of a tournament before the first match |
+| 111 | Dec 28 21:30 | Team is where the day is spent: Train, Work, Rest; coach's word on the player; slim free agents |
