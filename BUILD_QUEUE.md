@@ -889,3 +889,11 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
   - Not in the early game: first recruits are much alike; it starts to show once a scout is hired.
   - No new screen, button or meter.
 - Still to settle: what happens to players already on saved teams (they have no ceilings today).
+
+## v105: computer layout released (12/28 evening, on Tray's "Implement it")
+- At 1000 px and wider: menu down the left (team, league, tabs, cash, Account), pages in columns. Phone layout untouched. Matches, the first-week lesson and sign-up keep the phone column.
+- How: `deskOn` set in render(); `deskHQ()` arranges the same HQ cards; Team, Events, Complex, Gear split into two columns; other pages are a 640 px centred column. CSS under `body.desk` in index.html.
+- Locked boxes (padlock + "Opens: ...") are on computer HQ only so far: Staff meeting, The books, Fans and the complex. Not on phones, not on other pages.
+- Checked: 51 of 51 suites; pictures of every tab at 1440 wide and a new team at 1280; a week run and a league match entered in the computer layout with no page errors.
+- Not done: Account, player card, books and pre-match pages are a narrow centred column on a computer. The mock-up's Starting five card on HQ was left out (his earlier ruling: players do not go on the home page).
+- The `wip` branch (held innate limits + notes) is behind main and needs rebasing before its next use. Branch `desk` is merged.
