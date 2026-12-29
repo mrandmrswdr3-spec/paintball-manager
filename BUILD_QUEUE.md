@@ -897,3 +897,22 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 - Checked: 51 of 51 suites; pictures of every tab at 1440 wide and a new team at 1280; a week run and a league match entered in the computer layout with no page errors.
 - Not done: Account, player card, books and pre-match pages are a narrow centred column on a computer. The mock-up's Starting five card on HQ was left out (his earlier ruling: players do not go on the home page).
 - The `wip` branch (held innate limits + notes) is behind main and needs rebasing before its next use. Branch `desk` is merged.
+
+## Ladder: Tray's notes on the chart (12/28 night, typed, then talked through). Nothing built.
+His order and rulings:
+- Day 1: 3-player events. First win: Training. Second win: Gear room, with a free low-level marker. Third win: Events. (Open question: day one already has events, so what does "Events" at the third win mean? Asked.)
+- Loans come early ("by season 14 you do not need them").
+- Injuries come with age. Learning a new position comes earlier. Mood comes earlier. Development squad earlier. Contracts earlier. Taxes earlier.
+- New fields are not an unlock: they exist from the start and come with tournaments. Weather is random from the start, nothing to pick; he did not like choosing it at the match.
+- Staff "might be a little late". Sponsors just happen with tournament wins and recognition. Gear partners open with sponsors and are tied to them, high-level sponsors only.
+- Player limits open with staff and the recruiter (scout).
+- Hosting (all sizes) comes after the complex and is unlocked by building the field.
+- Books and budget are there from day one and grow as revenue streams and expenses are added.
+- Free will arrives with contracts; its effect shows 1 to 3 seasons later.
+- Taxes: maybe triggered by net worth over $1 million, with an "IRS radar / audit" pop-up.
+- He asked "What are timeouts?": the name is not clear to him. Rename.
+Agreed after pushback:
+- A season is a year: everyone ages one year when the season ends. Seasons may grow by a few tournament weeks.
+- Ages: fade in the early thirties, retire in the late thirties, good fitness and medical staff buy a few more years (his 45 to 50 was too long).
+- Mood in two stages: always seen; early on a bad mood lowers the player's skill; later, once free will is in (a couple of seasons on), an unhappy player can leave.
+Still open: taxes as an audit pop-up or a plain slice of profit each season; the "Events at third win" question; free or fair-priced helper recruit.
