@@ -1060,3 +1060,4 @@ CREDITS: he is watching his weekly usage ("I'm at 25% for the week"); do not run
   - Gym: a big floor of lifting racks in rows in the team colour, mats with the team's own mark, players working in pairs, seen from above. For the gym at the Complex and for Train: the bigger the gym level, the more racks.
   - Trophy room, tournaments won by season: wood-panelled wall of lit glass cases, ONE CASE PER SEASON with the year above it, the season's record and its trophies inside, a single prize piece on a pedestal in the middle, polished floor. For the trophy case at the Complex: a case per season, with that season's record and every tournament won that season, and the best trophy on the pedestal. Retired players' cards can hang here too.
   Not built.
+- Final full run on the held spine (12/28 late): 54 of 54 older suites pass with the opening off, and opentest passes with it on. Held on Tray's word ('You can do a held copy'). Not live.
