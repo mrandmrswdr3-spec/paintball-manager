@@ -1031,3 +1031,4 @@ STAFF: cards all the same size. New seats: medical as one seat that grows (physi
 COMPLEX: grass to turf is too cheap; turf should be a large, costly upgrade.
 MAPS: "The maps that I'm seeing look great. They also look small for 10 players." For 10 v 10: more width and more bunkers, not the same map stretched.
 CREDITS: he is watching his weekly usage ("I'm at 25% for the week"); do not run heavy work without his say.
+- v112 live 12/28 late on Tray's word ('Push it live'): six maps and the thirteen tournaments. Roll-back 111.
