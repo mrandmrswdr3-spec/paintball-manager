@@ -478,6 +478,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 52, t: 'Built for a computer', d: 'On a computer the menu runs down the left and every page uses the whole screen. Phones are unchanged.' },
     { v: 51, t: 'New things say so', d: 'When a new part of the game opens, HQ tells you and takes you there, with one short tip the first time.' },
     { v: 50, t: 'Name and look', d: 'Open a player to change his name, skin, hair and cut. No two players share a name now.' },
     { v: 49, t: 'Fewer words, and faces', d: 'Mood is a face. Day results are one total. The ? buttons can be turned off on the Account screen.' },
@@ -1107,6 +1108,10 @@
     const hire = crew < MAX_BUILDERS ? `<div class="brow"><div style="flex:1"><b>Hire builder ${crew + 1}</b><div class="muted">Build ${crew + 1} things at the same time.</div></div><button class="btn small ${S.cash >= BUILDER_COST[crew] ? 'go' : ''}" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>${money(BUILDER_COST[crew])}</button></div>` : '';
     const builders = open ? `<div class="card" style="gap:8px"><div class="row"><div class="eyebrow">Builders</div><span class="tag ${jobs.length < crew ? 'you' : 'line'}">${crew - jobs.length} of ${crew} free</span></div>${Array.from({ length: crew }, (_, i) => brow(i)).join('')}${hire}${jobs.length ? '<div class="muted">Building keeps going while you play, and while the game is closed.</div>' : ''}</div>` : '';
     const weekly = cxConc(), bits = [cxFans() + foodFans() ? '+' + (cxFans() + foodFans()) + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
+    if (deskOn) return `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
+      <div class="drow"><div class="dcol dmain"><div class="site" id="cx3d">${cxArt()}${hot}</div>${bits ? `<div class="muted" style="text-align:center">Every week the complex brings in ${bits}.</div>` : ''}<div class="muted">Drag the picture to turn it.</div></div>
+      <div class="dcol dside">${builders}${banner}${row(sel)}</div></div>
+      <div class="dlist">${CX_ORDER.filter(k => k !== sel).map(row).join('')}</div>`;
     return `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
       <div class="site" id="cx3d">${cxArt()}${hot}</div>
       ${builders}
@@ -1130,26 +1135,29 @@
       : `<div class="eyebrow">Tournament day</div><h2>${esc(tier.name)}</h2><div class="muted">${tier.size} teams · Entry ${money(feeFor(S.unlocked))} · Winner takes ${money(tier.prize)}</div><button class="btn go wide" data-tab="events">Pick a tournament</button>`;
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
-    return `
-      ${S.ob || ui.tour >= 0 ? '' : newsCard()}
-      ${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}
-      ${openedCard()}
-      ${lostCard() || backupCard()}
-      ${moneyCard()}
-      ${booksCard()}
-      ${pnlCard()}
-      ${t ? '' : meetingCard()}
-      ${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}
-      ${t ? '' : pracCard()}
-      ${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}
-      ${t ? '' : dayLogCard()}
-      ${ladderCard()}
-      ${achCard()}
-      <div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
+    // One entry per card, in phone order. A computer screen arranges the same cards in columns (deskHQ).
+    const P = [
+      `${S.ob || ui.tour >= 0 ? '' : newsCard()}`,
+      `${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
+      `${openedCard()}`,
+      `${lostCard() || backupCard()}`,
+      `${moneyCard()}`,
+      `${booksCard()}`,
+      `${pnlCard()}`,
+      `${t ? '' : meetingCard()}`,
+      `${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
+      `${t ? '' : pracCard()}`,
+      `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
+      `${t ? '' : dayLogCard()}`,
+      `${ladderCard()}`,
+      `${achCard()}`,
+      `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
         ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here. Every season has its own.</div>'}
-        <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>
-      ${boardCard()}
-      ${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`;
+        <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>`,
+      `${boardCard()}`,
+      `${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`,
+    ];
+    return deskOn ? deskHQ(P, next) : '\n      ' + P.join('\n      ');
   }
 
   // Account screen (the person icon in the header): sign-in, saving, team colour, the lesson, starting over.
@@ -1487,6 +1495,14 @@
       ${sp ? `<div class="sqbar"><div><b>${esc(first(sp.name))}</b> picked. Tap another player to swap.</div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Open card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">Cancel</button></div></div>` : '<p class="muted" style="margin:0">Tap a player to pick him. Then open his card, or tap a second player to swap their spots.</p>'}`;
   }
   function viewTeam() {
+    const h = viewTeamPhone();
+    if (!deskOn) return h;
+    // Computer: the tabs on top, the lineup on the left, the free agents in two columns on the right. Other pages: cards in columns.
+    const a = h.indexOf('<div class="row"><h2>Lineup'), b = h.indexOf('<div id="recruits">');
+    if (a < 0 || b < 0) { const k = h.indexOf('</div>') + 6; return h.charAt(1) === 'd' && h.indexOf('<div class="seg"') === 0 ? h.slice(0, k) + '<div class="dauto">' + h.slice(k) + '</div>' : h; }
+    return `${h.slice(0, a)}<div class="drow"><div class="dcol dmain">${h.slice(a, b)}</div><div class="dcol dside">${h.slice(b)}</div></div>`;
+  }
+  function viewTeamPhone() {
     if (ui.player && byId(ui.player)) return viewPlayer(byId(ui.player));
     if (ui.teamTab === 'recruits') ui.teamTab = 'players';   // recruits now live under the squad, on the Players page
     const seg = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['players', 'Players'], ['careers', 'Careers'], ['staff', 'Staff'], ['sponsors', 'Sponsors']].map(([k, l]) => `<button data-act="team-tab" data-k="${k}" aria-pressed="${ui.teamTab === k}">${l}</button>`).join('')}</div>`;
@@ -1874,6 +1890,7 @@
         return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
       }).join('');
     }
+    if (deskOn) return `<div class="bay"><div class="drow"><div class="dcol dmain">${top}${bench}</div><div class="dcol dside">${tabs}${list}</div></div></div>`;
     return `<div class="bay">${top}${bench}${tabs}${list}</div>`;
   }
   function viewMarker(m) { return viewBay(m); }
@@ -2203,6 +2220,14 @@
   }
 
   function viewEvents() {
+    const h = viewEventsPhone();
+    if (!deskOn || S.tour) return h;
+    // Computer: the season and league on the left, the tournaments in two columns on the right.
+    const i = h.indexOf('<h2>Tournaments'); if (i < 0) return h;
+    const t = h.slice(i), j = t.indexOf('<div class="card');
+    return `<div class="drow"><div class="dcol dmain">${h.slice(0, i)}</div><div class="dcol dside">${j < 0 ? t : t.slice(0, j) + '<div class="dlist">' + t.slice(j) + '</div>'}</div></div>`;
+  }
+  function viewEventsPhone() {
     if (S.tour) return viewTour();
     const rating = teamRating(), prep = prepping(), left = PB.PREP_DAYS + 1 - S.day;
     const L = lg(), kind = lgKind();
@@ -2494,10 +2519,31 @@
     go('hq');
   }
 
+  /* Computer layout (12/28). On a screen 1000 px or wider the menu runs down the left and each page is laid out in
+     columns. The cards are the same ones a phone shows: only where they sit changes. Matches, the first-week lesson
+     and the sign-up pages keep the phone column. */
+  let deskOn = false;
+  const deskWide = () => { try { return !!(window.matchMedia && window.matchMedia('(min-width:1000px)').matches); } catch (e) { return false; } };
+  const LOCK_SVG = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  // A box that is not open yet: it sits in its place, greyed, with a padlock and what opens it.
+  const lockBox = (name, when) => `<div class="lockbox" role="group" aria-label="${esc(name)}, locked">${LOCK_SVG}<b>${esc(name)}</b><span>Opens: ${esc(when.charAt(0).toLowerCase() + when.slice(1))}</span></div>`;
+  function deskHQ(P, next) {
+    const t = S.tour, prep = prepping(), wk = S.week || 1;
+    const locks = [];
+    if (!staffOpen()) locks.push(lockBox('Staff meeting', LADDER.find(r => r.k === 't3').when));
+    if (wk < 2) locks.push(lockBox('The books', 'Week 2'));
+    if (!rung('t0')) locks.push(lockBox('Fans and the complex', LADDER.find(r => r.k === 't0').when));
+    return `<div class="dhead"><div><div class="eyebrow">${lg() ? 'Season ' + lg().yr + ' · week ' + lg().wk + ' of ' + CAL.length : 'Week ' + wk}</div><h1>Headquarters</h1></div></div>
+      <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P[1]}${P[4]}${prep ? P[8] : ''}${P[7]}${P[11]}</div>
+        <div class="dcol">${P[3]}${P[2]}${P[5]}${P[6]}${P[9]}${P[10]}${P[12]}${P[13]}${P[14]}${P[15]}${locks.join('')}${P[0]}${P[16]}</div></div>`;
+  }
+
   function render() {
     noSide();
     if (S && !match) arenaReturn();
     const view = $('#view');
+    deskOn = deskWide() && !!S && !match && !S.ob && !!consent() && !ui.handed && !(ui.tour >= 0);
+    document.body.classList.toggle('desk', deskOn); view.setAttribute('data-dtab', deskOn ? ((tab === 'team' && ui.player) || (tab === 'hq' && ui.books) || (tab === 'events' && S.tour) ? 'page' : tab) : '');
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
     PB.setSeason(S ? S.season || 1 : 1);
@@ -2519,7 +2565,7 @@
     if (!S) { $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = tab === 'own' && own.rows ? viewOwner() : viewSetup(); paintTour(); return; }
     $('#tname').textContent = S.name;
     $('#trec').textContent = `${lg() ? DIV_NAME[lg().div] + ' · ' : ''}Rating ${teamRating()} · ${S.wins}–${S.losses}`;
-    $('#top').setAttribute('data-div', lg() ? String(lg().div) : '');     // each league has its own look, richer as he climbs (12/28): no words needed
+    $('#top').setAttribute('data-div', lg() ? String(lg().div) : ''); $('#app').setAttribute('data-div', lg() ? String(lg().div) : '');     // each league has its own look, richer as he climbs (12/28): no words needed
     $('#cash').style.visibility = 'visible';
     $('#cash').textContent = money(S.cash);
     const ideas = S.tour ? [] : PB.staffMeeting(S).filter(a => a.act);
@@ -3619,6 +3665,8 @@
     if (d && d.tab) tab = d.tab;
     render();
   }
+  // Crossing the computer width (a window dragged wider or narrower) redraws the page in the other layout.
+  try { const mq = window.matchMedia && window.matchMedia('(min-width:1000px)'); if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (!match) render(); }); } catch (e) { /* ignore */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ S, tab }));
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
