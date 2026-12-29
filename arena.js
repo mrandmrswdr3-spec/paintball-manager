@@ -97,7 +97,10 @@ const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.or
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
 function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w >= h ? 72 : 96; camera.updateProjectionMatrix(); }
-fit(); window.addEventListener('resize', () => { fit(); radarFit(); });
+fit();
+// A phone that has just been turned reports its old size for a moment: measure again once it has settled.
+const refit = () => { fit(); radarFit(); setTimeout(() => { fit(); radarFit(); }, 150); setTimeout(() => { fit(); radarFit(); }, 500); };
+window.addEventListener('resize', refit); window.addEventListener('orientationchange', refit);
 
 const lam = c => new THREE.MeshLambertMaterial({ color: c });
 const M = { white: new THREE.MeshBasicMaterial({ color: 0xffffff }), dark: lam(0x1d2126),
@@ -794,7 +797,7 @@ function endMatch() {
   $('#e-title').textContent = won ? 'You win' : 'You lose'; $('#end').hidden = false;
   const nx = $('#e-next'), up = !MATCH && won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
   $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : (G.map || N !== 3 ? MAPS[G.map].name.toUpperCase() + ' · ' + N + ' V ' + N + ' · ' : '') + LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
-  if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'); bk.classList.add('go'); bk.textContent = 'Back to the manager'; }
+  if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'), more = won && !!MATCH.more; bk.classList.add('go'); bk.textContent = more ? 'Next match' : 'Back to the manager'; bk.href = more ? 'index.html?next=1' : 'index.html'; }
 }
 
 // On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.

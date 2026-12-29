@@ -318,12 +318,16 @@
         // How long he has been working from cover: a tick nobody can see him adds one, a tick somebody can takes one off.
         // So a player who only pops out for quick snap shots is still flanked, and one standing in the open is just shot.
         const seen = ps.some(s => s.alive && s.team === team && !s.free && PB.canSee(s, fr, X.bk));
+        // They go for where they last SAW him, not where he is: seen now, or at the break (everyone watches the break). Move while nobody can see you and the flank arrives at an empty bunker.
+        if (seen || st.lx == null) { st.lx = fr.x; st.ly = fr.y; }
+        const was = { x: st.lx, y: st.ly, team: fr.team, moving: false, alive: true };
         st.hid = seen ? Math.max(0, st.hid - 1) : Math.min(st.hid + 1, k.flank * rT * 2);
         let p = st.who >= 0 ? ps[st.who] : null;
         if (p && (!p.alive || p.mark != null || p.dug)) { p = null; st.who = -1; st.at = t; }       // tagged, or sent to do something else
         if (p) {
           if (p.moving) continue;                                                                    // on his way
           if (PB.canSee(p, fr, X.bk)) { st.who = -1; st.at = t; st.hid = 0; continue; }              // he has the line: job done
+          if (PB.canSee(p, was, X.bk)) { st.who = -1; st.at = t; continue; }                         // he has the line on where the man was, and the man has gone: stop and look again later
           if (p.settled < FL.rest * rT) continue;                                                    // catching his breath between runs
         } else {
           if (st.hid < k.flank * rT || t < FL.after * rT || (st.at && t - st.at < k.flank * rT)) continue;   // a patient team (a big flank number) waits longer, and longer between tries
@@ -340,9 +344,9 @@
         let best = null, bs = 1e9;
         (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && q.mark == null && q.settled >= 2)).forEach(q => spots(q).forEach(s => {
           const reach = FD(q.x, q.y, s.x, s.y); if (reach < 0.04 || reach > FL.far) return;         // he is there already, or it is the far end of the field
-          if (!PB.canSee({ x: s.x, y: s.y, team, moving: false }, fr, X.bk)) return;
+          if (!PB.canSee({ x: s.x, y: s.y, team, moving: false }, was, X.bk)) return;
           const n = eyes(s); if (n > FL.max) return;                                                // too many of them cover it: that is not a flank, it is a way to get shot
-          const sc = reach + FD(fr.x, fr.y, s.x, s.y) * 0.5 + FL.eyes * n; if (sc < bs) { bs = sc; best = { q, s, reach }; } }));
+          const sc = reach + FD(was.x, was.y, s.x, s.y) * 0.5 + FL.eyes * n; if (sc < bs) { bs = sc; best = { q, s, reach }; } }));
         st.at = t;                                                                                   // looked, found or not: wait before the next look
         if (!best) { st.who = -1; continue; }
         let hop = best.s;

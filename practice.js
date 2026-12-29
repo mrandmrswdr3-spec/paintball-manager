@@ -11,12 +11,14 @@
     const c = document.createElement('canvas'); c.className = 'pracv'; c.style.cssText = 'width:100%;height:100%;display:block;touch-action:none';
     host.appendChild(c);
     const ctx = c.getContext('2d'); let W = 0, H = 0, raf = 0, dead = false;
-    const fit = () => { const r = c.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio || 1); W = Math.max(200, r.width); H = Math.max(260, r.height); c.width = Math.round(W * d); c.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
-    fit(); window.addEventListener('resize', fit);
+    const fit = () => { const r = c.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio || 1); W = Math.max(60, r.width); H = Math.max(60, r.height); c.width = Math.round(W * d); c.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
+    // A phone that has just been turned reports its old size for a moment: measure again once it has settled.
+    const refit = () => { fit(); setTimeout(fit, 150); setTimeout(fit, 500); };
+    fit(); window.addEventListener('resize', refit); window.addEventListener('orientationchange', refit);
     const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const S = { c, ctx, get W() { return W; }, get H() { return H; }, at,
       loop(fn) { const tick = () => { if (dead) return; fn(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); },
-      stop() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('resize', fit); if (c.parentNode) c.parentNode.removeChild(c); } };
+      stop() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('resize', refit); window.removeEventListener('orientationchange', refit); if (c.parentNode) c.parentNode.removeChild(c); } };
     return S;
   }
   const font = (ctx, px, disp) => { ctx.font = (disp ? '400 ' : '700 ') + px + 'px ' + (disp ? 'Bungee, "Arial Black", sans-serif' : '"Barlow Condensed", "Arial Narrow", sans-serif'); };

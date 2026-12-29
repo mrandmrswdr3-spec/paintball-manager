@@ -481,6 +481,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 71, t: 'Small fixes', d: 'In 3D, a win with another round to play says Next match and goes straight to it. Flankers go to where they last saw you. Fewer words on the cards: tap a stat for more.' },
     { v: 70, t: 'Padlocks, and a helper', d: 'Locked things show a padlock that says what opens them. New teams: team gear, fans, the complex and research open one at a time. Lose three times running at one event and a free helper offers to join.' },
     { v: 69, t: 'The Team page runs the day', d: 'Tap a player on the field to set his day and what he trains. Flags show who needs rest. The by-hand list moved here too. Mood shows from day one.' },
     { v: 68, t: 'Jobs and prizes', d: 'A job now pays the same in every league. Prizes are set by the tournament. Careers open with your first trophy. One unlock at a time.' },
@@ -522,7 +523,7 @@
     { v: 32, t: 'Your complex, in 3D', d: 'The Complex page now shows your stadium in 3D: seats, crowd, lights, scoreboard and sponsor boards that grow as you build. It is the home field you play on in the 3D game. Pick grass or turf.', go: 'arena.html' },
     { v: 31, t: '3D: three more maps, and a real look', d: 'Army with tanks, Apocalypse and Old West town. Every map now has textured ground and cover, shadows and a proper sky.', go: 'arena.html' },
     { v: 30, t: '3D: a real marker, and air', d: 'Your marker looks like one. Hold the trigger on a cheap marker and it runs short of air: paint sprays and drops. Fire in bursts, or buy a better body and tank.', go: 'arena.html' },
-    { v: 29, t: '3D: new maps and bigger teams', d: 'Three new 3D maps: Warehouse, Woods and Boneyard. Play 3, 5, 7 or 10 a side in practice, and play your 5-player matches in 3D.', go: 'arena.html' },
+    { v: 29, t: '3D: new maps and bigger teams', d: 'Three new 3D maps: Warehouse, Woods and Boneyard. Play 3 v 3, 5 v 5, 7 v 7 or 10 v 10 in practice, and play your 5-player matches in 3D.', go: 'arena.html' },
     { v: 28, t: 'Staff unlocks in the Regional League', d: 'Staff and sponsors now open when you reach the Regional League. Top two in a league are invited to the lowest grand tournament they have not won yet.' },
     { v: 27, t: 'Promotions cost 20% less', d: 'Every career promotion and extra training is 20% cheaper.' },
     { v: 26, t: 'Play real matches in 3D', d: 'Any 3-player match now has a third button: Play it in 3D. You play it in first person against the team you drew, and the result counts.' },
@@ -726,6 +727,9 @@
   const INFO = {
     staff: { t: 'Staff', d: ['Each seat holds one person. He draws a wage every week; miss it and he sits out that week.', 'He gets better two ways: weeks on the job, or a course you pay for. There is no top level, but each one is worth a little less than the last.', 'New people look for work every week. Signing one takes the seat from whoever holds it.'] },
     sponsors: { t: 'Sponsors', d: ['Win a tournament and its sponsor wants in.', 'Your team manager signs the deals: one sponsor for each of his levels.', 'They pay at the start of every week.'] },
+    spd: { t: 'Speed', d: ['He gets to cover first.', 'He is harder to hit on the run.'] },
+    acc: { t: 'Accuracy', d: ['How often his shots hit.', 'It matters most from long range.'] },
+    sta: { t: 'Stamina', d: ['How much he can do before he rests.', 'He stays sharp late in a point.', 'A hard week costs him less health.'] },
     fans: { t: 'Fans', d: ['Wins bring fans and titles bring a crowd. Losing sends a few home.', 'Fans turn into money once you sell them something: merchandise, food at your complex, tickets when you host.', 'Adverts and your faces of the team run by themselves every week. A fan event is your call: it costs the whole team a prep day.'] },
     faces: { t: 'Faces of the team', d: ['Pick up to three players. They post every week without you.', 'Each button shows the fans he brings a week and his followers. More tags and more followers bring more fans.', 'It costs each of them 3 energy a week.'] },
     agents: { t: 'Free agents', d: ['A new group shows up after every tournament. Better tournaments bring better players.', 'Check the day job: a good earner is worth a bench spot.', 'A new player takes a spare marker from the rack if there is one.'] },
@@ -853,7 +857,7 @@
     return '<div class="stats">' + ['spd', 'acc', 'sta'].map(k => {
       const base = p[k], total = eff ? eff[k] : base, bonus = Math.max(0, total - base);
       const train = '<span></span>';
-      return `<div class="stat ${opts.them ? 'them' : ''}"><span title="${STAT_LONG[k]}">${STAT[k]}</span><span class="track"><span class="fill" style="width:${Math.min(base, total)}%"></span><span class="bonus" style="width:${bonus}%"></span></span><span class="v">${total}</span>${train}</div>`;
+      return `<div class="stat ${opts.them ? 'them' : ''}">${opts.them ? `<span title="${STAT_LONG[k]}">${STAT[k]}</span>` : `<button class="statk" data-act="info" data-k="${k}" aria-label="${STAT_LONG[k]}: what it does">${STAT[k]}</button>`}<span class="track"><span class="fill" style="width:${Math.min(base, total)}%"></span><span class="bonus" style="width:${bonus}%"></span></span><span class="v">${total}</span>${train}</div>`;
     }).join('') + '</div>';
   }
   const lb = w => w.toFixed(1) + ' lb';
@@ -2669,7 +2673,7 @@
     rush: 'Rush into Hold is the worst matchup: you ran at players who were already aimed down the lanes.'
   };
   const OB_STEPS = [
-    { h: 'Three stats make a player', t: '<b>Speed</b> gets him to cover first and makes him harder to hit on the run. <b>Accuracy</b> is how often his shots hit, and it matters most from long range. <b>Stamina</b> keeps him sharp late in a point and from one point to the next, and he loses less health from a hard week. Each player also has a best position, Front, Mid or Back, and plays better there.' },
+    { h: 'Three stats make a player', t: '<b>Speed:</b> he gets there first. <b>Accuracy:</b> his shots hit. <b>Stamina:</b> how much he can do before he rests. Tap a stat on his card for more. Each player plays best at one spot: Front, Mid or Back.' },
     { h: 'Every player has a day job', t: 'In the five days before a tournament, each player works for cash, trains a stat, or rests. Better jobs pay more a day, and steady work earns raises. Work is how the team pays for gear early on.' },
     { h: 'A hard week wears them down', t: 'Training, work and matches use up <b>health</b>, and a tired player plays worse. A rest day brings it back. Keep an eye on the green bar.' }
   ];
@@ -2687,7 +2691,7 @@
   function viewObTeam() {
     return `<div class="eyebrow">Step 2 of 3 · Meet your team</div>
       <div class="title">Your three <em>starters</em>.</div>
-      <div class="card soft"><div><b>Stats:</b> Speed gets him to cover and makes him hard to hit, Accuracy lands his shots, Stamina keeps him sharp late.</div><div><b>Day job:</b> in prep week he works for cash, trains a stat or rests. Steady work earns raises.</div><div><b>Health:</b> work, training and matches wear him down. A rest day brings it back.</div></div>
+      <div class="card soft"><div><b>Speed:</b> he gets there first. <b>Accuracy:</b> his shots hit. <b>Stamina:</b> how much he can do before he rests.</div><div><b>Day job:</b> he works for cash, trains or rests.</div><div><b>Health:</b> work wears him down. Rest brings it back.</div></div>
       ${S.lineup.map(id => obCard(byId(id), 3)).join('')}
       <button class="btn go wide" data-act="ob-next">Pick your free player</button>`;
   }
@@ -2988,7 +2992,7 @@
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const lv = t.live, ids = lineupIds(), mine = lineupStats();
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
-    const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2,
+    const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
       label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
@@ -3014,6 +3018,9 @@
     if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); }
     else { lv.p3 = (lv.p3 || []).concat(m.points.map(p => ({ winner: p.winner, outs: p.outs }))); save(); }   // left part-way: keep these points for the players' records
     tab = 'events';
+    // "Next match" on the 3D page: a win with another round to play goes straight into it. Anything he should read first (a pop-up) keeps him here.
+    if (/[?&]next=1/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+      if (S.tour && !S.tour.done && !match && !(ui.pops && ui.pops.length)) { save(); play3d(); } }
     return true;
   }
   window.addEventListener('pageshow', e => { if (e.persisted && S) render(); });   // coming back with the browser's Back button
@@ -3981,7 +3988,9 @@
       ctx.fillText(M.banner.toUpperCase(), W / 2, H / 2 + 2);
     }
   }
-  window.addEventListener('resize', () => { if (match) draw(); cx3Mount(); mk3Mount(); });
+  const refit = () => { if (match) draw(); cx3Mount(); mk3Mount(); };
+  const turned = () => { refit(); setTimeout(refit, 150); setTimeout(refit, 500); };   // a phone that has just been turned reports its old size for a moment
+  window.addEventListener('resize', turned); window.addEventListener('orientationchange', turned);
   window.__match = () => match;   // read-only, for the automated checks
   document.addEventListener('pointerdown', e => {
     const c = e.target && e.target.id === 'field' ? e.target : null; if (!c || !match || match.phase !== 'play' || !match.geo) return;
