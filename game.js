@@ -754,6 +754,28 @@
      and finals week stay where the season puts them. A side event pays against the days it eats: winning pays about two
      and a half times what those days of work would have, so entering is a bet. */
   const DAY_COST = [1, 2, 2], HOST_DAYS = 3, CHAL_DAYS = 1;
+  /* The longer ladder, first step (held 12/28, not live): seven step tournaments sit between the six majors, so there
+     are thirteen in a row and each has its own map, its own team size and stronger opponents. A step is played on free
+     days. Winning it is what lets him into the next major below the invite ones. `after` is the major it follows. */
+  const TSTEPS = [
+    { id: 'town', name: 'Town Showdown', after: 0, rating: 45, size: 4, n: 3, fee: 50, prize: 700, days: 1, map: 'tires' },
+    { id: 'tri', name: 'Tri-County Classic', after: 1, rating: 58, size: 8, n: 5, fee: 200, prize: 1800, days: 2, map: 'warehouse' },
+    { id: 'gate', name: 'Gateway Open', after: 2, rating: 68, size: 8, n: 5, fee: 450, prize: 3600, days: 2, map: 'pipes' },
+    { id: 'border', name: 'Border Clash', after: 2, needs: 'gate', rating: 72, size: 8, n: 5, fee: 600, prize: 4800, days: 2, map: 'boneyard' },
+    { id: 'coast', name: 'Coast Invitational', after: 3, rating: 81, size: 8, n: 7, fee: 1300, prize: 10000, days: 2, map: 'fort' },
+    { id: 'conti', name: 'Continental Cup', after: 4, rating: 89, size: 8, n: 10, fee: 3000, prize: 22000, days: 2, map: 'apocalypse' },
+    { id: 'champs', name: 'Champions Series', after: 4, needs: 'conti', rating: 92, size: 8, n: 10, fee: 4000, prize: 28000, days: 2, map: 'arena' }
+  ];
+  const TIER_MAP = ['', 'airlow', 'woods', 'army', 'west', 'worldair'], MAP_NAME = { tires: 'Tire Yard', warehouse: 'Warehouse', pipes: 'Pipe Works', boneyard: 'Boneyard', fort: 'Timber Fort', apocalypse: 'Apocalypse', arena: 'The Arena', airlow: 'Rec Ball', woods: 'Woods', army: 'Army', west: 'Old West', worldair: 'World Stage' };
+  const stepBy = id => TSTEPS.find(x => x.id === id);
+  const stepWon = id => !!S && ((S.steps || {})[id] || 0) > 0;
+  // A team that was already past a step when the ladder grew keeps what it had: nothing it could enter is taken away.
+  const stepPast = st => stepWon(st.id) || ((S.trophies || [])[st.after + 1] > 0) || S.unlocked > st.after + 1 || (!!S.lg && S.lg.div > st.after + 1);
+  const majorOpen = i => TSTEPS.filter(x => x.after === i - 1).every(stepPast);
+  const stepOpen = st => (((S.trophies || [])[st.after] > 0) || stepPast(st)) && (!st.needs || stepPast(stepBy(st.needs)));
+  const stepFee = st => Math.round(st.fee * PB.sizePay(st.n) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
+  const stepPrize = st => Math.max(Math.round(st.prize * PB.sizePay(st.n)), Math.round(2.5 * S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0) * st.days * Math.sqrt(PB.sizePay(st.n)) / 10) * 10);
+  const stepWhy = st => !stepOpen(st) ? 'Win the ' + (st.needs && !stepPast(stepBy(st.needs)) ? stepBy(st.needs).name : PB.TIERS[st.after].name) + ' first' : S.players.length < st.n ? 'Needs ' + st.n + ' players' : !prepping() ? 'On a free day' : st.days > daysLeft() ? 'Needs ' + st.days + ' free day' + (st.days === 1 ? '' : 's') : S.cash < stepFee(st) ? 'Need ' + money(stepFee(st)) : '';
   const daysLeft = () => (S && !S.tour && S.day <= PB.PREP_DAYS ? PB.PREP_DAYS + 1 - S.day : 0);
   const dayPay = () => S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0);
   const sideOpen = i => i < DAY_COST.length && i <= S.unlocked;
@@ -2302,7 +2324,7 @@
   /* ---- Hosting. Once a season, on a weekend with no league match, you run your own tournament at your complex: who is
      invited, how many, the purse, the referees, the field, the tickets. Your team plays in it. The crowd is limited by
      your seating, so the complex is what makes hosting pay. ---- */
-  const tierOf = t => t.host ? Object.assign({}, PB.TIERS[t.tier], { name: t.host.name, size: t.host.size, fee: 0, prize: 0 }) : PB.TIERS[t.tier];
+  const tierOf = t => t.step && stepBy(t.step) ? Object.assign({}, PB.TIERS[t.tier], { name: stepBy(t.step).name, size: stepBy(t.step).size, rating: stepBy(t.step).rating, fee: stepBy(t.step).fee, prize: stepBy(t.step).prize }) : t.host ? Object.assign({}, PB.TIERS[t.tier], { name: t.host.name, size: t.host.size, fee: 0, prize: 0 }) : PB.TIERS[t.tier];
   const hostName = () => first(S.name) + ' Invitational';
   const hostCtx = () => ({ tier: PB.clamp(lg() ? lg().div : S.unlocked, 0, PB.TIERS.length - 1), fans: S.fans || 0, stands: cxLv('stands'), conc: cxLv('conc') });
   const hostUsed = () => lg() ? !!lg().hosted : !!S.hostWk && (S.week || 1) - S.hostWk < 8;
@@ -2339,8 +2361,24 @@
   const canBack = t => !!t && !!t.side && !t.host && !t.done && !t.live && t.round === 0 && !(t.rounds || []).some(r => r && r.played);
   function withdraw() {
     const t = S.tour; if (!canBack(t)) return;
-    if (!t.friendly) { const f = feeFor(t.tier, t.n); if (f) { S.cash += f; tally('fee', -f); book('in', 'Entry fees', PB.TIERS[t.tier].name + ' (backed out)', f); } }
+    if (!t.friendly) { const f = t.step ? stepFee(stepBy(t.step)) : feeFor(t.tier, t.n); if (f) { S.cash += f; tally('fee', -f); book('in', 'Entry fees', tierOf(t).name + ' (backed out)', f); } }
     S.tour = null; S.last = null;
+  }
+  // Thirteen in a row: each major, then the steps that follow it.
+  const ORDER = []; PB.TIERS.forEach((t, i) => { ORDER.push(i); TSTEPS.forEach(x => { if (x.after === i) ORDER.push(x.id); }); });
+  function stepCard(st) {
+    const why = stepWhy(st), shut = !stepOpen(st), w = (S.steps || {})[st.id] || 0;
+    return `<div class="card ${shut ? 'soft' : ''}" data-step="${st.id}">
+      <div class="row"><h3><span class="tnum">${ORDER.indexOf(st.id) + 1}</span>${esc(st.name)}</h3>${shut ? '' : `<span class="tag you">${st.days} day${st.days === 1 ? '' : 's'}</span>`}${w ? `<span class="tag gold">Won ×${w}</span>` : ''}</div>
+      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span></div>`}
+      <button class="btn ${why ? '' : 'go'} wide" data-act="step" data-id="${st.id}" ${why ? 'disabled' : ''}>${why || 'Enter · ' + money(stepFee(st)) + ' · win ' + money(stepPrize(st))}</button></div>`;
+  }
+  function enterStep(id) {
+    const st = stepBy(id); if (!st || S.tour || stepWhy(st) || !lineupFor(st.n)) return;
+    const fee = stepFee(st); S.cash -= fee; tally('fee', fee); book('out', 'Entry fees', st.name, fee);
+    const tier = Object.assign({}, PB.TIERS[st.after], { rating: st.rating, size: st.size }), f = fieldOf(st.after); f.map = st.map; if (st.map === 'warehouse' || st.map === 'arena') f.wx = 'clear';
+    S.tour = { tier: st.after, step: id, n: st.n, field: f, round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, st.size - 1, st.n)), rounds: [], done: false, result: null, champ: '', side: st.days, d0: S.day, sp: stepPrize(st) };
+    S.last = null; S.dayLog = null; rollRound();
   }
   function chalGo(k) {
     const r = chalRows()[k], n = evN(); if (!r || S.tour || daysLeft() < CHAL_DAYS || !lineupFor(n)) return;
@@ -2400,18 +2438,19 @@
     return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + PB.TIERS.map((t, i) => {
 
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, side = prep && sideOpen(i), cost = DAY_COST[i] || 0, shut = !side && (prep || (L && (kind === 'L' || (grand && !invited))));
-      const locked = L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked;
+      const gated = i > 0 && i < GRAND && !majorOpen(i), locked = gated || (L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked);
       const few = side && cost > left, win = n => (side ? sidePrize(i, n) : prizeOf(i, n));
       const btn = n => { const poor = S.cash < feeFor(i, n), no = sizeWhy(n);
         return `<button class="btn ${locked || no ? '' : 'go'}" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || shut || few || no ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(feeFor(i, n)) : 'win ' + money(win(n))}</small></button>`; };
       const door = shut ? `<button class="btn wide" disabled>${prep ? (grand ? 'Finals week only' : 'Not open to you yet') : 'Not this week'}</button>` : few ? `<button class="btn wide" disabled>Needs ${cost} free days</button>` : `<div class="eyebrow">Enter which division?</div><div class="doors">${PB.SIZES.map(btn).join('')}</div>`;
       return `<div class="card ${locked ? 'soft' : ''}">
-        <div class="row"><h3><span class="tnum">${i + 1}</span>${esc(t.name)}</h3>${!locked && cost && prep ? `<span class="tag you">${cost} day${cost === 1 ? '' : 's'}</span>` : ''}${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
+        <div class="row"><h3><span class="tnum">${ORDER.indexOf(i) + 1}</span>${esc(t.name)}</h3>${!locked && cost && prep ? `<span class="tag you">${cost} day${cost === 1 ? '' : 's'}</span>` : ''}${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
         ${L && i === GRAND - 1 && lgGrand() != null ? (L.wild ? '<div><span class="tag gold">Wild card won this season</span></div>' : '<div><span class="tag gold">Wild card</span> Win it this season and you are invited to the ' + esc(PB.TIERS[lgGrand()].name) + '.</div>') : ''}
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
-        ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : door}</div>`;
+        ${locked ? `<button class="btn wide" disabled>${gated ? 'Win the ' + esc(TSTEPS.filter(x => x.after === i - 1 && !stepPast(x))[0].name) + ' first' : grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : door}</div>`
+    + TSTEPS.filter(x => x.after === i).map(stepCard).join('');
     }).join('') + sizes + hostCard() + chalCard();
   }
 
@@ -2814,11 +2853,13 @@
     const tier = PB.TIERS[i]; n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
     const side = prepping() && sideOpen(i) ? DAY_COST[i] : 0;          // played on free days this week; the week goes on afterwards
     if (prepping() && (!side || side > daysLeft())) return;
+    if (i > 0 && i < GRAND && !majorOpen(i)) return;
     if (!side) { if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
       else if (i > S.unlocked) return; }
     if (S.cash < feeFor(i, n) || S.tour || sizeWhy(n) || !lineupFor(n)) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
+    if (TIER_MAP[i]) S.tour.field.map = TIER_MAP[i];
     if (side) { S.tour.side = side; S.tour.sp = sidePrize(i, n); S.tour.d0 = S.day; }
     S.last = null; S.dayLog = null; S.lastTier = i;
     rollRound();
@@ -3101,11 +3142,13 @@
     } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly) S.trophies[t.tier]++;
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
         cheer(t.friendly ? 'You won!' : 'Champions!', [t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
-        if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
+        if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1;
+          if (first1 && nx) cheer('Unlocked', [esc(nx.name), 'You can enter it now.'], '🔓'); }
+        else if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
-        if (t.host || t.friendly) { /* nothing */ }
+        if (t.host || t.friendly || t.step) { /* nothing */ }
         else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; else if (t.tier === GRAND - 1 && lgGrand() != null && !lg().wild) { lg().wild = 1; t.wild = lgGrand(); cheer('Wild card!', ['You are invited to the ' + esc(PB.TIERS[t.wild].name), 'in finals week, wherever you finish in the league.'], '🎟️'); } }      // with the league on, divisions move you up, and a grand title makes it certain
         else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
@@ -3146,7 +3189,7 @@
   function closeTour() {
     if (!S.tour || !S.tour.done) return;
     if (S.tour.side) {                      // a side event: it used up its days and the week carries on
-      const t = S.tour; if (!S.wkEv) S.wkEv = {}; for (let k = 0; k < t.side; k++) S.wkEv[t.d0 + k] = t.friendly ? 'Challenge' : t.host ? 'Hosting' : PB.TIERS[t.tier].name;
+      const t = S.tour; if (!S.wkEv) S.wkEv = {}; for (let k = 0; k < t.side; k++) S.wkEv[t.d0 + k] = t.friendly ? 'Challenge' : t.host ? 'Hosting' : tierOf(t).name;
       S.day = Math.min(PB.PREP_DAYS + 1, t.d0 + t.side); S.tour = null; S.dayLog = null; return;
     }
     weekWrap(S.tour.result === 'champ' || S.tour.result === 'lgwin');
@@ -3476,6 +3519,7 @@
       case 'enter': enter(+d.i, +d.n); if (S.tour && tab === 'hq') tab = 'events'; ui.could = null; break;
       case 'could': ui.could = ui.could === +d.i ? null : +d.i; break;
       case 'chal': chalGo(+d.k); break;
+      case 'step': enterStep(d.id); break;
       case 'withdraw': withdraw(); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;

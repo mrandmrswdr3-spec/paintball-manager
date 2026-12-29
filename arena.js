@@ -677,7 +677,9 @@ const esc = t => String(t).replace(/[<>&"]/g, '');
 // Everything that depends on the map and the team size: the field, the figures, the names, the buttons.
 function setup(mapI, n) {
   if (MATCH) { n = MATCH.mine.length; mapI = 0; const f = MATCH.opts && MATCH.opts.field, wx = f && WX[f.wx] ? f.wx : 'clear';   // a real match: the event's own field, in the event's own weather
-    G.field = isPlain(f) ? (wx === 'clear' ? PB.FIELD0 : Object.assign({}, PB.FIELD0, { wx, home: 1 })) : Object.assign({}, f, { wx }); }
+    const mi = f && f.map ? MAPS.findIndex(m => m.id === f.map) : -1;                                                               // a tournament with a map of its own is played there: same cover, that place's look
+    if (mi > 0) { mapI = mi; G.field = Object.assign({}, f, { wx: LOOK[MAPS[mi].look].indoor ? 'clear' : wx }); }
+    else G.field = isPlain(f) ? (wx === 'clear' ? PB.FIELD0 : Object.assign({}, PB.FIELD0, { wx, home: 1 })) : Object.assign({}, f, { wx }); }
   else {
     n = [3, 5, 7, 10].indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
     const f = MAPS[mapI].field; G.field = n > 5 && f !== PB.FIELD0 && f.wid > 1 ? Object.assign({}, f, { wid: 1 }) : f;   // big games are already on a wider field
