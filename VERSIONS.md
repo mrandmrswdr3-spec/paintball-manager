@@ -123,3 +123,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 115 | Dec 29 06:26 | The opening for new teams; unlocks moved onto the thirteen tournaments; unlock pop-ups |
 | 116 | Dec 29 07:40 | Jobs pay the same in every league; prizes set by the tournament; careers open with the first trophy |
 | 117 | Dec 29 08:05 | The Team page runs the day: tap a player on the field, flags for who needs rest, by-hand list moved here |
+| 118 | Dec 29 08:32 | Padlocks that say what opens a thing; new teams unlock team gear, fans, the complex and research one at a time; a free helper after three losses running |
