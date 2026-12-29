@@ -878,3 +878,14 @@ Every item Tray listed is released. Nothing on it is left to build. No further o
 - He is right: it was the phone cards spread over a wide screen, not a design. On a computer the game is back to the centred phone column.
 - His pick for what comes next: a TRUE computer layout (menu down the left, a dashboard that fills the screen), designed screen by screen. Mock-ups first, for him and his son to choose from, before anything is built.
 - Everything else in version 103 stays (mood faces, fewer words, tips, names, league looks).
+
+## 12/28 evening, agreed with Tray by voice: innate limits for players. To be BUILT BUT NOT RELEASED until he says ("build it, but don't implement it")
+- His words: "we're currently treating people like robots and they all have the same potential"; "I don't think in real life you ever know the number"; "it gets the game closer to real life".
+- The shape he agreed to in that talk:
+  - Each player has his own ceiling for each stat, different for everyone.
+  - The true number is never shown. As a player nears his limit, training pays less and less.
+  - The scout gives a guess, as a range. A better scout gives a tighter range.
+  - One signal so it does not look broken: the coach says he thinks a player has topped out on a stat.
+  - Not in the early game: first recruits are much alike; it starts to show once a scout is hired.
+  - No new screen, button or meter.
+- Still to settle: what happens to players already on saved teams (they have no ceilings today).
