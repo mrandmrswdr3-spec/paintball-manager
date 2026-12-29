@@ -112,3 +112,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 104 | Dec 28 17:58 | Computer layout withdrawn: back to the centred column while a real computer design is drawn |
 | 105 | Dec 28 18:46 | Built for a computer: menu down the left, every page laid out in columns; phones unchanged |
 | 106 | Dec 28 20:05 | A shorter week on HQ, the marker in 3D on a turntable, and each player's own limits |
+| 107 | Dec 28 20:46 | Week planner on HQ, days as the budget, tournaments in order with the division at entry, challenge a team, truer marker |
