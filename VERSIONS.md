@@ -120,3 +120,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 112 | Dec 28 22:08 | Six new 3D maps; thirteen tournaments in a row, seven of them new, each on its own map |
 | 113 | Dec 28 22:28 | A cleaner HQ: stacked week P&L, top-five leaderboard, trophy case at the Complex, What's new shown once |
 | 114 | Dec 28 22:42 | Season standings and World rankings; staff cards one size; cash under the team name; Books on the week P&L |
+| 115 | Dec 29 06:26 | The opening for new teams; unlocks moved onto the thirteen tournaments; unlock pop-ups |
