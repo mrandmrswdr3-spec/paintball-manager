@@ -2288,6 +2288,13 @@
       ${rows.map((r, k) => `<div class="row"><span><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''} <span class="muted">rated ${r.rating}</span></span><button class="btn small ${left >= CHAL_DAYS ? 'go' : ''}" data-act="chal" data-k="${k}" ${left >= CHAL_DAYS ? '' : 'disabled'}>Challenge</button></div>`).join('')}
       ${left >= CHAL_DAYS ? '' : '<div class="muted">Needs a free day.</div>'}</div>`;
   }
+  // Changed his mind before a ball is fired: a side event he entered (not one he is hosting) can be backed out of.
+  const canBack = t => !!t && !!t.side && !t.host && !t.done && !t.live && t.round === 0 && !(t.rounds || []).some(r => r && r.played);
+  function withdraw() {
+    const t = S.tour; if (!canBack(t)) return;
+    if (!t.friendly) { const f = feeFor(t.tier, t.n); if (f) { S.cash += f; tally('fee', -f); book('in', 'Entry fees', PB.TIERS[t.tier].name + ' (backed out)', f); } }
+    S.tour = null; S.last = null;
+  }
   function chalGo(k) {
     const r = chalRows()[k], n = evN(); if (!r || S.tour || daysLeft() < CHAL_DAYS || !lineupFor(n)) return;
     let ti = 0; PB.TIERS.forEach((t, i) => { if (Math.abs(t.rating - r.rating) < Math.abs(PB.TIERS[ti].rating - r.rating)) ti = i; });
@@ -2430,6 +2437,7 @@
           ? `${fmtN() <= 5 ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button>` : `<div class="muted" style="text-align:center">${t.live.sa}–${t.live.sb} so far</div>`}<button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
           : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button>${fmtN() <= 5 ? '<button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>' : ''}`}
         ${!S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
+        ${canBack(t) ? `<button class="btn ghost wide" data-act="withdraw">Back out · ${t.friendly ? 'nothing lost' : 'entry fee back'}, day${t.side === 1 ? '' : 's'} kept</button>` : ''}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -3418,6 +3426,7 @@
       case 'enter': enter(+d.i, +d.n); if (S.tour && tab === 'hq') tab = 'events'; ui.could = null; break;
       case 'could': ui.could = ui.could === +d.i ? null : +d.i; break;
       case 'chal': chalGo(+d.k); break;
+      case 'withdraw': withdraw(); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;
