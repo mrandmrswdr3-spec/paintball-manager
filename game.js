@@ -26,7 +26,8 @@
   // Bring a team saved by an earlier build up to date without losing anything.
   function migrate(s) {
     if (!s || s.v !== 1) return null;
-    if (s.moodSeen == null && s.hired && s.hired.mgr > 0) s.moodSeen = 1;   // a team that already has mood does not get the 'mood counts now' pop
+    if (s.moodSeen == null && s.hired && s.hired.mgr > 0) s.moodSeen = 1;
+    if (s.lad && !s.open) { if (s.lad.tg == null) s.lad.tg = 0; if (s.lad.t0 != null && s.lad.fans == null) s.lad.fans = s.lad.t0; }   // a team already playing: the new rung names are not news to it
     if (!s.markers) {
       const old = (s.gear && s.gear.marker) || 0;
       s.markers = s.players.map((p, i) => Object.assign(PB.newMarker(i + 1, p.id), { barrel: Math.min(3, old), trigger: old > 3 ? 1 : 0 }));
@@ -51,7 +52,7 @@
       const fix = o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (typeof o[k] === 'string') RENAMED.forEach(r => { if (o[k].indexOf(r[0]) >= 0) o[k] = o[k].split(r[0]).join(r[1]); }); else fix(o[k]); }); }; fix(s.lg); fix(s.tour); fix(s.last); fix(s.lostTo); fix(s.lgLast); }
     if (!s.crew) s.crew = {};   // staff became people: anyone already hired gets a name and keeps his level
     PB.STAFF_ORDER.forEach(k => { if (s.hired[k] == null) s.hired[k] = 0; if (k !== 'field' && s.hired[k] > 0 && !s.crew[k]) s.crew[k] = { n: PB.staffName(Math.random), lv: s.hired[k], xp: 0 }; if (k !== 'field' && !(s.hired[k] > 0)) delete s.crew[k]; });
-    if (s.fans == null) { s.fans = (s.wins || 0) * 8 + (s.trophies || []).reduce((a, n, i) => a + (n || 0) * (i + 1) * 40, 0); s.merch = 0; }
+    if (s.fans == null) { s.fans = s.open ? 0 : (s.wins || 0) * 8 + (s.trophies || []).reduce((a, n, i) => a + (n || 0) * (i + 1) * 40, 0); s.merch = 0; }
     if (!s.season) {   // seasons arrived later: every World Cup already won counts as a finished season
       const cups = (s.trophies && s.trophies[PB.TIERS.length - 1]) || 0;
       s.cups = []; for (let i = 1; i <= cups; i++) s.cups.push({ s: i });
@@ -480,6 +481,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 70, t: 'Padlocks, and a helper', d: 'Locked things show a padlock that says what opens them. New teams: team gear, fans, the complex and research open one at a time. Lose three times running at one event and a free helper offers to join.' },
     { v: 69, t: 'The Team page runs the day', d: 'Tap a player on the field to set his day and what he trains. Flags show who needs rest. The by-hand list moved here too. Mood shows from day one.' },
     { v: 68, t: 'Jobs and prizes', d: 'A job now pays the same in every league. Prizes are set by the tournament. Careers open with your first trophy. One unlock at a time.' },
     { v: 67, t: 'A new start, and unlocks you win', d: 'New teams begin with single matches: win one for Training, two for the Gear room and a free marker, three for tournaments. Careers now open with the Town Showdown and staff with the State Cup. Anything you already had stays open.' },
@@ -648,13 +650,16 @@
     { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
     { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
     { k: 'w5', n: 'Invest in your players', when: 'Win the Backyard Brawl', gives: 'Pick a career for each player, such as doctor, lawyer or coder, and pay to promote him up it.', ok: () => won(0) || stepPast(stepBy('town')) },
-    { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
+    { k: 'tg', n: 'Team gear', get when() { return late() ? 'Win the Town Showdown' : 'From day one'; }, gives: 'Shoes, masks and a uniform for the whole team.', ok: () => !late() || stepPast(stepBy('town')) || Object.keys(PB.GEAR).some(k => (S.gear || {})[k] > 0) },
+    { k: 'fans', n: 'Fans and merchandise', get when() { return late() ? 'Win the County Open' : 'Win the Backyard Brawl'; }, gives: 'Fans follow the team, and you can sell them merchandise.', ok: () => (late() ? won(1) : won(0)) || (S.fans || 0) > 0 },
+    { k: 't0', n: 'The complex', get when() { return late() ? 'Win the Tri-County Classic' : 'Win the Backyard Brawl'; }, gives: 'Land to build your complex on.', ok: () => late() ? stepPast(stepBy('tri')) : won(0) },
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
     { k: 't3', n: 'Staff and sponsors', when: 'Win the State Cup', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(2) || won(3) || inDiv(3) },
     { k: 't4', n: 'The big build', when: 'Win the Champions Series', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => stepWon('champs') || won(5) },
     { k: 't5', n: 'Seasons', when: 'Win the World Cup', gives: 'A cup for the trophy case and a new, tougher season with bigger prizes.', ok: () => won(5) }
   ];
+  const late = () => !!S && !!S.open;
   const rung = k => { const r = LADDER.find(x => x.k === k); return !!S && !!r && ((S.lad && S.lad[k] != null) || r.ok()); };
   /* The opening (held). A new team starts with single 3-player matches only. First win opens Training, the second
      the Gear room with a free marker, the third tournaments. Only teams created after this was built carry S.open,
@@ -686,19 +691,22 @@
     if (!S || S.ob) return;
     if (!S.lad) { baselineLad(); return; }
     // The gold strip announces a ladder rung; the full pop-up is kept for the opening, one stage per win (Tray 12/29: a trickle, not "bam, bam, bam").
-    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; ui.toasts.push('L:' + r.k); } });
-    if (!(S.tour && !S.tour.done)) openCheck();
+    if (!S.ladQ) S.ladQ = [];
+    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; if (!(late() && r.k === 'win1')) S.ladQ.push(r.k); } });
+    const said = !(S.tour && !S.tour.done) && openCheck(), key = (S.wins || 0) + '/' + (S.week || 1);
+    if (said) S.ladSaid = key;
+    else if (S.ladQ.length && S.ladSaid !== key && !(S.tour && !S.tour.done)) { ui.toasts.push('L:' + S.ladQ.shift()); S.ladSaid = key; }
     // Mood is on screen from day one, always green; the day it starts to count, say so once.
     if (moodOn() && !S.moodSeen) { S.moodSeen = 1; cheer('Mood counts now', ['Happy players train and play better. Tap a face to see why.'], '🙂'); }
   }
   function ladderCard() {
-    const next = LADDER.find(r => !r.ok()), done = LADDER.filter(r => r.ok()).length;
+    const LAD = LADDER.filter(r => late() || r.k !== 'tg'), next = LAD.find(r => !r.ok()), done = LAD.filter(r => r.ok()).length;
     if (!next) return '';   // everything is open: the card has nothing left to say (Tray, 12/28)
     const row = r => { const ok = r.ok(), nx = r === next; return `<div class="rung${ok ? ' ok' : nx ? ' nx' : ''}"><span class="rk">${ok ? '✓' : nx ? '➜' : '🔒'}</span><span><b>${r.n}</b><br><span class="muted">${ok ? r.gives : r.when + '. ' + r.gives}</span></span></div>`; };
-    return `<div class="card" data-tour="ladder"><div class="row"><div><div class="eyebrow">Next unlock · ${done} of ${LADDER.length}</div><h3>${next ? next.n : 'Everything is unlocked'}</h3></div><button class="btn small ghost" data-act="lad-toggle">${ui.ladOpen ? 'Hide' : 'See all'}</button></div>
+    return `<div class="card" data-tour="ladder"><div class="row"><div><div class="eyebrow">Next unlock · ${done} of ${LAD.length}</div><h3>${next ? next.n : 'Everything is unlocked'}</h3></div><button class="btn small ghost" data-act="lad-toggle">${ui.ladOpen ? 'Hide' : 'See all'}</button></div>
       ${next ? `<div><b>${next.when}.</b> ${next.gives}</div>` : '<div class="muted">You have opened every rung. More are on the way.</div>'}
-      <div class="meter"><span class="fill" style="width:${Math.round(100 * done / LADDER.length)}%"></span></div>
-      ${ui.ladOpen ? LADDER.map(row).join('') : ''}</div>`;
+      <div class="meter"><span class="fill" style="width:${Math.round(100 * done / LAD.length)}%"></span></div>
+      ${ui.ladOpen ? LAD.map(row).join('') : ''}</div>`;
   }
   function checkAch() {
     if (!S || S.ob) return;
@@ -912,9 +920,9 @@
   // Fans and merchandise. Winning brings fans, titles bring a lot of them, losing costs a few. Fans only turn into
   // money once you sell them something: each step up in merchandise earns more per fan, every week.
   const MERCH = [{ name: 'Nothing for sale', per: 0, cost: 0 }, { name: 'Merch table', per: 0.5, cost: 500 }, { name: 'Online store', per: 1, cost: 3000 }, { name: 'Team shop', per: 2, cost: 12000 }];
-  const fansOn = () => (S.fans || 0) > 0 || (S.trophies || []).some(n => n > 0);
+  const fansOn = () => (S.fans || 0) > 0 || (late() ? rung('fans') : (S.trophies || []).some(n => n > 0));
   const merchPay = () => Math.round((S.fans || 0) * MERCH[S.merch || 0].per * cxMerch() * (1 + PB.LAB_MERCH * PB.labLv(S.gear, 'kit')) / 10) * 10;
-  const addFans = n => { S.fans = Math.max(0, Math.round((S.fans || 0) + n)); };
+  const addFans = n => { if (late() && !fansOn()) return; S.fans = Math.max(0, Math.round((S.fans || 0) + n)); };
   /* Three ways to win fans, besides winning. Adverts: a standing weekly order, money for fans. Faces of the team: up to
      three players post every week; more tags and more followers pull more fans, their following never stops growing,
      and now and then a clip takes off. Both are set once and run by themselves: no weekly clicking. A fan event is the
@@ -951,7 +959,7 @@
       ${FANEV.map(e => { const why = fanEvWhy(e); return `<div class="row"><span><b>${e.n}</b><br><span class="muted">+${fanEvFans(e)} fans${fanEvCost(e) ? ' · ' + money(fanEvCost(e)) : ''}${e.mood && moodOn() ? ' · mood up' : ''}</span></span><button class="btn small ${why ? '' : 'go'}" data-act="fanev" data-k="${e.k}" ${why ? 'disabled' : ''}>${why || 'Hold it'}</button></div>`; }).join('')}`;
   }
   function fansCard() {
-    if (!fansOn()) return '';
+    if (!fansOn()) return lockBox('Fans and merchandise', LADDER.find(r => r.k === 'fans').when);
     const lv = S.merch || 0, next = MERCH[lv + 1];
     return `<div class="card"><div class="row"><div><div class="eyebrow">Fans${info('fans')}</div><div class="ovr">${(S.fans || 0).toLocaleString('en-US')}</div></div><div style="text-align:right"><div class="eyebrow">Merchandise</div><b>${lv ? money(merchPay()) + ' a week' : 'Not selling yet'}</b></div></div>
       <div class="muted"><b>${MERCH[lv].name}</b>${lv ? ': ' + money(MERCH[lv].per * 100) + ' a week for every 100 fans.' : '. Fans pay nothing until you sell them something.'}</div>
@@ -1036,7 +1044,7 @@
   const cxJobs = () => { const c = S && S.cx; if (!c) return []; if (!c.jobs) { c.jobs = c.job ? [c.job] : []; delete c.job; } return c.jobs; };
   const cxJob = k => cxJobs().find(j => j.k === k) || null;
   const cxLv = k => (S && S.cx && S.cx.lv[k]) || 0;
-  const cxOpen = () => (S.trophies || []).some(n => n > 0) || CX_ORDER.some(k => cxLv(k) > 0) || cxJobs().length > 0;
+  const cxOpen = () => (late() ? rung('t0') : (S.trophies || []).some(n => n > 0)) || CX_ORDER.some(k => cxLv(k) > 0) || cxJobs().length > 0;
   const cxFans = () => [0, 4, 12, 30][cxLv('field')];
   const cxWinFans = () => 1 + [0, 0.25, 0.5, 1][cxLv('stands')];
   /* Food: a menu, prices and a chef. The stand sells what is on its menu: 2, 3 or 4 dishes by level. Each dish has a
@@ -1081,7 +1089,7 @@
   function cxWhyNot(k) {
     const l = cxLv(k);
     if (l >= 3) return 'Fully built';
-    if (!cxOpen()) return 'Win a tournament first';
+    if (!cxOpen()) return late() ? 'Win the Tri-County Classic first' : 'Win a tournament first';
     if (cxJob(k)) return 'Building now';
     if (cxJobs().length >= cxCrew()) return cxCrew() > 1 ? 'All builders are busy' : 'Your builder is busy';
     if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
@@ -1230,7 +1238,7 @@
     const hot = CX_ORDER.map(k => `<button class="lotbtn" data-act="cx-sel" data-k="${k}" aria-label="${CX[k].name}" aria-pressed="${k === sel}" style="left:${spots[k][0]}%;top:${spots[k][1]}%;width:${spots[k][2]}%;height:${spots[k][3]}%"></button>`).join('');
     const banner = false ? ''
       : ui.cxDone ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished. Your builder is free for the next job.</div></div>`
-      : !open ? `<div class="banner"><div class="eyebrow">Not yet</div><div>Win your first tournament and the land is yours to build on.</div></div>` : '';
+      : !open ? `<div class="banner"><div class="eyebrow">Not yet</div><div>${late() ? '🔒 Win the Tri-County Classic' : 'Win your first tournament'} and the land is yours to build on.</div></div>` : '';
     const row = k => {
       const l = cxLv(k), b = CX[k], why = cxWhyNot(k), mine = !!cxJob(k);
       return `<div class="card${k === sel ? '' : ' soft'}" ${k === sel ? 'style="border-color:var(--you)"' : ''}>
@@ -2084,7 +2092,7 @@
     // Two pages: the markers, and what the whole team wears. The second needs no marker, so a new team can dress itself.
     const pages = on => `<div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="bay-seg" data-k="${N ? '' : 'new'}" aria-pressed="${!on}">Markers<small>${N} on the rack</small></button><button data-act="bay-seg" data-k="gear" aria-pressed="${on}">Team gear<small>uniform, shoes, masks</small></button></div>`;
     const head = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>`;
-    if (ui.baySeg === 'gear') return `<div class="bay">${head}${pages(true)}${shopGear()}</div>`;
+    if (ui.baySeg === 'gear') return `<div class="bay">${head}${pages(true)}${rung('tg') ? shopGear() : lockBox('Team gear', LADDER.find(r => r.k === 'tg').when)}</div>`;
     const top = head + pages(false) + rack;
     if (seg === 'new') {
       const full = S.markers.length >= PB.MAX_MARKERS;
@@ -2164,8 +2172,8 @@
 
   /* ---- How the team looks, and the four gear partners. The look is free and changes nothing in play. The partners are
      where money turns into better gear past the top of the shop: one project at a time, each version a little better. ---- */
-  const labLv = k => PB.labLv(S.gear, k), labOpen = k => won(PB.LABS[k].tier) || inDiv(PB.LABS[k].tier + 1);
-  const labWhen = k => PB.LABS[k].tier === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : 'Opens in the ' + DIV_NAME[PB.LABS[k].tier + 1] + ' League.';
+  const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? 2 : 0)), labOpen = k => won(labTier(k)) || inDiv(labTier(k) + 1) || labLv(k) > 0;
+  const labWhen = k => labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
   const lastName = n => String(n).split(' ').slice(1).join(' ') || String(n);
   // Every player wears a number. Kept on the player; nobody on the team shares one.
   function ensureNums() {
@@ -2202,6 +2210,7 @@
   }
   function labCard() {
     const pj = S.gear.proj, any = PB.LAB_ORDER.some(labOpen);
+    if (!any && !pj) return lockBox('Gear partners · research', 'Win the ' + PB.TIERS[labTier('kit')].name);
     const rows = PB.LAB_ORDER.map(k => {
       const d = PB.LABS[k], lv = labLv(k), open = labOpen(k), cost = PB.labCost(lv), wkN = PB.labWeeks(lv), mine = pj && pj.k === k;
       const why = !open ? 'Locked' : mine ? wks(pj.w) + ' left' : pj ? 'Lab is busy' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
@@ -2235,10 +2244,10 @@
     const full = S.players.length >= PB.MAX_ROSTER;
     // Slim rows at the bottom (12/28): a face, a rating, his best spot. Tap one for the whole card.
     const market = S.market.length ? S.market.map(p => {
-      const cost = PB.recruitCost(p);
-      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${prefTag(p)}<span class="ovr">${PB.ovr(p)}</span></summary>
+      const cost = p.free ? 0 : PB.recruitCost(p);
+      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : prefTag(p)}<span class="ovr">${PB.ovr(p)}</span></summary>
         <div>${jobTag(p)}</div>${statRows(p, null)}${scoutLine(p)}
-        <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : 'Sign · ' + money(cost)}</button></details>`;
+        <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button></details>`;
     }) : null;
     if (!market) return `<h2>Free agents${info('agents')}</h2><p class="muted" style="margin:0">Everyone has been signed.</p>`;
     const top = market.slice(0, 3), more = market.slice(3), openMore = more.length && S.market.slice(3).some(p => p.id === ui.agent);
@@ -2744,7 +2753,7 @@
      takes him there. open(): is it available yet. here(): is he looking at it. go: the button that takes him. */
   const OPENED = [
     { k: 'cx', name: 'Complex', open: () => cxOpen(), here: () => tab === 'cx', go: 'data-tab="cx"', title: 'Your complex', text: 'Build your home ground here. Each building earns money or helps the team every week.' },
-    { k: 'careers', name: 'Careers', open: () => (S.week || 1) >= 2, here: () => tab === 'team' && ui.teamTab === 'careers' && !ui.player, go: 'data-act="new-go" data-k="careers"', title: 'Careers', text: 'A better job pays more every work day. Promotions cost money once.' },
+    { k: 'careers', name: 'Careers', open: () => (S.week || 1) >= 2 && rung('w5'), here: () => tab === 'team' && ui.teamTab === 'careers' && !ui.player, go: 'data-act="new-go" data-k="careers"', title: 'Careers', text: 'A better job pays more every work day. Promotions cost money once.' },
     { k: 'sponsors', name: 'Sponsors and fans', open: () => (S.trophies || []).some(n => n > 0), here: () => tab === 'team' && ui.teamTab === 'sponsors' && !ui.player, go: 'data-act="new-go" data-k="sponsors"', title: 'Sponsors and fans', text: 'Sponsors pay you every week. Fans buy merchandise and fill your stands.' },
     { k: 'labs', name: 'Gear partners', open: () => PB.LAB_ORDER.some(labOpen), here: () => tab === 'shop' && ui.baySeg === 'gear', go: 'data-act="new-go" data-k="labs"', title: 'Gear partners', text: 'Companies that build gear with you. Pay for a project, wait, and the whole team gets better. They are at the bottom of this page.' },
     { k: 'books', name: 'The books', open: () => (S.week || 1) >= 2, here: () => tab === 'hq' && !!ui.books, go: 'data-act="books" data-k="pl"', title: 'The books', text: 'Where the money came from and where it went: this week, last week and the season.' },
@@ -2830,7 +2839,8 @@
     const locks = [];
     if (!staffOpen()) locks.push(lockBox('Staff meeting', LADDER.find(r => r.k === 't3').when));
     if (wk < 2) locks.push(lockBox('The books', 'Week 2'));
-    if (!rung('t0')) locks.push(lockBox('Fans and the complex', LADDER.find(r => r.k === 't0').when));
+    if (!fansOn()) locks.push(lockBox('Fans and merchandise', LADDER.find(r => r.k === 'fans').when));
+    if (!cxOpen()) locks.push(lockBox('The complex', LADDER.find(r => r.k === 't0').when));
     return `<div class="dhead"><div><div class="eyebrow">${lg() ? 'Season ' + lg().yr + ' · week ' + lg().wk + ' of ' + CAL.length : 'Week ' + wk}</div><h1>Headquarters</h1></div></div>
       <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P.review}${P.week}${P.meeting}${prep ? P.main : ''}${P.prac}${P.daylog}${P.money}</div>
         <div class="dcol">${P.lost}${P.opened}${P.table}${P.books}${P.pnl}${P.ach}${P.trophy}${P.board}${locks.join('')}${P.news}${P.ladder}${P.signin}</div></div>`;
@@ -3213,7 +3223,7 @@
     } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; S.stuck = null; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
         cheer(t.friendly ? 'You won!' : 'Champions!', [t.single ? 'You beat ' + esc(opp.name) : t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.single ? money(prize) + ' for the win' : t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
         if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1;
           if (first1 && nx) cheer('Unlocked', [esc(nx.name), 'You can enter it now.'], '🔓'); }
@@ -3226,6 +3236,9 @@
     } else {
       S.losses++; addFans(-Math.ceil((S.fans || 0) * 0.02)); t.done = true; t.result = rn;
       S.lostTo = { name: opp.name, rating: opp.rating, mine: teamRating(), tier: t.tier }; S.lossRun = (S.lossRun || 0) + 1;
+      if (!t.host && !(t.friendly && !t.single)) { const key = t.single ? 'single' : t.step || 'T' + t.tier; S.stuck = S.stuck && S.stuck.k === key ? { k: key, n: S.stuck.n + 1 } : { k: key, n: 1 };
+        if (S.stuck.n >= 3 && !(S.helped || {})[key]) { const hp = PB.genPlayer(R, Math.max(opp.rating, t.step ? stepBy(t.step).rating : tier.rating) + 6, S.nextId++); hp.free = 1; hp.health = 100; S.market.unshift(hp); uniqueNames(S.market, S.players); (S.helped = S.helped || {})[key] = 1;
+          cheer('A helper', [esc(hp.name) + ' saw you play and wants to join.', 'He is free. Find him under Free agents on the Team page.'], '🤝'); } }
       if (E.length === 2) cash += Math.round(prize * PB.RUNNER_UP);
       let F = [opp].concat(rest), r = t.round + 1;
       while (F.length > 1) { F = runBracketRound(F, PB.roundName(tier.size, r), t.rounds); r++; }
@@ -3285,7 +3298,7 @@
     booksAdd(S.pnl.items);
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     lgAdvance();
-    S.market = PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout); S.nextId += 6; uniqueNames(S.market, S.players);
+    S.market = (S.market || []).filter(q => q.free).concat(PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout)); S.nextId += 6; uniqueNames(S.market, S.players);
   }
 
   function finishTour() { closeTour(); go('hq'); }
@@ -3584,7 +3597,7 @@
         break;
       }
       case 'sign': {
-        const p = S.market.find(q => q.id === +d.id), cost = p ? PB.recruitCost(p) : 0;
+        const p = S.market.find(q => q.id === +d.id), cost = p && !p.free ? PB.recruitCost(p) : 0;
         if (p && S.players.length < PB.MAX_ROSTER && S.cash >= cost) { S.cash -= cost; book('out', 'Player signings', p.name, cost); S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; }
         break;
       }
