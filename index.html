@@ -493,6 +493,25 @@ body.desk .restrows>summary{grid-column:1 / -1}
 .daybar .daybox{min-height:40px}
 .chipbtn.on{background:var(--ink);color:var(--paper)}
 body.desk .daybar{max-width:760px}
+.dayrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.daybtn{position:relative;display:grid;justify-items:center;gap:2px;padding:12px 4px 10px;min-height:104px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink)}
+.daybtn .pic{font-size:34px;line-height:1}
+.daybtn b{font:400 16px/1 var(--display);text-transform:uppercase}
+.daybtn small{font:600 12.5px/1.1 var(--cond);color:var(--ink2)}
+.daybtn.glow{border-color:var(--gold);box-shadow:0 4px 0 var(--gold)}
+.daybtn .tag{position:absolute;top:-9px;right:-4px}
+.daywho{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.dayp{display:grid;gap:3px;justify-items:center}
+.dayface{display:grid;justify-items:center;gap:1px;width:100%;min-height:58px;padding:5px 2px;border:2.5px solid var(--ink);border-radius:10px;background:#fff}
+.dayp.on .dayface{background:var(--gold)}
+.dayface b{font:700 13px/1 var(--cond)}
+.coachtag{min-height:26px;padding:2px 7px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:700 11.5px/1 var(--cond);letter-spacing:.02em}
+details.agent{border:2.5px solid var(--ink);border-radius:12px;background:#fff;padding:0 10px}
+details.agent[open]{padding-bottom:10px;display:grid;gap:8px}
+details.agent summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}
+details.agent summary::-webkit-details-marker{display:none}
+details.agent summary .pname{flex:1;min-width:0}
+.dayrow.two{grid-template-columns:1fr 1fr}
 </style>
 </head>
 <body>

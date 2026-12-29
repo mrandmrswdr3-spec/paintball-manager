@@ -478,6 +478,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 62, t: 'Your day is on Team', d: 'Team says what day it is. Train, Work or Rest is the whole team\'s day. Tap a player to set him differently. The coach\'s word sits under the player it is about.' },
+    { v: 61, t: 'Back out', d: 'Entered a tournament by mistake? Back out before the first match and the fee comes back.' },
     { v: 60, t: 'The week at the top', d: 'Monday to Friday runs along the top of every page. On HQ, tap a tournament and pick the division right there.' },
     { v: 59, t: 'A truer marker', d: 'The trigger is a thin blade now, barrels stay silver or black, and the best barrel has a slotted tip.' },
     { v: 58, t: 'Challenge a team', d: 'On Events, pick a team near your rating and play them for pride. One day, no prize.' },
@@ -1223,7 +1225,7 @@
       week: `${weekStrip()}`,
       table: `${lgTableCard()}`,
       meeting: `${t ? '' : meetingCard()}`,
-      main: `${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
+      main: `${prepping() ? (weekOn() ? todayHQ() + '<details class="restrows byhand"' + (ui.prepOpen ? ' open' : '') + '><summary>Set every player by hand</summary>' + prepCard() + '</details>' : prepCard()) : '<div class="card">' + next + '</div>'}`,
       prac: `${t ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t ? '' : dayLogCard()}`,
@@ -1318,7 +1320,7 @@
       const want = tired ? ['rest', 'split', 'work'] : poor ? ['work', 'split'] : ['split', 'train', 'work'];
       coach = want.find(k => three.some(o => o.k === k)) || '';
     }
-    return { three, coach };
+    return { three, coach, pool };
   }
   function planRow() {
     const { three, coach } = weekPlans();
@@ -1392,6 +1394,51 @@
         const head = k === 'tg' ? `${info.hits} of ${info.foes} tagged${info.wrong ? ' · ' + info.wrong + ' own' : ''}` : k === 'call' ? `${info.got} of ${info.of} right` : `${Math.round(score * 100)}% on time`;
         pracResult(head, PRAC[k].s, Math.round(PRAC_PLAY[0] + (PRAC_PLAY[1] - PRAC_PLAY[0]) * score)); });
     }
+  }
+  /* Team is where a day is spent (12/28, Tray: "the do is the plan"). One card: today, three picture buttons that are the
+     whole team's day, and the players underneath so one of them can be set differently. The coach's word sits on the
+     player it is about. No week to plan: press a button and the day is gone. */
+  const DAYLONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const JOBWORD = { work: 'Work', rest: 'Rest', spd: 'Speed', acc: 'Accuracy', sta: 'Stamina' };
+  function coachWord(p) {
+    if (!(S.staff.coach > 0)) return null;
+    if (p.inj || p.health < 60) return { j: 'rest', w: 'Rest him' };
+    if (slotOf(p.id) < 0) return null;
+    const open = ['spd', 'acc', 'sta'].filter(k => p[k] < 97).sort((a, b) => p[a] - p[b]); if (!open.length) return null;
+    const key = KEYSTAT[PB.SLOTS[slotOf(p.id)]], k = open.includes(key) ? key : open[0];
+    return potK(p, k) < 0.5 ? { j: 'work', w: 'Near his limit' } : { j: k, w: 'Train ' + STAT_LONG[k].toLowerCase() };
+  }
+  // HQ is the dashboard: it says what day it is and sends him to where a day is spent.
+  function todayHQ() {
+    const left = PB.PREP_DAYS + 1 - S.day;
+    return `<div class="card" id="todayhq"><div class="row"><div><div class="eyebrow">${left} day${left === 1 ? '' : 's'} left this week</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div></div>
+      <div class="dayrow two"><button class="btn go" data-tab="team">Team · train, work, rest</button><button class="btn" data-tab="events">Events · play</button></div>
+      <button class="btn ghost wide" data-act="runweek">Run to Friday · everyone as they are</button></div>`;
+  }
+  function teamDay() {
+    if (!weekOn() || S.tour) return '';
+    const L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]) : 'Tournament day';
+    if (!prepping()) return `<div class="card" id="teamday"><div class="eyebrow">Week ${wk}</div><h2>Today is Saturday</h2><button class="btn go wide" data-tab="events">${end}</button></div>`;
+    const { coach } = weekPlans(), glow = coach === 'split' ? 'train' : coach, pins = S.pin || {};
+    const daily = S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), left = PB.PREP_DAYS + 1 - S.day;
+    const big = (k, pic, name, sub) => `<button class="daybtn${glow === k ? ' glow' : ''}" data-act="day-do" data-k="${k}"><span class="pic">${pic}</span><b>${name}</b><small>${sub}</small>${glow === k ? '<span class="tag gold">Coach</span>' : ''}</button>`;
+    const drills = ui.dayTrain ? `<div class="eyebrow">Train how?</div><div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-do" data-k="train" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play it</small></button>`).join('')}</div><button class="btn ghost wide" data-act="day-do" data-k="train" data-go="none">Just train · no drill</button>` : '';
+    const who = S.players.map(p => { const c = coachWord(p), pin = pins[p.id], on = ui.dayPick === p.id;
+      return `<div class="dayp${on ? ' on' : ''}"><button class="dayface" data-act="day-pick" data-id="${p.id}">${moodFace(p, 26)}<b>${esc(first(p.name))}</b>${pin ? `<span class="tag you">${JOBWORD[pin]}</span>` : ''}</button>${c && !pin ? `<button class="coachtag" data-act="pin" data-id="${p.id}" data-j="${c.j}">${c.w}</button>` : ''}</div>`; }).join('');
+    const pk = ui.dayPick && byId(ui.dayPick), seg = pk ? `<div class="eyebrow">${esc(first(pk.name))} today</div><div class="seg" style="grid-template-columns:repeat(6,1fr)">${[['', 'Team'], ['work', 'Work'], ['spd', 'SPD'], ['acc', 'ACC'], ['sta', 'STA'], ['rest', 'Rest']].map(([j, l]) => `<button data-act="pin" data-id="${pk.id}" data-j="${j}" aria-pressed="${(pins[pk.id] || '') === j}">${l}</button>`).join('')}</div>` : '';
+    return `<div class="card" id="teamday"><div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>
+      <div class="dayrow">${big('train', '🎯', 'Train', 'stats up, no pay')}${big('work', '💼', 'Work', '+' + moneyK(daily))}${big('rest', '😴', 'Rest', '+' + PB.ENERGY.rest + ' health')}</div>
+      ${drills}
+      <div class="daywho">${who}</div>${seg}</div>${dayLogCard()}`;
+  }
+  function dayDo(k, go) {
+    if (!prepping() || !weekOn()) return;
+    if (k === 'train' && !go && pracReady()) { ui.dayTrain = !ui.dayTrain; return; }
+    const o = weekPlans().pool.find(x => x.k === k); if (!o) return;
+    const pins = S.pin || {};
+    S.players.forEach(p => { const j = pins[p.id] || o.plan[p.id], was = S.jobs[p.id] || 'work'; if (j === 'rest' && was !== 'rest') S.jobBack[p.id] = was; S.jobs[p.id] = j; });
+    runDays(1); S.pin = {}; ui.dayPick = null; ui.dayTrain = false;
+    if (go && go !== 'none' && pracReady()) { save(); render(); pracOpen(go); return true; }
   }
   function prepCard() {
     const left = PB.PREP_DAYS + 1 - S.day;
@@ -1597,7 +1644,7 @@
     if (ui.teamTab === 'staff') return seg + viewStaff();
     if (ui.teamTab === 'sponsors') return seg + viewSponsors() + fansCard();
     const bench = S.players.filter(p => slotOf(p.id) < 0);
-    return `${seg}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating(sqN())}</span></div>
+    return `${seg}${teamDay()}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating(sqN())}</span></div>
       ${squadField()}
       ${five() ? '' : fiveCard()}
       <div id="recruits">${shopPlayers()}</div>`;
@@ -2097,12 +2144,12 @@
 
   function shopPlayers() {
     const full = S.players.length >= PB.MAX_ROSTER;
+    // Slim rows at the bottom (12/28): a face, a rating, his best spot. Tap one for the whole card.
     const market = S.market.length ? S.market.map(p => {
       const cost = PB.recruitCost(p);
-      return `<div class="card">
-        <div class="row"><span class="pname">${esc(p.name)}</span><span class="ovr">${PB.ovr(p)}</span></div>
-        <div>${prefTag(p)} ${jobTag(p)}</div>${statRows(p, null)}${scoutLine(p)}
-        <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : 'Sign · ' + money(cost)}</button></div>`;
+      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${prefTag(p)}<span class="ovr">${PB.ovr(p)}</span></summary>
+        <div>${jobTag(p)}</div>${statRows(p, null)}${scoutLine(p)}
+        <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : 'Sign · ' + money(cost)}</button></details>`;
     }).join('') : '<p class="muted" style="margin:0">Everyone has been signed.</p>';
     return `<h2>Free agents${info('agents')}</h2>${market}`;
   }
@@ -2725,7 +2772,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? dayBar() + viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
@@ -3108,7 +3155,7 @@
   function endWeek() { if (!lg() || lgKind() === 'L' || S.tour || prepping()) return; weekWrap(false); go('hq'); }
   function weekWrap(good) {
     S.moodLog = PB.weekMood(S, good); moodOff();
-    S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null; S.wkEv = null;
+    S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null; S.wkEv = null; S.pin = {};
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
     addFans(cxFans() + foodFans());
@@ -3166,6 +3213,9 @@
       case 'money-go': if (d.t === 'team') ui.teamTab = d.sub; else ui.shopTab = d.sub; go(d.t); if (d.t === 'team') { ui.teamTab = d.sub; render(); } return;
       case 'five-pick': ui.pick5 = ui.pick5 === +d.i ? -1 : +d.i; render(); return;
       case 'five-set': { const L = five(), i = ui.pick5, id = +d.id; if (L && i >= 0) { const j = L.indexOf(id); if (j >= 0) L[j] = L[i]; L[i] = id; } ui.pick5 = -1; break; }
+      case 'day-do': if (dayDo(d.k, d.go)) return; break;
+      case 'day-pick': ui.dayPick = ui.dayPick === +d.id ? null : +d.id; break;
+      case 'pin': { if (!S.pin) S.pin = {}; if (d.j) S.pin[d.id] = d.j; else delete S.pin[d.id]; break; }
       case 'week-plan': { const o = weekPlans().three.find(x => x.k === d.k); if (o) S.players.forEach(p => { const was = S.jobs[p.id] || 'work'; if (o.plan[p.id] === 'rest' && was !== 'rest') S.jobBack[p.id] = was; S.jobs[p.id] = o.plan[p.id]; }); break; }
       case 'pnl-toggle': ui.pnlOpen = !ui.pnlOpen; render(); return;
       case 'ach-toggle': ui.achOpen = !ui.achOpen; render(); return;
