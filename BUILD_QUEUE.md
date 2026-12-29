@@ -960,3 +960,4 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Settled (Tray): tournaments open at three WINS (not three matches played).
 - Events rework, agreed shape ("Love it"): the season is the main thing, a strip of the twelve weeks with the record and what is coming (camp, sponsor week, tryouts, finals); tournaments are side trips under it, in ladder order; team size is chosen at the door when entering ("which division"), not in a row at the top. Mock-up redrawn in the design. He wants to see what is built before deciding more.
 - Settled (Tray): split the State Cup step. Proposed split, for his yes: State Cup opens staff (coach, gear specialist, manager); the next tournament opens the scout and with him each player's limits; mood counting for more comes a step later still.
+- Agreed (Tray: 'I like it'): staff opens at the State Cup; the scout and the player limits open at the next trophy.
