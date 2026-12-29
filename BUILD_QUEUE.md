@@ -968,3 +968,12 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Not in it: players off HQ onto Team, who-has-what panel, price slider, trophy room, staff headlines and "Train", Events rework and days-as-budget, new ladder and unlock pop-ups, loans, stuck-kid helper.
 - Roll back: version 105 is the last one before this.
 - Branches: week (merged), desk (merged), gear3d (one notes commit, unused), wip (old; its held commit is now released).
+
+## Decisions from the 12/28 night call, after v106 was built (none of these is built)
+- Wording: "a side" goes; say "5 v 5" everywhere (Tray: yes).
+- Ladder size: thirteen tournaments (the State Cup split adds one). Each gets its own map: "Build more maps."
+- Maps today (7): Home, Warehouse, Woods, Boneyard, Army (tanks), Apocalypse, Old West town. New (6), fields getting richer on the way up: (1) tires and IBC totes, a cheap early field; (2) cheap inflatables; (3) top-quality tournament inflatables for the World Cup; (4) pipe field; (5) wooden fort; (6) indoor arena under floodlights. Our own shapes only: no real maker's bunker designs or logos.
+- Capture the flag as the format for some tournaments: on the queue, do NOT build yet. It is an engine job (computer players must learn to go for and guard a flag, in 2D and 3D).
+- Owner's page: the screen counts mean nothing as totals. He wants, per person: how long they play, how many times they come back, and the pages they opened; and a funnel (started, played a match, finished week one, came back next day). "Do it." Goes with: the privacy policy and the Before-you-play screen saying so, and people already playing being asked again. May need a change in the Supabase database, which needs his sign-in. Under-13s is still the lawyer's question.
+- First outside data: one lunch guest (Adam) played 6 minutes over one day, 2–0 in week one. The other shows no play time.
+- Live PvP against another live player: Tray's "next thing that's going to make this the best". Idea only; nothing decided or started.
