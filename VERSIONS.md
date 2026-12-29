@@ -118,3 +118,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 110 | Dec 28 21:18 | Back out of a tournament before the first match |
 | 111 | Dec 28 21:30 | Team is where the day is spent: Train, Work, Rest; coach's word on the player; slim free agents |
 | 112 | Dec 28 22:08 | Six new 3D maps; thirteen tournaments in a row, seven of them new, each on its own map |
+| 113 | Dec 28 22:28 | A cleaner HQ: stacked week P&L, top-five leaderboard, trophy case at the Complex, What's new shown once |
