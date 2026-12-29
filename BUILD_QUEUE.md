@@ -961,3 +961,10 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Events rework, agreed shape ("Love it"): the season is the main thing, a strip of the twelve weeks with the record and what is coming (camp, sponsor week, tryouts, finals); tournaments are side trips under it, in ladder order; team size is chosen at the door when entering ("which division"), not in a row at the top. Mock-up redrawn in the design. He wants to see what is built before deciding more.
 - Settled (Tray): split the State Cup step. Proposed split, for his yes: State Cup opens staff (coach, gear specialist, manager); the next tournament opens the scout and with him each player's limits; mood counting for more comes a step later still.
 - Agreed (Tray: 'I like it'): staff opens at the State Cup; the scout and the player limits open at the next trophy.
+
+## v106 released (12/28 night, on Tray's word: "release the held copy... everything")
+- In it: HQ in the order of the week (staff meeting first with Not now on each idea; players who are fine folded under "Everyone else is fine"; 3D card off HQ; ladder card moved to the bottom); the gear room marker as a 3D model on a turntable (marker3d.js, drag to spin, parts change it, flat drawing kept as fallback); innate limits at 10% (was held on wip).
+- Checked: 51 suites pass in the full run plus poptest after its word-budget fix (4 of 4 reruns); pottest added to runall (52 suites). Pictures at 1440 wide and at phone size; no page errors.
+- Not in it: players off HQ onto Team, who-has-what panel, price slider, trophy room, staff headlines and "Train", Events rework and days-as-budget, new ladder and unlock pop-ups, loans, stuck-kid helper.
+- Roll back: version 105 is the last one before this.
+- Branches: week (merged), desk (merged), gear3d (one notes commit, unused), wip (old; its held commit is now released).
