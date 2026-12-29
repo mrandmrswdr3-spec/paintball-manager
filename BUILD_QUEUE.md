@@ -924,3 +924,4 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Opening guard to consider: the first unlocks sit on wins, so either soft first opponents or count matches played.
 - Settled (Tray, 12/28 night): the helper recruit after three losses at one tournament is FREE. "If somebody gets there, it needs to be free. There's no reason you should lose that many matches." Loans stay a separate thing. His remark also reads as: three losses in a row is a sign the game is too hard at that point, so check the difficulty there too.
 - Starter loan idea (said to him, not yet agreed): a new team owns nothing, so a small capped loan at a friendly rate first; past that the rate follows the balance sheet.
+- Settled (Tray, 12/28 night): the unlock pop-up is built with the new ladder, not before it.
