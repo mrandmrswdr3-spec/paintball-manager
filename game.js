@@ -808,7 +808,16 @@
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
     'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
   const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); return o; };
-  const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p));
+  // Innate limits. Off in the early game (until staff open), so first recruits are alike. Each player's ceilings are worked
+  // out once from his id (no dice used, so nothing else changes) and stored; nobody already on a team starts above his.
+  const potOn = () => !!S && staffOpen();
+  const u01 = str => (hashStr(str) % 100000) / 100000;
+  function pot(p) { if (!p.pot) { p.pot = {}; ['spd', 'acc', 'sta'].forEach(k => { p.pot[k] = PB.potFrom(u01('pot:' + (S.gid || '') + ':' + p.id + ':' + k), p[k]); }); } return p.pot; }
+  const potK = (p, k) => potOn() ? (pot(p), PB.potK(p, k, S.staff)) : 1;
+  const potGuess = (p, k) => potOn() ? (pot(p), PB.potGuess(p, k, S.staff.scout, u01('guess:' + (S.gid || '') + ':' + p.id + ':' + k))) : null;
+  // On a recruit's card: the scout's guess at how far he can go, as a range for each stat. No scout, no line.
+  const scoutLine = p => { const g = ['spd', 'acc', 'sta'].map(k => [k, potGuess(p, k)]); return g[0][1] ? `<div class="muted scoutline">Scout: ${g.map(([k, r]) => STAT[k] + ' ' + r[0] + '–' + r[1]).join(' · ')}</div>` : ''; };
+  const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
   // neutral 60, which changes nothing in a match or in training.
@@ -1323,7 +1332,8 @@
     const pts = Math.round(base * (1 + 0.1 * PB.eLv((S.staff && S.staff.coach) || 0))), ups = []; let near = null;
     S.players.forEach(p => {
       p.xp = p.xp || {}; const v0 = p[stat]; let x = (p.xp[stat] || 0) + pts;
-      while (p[stat] < 99 && x >= pracNeed(p[stat])) { x -= pracNeed(p[stat]); p[stat]++; }
+      const need = () => Math.round(pracNeed(p[stat]) / potK(p, stat));          // near his limit, the same practice buys less
+      while (p[stat] < 99 && x >= need()) { x -= need(); p[stat]++; }
       p.xp[stat] = p[stat] >= 99 ? 0 : x;
       if (p[stat] > v0) ups.push({ n: first(p.name), a: v0, b: p[stat] });
       else if (p[stat] < 99) { const left = pracNeed(p[stat]) - x; if (!near || left < near.left) near = { n: first(p.name), left }; }
@@ -1394,7 +1404,9 @@
     ['spd', 'acc', 'sta'].forEach(k => { const w = L.rows.filter(r => r[k]).map(r => esc(first(r.n)) + ' +' + r[k]).join(', '); if (w) out.push('<b>' + STAT_LONG[k] + '</b> ' + w); });
     if (names(r => r.raise)) out.push('<b>Raise</b> ' + names(r => r.raise));
     if (names(r => r.rest)) out.push('<b>Rested</b> ' + names(r => r.rest));
-    if (names(r => r.miss)) out.push('<b>No gain yet</b> ' + names(r => r.miss));
+    if (names(r => r.miss && !r.top)) out.push('<b>No gain yet</b> ' + names(r => r.miss && !r.top));
+    const top = L.rows.filter(r => r.top).map(r => esc(first(r.n)) + ' (' + r.top + ')').join(', ');
+    if (top) out.push('<b>' + (S.staff.coach > 0 ? 'Coach: near his limit' : 'Near his limit') + '</b> ' + top);
     return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label)}</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${out.map(x => '<div>' + x + '</div>').join('')}</div>`;
   }
   function runDays(n) {
@@ -1415,7 +1427,7 @@
           return;
         }
         p.health = Math.max(0, p.health + PB.energyCost(p, 'train'));
-        if (p[j] < 97 && R() < trainOdds(p, j)) { p[j]++; r[j]++; } else r.miss++;
+        if (p[j] < 97 && R() < trainOdds(p, j)) { p[j]++; r[j]++; } else { r.miss++; if (potK(p, j) <= 0.34) r.top = STAT_LONG[j]; }
       });
       S.day++;
     }
@@ -2070,7 +2082,7 @@
       const cost = PB.recruitCost(p);
       return `<div class="card">
         <div class="row"><span class="pname">${esc(p.name)}</span><span class="ovr">${PB.ovr(p)}</span></div>
-        <div>${prefTag(p)} ${jobTag(p)}</div>${statRows(p, null)}
+        <div>${prefTag(p)} ${jobTag(p)}</div>${statRows(p, null)}${scoutLine(p)}
         <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : 'Sign · ' + money(cost)}</button></div>`;
     }).join('') : '<p class="muted" style="margin:0">Everyone has been signed.</p>';
     return `<h2>Free agents${info('agents')}</h2>${market}`;
@@ -3000,7 +3012,7 @@
       }
       p.health = Math.max(0, p.health + PB.energyCost(p, 'match'));
       if (moodOn()) p.mood = PB.clamp(p.mood + (m.won ? 2 : -1), 0, 100);
-      if (R() < (m.won ? 0.6 : 0.35) + 0.1 * PB.eLv(S.staff.coach)) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97) { p[k]++; growth.push({ name: p.name, stat: k }); } }
+      if (R() < (m.won ? 0.6 : 0.35) + 0.1 * PB.eLv(S.staff.coach)) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97 && R() < potK(p, k)) { p[k]++; growth.push({ name: p.name, stat: k }); } }
     });
     S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn, hurt };
     save();

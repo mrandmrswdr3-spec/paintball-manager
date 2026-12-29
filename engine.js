@@ -760,6 +760,18 @@
   // Prep week: a day of work pays this much; a day of training has this chance of +1.
   PB.workPay = tierIdx => Math.round(PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].prize * 0.04);
   // Training gets harder as a stat climbs. A coach lifts every chance; a home field lifts the floor for high stats.
+  /* Innate limits (built 12/28, held): every player has his own hidden ceiling for Speed, Accuracy and Stamina.
+     It is never shown. Training pays less and less as he nears it, and never quite stops. Good staff lift it a little:
+     the trainer lifts Speed and Stamina, the coach lifts Accuracy, up to 10% and never more. A scout can only guess it. */
+  PB.POT = { lift: 0.10, step: 0.8, near: 12, floor: 0.05, lo: 58, hi: 99, room: 3 };
+  PB.POT_STAFF = { spd: 'trainer', sta: 'trainer', acc: 'coach' };
+  // u: a number from 0 to 1 that belongs to this player and stat. Most people sit in the middle; a few are gifted.
+  PB.potFrom = (u, now) => Math.round(Math.min(PB.POT.hi, Math.max((now || 0) + PB.POT.room, PB.POT.lo + (PB.POT.hi - PB.POT.lo) * Math.pow(u, 0.8))));
+  PB.potLift = lv => PB.POT.lift * (1 - Math.pow(PB.POT.step, Math.max(0, lv || 0)));          // 2%, 3.6%, 4.9%, 5.9% ... toward 10%
+  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]]));
+  PB.potK = (p, k, staff) => !p.pot ? 1 : Math.max(PB.POT.floor, Math.min(1, (PB.potCeil(p, k, staff) - p[k]) / PB.POT.near));
+  // The scout's guess: a range that holds the true number, tighter with a better scout. u2 places the range around it.
+  PB.potGuess = (p, k, scoutLv, u2) => { if (!p.pot || !(scoutLv > 0)) return null; const w = Math.max(4, Math.round(30 - 5 * PB.eLv(scoutLv))), lo = Math.round(p.pot[k] - w * u2), a = Math.max(p[k], Math.min(PB.POT.hi - w, lo)); return [a, Math.max(a + w, p.pot[k])]; };
   PB.trainChance = function (v, coach, field) {
     if (v >= 97) return 0;
     const f = field || 0, easy = 50 + 5 * f;
