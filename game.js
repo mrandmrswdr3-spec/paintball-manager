@@ -227,11 +227,11 @@
   function boardCard() {
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
-    if (!u) return `<div class="card soft"><div class="eyebrow">Leaderboard</div><div class="muted">Sign in to see how your team ranks against other players.</div></div>`;
+    if (!u) return `<div class="card soft"><div class="eyebrow">World rankings</div><div class="muted">Sign in to see how your team ranks against other players.</div></div>`;
     const all = board.rows.concat(CPU).sort((a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating);
     if (!board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
     const mineI = all.findIndex(r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot);
-    const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${mineI >= 0 ? 'You are ' + (mineI + 1) + ' of ' + all.length : 'Top five'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Top 5' : 'All'}</button></div>`;
+    const head = `<div class="row"><div><div class="eyebrow">World rankings</div><b>${mineI >= 0 ? 'You are ' + (mineI + 1) + ' of ' + all.length : 'Top five'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Top 5' : 'All'}</button></div>`;
     const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
       : all.map((r, i) => !board.open && i >= 5 && i !== mineI ? '' : `<div class="lbrow${r.user_id === u.id && (+r.slot || 1) === PBStore.slot ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
     return `<div class="card soft" id="boardcard">${head}${board.open ? '<div class="muted">Ranked by biggest title won, then titles, then wins. Teams marked CPU are computer teams.</div>' : ''}${body}</div>`;
@@ -479,6 +479,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 66, t: 'Names and tidying', d: 'Season standings and World rankings. Your cash sits under the team name on a computer. Staff cards are all one size. Books opens from the week\'s profit and loss.' },
     { v: 65, t: 'A cleaner HQ', d: 'The week card, team practice and the trophy card are off HQ. The trophy case is at the Complex. The week\'s profit and loss reads top to bottom. The leaderboard shows the top five.' },
     { v: 64, t: 'Six new 3D maps', d: 'Tire Yard, Rec Ball, Pipe Works, Timber Fort, The Arena and World Stage are in the 3D map list.' },
     { v: 63, t: 'Thirteen tournaments', d: 'Seven new tournaments sit between the big six, each with its own team size and map. Win one to open the next.' },
@@ -582,7 +583,7 @@
   const PRIVACY = `<div><b>Free, no ads.</b> Nothing here is sold or shared.</div>
       <div><b>Not signed in:</b> your team is saved only in this browser. No name or email is collected.</div>
       <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
-      <div><b>Leaderboard:</b> your team name and record are shown to other signed-in players.</div>
+      <div><b>World rankings:</b> your team name and record are shown to other signed-in players.</div>
       <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. You can turn this off.</div>
       <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
@@ -659,6 +660,7 @@
   }
   function ladderCard() {
     const next = LADDER.find(r => !r.ok()), done = LADDER.filter(r => r.ok()).length;
+    if (!next) return '';   // everything is open: the card has nothing left to say (Tray, 12/28)
     const row = r => { const ok = r.ok(), nx = r === next; return `<div class="rung${ok ? ' ok' : nx ? ' nx' : ''}"><span class="rk">${ok ? '✓' : nx ? '➜' : '🔒'}</span><span><b>${r.n}</b><br><span class="muted">${ok ? r.gives : r.when + '. ' + r.gives}</span></span></div>`; };
     return `<div class="card" data-tour="ladder"><div class="row"><div><div class="eyebrow">Next unlock · ${done} of ${LADDER.length}</div><h3>${next ? next.n : 'Everything is unlocked'}</h3></div><button class="btn small ghost" data-act="lad-toggle">${ui.ladOpen ? 'Hide' : 'See all'}</button></div>
       ${next ? `<div><b>${next.when}.</b> ${next.gives}</div>` : '<div class="muted">You have opened every rung. More are on the way.</div>'}
@@ -1786,8 +1788,8 @@
         <div class="muted">${cur && have ? (c.lv > have ? 'Better than ' : c.lv === have ? 'The same level as ' : 'Not as good as ') + esc(cur.n) + ' (level ' + have + ').' : 'That seat is empty.'}</div>
         <button class="btn wide ${S.cash >= fee && c.lv > have ? 'go' : ''}" data-act="staff-sign" data-id="${c.id}" ${S.cash < fee ? 'disabled' : ''}>Sign · ${money(fee)}</button></div>`;
     }).join('') : '<p class="muted" style="margin:0">Nobody is looking for work this week.</p>';
-    return `<div class="row"><h2>Your staff${info('staff')}</h2><span class="tag line">Wages ${money(wageBill())}/week</span></div>${seats}${field}
-      <div id="staffrecruits"><h2>Staff recruits</h2>${recruits}</div>`;
+    return `<div class="row"><h2>Your staff${info('staff')}</h2><span class="tag line">Wages ${money(wageBill())}/week</span></div><div class="staffgrid">${seats}${field}</div>
+      <div id="staffrecruits"><h2>Staff recruits</h2><div class="staffgrid">${recruits}</div></div>`;
   }
 
 
@@ -1836,7 +1838,8 @@
   const budSpent = b => b.c.reduce((a, c) => a + bkSum((S.wk || {}).items, 'out', c), 0);
   function booksCard() {
     if (S.ob || ui.tour >= 0 || (S.week || 1) < 2) return '';
-    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Safe to spend this week</div><b style="font-size:20px">${money(safeSpend())}</b></div><button class="btn small" data-act="books" data-k="pl">Books</button></div></div>`;
+    if (pnlCard()) return '';   // the week's profit and loss carries the Books button (Tray, 12/28: drop "Safe to spend")
+    return `<div class="card soft"><div class="row"><div class="eyebrow">The books</div><button class="btn small" data-act="books" data-k="pl">Books</button></div></div>`;
   }
   function viewBooks() {
     const tabs = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['pl', 'Profit and loss'], ['bs', 'Balance sheet'], ['bud', 'Budget']].map(([k, l]) => `<button data-act="books" data-k="${k}" aria-pressed="${ui.books === k}">${l}</button>`).join('')}</div>`;
@@ -1891,7 +1894,7 @@
       : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Merchandise', p.merch) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
     const top = it ? `Revenue ${money(w.rev)}${w.cogs ? ' · COGS ' + money(w.cogs) : ''} · Expenses ${money(w.exp)}` : `Revenue ${money(inn)} · Expenses ${money(out)}`;
     const line = (l, v) => `<div class="row"><span>${l}</span><b>${money(v)}</b></div>`;
-    return `<div class="card soft" id="pnlcard"><div class="row"><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
+    return `<div class="card soft" id="pnlcard"><div class="row"><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><span><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Detail'}</button> <button class="btn small" data-act="books" data-k="pl">Books</button></span></div>
       ${line('Revenue', it ? w.rev : inn)}${it && w.cogs ? line('Cost of goods', w.cogs) : ''}${line('Expenses', it ? w.exp : out)}
       <div class="row netrow" style="color:${net >= 0 ? 'var(--good, #1b7a3a)' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b>${money(Math.abs(net))}</b></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
@@ -2325,7 +2328,7 @@
       <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}.${L.wild ? ' <b>You hold a wild card.</b>' : ''}</div>
       ${lgStrip()}${week}${end}`;
   }
-  const lgTableCard = () => (lg() ? `<div class="card soft" id="lgtable"><div class="eyebrow">League table</div>${lgStandings()}</div>` : '');
+  const lgTableCard = () => (lg() ? `<div class="card soft" id="lgtable"><div class="eyebrow">Season standings</div>${lgStandings()}</div>` : '');
   function lgReview() {    // last season's result, on HQ until dismissed
     const z = S.lgLast; if (!z) return '';
     return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Season ${z.yr} is over</div><h2>${['1st', '2nd', '3rd', '4th', '5th'][z.pos - 1]} in the ${DIV_NAME[z.div]} League · ${z.w}–${z.l}</h2>
@@ -2487,7 +2490,7 @@
       return `<div class="eyebrow">${DIV_NAME[t.tier]} League · match ${lgMatchNo()} of 8</div>
         <div class="title">${won ? '<em>League win</em>' : 'League loss'}</div>
         ${lastCard()}
-        <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>
+        <div class="card soft"><div class="eyebrow">Season standings · ranked by win rate</div>${lgStandings()}</div>
         <button class="btn go wide" data-act="finish">${t.side ? 'Back to the week' : 'Back to HQ'}</button>`;
     }
     if (t.done) {

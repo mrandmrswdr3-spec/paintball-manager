@@ -415,12 +415,12 @@ body.desk #top,body.desk .topr{display:contents}
 body.desk #top .tn{grid-column:1;grid-row:1;color:var(--paper);padding:22px 20px 16px}
 body.desk #tname{font-size:21px;white-space:normal;line-height:1.1}
 body.desk #trec{display:block;margin-top:6px;color:#e6b98f}
-body.desk #tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:4px;padding:0 12px;background:none}
+body.desk #tabs{grid-column:1;grid-row:3;align-self:start;display:flex;flex-direction:column;gap:4px;padding:0 12px;background:none}
 body.desk #tabs button{text-align:left;padding:14px 12px;border-top:0;border-radius:8px;font-size:14px;color:#dfe3e6}
 body.desk #tabs button:hover{background:#232a30}
 body.desk #tabs button[aria-current="true"]{background:var(--you);color:#fff}
 body.desk #tabs button.dot::after{top:calc(50% - 5px);right:12px}
-body.desk #cash{grid-column:1;grid-row:4;margin:0 12px 8px;font-size:22px;padding:12px;text-align:center}
+body.desk #cash{grid-column:1;grid-row:2;margin:0 12px 14px;font-size:22px;padding:12px;text-align:center}
 body.desk #me{grid-column:1;grid-row:5;width:auto;height:auto;border-radius:8px;border:0;margin:0 12px 14px;padding:10px 12px;display:flex;align-items:center;justify-content:flex-start;gap:10px;color:#dfe3e6}
 body.desk #me::before{content:"Account";order:2;font:600 16px/1 var(--body)}
 body.desk #me[aria-current=true]{background:var(--you);color:#fff}
@@ -515,6 +515,13 @@ details.agent summary .pname{flex:1;min-width:0}
 .newsover{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(20,23,26,.6)}
 .newsbox{width:min(460px,100%);max-height:80vh;overflow:auto}
 .netrow{border-top:2.5px solid var(--ink);padding-top:8px;font-size:18px}
+.staffgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));grid-auto-rows:1fr;gap:12px}
+.staffgrid>.card{margin:0;display:flex;flex-direction:column}
+.staffgrid>.card>.btn,.staffgrid>.card>.staffbtns{margin-top:auto}
+body.desk #teamday .dayrow{max-width:600px}
+body.desk #teamday .seg{max-width:560px}
+.daybtn{min-height:88px;padding:8px 4px}
+.daybtn .pic{font-size:28px}
 </style>
 </head>
 <body>
