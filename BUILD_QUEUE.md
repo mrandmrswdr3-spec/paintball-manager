@@ -917,3 +917,5 @@ Agreed after pushback:
 - Mood in two stages: always seen; early on a bad mood lowers the player's skill; later, once free will is in (a couple of seasons on), an unhappy player can leave.
 Still open: taxes as an audit pop-up or a plain slice of profit each season; the "Events at third win" question; free or fair-priced helper recruit.
 - Taxes (Tray, 12/28 night): not a trap. Net worth is the trigger (his figure: over $1 million). Proposed to him, not yet agreed: once triggered, tax is a share of each season's profit, with a notice a season ahead.
+- Settled (12/28 night): "Events at the third win" means tournaments open at the third win; before that he plays single matches only. Opening order: day one single 3-player matches; win 1 Training; win 2 Gear room + a free low-level marker; win 3 tournaments.
+- Loans: his question was whether loans come with taxes or earlier. Proposed: earlier, at the first trophy, small limit that grows. He has not said yes to that.
