@@ -1135,29 +1135,32 @@
       : `<div class="eyebrow">Tournament day</div><h2>${esc(tier.name)}</h2><div class="muted">${tier.size} teams · Entry ${money(feeFor(S.unlocked))} · Winner takes ${money(tier.prize)}</div><button class="btn go wide" data-tab="events">Pick a tournament</button>`;
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
-    // One entry per card, in phone order. A computer screen arranges the same cards in columns (deskHQ).
-    const P = [
-      `${S.ob || ui.tour >= 0 ? '' : newsCard()}`,
-      `${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
-      `${openedCard()}`,
-      `${lostCard() || backupCard()}`,
-      `${moneyCard()}`,
-      `${booksCard()}`,
-      `${pnlCard()}`,
-      `${t ? '' : meetingCard()}`,
-      `${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
-      `${t ? '' : pracCard()}`,
-      `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
-      `${t ? '' : dayLogCard()}`,
-      `${ladderCard()}`,
-      `${achCard()}`,
-      `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
+    // The HQ cards by name. The page runs in the order of the week (12/28): what the staff bring, the plan, practice,
+    // then the day's result; money and the rest after. The 3D card is gone from HQ: 3D is offered at the match.
+    const P = {
+      news: `${S.ob || ui.tour >= 0 ? '' : newsCard()}`,
+      review: `${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
+      opened: `${openedCard()}`,
+      lost: `${lostCard() || backupCard()}`,
+      money: `${moneyCard()}`,
+      books: `${booksCard()}`,
+      pnl: `${pnlCard()}`,
+      meeting: `${t ? '' : meetingCard()}`,
+      main: `${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
+      prac: `${t ? '' : pracCard()}`,
+      three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
+      daylog: `${t ? '' : dayLogCard()}`,
+      ladder: `${ladderCard()}`,
+      ach: `${achCard()}`,
+      trophy: `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
         ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here. Every season has its own.</div>'}
         <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>`,
-      `${boardCard()}`,
-      `${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`,
-    ];
-    return deskOn ? deskHQ(P, next) : '\n      ' + P.join('\n      ');
+      board: `${boardCard()}`,
+      signin: `${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`,
+    };
+    P.three = '';
+    const order = ['review', 'lost', 'meeting', 'main', 'prac', 'daylog', 'opened', 'money', 'books', 'pnl', 'ach', 'trophy', 'board', 'ladder', 'news', 'signin'];
+    return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
   // Account screen (the person icon in the header): sign-in, saving, team colour, the lesson, starting over.
@@ -1183,12 +1186,14 @@
   // Staff meeting: every hired staff member brings one idea, with a button that does it.
   function meetingCard() {
     if (!staffOpen()) return '';
-    const items = PB.staffMeeting(S), todo = items.filter(a => a.act).length;
-    const open = ui.meetOpen === null ? S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen;
-    const body = open ? items.map((a, i) => `<div class="advice"><div class="row"><span class="tag ${a.act ? 'you' : ''}">${esc(a.role)}</span><span class="muted">${esc(a.who)}</span></div>
-        <div>${esc(a.text)}</div>${a.opts ? a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small" data-act="advice" data-i="${i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') : a.act && a.label ? `<button class="btn small" data-act="advice" data-i="${i}" style="justify-self:start">${esc(a.label)}</button>` : ''}</div>`).join('') : '';
+    const skip = S.skipIdea && S.skipIdea.wk === (S.week || 1) ? S.skipIdea.k : [], key = a => a.role + '|' + a.text;
+    const items = PB.staffMeeting(S), shown = items.map((a, i) => ({ a, i })).filter(x => !skip.includes(key(x.a))), todo = shown.filter(x => x.a.act).length;
+    const open = ui.meetOpen === null ? todo > 0 || S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen;
+    const no = i => `<button class="btn small ghost" data-act="advice-skip" data-i="${i}">Not now</button>`;
+    const body = open ? shown.map(({ a, i }) => `<div class="advice"><div class="row"><span class="tag ${a.act ? 'you' : ''}">${esc(a.role)}</span><span class="muted">${esc(a.who)}</span></div>
+        <div>${esc(a.text)}</div>${a.opts ? a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small" data-act="advice" data-i="${i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') + `<div class="yn">${no(i)}</div>` : a.act && a.label ? `<div class="yn"><button class="btn small go" data-act="advice" data-i="${i}">${esc(a.label)}</button>${no(i)}</div>` : ''}</div>`).join('') : '';
     return `<div class="card" data-tour="meeting"><div class="row"><div><div class="eyebrow">Week ${S.week || 1}</div><h2>Staff meeting</h2></div><button class="btn small ghost" data-act="meet-toggle">${open ? 'Hide' : (todo ? todo + ' idea' + (todo > 1 ? 's' : '') : 'Open')}</button></div>
-      ${open ? '<div class="muted">' + (items.length ? 'Your staff bring ideas. Some come with choices, and not every choice is a good one.' : 'Nobody has anything for you right now.') + '</div>' : ''}
+      ${open ? '<div class="muted">' + (shown.length ? 'Your staff bring ideas. Some come with choices, and not every choice is a good one.' : 'Nobody has anything for you right now.') + '</div>' : ''}
       ${open && S.moodLog ? '<div class="advice"><div class="row"><span class="tag">Last week in the locker room</span></div><div>' + S.moodLog.map(x => '<b>' + esc(first(x.n)) + '</b> ' + (x.d > 0 ? '+' : '') + x.d + ' mood' + (x.unmet.length ? ' <span class="muted">(missing: ' + esc(x.unmet.join(', ').toLowerCase()) + ')</span>' : '')).join('<br>') + '</div></div>' : ''}${body}</div>`;
   }
 
@@ -1312,17 +1317,19 @@
   }
   function prepCard() {
     const left = PB.PREP_DAYS + 1 - S.day;
-    const rows = S.players.map(p => {
-      const sl = slotOf(p.id);
-      return `<div class="job"><div class="row"><button class="namebtn" data-act="open-player" data-id="${p.id}">${esc(p.name)} ›</button><span class="muted">${sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench'} · ${esc(p.job.n)}</span></div>${meters(p)}${flag(p)}${jobSeg(p)}</div>`;
-    }).join('');
+    // Fewer clicks (12/28): a player who is fine and on the plan is folded away; the ones who need a decision are shown.
+    // The first week and the lesson show everyone, so the buttons the lesson points at are on the page.
+    const row = p => { const sl = slotOf(p.id);
+      return `<div class="job"><div class="row"><button class="namebtn" data-act="open-player" data-id="${p.id}">${esc(p.name)} ›</button><span class="muted">${sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench'} · ${esc(p.job.n)}</span></div>${meters(p)}${flag(p)}${jobSeg(p)}</div>`; };
+    const all = (S.week || 1) < 2 || ui.tour >= 0 || !!ui.prepAll, need = S.players.filter(p => all || flag(p)), fine = S.players.filter(p => !need.includes(p));
+    const rows = need.map(row).join('') + (fine.length ? `<details class="restrows"${ui.prepOpen ? ' open' : ''}><summary>${need.length ? 'Everyone else' : 'Everyone'} is fine · ${fine.length} on the plan</summary>${fine.map(row).join('')}</details>` : '');
     return `<div class="card" data-tour="prep">
       <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : 'the tournament'}</span></div>
       ${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
       ${S.labDone && PB.LABS[S.labDone.k] ? '<div><span class="tag gold">' + PB.LABS[S.labDone.k].what + ' v' + S.labDone.lv + ' is ready: ' + PB.LABS[S.labDone.k].gain + '</span></div>' : ''}
-      <div class="muted">Pick a plan, or set each player yourself. Then run the day.</div>
+      ${all ? '<div class="muted">Pick a plan, or set each player yourself. Then run the day.</div>' : ''}
       ${planRow()}
       ${(S.week || 1) > 1 ? goalLine() : ''}
       ${rows}
@@ -2534,8 +2541,8 @@
     if (wk < 2) locks.push(lockBox('The books', 'Week 2'));
     if (!rung('t0')) locks.push(lockBox('Fans and the complex', LADDER.find(r => r.k === 't0').when));
     return `<div class="dhead"><div><div class="eyebrow">${lg() ? 'Season ' + lg().yr + ' · week ' + lg().wk + ' of ' + CAL.length : 'Week ' + wk}</div><h1>Headquarters</h1></div></div>
-      <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P[1]}${P[4]}${prep ? P[8] : ''}${P[7]}${P[11]}</div>
-        <div class="dcol">${P[3]}${P[2]}${P[5]}${P[6]}${P[9]}${P[10]}${P[12]}${P[13]}${P[14]}${P[15]}${locks.join('')}${P[0]}${P[16]}</div></div>`;
+      <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P.review}${P.meeting}${prep ? P.main : ''}${P.prac}${P.daylog}${P.money}</div>
+        <div class="dcol">${P.lost}${P.opened}${P.books}${P.pnl}${P.ach}${P.trophy}${P.board}${locks.join('')}${P.news}${P.signin}</div></div>`;
   }
 
   function render() {
@@ -3149,6 +3156,7 @@
       case 'bay-seg': ui.carDir = d.k === 'new' ? 'L' : ''; ui.baySeg = d.k; ui.giveMk = 0; break;
       case 'mk-slot': ui.mkSlot = d.k; ui.baySeg = ''; break;
       case 'mk-fit': if (fitPart(bayMk(), ui.mkSlot, PB.ITEM[d.part])) sfx('bolt'); break;
+      case 'advice-skip': { const a = PB.staffMeeting(S)[+d.i]; if (a) { const wk = S.week || 1; if (!S.skipIdea || S.skipIdea.wk !== wk) S.skipIdea = { wk, k: [] }; S.skipIdea.k.push(a.role + '|' + a.text); save(); } render(); return; }
       case 'advice': { let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }
       case 'meet-toggle': { const open = ui.meetOpen === null ? S.day === 1 || S.day > PB.PREP_DAYS : ui.meetOpen; ui.meetOpen = !open; break; }
       case 'open-player': ui.player = +d.id; ui.numOpen = false; ui.sqSel = 0; ui.teamTab = 'players'; ui.pickMk = false; ui.slotPick = ''; tab = 'team'; render(); $('#view').scrollTop = 0; return;
@@ -3665,6 +3673,8 @@
     if (d && d.tab) tab = d.tab;
     render();
   }
+  // The folded-away players stay open or shut across redraws.
+  try { document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('restrows')) ui.prepOpen = e.target.open; }, true); } catch (e) { /* ignore */ }
   // Crossing the computer width (a window dragged wider or narrower) redraws the page in the other layout.
   try { const mq = window.matchMedia && window.matchMedia('(min-width:1000px)'); if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (!match) render(); }); } catch (e) { /* ignore */ }
   const hot = window.claude && window.claude.hot;

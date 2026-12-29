@@ -463,6 +463,13 @@ body.desk .bay{margin:-22px -28px -30px;padding:22px 28px 30px}
 body.desk #view[data-dtab="page"]>*,body.desk #view[data-dtab="acct"]>*,body.desk #view[data-dtab="own"]>*{width:100%;max-width:640px;align-self:center}
 body.desk #view>.bay{max-width:none}
 body.desk .bay>:not(.drow){width:100%;max-width:640px;align-self:center}
+.restrows{border-top:2px dashed var(--line);padding-top:8px}
+.restrows>summary{cursor:pointer;font:700 15px/1.2 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);padding:8px 0;min-height:44px;display:flex;align-items:center}
+.restrows[open]>summary{margin-bottom:6px}
+.yn{display:flex;gap:8px;flex-wrap:wrap}
+body.desk .card[data-tour="prep"]>.restrows{grid-column:1 / -1}
+body.desk .restrows[open]{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));column-gap:20px;row-gap:10px}
+body.desk .restrows>summary{grid-column:1 / -1}
 </style>
 </head>
 <body>
