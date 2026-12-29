@@ -125,3 +125,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 117 | Dec 29 08:05 | The Team page runs the day: tap a player on the field, flags for who needs rest, by-hand list moved here |
 | 118 | Dec 29 08:32 | Padlocks that say what opens a thing; new teams unlock team gear, fans, the complex and research one at a time; a free helper after three losses running |
 | 119 | Dec 29 08:55 | 3D: Next match goes straight to the next round; flankers go to where they last saw you; fewer words on the cards; re-measure after the phone turns |
+| 120 | Dec 29 09:07 | Player cards: his picture in your colours, a border that grows from Rookie to Legend, Name and look on the card |
