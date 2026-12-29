@@ -115,3 +115,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 107 | Dec 28 20:46 | Week planner on HQ, days as the budget, tournaments in order with the division at entry, challenge a team, truer marker |
 | 108 | Dec 28 21:08 | The week along the top of every page; HQ tournament buttons enter directly |
 | 109 | Dec 28 21:14 | Week bar on Team and Events only |
+| 110 | Dec 28 21:18 | Back out of a tournament before the first match |
