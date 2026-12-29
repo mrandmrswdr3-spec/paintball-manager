@@ -931,3 +931,4 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Team page: no mood and no marker shown. Every figure is drawn holding the same marker though the markers differ. "The photo needs to match the marker." A player with no marker should be drawn without one.
 - Gear room: assigning and upgrading is too many steps. Ten on the rack, one at a time in the carousel. "There just needs to be an easier way."
 - Proposed to him (not built): a gear table on computers, one row per player with marker and four parts, assign and upgrade in place; Team figures show mood face and marker name and are drawn with their own marker.
+- Correction from Tray (same call): KEEP the gear room as it is. He likes the dark room and the carousel with the big marker picture, and can now see by flipping which markers are not upgraded. The need is "an easier way to assign and see who has what, not an easier way to upgrade". The gear table idea is dropped.
