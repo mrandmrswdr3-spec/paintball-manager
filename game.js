@@ -616,7 +616,7 @@
     const head = `<div class="row"><div><div class="eyebrow">Career · ${F.name}</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
       <div class="csteps">${ladder}</div>
       <div class="muted">Step ${at.l + 1} of ${F.steps.length}. A day at this job costs him <b>${-PB.energyCost(p, 'work')}</b> energy.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' His first ' + PB.AUTO_RAISES + ' small raises come from working ' + PB.RAISE_EVERY + ' days each.' : ''}</div>`;
-    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win 5 matches to promote players and pick their careers.</div></div>`;
+    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win the Town Showdown to promote players and pick their careers.</div></div>`;
     const promo = !nx ? `<div class="muted">He is at the top of ${F.name}.</div>`
       : `${nx.x ? '<div class="muted">He is at the top of ' + F.name + '. Each star is extra training that pays a little more and costs more than the last.</div>' : ''}<div class="row"><div><b>${nx.x ? 'Extra training: ' : 'Promote to '}${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost * Math.pow(PB.STAR_COST, nx.x || 0))} weeks of work.${nx.x ? '' : ' A harder job: each work day will cost ' + (-PB.energyCost(Object.assign({}, p, { job: Object.assign({}, p.job, nx) }), 'work')) + ' energy.'}</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
     const sc = PB.switchCost(p, S.unlocked);
@@ -635,7 +635,7 @@
       return row + (on ? careerCard(p) : '');
     }).join('');
     return `<div class="row"><h2>Careers${info('careers')}</h2><span class="tag gold">${money(all)} a work day</span></div>
-      ${open ? '' : '<p class="muted" style="margin:0">🔒 Win 5 matches to promote players and pick their careers.</p>'}${rows}`;
+      ${open ? '' : '<p class="muted" style="margin:0">🔒 Win the Town Showdown to promote players and pick their careers.</p>'}${rows}`;
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;
@@ -643,20 +643,46 @@
   const LADDER = [
     { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
     { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
-    { k: 'w5', n: 'Invest in your players', when: 'Win 5 matches', gives: 'Pick a career for each player, such as doctor, lawyer or coder, and pay to promote him up it.', ok: () => (S.wins || 0) >= 5 || (S.trophies || []).some(n => n > 0) },
+    { k: 'w5', n: 'Invest in your players', when: 'Win the Town Showdown', gives: 'Pick a career for each player, such as doctor, lawyer or coder, and pay to promote him up it.', ok: () => stepPast(stepBy('town')) },
     { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
-    { k: 't3', n: 'Staff and sponsors', when: 'Reach the Regional League', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(3) || inDiv(3) },
-    { k: 't4', n: 'The big build', when: 'Reach the National League', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => won(4) || inDiv(4) },
+    { k: 't3', n: 'Staff and sponsors', when: 'Win the State Cup', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(2) || won(3) || inDiv(3) },
+    { k: 't4', n: 'The big build', when: 'Win the Champions Series', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => stepWon('champs') || won(5) },
     { k: 't5', n: 'Seasons', when: 'Win the World Cup', gives: 'A cup for the trophy case and a new, tougher season with bigger prizes.', ok: () => won(5) }
   ];
-  const rung = k => { const r = LADDER.find(x => x.k === k); return !!S && !!r && r.ok(); };
+  const rung = k => { const r = LADDER.find(x => x.k === k); return !!S && !!r && ((S.lad && S.lad[k] != null) || r.ok()); };
+  /* The opening (held). A new team starts with single 3-player matches only. First win opens Training, the second
+     the Gear room with a free marker, the third tournaments. Only teams created after this was built carry S.open,
+     so nobody already playing is put back behind a door. */
+  const OPENING = true;   // new teams start with the opening. The older test suites run with this off; opentest runs with it on.
+  const openStage = () => (S && S.open ? Math.min(3, S.wins || 0) : 3);
+  const OPEN_SAY = [null, ['Training', 'Your players can train now. Speed, Accuracy or Stamina, one day at a time.'], ['The Gear room', 'It is open, and a free marker is waiting on the rack.'], ['Tournaments', 'You are invited to the Backyard Brawl. Win it and the league begins.']];
+  function openCheck() {
+    if (!S || !S.open || S.ob) return;
+    const st = openStage(), seen = S.openSeen || 0;
+    for (let k = seen + 1; k <= st; k++) { cheer(k === 3 ? 'You are invited!' : 'Unlocked', OPEN_SAY[k], k === 3 ? '🎟️' : '🔓'); if (k === 2) S.markers.push(PB.newMarker(S.nextMk++, 0, 'm1')); }
+    if (st > seen) S.openSeen = st;
+  }
+  function singleGo() {
+    if (!S || S.tour || openStage() >= 3 || !lineupFor(3)) return;
+    const side = prepping() ? 1 : 0, opp = PB.genOpponents(R, PB.TIERS[0], 1, 3)[0];
+    S.tour = { tier: 0, n: 3, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }, opp], rounds: [], done: false, result: null, champ: '', friendly: true, single: true };
+    if (side) { S.tour.side = 1; S.tour.d0 = S.day; }
+    S.last = null; S.dayLog = null; rollRound();
+  }
+  function singleCard() {
+    const st = openStage(), left = 3 - st;
+    return `<h2>Matches</h2><div class="card" id="singlecard"><div class="row"><div><div class="eyebrow">Single match · 3 v 3</div><b>${st} of 3 wins</b></div><span class="tag gold">${['Win 1: Training', 'Win 2: Gear room', 'Win 3: Tournaments'][st]}</span></div>
+      <button class="btn go wide" data-act="single">Play a match</button></div>
+      <div class="card soft lockbox"><div class="eyebrow">🔒 Tournaments</div><div><b>Win ${left} more match${left === 1 ? '' : 'es'}</b> and you are invited to the Backyard Brawl.</div></div>`;
+  }
   function baselineLad() { if (S && !S.lad) { S.lad = {}; LADDER.forEach(r => { if (r.ok()) S.lad[r.k] = 0; }); } }
   function checkLad() {
     if (!S || S.ob) return;
     if (!S.lad) { baselineLad(); return; }
-    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; ui.toasts.push('L:' + r.k); } });
+    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; ui.toasts.push('L:' + r.k); cheer('Unlocked', [r.n, r.gives], '🔓'); } });
+    openCheck();
   }
   function ladderCard() {
     const next = LADDER.find(r => !r.ok()), done = LADDER.filter(r => r.ok()).length;
@@ -870,7 +896,7 @@
   // neutral 60, which changes nothing in a match or in training.
   // S.hired is who is under contract (levels). S.staff is who is working this week: the same, unless a wage was missed.
   const hired = k => (S && S.hired && S.hired[k]) || 0;
-  const staffOpen = () => !!S && (S.trophies[PB.STAFF_TIER] > 0 || inDiv(PB.STAFF_TIER) || PB.STAFF_ORDER.some(k => hired(k) > 0));
+  const staffOpen = () => !!S && (S.trophies[2] > 0 || S.trophies[PB.STAFF_TIER] > 0 || inDiv(PB.STAFF_TIER) || PB.STAFF_ORDER.some(k => hired(k) > 0));
   const wageOf = lv => lv > 0 ? Math.round(PB.workPay(S.unlocked) * PB.staffWage(lv) / 10) * 10 : 0;
   const wageBill = () => PB.STAFF_ORDER.reduce((s, k) => s + wageOf(hired(k)), 0);
   const tally = (k, v) => { if (!S.wk) S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash }; S.wk[k] = (S.wk[k] || 0) + v; };
@@ -959,7 +985,7 @@
     const j = S.jobs[p.id] || 'work';
     const hook = p.id === S.players[0].id ? k => ` data-tour="${k === 'work' || k === 'rest' ? k : 'train'}"` : () => '';
     const b = (k, label, sub) => `<button data-act="job" data-id="${p.id}" data-j="${k}"${hook(k)} aria-pressed="${j === k}">${label}<small>${sub}</small></button>`;
-    const tr = k => { const c = trainOdds(p, k); return b(k, STAT[k], p[k] >= 97 ? 'max' : p[k] + (c < 1 ? ' · ' + Math.round(c * 100) + '%' : '')); };
+    const tr = k => { if (openStage() < 1) return `<button disabled${hook(k)}>${STAT[k]}<small>🔒 win 1</small></button>`; const c = trainOdds(p, k); return b(k, STAT[k], p[k] >= 97 ? 'max' : p[k] + (c < 1 ? ' · ' + Math.round(c * 100) + '%' : '')); };
     return `<div class="seg" style="grid-template-columns:1.25fr 1fr 1fr 1fr 1fr">${b('work', 'Work', '+' + money(PB.payFor(p, S.unlocked)))}${tr('spd')}${tr('acc')}${tr('sta')}${b('rest', 'Rest', '1 day')}</div>`;
   }
   const prepping = () => !S.tour && S.day <= PB.PREP_DAYS;
@@ -1054,7 +1080,7 @@
     if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
     if (k !== 'field' && l >= cxLv('field')) return 'Upgrade the field first';
     if (l === 1 && !rung('t2')) return 'Win the State Cup';
-    if (l === 2 && !rung('t4')) return 'Reach the National League';
+    if (l === 2 && !rung('t4')) return 'Win the Champions Series';
     if (S.cash < CX[k].cost[l]) return 'Need ' + money(CX[k].cost[l]);
     return '';
   }
@@ -1345,7 +1371,7 @@
     ];
     const r = PB.rng(hashStr((S.gid || 'x') + ':' + (S.week || 1))), drop = Math.floor(r() * 3) + 1;   // Earn is always offered
     const trains = o => Object.keys(o.plan).some(id => o.plan[id] !== 'work' && o.plan[id] !== 'rest');
-    const three = pool.filter((o, i) => i !== drop && !((o.k === 'train' || o.k === 'split') && !trains(o)));   // nothing left to train: no training plan
+    const three = pool.filter((o, i) => i !== drop && !((o.k === 'train' || o.k === 'split') && (!trains(o) || openStage() < 1)));   // nothing left to train: no training plan
     let coach = '';
     if (S.staff.coach > 0) {
       const tired = S.lineup.some(id => byId(id).health < 60), poor = S.cash < PB.ITEM.m1.price;
@@ -1465,6 +1491,7 @@
   }
   function dayDo(k, go) {
     if (!prepping() || !weekOn()) return;
+    if (k === 'train' && openStage() < 1) return;
     if (k === 'train' && !go && pracReady()) { ui.dayTrain = !ui.dayTrain; return; }
     const o = weekPlans().pool.find(x => x.k === k); if (!o) return;
     const pins = S.pin || {};
@@ -1481,7 +1508,7 @@
     const all = (S.week || 1) < 2 || ui.tour >= 0 || !!ui.prepAll, need = S.players.filter(p => all || flag(p)), fine = S.players.filter(p => !need.includes(p));
     const rows = need.map(row).join('') + (fine.length ? `<details class="restrows"${ui.prepOpen ? ' open' : ''}><summary>${need.length ? 'Everyone else' : 'Everyone'} is fine · ${fine.length} on the plan</summary>${fine.map(row).join('')}</details>` : '');
     return `<div class="card" data-tour="prep">
-      <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : 'the tournament'}</span></div>
+      <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : openStage() < 3 ? 'match day' : 'the tournament'}</span></div>
       ${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
@@ -1759,7 +1786,7 @@
   const SEATS = PB.STAFF_ORDER.filter(k => k !== 'field'), crewOf = k => (S.crew && S.crew[k]) || null;
   const fxRows = (k, lv) => '<div class="fx">' + PB.STAFF[k].fx(lv).map(r => `<div class="fxrow"><span>${r.l}</span><span class="track"><span class="fill" style="width:${Math.round(Math.max(0.03, Math.min(1, r.f)) * 100)}%"></span></span><b>${r.v}</b></div>`).join('') + '</div>';
   function viewStaff() {
-    if (!staffOpen()) return `<h2>Staff</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Staff can be hired once you reach the <b>${DIV_NAME[PB.STAFF_TIER]} League</b>.</div></div>`;
+    if (!staffOpen()) return `<h2>Staff</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Staff can be hired once you win the <b>State Cup</b>.</div></div>`;
     const seats = SEATS.map(k => {
       const d = PB.STAFF[k], c = crewOf(k), lv = hired(k), cost = PB.staffCost(k, lv), off = lv > 0 && !S.staff[k], armed = ui.armed === 'go' + k;
       if (!c || !lv) return `<div class="card soft"><div class="row"><h3>${d.name}</h3><span class="tag line">Seat is empty</span></div><div class="muted">${d.blurb}</div>
@@ -1901,7 +1928,7 @@
       ${detail}</div>`;
   }
   function viewSponsors() {
-    if (!staffOpen()) return `<h2>Sponsors</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Sponsors come with a team manager. Staff can be hired once you reach the <b>${DIV_NAME[PB.STAFF_TIER]} League</b>.</div></div>`;
+    if (!staffOpen()) return `<h2>Sponsors</h2><div class="card soft"><div class="eyebrow">Locked</div><div>Sponsors come with a team manager. Staff can be hired once you win the <b>State Cup</b>.</div></div>`;
     const slots = S.staff.mgr, used = S.sponsors.length;
     return `<div class="row"><h2>Sponsors${info('sponsors')}</h2><span class="tag ${slots ? 'gold' : 'line'}">${used} of ${slots} signed</span></div>
       ${slots ? '' : '<p class="muted" style="margin:0"><b>Hire a team manager under Staff to sign any.</b></p>'}` + PB.SPONSORS.map(sp => {
@@ -2441,6 +2468,7 @@
   }
   function viewEventsPhone() {
     if (S.tour) return viewTour();
+    if (openStage() < 3) return singleCard();
     const rating = teamRating(), prep = prepping(), left = PB.PREP_DAYS + 1 - S.day;
     const L = lg(), kind = lgKind();
     // An invite handed out under the old rule (always the tournament above your division) is put right: the lowest one never won.
@@ -2637,7 +2665,7 @@
   /* ---------- First-time tour ---------- */
   const TOUR = [
     { tab: 'hq', sel: '[data-tour=work]', title: 'Work earns money', text: () => 'You have five days before each tournament, and every day each player does one thing. <b>Work</b> pays the amount on the button, every day. Money is how you buy better markers (the first one is ' + money(PB.ITEM.m1.price) + '), sign players and hire staff. Without it the team stays where it is.' },
-    { tab: 'hq', sel: '[data-tour=train]', title: 'Training raises a stat', text: () => 'Tap <b>SPD</b>, <b>ACC</b> or <b>STA</b> and that stat goes up by 1 when the day is run. A % next to it means it might not work that day. A training day pays nothing.' },
+    { tab: 'hq', sel: '[data-tour=train]', title: 'Training raises a stat', text: () => openStage() < 1 ? 'These are locked for now. <b>Win your first match</b> and training opens: each day a player trains, one of his stats can go up by 1.' : 'Tap <b>SPD</b>, <b>ACC</b> or <b>STA</b> and that stat goes up by 1 when the day is run. A % next to it means it might not work that day. A training day pays nothing.' },
     { tab: 'hq', sel: '[data-tour=rest]', title: 'Rest brings health back', text: () => 'Work, training and matches wear a player down, and a tired player plays worse. <b>Rest</b> gives back ' + PB.ENERGY.rest + ' health. It lasts one day, then he goes back to what he was doing. Watch the green Health bar.' },
     { tab: 'hq', sel: '[data-act=runday]', title: 'Run day makes it happen', text: () => 'Nothing changes until you tap <b>Run day</b>. That plays one day for the whole team: workers get paid, trainers improve, resters recover. For your first week, leave everyone on Work so you have money to spend. Tap Run day to try it.' }
   ];
@@ -2723,7 +2751,7 @@
         <b>${st.title}</b><div>${st.text()}</div>
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">${ui.tour ? '<button class="btn small ghost" data-act="tour-back" style="color:#fff;border-color:#fff">Back</button>' : '<span></span>'}<button class="btn small go" data-act="tour-next">${last ? 'Got it' : 'Next'}</button></div>`;
     } else {
-      const t = tip.indexOf('new:') === 0 ? Object.assign({ sel: '#view' }, OPENED.find(x => x.k === tip.slice(4))) : TIPS[tip]; sel = t.sel;
+      const t = tip.indexOf('new:') === 0 ? Object.assign({ sel: '#view' }, OPENED.find(x => x.k === tip.slice(4))) : tip === 'events' && openStage() < 3 ? { sel: '#view', title: 'Events', text: 'Play single matches here. Before each one you see your chance to win and pick Rush, Hold or Flank, then tap Sim it. Three wins and tournaments open.' } : TIPS[tip]; sel = t.sel;
       box.innerHTML = `<b>${t.title}</b><div>${t.text}</div><button class="btn small go" data-act="tip-ok" data-k="${tip}">Got it</button>`;
     }
     const targets = document.querySelectorAll(sel);
@@ -2743,7 +2771,7 @@
   function dayBoxes() {
     const t = S.tour, D = PB.PREP_DAYS, ev = S.wkEv || {}, L = lg();
     const box = i => { const d = i + 1, now = !t && d === S.day, busy = t && t.side && d >= t.d0 && d < t.d0 + t.side, past = d < S.day || (t && !t.side);
-      return `<div class="daybox${now ? ' now' : busy ? ' ev' : past ? ' past' : ''}"><small>${DAYN[i] || 'Day ' + d}</small><b>${ev[d] ? esc(ev[d]) : busy ? (t.friendly ? 'Challenge' : t.host ? 'Hosting' : esc(PB.TIERS[t.tier].name)) : now ? 'Today' : past ? 'Done' : 'Free'}</b></div>`; };
+      return `<div class="daybox${now ? ' now' : busy ? ' ev' : past ? ' past' : ''}"><small>${DAYN[i] || 'Day ' + d}</small><b>${ev[d] ? esc(ev[d]) : busy ? (t.single ? 'Match' : t.friendly ? 'Challenge' : t.host ? 'Hosting' : esc(PB.TIERS[t.tier].name)) : now ? 'Today' : past ? 'Done' : 'Free'}</b></div>`; };
     const end = L ? (lgKind() === 'L' ? 'League match' : CAL_NAME[lgKind()]) : 'Tournament day';
     return `<div class="daystrip">${Array.from({ length: D }, (_, i) => box(i)).join('')}<div class="daybox fix"><small>Sat</small><b>${end}</b></div></div>`;
   }
@@ -2825,7 +2853,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() + (S.ob || ui.tour >= 0 ? '' : trophyCase()) : tab === 'own' ? viewOwner() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? (openStage() < 2 ? `<h2>Gear room</h2><div class="card soft lockbox"><div class="eyebrow">🔒 Locked</div><div><b>Win ${2 - openStage()} more match${2 - openStage() === 1 ? '' : 'es'}</b> to open the Gear room. A free marker comes with it.</div></div>` : viewShop()) : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() + (S.ob || ui.tour >= 0 ? '' : trophyCase()) : tab === 'own' ? viewOwner() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
@@ -2865,6 +2893,7 @@
   /* ---------- Actions ---------- */
   function enter(i, n) {
     const tier = PB.TIERS[i]; n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
+    if (openStage() < 3) return;
     const side = prepping() && sideOpen(i) ? DAY_COST[i] : 0;          // played on free days this week; the week goes on afterwards
     if (prepping() && (!side || side > daysLeft())) return;
     if (i > 0 && i < GRAND && !majorOpen(i)) return;
@@ -3139,7 +3168,7 @@
     const t = S.tour, lv = t.live || {}; delete t.live;
     const tier = tierOf(t), E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
     const rn = t.league ? 'League match' : PB.roundName(tier.size, t.round);
-    const ids = lineupIds().slice(), prize = t.host || t.friendly ? 0 : Math.max(prizeOf(t.tier, t.n), t.sp || 0);   // at your own event the money is the gate, not a prize
+    const ids = lineupIds().slice(), prize = t.single ? 150 : t.host || t.friendly ? 0 : Math.max(prizeOf(t.tier, t.n), t.sp || 0);   // at your own event the money is the gate, not a prize
 
     // Book the result first, so a reload mid-animation cannot replay the match.
     const round = { name: rn, res: [{ a: S.name, b: opp.name, sa: m.score[0], sb: m.score[1], you: true }] };
@@ -3157,7 +3186,7 @@
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
         cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
-        cheer(t.friendly ? 'You won!' : 'Champions!', [t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
+        cheer(t.friendly ? 'You won!' : 'Champions!', [t.single ? 'You beat ' + esc(opp.name) : t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.single ? money(prize) + ' for the win' : t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
         if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1;
           if (first1 && nx) cheer('Unlocked', [esc(nx.name), 'You can enter it now.'], '🔓'); }
         else if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
@@ -3203,7 +3232,7 @@
   function closeTour() {
     if (!S.tour || !S.tour.done) return;
     if (S.tour.side) {                      // a side event: it used up its days and the week carries on
-      const t = S.tour; if (!S.wkEv) S.wkEv = {}; for (let k = 0; k < t.side; k++) S.wkEv[t.d0 + k] = t.friendly ? 'Challenge' : t.host ? 'Hosting' : tierOf(t).name;
+      const t = S.tour; if (!S.wkEv) S.wkEv = {}; for (let k = 0; k < t.side; k++) S.wkEv[t.d0 + k] = t.single ? 'Match' : t.friendly ? 'Challenge' : t.host ? 'Hosting' : tierOf(t).name;
       S.day = Math.min(PB.PREP_DAYS + 1, t.d0 + t.side); S.tour = null; S.dayLog = null; return;
     }
     weekWrap(S.tour.result === 'champ' || S.tour.result === 'lgwin');
@@ -3313,7 +3342,7 @@
         const name = ($('#team-name').value || '').trim().slice(0, 18) || 'Paint Crew';
         if (nameBad(name)) { ui.nameErr = true; render(); return; }
         ui.nameErr = false;
-        S = PB.newGame(R, name, ui.setupColor); uniqueNames(S.players, []); uniqueNames(S.market, S.players); S.ok = consent(); newsMark(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
+        S = PB.newGame(R, name, ui.setupColor); if (OPENING) S.open = 1; uniqueNames(S.players, []); uniqueNames(S.market, S.players); S.ok = consent(); newsMark(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
         S.ob = 'match'; S.obPick = obCandidates(); break;
       }
       case 'reset':
@@ -3325,7 +3354,7 @@
         if (i >= 0 && j !== i) { if (j >= 0) S.lineup[j] = S.lineup[i]; S.lineup[i] = id; }
         ui.pickSlot = -1; break;
       }
-      case 'job': { const was = S.jobs[d.id] || 'work'; if (d.j === 'rest' && was !== 'rest') S.jobBack[d.id] = was; S.jobs[d.id] = d.j; break; }
+      case 'job': { if (openStage() < 1 && d.j !== 'work' && d.j !== 'rest') return; const was = S.jobs[d.id] || 'work'; if (d.j === 'rest' && was !== 'rest') S.jobBack[d.id] = was; S.jobs[d.id] = d.j; break; }
       case 'runday': {
         const v = $('#view'), y0 = b.getBoundingClientRect().top;
         runDays(1); save(); render();
@@ -3533,6 +3562,7 @@
       case 'enter': enter(+d.i, +d.n); if (S.tour && tab === 'hq') tab = 'events'; ui.could = null; break;
       case 'could': ui.could = ui.could === +d.i ? null : +d.i; break;
       case 'chal': chalGo(+d.k); break;
+      case 'single': singleGo(); break;
       case 'step': enterStep(d.id); break;
       case 'withdraw': withdraw(); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
