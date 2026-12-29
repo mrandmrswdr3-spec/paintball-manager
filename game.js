@@ -481,6 +481,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 73, t: 'Profit by business', d: 'The books have a new page: what each business made and what it cost, with the shared costs underneath. Adverts show what a fan costs and what he is worth.' },
     { v: 72, t: 'Player cards', d: 'A player opens as a card: his picture in your colours, his rating, and a border that grows from Rookie to Pro, Star and Legend. Name and look is a button on the card.' },
     { v: 71, t: 'Small fixes', d: 'In 3D, a win with another round to play says Next match and goes straight to it. Flankers go to where they last saw you. Fewer words on the cards: tap a stat for more.' },
     { v: 70, t: 'Padlocks, and a helper', d: 'Locked things show a padlock that says what opens them. New teams: team gear, fans, the complex and research open one at a time. Lose three times running at one event and a free helper offers to join.' },
@@ -956,7 +957,8 @@
   function fanGrow() {
     const fs = faces(), list = S.players.slice().sort((x, y) => postFans(y) - postFans(x)), show = list.filter((p, i) => i < 6 || fs.includes(p.id));
     return `<div class="eyebrow">Adverts · every week</div>
-      <div class="fgrid two">${ADS.map((a, i) => `<button class="btn small ${(S.ads || 0) === i ? 'go' : 'ghost'}" data-act="ads" data-i="${i}"><b>${a.n}</b>${i ? `<small>${money(adCost(i))} · +${adFans(i)} fans</small>` : '<small>&nbsp;</small>'}</button>`).join('')}</div>
+      <div class="fgrid two">${ADS.map((a, i) => `<button class="btn small ${(S.ads || 0) === i ? 'go' : 'ghost'}" data-act="ads" data-i="${i}"><b>${a.n}</b>${i ? `<small>${money(adCost(i))} · +${adFans(i)} fans · ${money(Math.round(adCost(i) / Math.max(1, adFans(i))))} a fan</small>` : '<small>&nbsp;</small>'}</button>`).join('')}</div>
+      ${(S.fans || 0) > 0 && merchPay() + cxConc() > 0 ? `<div class="muted">A fan is worth <b>$${((merchPay() + cxConc()) / S.fans).toFixed(2)}</b> a week. Flyers pay back in about ${Math.max(1, Math.round(adCost(1) / Math.max(1, adFans(1)) / ((merchPay() + cxConc()) / S.fans)))} weeks.</div>` : ''}
       <div class="eyebrow">Faces of the team · ${fs.length} of ${FACES}${info('faces')}</div>
       <div class="fgrid">${show.map(p => { const on = fs.includes(p.id); return `<button class="btn small ${on ? 'go' : 'ghost'}" data-act="face" data-id="${p.id}" ${!on && fs.length >= FACES ? 'disabled' : ''}><b>${esc(first(p.name))}</b><small>+${Math.round(postFans(p))} · ${socTxt(p.soc || 0)}</small></button>`; }).join('')}</div>
       ${S.fanLog ? `<div class="muted">Last week: ${S.fanLog.map(r => esc(r.n) + ' +' + r.f + (r.k > 0 ? ', it took off' : r.k < 0 ? ', it fell flat' : '')).join(' · ')}</div>` : ''}
@@ -1910,7 +1912,7 @@
     return `<div class="card soft"><div class="row"><div class="eyebrow">The books</div><button class="btn small" data-act="books" data-k="pl">Books</button></div></div>`;
   }
   function viewBooks() {
-    const tabs = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['pl', 'Profit and loss'], ['bs', 'Balance sheet'], ['bud', 'Budget']].map(([k, l]) => `<button data-act="books" data-k="${k}" aria-pressed="${ui.books === k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg" style="grid-template-columns:repeat(2,1fr)">${[['pl', 'Profit and loss'], ['lob', 'By business'], ['bs', 'Balance sheet'], ['bud', 'Budget']].map(([k, l]) => `<button data-act="books" data-k="${k}" aria-pressed="${ui.books === k}">${l}</button>`).join('')}</div>`;
     const head = `<button class="btn small ghost" data-act="books" data-k="" style="align-self:flex-start">‹ HQ</button><div class="row"><h2>The books${info('books')}</h2><span class="tag line">Week ${S.week || 1}</span></div>${tabs}`;
     const m = v => v ? moneyK(v) : '<span class="muted">–</span>';
     if (ui.books === 'bs') {
@@ -1918,6 +1920,28 @@
       return `${head}<div class="card bk"><div class="eyebrow">What you own</div>${b.A.map(row).join('')}<div class="bkrow two tot"><span>Total</span><b>${money(b.ta)}</b></div>
         <div class="eyebrow">What you owe</div>${b.L.length ? b.L.map(row).join('') : '<div class="muted">Nothing.</div>'}${b.L.length ? `<div class="bkrow two tot"><span>Total</span><b>${money(b.tl)}</b></div>` : ''}
         <div class="bkrow two net"><span>Team net worth</span><b>${money(b.net)}</b></div></div>`;
+    }
+    if (ui.books === 'lob') {
+      // Profit by line of business (Tray 12/28: "what's making money and what's losing money by decision"). Each line is what it
+      // brought in less what it took to earn it; what the whole team shares comes off at the bottom. It ties to the week's net profit.
+      const P = ['a', 'b', 'y'].includes(ui.lobP) ? ui.lobP : ((S.wk || {}).items || []).length ? 'a' : 'b', now = (S.wk || {}).items || [], lastW = (S.pnl || {}).items || [], ytd = (S.books && S.books.ytd) || {};
+      const amt = (d, c) => P === 'a' ? bkSum(now, d, c) : P === 'b' ? bkSum(lastW, d, c) : bkYtd(d, c) + bkSum(now, d, c);
+      const cats = d => { const o = []; (P === 'b' ? lastW : now).forEach(x => { if (x.d === d && !o.includes(x.c)) o.push(x.c); }); if (P === 'y') Object.keys(ytd).forEach(k => { const [dd, c] = k.split(':'); if (dd === d && !o.includes(c)) o.push(c); }); return o; };
+      const LOB = [{ n: 'Tournaments', r: ['Prize money'], c: ['Entry fees'] }, { n: 'Day jobs', r: ['Day jobs'], c: ['Player careers'] }, { n: 'Sponsors', r: ['Sponsors'], c: [] },
+        { n: 'Merchandise', r: ['Merchandise'], c: ['Advertising'], how: 'less adverts' }, { n: 'Food stands', r: ['Complex'], c: ['Food cost'] }, { n: 'Hosting', r: ['Hosting', 'Entry fees'], c: ['Hosting'] }];
+      const usedR = [].concat(...LOB.map(l => l.r)), usedC = [].concat(...LOB.map(l => l.c)), sum = (d, list) => list.reduce((a, c) => a + amt(d, c), 0);
+      const lines = LOB.map(l => ({ n: l.n, how: l.how, rev: sum('in', l.r), cost: sum('out', l.c) })).filter(l => l.rev || l.cost);
+      const otherR = sum('in', cats('in').filter(c => c !== 'Gear sold' && !usedR.includes(c))); if (otherR) lines.push({ n: 'Achievements, other', rev: otherR, cost: 0 });
+      const shared = cats('out').filter(c => !BK_CAP.includes(c) && !usedC.includes(c)).map(c => ({ c, v: amt('out', c) })).filter(x => x.v);
+      const seg = lines.reduce((a, l) => a + l.rev - l.cost, 0), sh = shared.reduce((a, x) => a + x.v, 0), net = seg - sh;
+      const sg = v => (v < 0 ? '−' : '') + moneyK(Math.abs(v)), best = lines.slice().sort((a, b) => (b.rev - b.cost) - (a.rev - a.cost))[0], worst = lines.filter(l => l.rev - l.cost < 0).sort((a, b) => (a.rev - a.cost) - (b.rev - b.cost))[0];
+      return `${head}<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['a', 'This week'], ['b', 'Last week'], ['y', lg() ? 'Season' : 'To date']].map(([k, l]) => `<button data-act="lob-p" data-k="${k}" aria-pressed="${P === k}">${l}</button>`).join('')}</div>
+        <div class="card bk"><div class="bkrow headrow"><span></span><b>In</b><b>Cost</b><b>Profit</b></div>
+        ${lines.length ? lines.map(l => `<div class="bkrow"><span>${l.n}${l.how ? `<small>${l.how}</small>` : ''}</span><b>${m(l.rev)}</b><b>${m(l.cost)}</b><b${l.rev - l.cost < 0 ? ' class="over"' : ''}>${sg(l.rev - l.cost)}</b></div>`).join('') : '<div class="muted">Nothing yet.</div>'}
+        <div class="bkrow sub"><span>From the businesses</span><b></b><b></b><b${seg < 0 ? ' class="over"' : ''}>${sg(seg)}</b></div>
+        <div class="eyebrow">Shared by the whole team</div>${shared.length ? shared.map(x => `<div class="bkrow"><span>${esc(bkName('out', x.c))}</span><b></b><b>${m(x.v)}</b><b class="over">−${moneyK(x.v)}</b></div>`).join('') : '<div class="muted">Nothing.</div>'}
+        <div class="bkrow net"><span>${net >= 0 ? 'Net profit' : 'Net loss'}</span><b></b><b></b><b${net < 0 ? ' class="over"' : ''}>${sg(net)}</b></div></div>
+        ${lines.length ? `<div class="card soft"><div><b>Best:</b> ${best.n}, ${sg(best.rev - best.cost)}.</div>${worst ? `<div><b>Losing money:</b> ${worst.n}, ${sg(worst.rev - worst.cost)}.</div>` : ''}${sh > seg && sh ? '<div><b>The shared costs are bigger than everything the businesses made.</b></div>' : ''}</div>` : ''}`;
     }
     if (ui.books === 'bud') {
       const B = S.budget || {}, rows = BUDGET.map(b => { const set = B[b.k] || 0, sp = budSpent(b), over = set > 0 && sp > set, left = Math.max(0, set - sp);
@@ -3359,7 +3383,8 @@
       case 'ach-toggle': ui.achOpen = !ui.achOpen; render(); return;
       case 'toast-ok': ui.toasts.shift(); render(); return;
       case 'info': ui.info = INFO[d.k] ? d.k : ''; render(); return;
-      case 'books': ui.books = ['pl', 'bs', 'bud'].indexOf(d.k) >= 0 ? d.k : ''; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
+      case 'lob-p': ui.lobP = d.k; break;
+      case 'books': ui.books = ['pl', 'lob', 'bs', 'bud'].indexOf(d.k) >= 0 ? d.k : ''; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
       case 'bud': { const b = BUDGET.find(x => x.k === d.k); if (!b) return; const B = S.budget || (S.budget = {}), cur = B[b.k] || 0, step = cur >= 20000 ? 5000 : cur >= 5000 ? 1000 : cur >= 1000 ? 500 : 250; B[b.k] = Math.max(0, cur + (+d.d > 0 ? step : -(cur > 20000 ? 5000 : cur > 5000 ? 1000 : cur > 1000 ? 500 : 250))); break; }
       case 'pop-ok': if (ui.pops && ui.pops.length) ui.pops.shift(); else ui.info = ''; render(); return;
       case 'tour-more': ui.tourMore = !ui.tourMore; render(); return;
