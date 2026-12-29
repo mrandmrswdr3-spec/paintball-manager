@@ -925,3 +925,9 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Settled (Tray, 12/28 night): the helper recruit after three losses at one tournament is FREE. "If somebody gets there, it needs to be free. There's no reason you should lose that many matches." Loans stay a separate thing. His remark also reads as: three losses in a row is a sign the game is too hard at that point, so check the difficulty there too.
 - Starter loan idea (said to him, not yet agreed): a new team owns nothing, so a small capped loan at a friendly rate first; past that the rate follows the balance sheet.
 - Settled (Tray, 12/28 night): the unlock pop-up is built with the new ladder, not before it.
+
+## Tray playing v105 on a computer (12/28 night, by voice)
+- HQ shows every player and mood, but he has to open them one by one to see their marker.
+- Team page: no mood and no marker shown. Every figure is drawn holding the same marker though the markers differ. "The photo needs to match the marker." A player with no marker should be drawn without one.
+- Gear room: assigning and upgrading is too many steps. Ten on the rack, one at a time in the carousel. "There just needs to be an easier way."
+- Proposed to him (not built): a gear table on computers, one row per player with marker and four parts, assign and upgrade in place; Team figures show mood face and marker name and are drawn with their own marker.
