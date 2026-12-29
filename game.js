@@ -612,7 +612,7 @@
   /* ---------- Careers: pick a field for a player, then pay to move him up it ---------- */
   function careerCard(p) {
     const pay = PB.payFor(p, S.unlocked), open = rung('w5'), r = p.job.r || 0, at = PB.fieldOf(p.job), F = PB.FIELDS[at.f];
-    const nx = PB.promo(p), pc = PB.promoCost(p, S.unlocked), base = PB.workPay(S.unlocked) * (1 + PB.RAISE_STEP * r);
+    const nx = PB.promo(p), pc = PB.promoCost(p, S.unlocked), base = PB.JOB_BASE * (1 + PB.RAISE_STEP * r);
     const ladder = F.steps.map((t, i) => `<span class="cstep${i === at.l ? ' at' : i < at.l ? ' done' : ''}">${esc(t)}</span>`).join('');
     const head = `<div class="row"><div><div class="eyebrow">Career · ${F.name}</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
       <div class="csteps">${ladder}</div>
@@ -807,12 +807,12 @@
   const majorOpen = i => TSTEPS.filter(x => x.after === i - 1).every(stepPast);
   const stepOpen = st => (((S.trophies || [])[st.after] > 0) || stepPast(st)) && (!st.needs || stepPast(stepBy(st.needs)));
   const stepFee = st => Math.round(st.fee * PB.sizePay(st.n) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
-  const stepPrize = st => Math.max(Math.round(st.prize * PB.sizePay(st.n)), Math.round(2.5 * S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0) * st.days * Math.sqrt(PB.sizePay(st.n)) / 10) * 10);
+  const stepPrize = st => Math.round(st.prize * PB.sizePay(st.n));
   const stepWhy = st => !stepOpen(st) ? 'Win the ' + (st.needs && !stepPast(stepBy(st.needs)) ? stepBy(st.needs).name : PB.TIERS[st.after].name) + ' first' : S.players.length < st.n ? 'Needs ' + st.n + ' players' : !prepping() ? 'On a free day' : st.days > daysLeft() ? 'Needs ' + st.days + ' free day' + (st.days === 1 ? '' : 's') : S.cash < stepFee(st) ? 'Need ' + money(stepFee(st)) : '';
   const daysLeft = () => (S && !S.tour && S.day <= PB.PREP_DAYS ? PB.PREP_DAYS + 1 - S.day : 0);
   const dayPay = () => S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0);
   const sideOpen = i => i < DAY_COST.length && i <= S.unlocked;
-  const sidePrize = (i, n) => Math.max(prizeOf(i, n), Math.round(2.5 * dayPay() * DAY_COST[i] * Math.sqrt(PB.sizePay(n)) / 10) * 10);
+  const sidePrize = (i, n) => prizeOf(i, n);   // a prize is the tournament's own, whatever the players earn (12/29: the days rule paid a rich team millions)
   const teamRating = n => PB.rating(lineupStats(n));
   const slotOf = id => S.lineup.indexOf(id);
 
@@ -2643,7 +2643,7 @@
     const stats = `<div>${prefTag(p)}</div>${statRows(p, null)}`;
     const top = PB.topPay(p, S.unlocked), left = 1;
     const job = `<div class="row"><span><b>${esc(p.job.n)}</b></span><span class="tag gold">${money(PB.payFor(p, S.unlocked))} a day</span></div>
-      <div class="muted">${left > 0 ? `${PB.FIELDS[PB.fieldOf(p.job).f].name} career, step ${PB.fieldOf(p.job).l + 1} of 7. Small raises come from working; bigger steps you pay for later. Tops out at <b>${money(top)} a day</b>.` : 'At the top of this job.'} Pay also steps up each time you unlock a bigger tournament.</div>`;
+      ${left > 0 && rung('w5') ? `<div class="muted">${PB.FIELDS[PB.fieldOf(p.job).f].name} career · tops out at <b>${money(top)} a day</b></div>` : ''}`;
     const wants = `${meters(p)}${(moodOn() ? p.wants || [] : []).map(k => { const w = extra ? {} : PB.wantStatus(S, p, k); return `<div class="want"><div class="row"><b>${PB.WANT_NAME[k]}</b>${extra ? '' : `<span class="tag ${w.ok ? 'you' : 'line'}">${w.ok ? 'Met' : 'Not met'}</span>`}</div>${extra ? '' : '<div class="muted">' + esc(w.note) + '</div>'}</div>`; }).join('')}`;
     return `<div class="card">${extra || head}${step === 0 ? stats : step === 1 ? job : step === 2 ? wants : stats + job + wants}</div>`;
   }

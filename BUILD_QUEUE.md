@@ -1063,3 +1063,12 @@ CREDITS: he is watching his weekly usage ("I'm at 25% for the week"); do not run
 - Final full run on the held spine (12/28 late): 54 of 54 older suites pass with the opening off, and opentest passes with it on. Held on Tray's word ('You can do a held copy'). Not live.
 - Checked 12/28 late (Tray: 'they just know where I'm at'): in 3D, shooting needs line of sight (PB.canSee), but the flank run (engine.js ~line 310, PB.FLANK) is sent at wherever the human is actually hiding once he has kept to cover long enough: it does not use a last-seen spot. So at higher levels they do come to where he IS. Change wanted: flank toward where he was last seen. 'Tie-dye' does not appear anywhere in the game's files; source unknown.
 - v115 live 12/29 on Tray's 'Yes' to putting the spine live: the opening for new teams, unlock moves, unlock pop-ups. Roll-back 114 (a roll-back does not undo a save already changed). Prize problem still unfixed.
+
+## 12/29 morning. HIS STANDING ORDER: "Run all six, and each one as it passes its test" = each piece goes LIVE when its tests pass, no stopping to ask.
+ORDER: 1 pay and prizes (flat job pay; prizes set by the tournament). 2 Team page (by-hand card moved over, tap-on-the-field beside it, rest flags, mood). 3 rest of the spine (free helper; fans and complex moved up the ladder). 4 the books (things that should cost money; profit by line of business). 5 small fixes (5 v 5, Next match, the flank, staff cards). 6 the baseball card. Left off on purpose: sign-in (needs his picture), ages/contracts/free will.
+RULES HE SET 12/29:
+- "The rule that rules them all": all features are VISIBLE from day one, just greyed out, unclickable, or not counting yet. Mood: "You see the mood, it's just always green. Until it starts mattering."
+- Early game must be "a slow trickle and not gaps": he came out of early matches with two or three things unlocking at once ("bam, bam, bam"). One thing at a time, less reading, less clicking. He leaves the exact order to me.
+- Research on gear (he could upgrade cleats but not research them): research is a late-game addition.
+- Pare the words on cards: "Make it dummy proof. Stamina is how much you can do before you rest." One plain line; more detail only if they tap (speed: harder to hit, gets there faster; maybe later a higher injury risk).
+- He likes: hitting Train and everybody just trains ("pretty nice... easy for early game"). Still "not real happy with the player page".

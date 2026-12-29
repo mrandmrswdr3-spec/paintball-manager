@@ -745,15 +745,19 @@
     const x = (p.job.x | 0) + 1;
     return { f: at.f, l: last, n: F.steps[last] + ' ' + '★'.repeat(Math.min(x, 5)) + (x > 5 ? ' ' + x : ''), m: Math.round(Math.max(p.job.m, F.pay[last]) * (1 + PB.STAR_PAY) * 1000) / 1000, x };
   };
-  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.COURSE_WEEKS * 5 * (n.m - p.job.m) * PB.workPay(tierIdx) * PB.FIELDS[n.f].cost * Math.pow(PB.STAR_COST, n.x || 0) / 10) * 10) : 0; };
+  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.COURSE_WEEKS * 5 * (n.m - p.job.m) * PB.JOB_BASE * PB.FIELDS[n.f].cost * Math.pow(PB.STAR_COST, n.x || 0) / 10) * 10) : 0; };
   // Moving to another field: one step lower than where he is now.
   PB.switchTo = (p, f) => { const at = PB.fieldOf(p.job), F = PB.FIELDS[f]; if (!F || f === at.f) return null; const l = Math.max(0, at.l - 1); return { f, l, n: F.steps[l], m: F.pay[l], x: 0 }; };
-  PB.switchCost = (p, tierIdx) => Math.max(40, Math.round(20 * PB.workPay(tierIdx) / 10) * 10);
+  PB.switchCost = (p, tierIdx) => Math.max(40, Math.round(20 * PB.JOB_BASE / 10) * 10);
   // How hard a day at this job is: 1 for a starter job, up to about 2.9 for a doctor. Extra training past the top adds none.
   PB.jobStrain = job => { const at = PB.fieldOf(job), F = PB.FIELDS[at.f]; return Math.round((1 + 0.25 * at.l) * (F.strain || 1) * 100) / 100; };
-  PB.topPay = (p, tierIdx) => { const F = PB.FIELDS[PB.fieldOf(p.job).f]; return Math.round(PB.workPay(tierIdx) * Math.max(p.job.m, F.pay[F.pay.length - 1]) * (1 + PB.RAISE_STEP * Math.max(p.job.r || 0, PB.AUTO_RAISES))); };
+  PB.topPay = (p, tierIdx) => { const F = PB.FIELDS[PB.fieldOf(p.job).f]; return Math.round(PB.JOB_BASE * Math.max(p.job.m, F.pay[F.pay.length - 1]) * (1 + PB.RAISE_STEP * Math.max(p.job.r || 0, PB.AUTO_RAISES))); };
   PB.makeJob = i => { const j = PB.JOBS[((i % PB.JOBS.length) + PB.JOBS.length) % PB.JOBS.length]; return { n: j[0], m: j[1], r: 0, d: 0 }; };
-  PB.payFor = (p, tierIdx) => Math.round(PB.workPay(tierIdx) * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));
+  /* A job pays the same whatever league the team is in (Tray, 12/28: "a doctor's a doctor"). The tier argument is kept so
+     callers need not change; it no longer matters. Prizes, sponsors and the gate are what grow on the way up. Career
+     prices follow the job, so they are flat too. Staff wages stay on the tournament's money scale (PB.workPay). */
+  PB.JOB_BASE = 16;
+  PB.payFor = (p, tierIdx) => Math.round(PB.JOB_BASE * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));
   PB.rating = stats => Math.round(stats.reduce((s, p) => s + (p.spd + p.acc + p.sta) / 3 + (p.fp || 0) * 1.5 + ((p.tw == null ? 0 : p.tw - 50) + (p.com == null ? 0 : p.com - 50)) * 0.12, 0) / stats.length);
 
   PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) / 10) * 10;
