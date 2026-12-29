@@ -479,6 +479,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 68, t: 'Jobs and prizes', d: 'A job now pays the same in every league. Prizes are set by the tournament. Careers open with your first trophy. One unlock at a time.' },
     { v: 67, t: 'A new start, and unlocks you win', d: 'New teams begin with single matches: win one for Training, two for the Gear room and a free marker, three for tournaments. Careers now open with the Town Showdown and staff with the State Cup. Anything you already had stays open.' },
     { v: 66, t: 'Names and tidying', d: 'Season standings and World rankings. Your cash sits under the team name on a computer. Staff cards are all one size. Books opens from the week\'s profit and loss.' },
     { v: 65, t: 'A cleaner HQ', d: 'The week card, team practice and the trophy card are off HQ. The trophy case is at the Complex. The week\'s profit and loss reads top to bottom. The leaderboard shows the top five.' },
@@ -617,7 +618,7 @@
     const head = `<div class="row"><div><div class="eyebrow">Career · ${F.name}</div><h3>${esc(p.job.n)}</h3></div><span class="tag gold">${money(pay)} a day</span></div>
       <div class="csteps">${ladder}</div>
       <div class="muted">Step ${at.l + 1} of ${F.steps.length}. A day at this job costs him <b>${-PB.energyCost(p, 'work')}</b> energy.${p.job.dip > 0 ? ' Learning the new job: half pay for ' + p.job.dip + ' more working day' + (p.job.dip === 1 ? '' : 's') + '.' : ''}${r < PB.AUTO_RAISES ? ' His first ' + PB.AUTO_RAISES + ' small raises come from working ' + PB.RAISE_EVERY + ' days each.' : ''}</div>`;
-    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win the Town Showdown to promote players and pick their careers.</div></div>`;
+    if (!open) return `<div class="card soft">${head}<div class="muted">🔒 Win the Backyard Brawl to promote players and pick their careers.</div></div>`;
     const promo = !nx ? `<div class="muted">He is at the top of ${F.name}.</div>`
       : `${nx.x ? '<div class="muted">He is at the top of ' + F.name + '. Each star is extra training that pays a little more and costs more than the last.</div>' : ''}<div class="row"><div><b>${nx.x ? 'Extra training: ' : 'Promote to '}${esc(nx.n)}</b><br><span class="muted">${money(Math.round(base * nx.m))} a day instead of ${money(Math.round(base * p.job.m))}. Pays for itself in about ${Math.round(PB.COURSE_WEEKS * F.cost * Math.pow(PB.STAR_COST, nx.x || 0))} weeks of work.${nx.x ? '' : ' A harder job: each work day will cost ' + (-PB.energyCost(Object.assign({}, p, { job: Object.assign({}, p.job, nx) }), 'work')) + ' energy.'}</span></div><button class="btn small ${S.cash >= pc ? 'go' : ''}" data-act="career-promo" data-id="${p.id}" ${S.cash < pc ? 'disabled' : ''}>${money(pc)}</button></div>`;
     const sc = PB.switchCost(p, S.unlocked);
@@ -636,7 +637,7 @@
       return row + (on ? careerCard(p) : '');
     }).join('');
     return `<div class="row"><h2>Careers${info('careers')}</h2><span class="tag gold">${money(all)} a work day</span></div>
-      ${open ? '' : '<p class="muted" style="margin:0">🔒 Win the Town Showdown to promote players and pick their careers.</p>'}${rows}`;
+      ${open ? '' : '<p class="muted" style="margin:0">🔒 Win the Backyard Brawl to promote players and pick their careers.</p>'}${rows}`;
   }
   /* ---------- The ladder: one list of what each win opens up, so there is always a next thing to reach for ---------- */
   const won = i => !!S && (S.trophies || [])[i] > 0;
@@ -644,7 +645,7 @@
   const LADDER = [
     { k: 'start', n: 'The basics', when: 'From day one', gives: '3-player events, Sim it and Coach it, day jobs, training and the gear room.', ok: () => true },
     { k: 'win1', n: 'Time outs', when: 'Win your first match', gives: 'In Coach it, stop a point and tell one player to push, hold or cover.', ok: () => (S.wins || 0) >= 1 },
-    { k: 'w5', n: 'Invest in your players', when: 'Win the Town Showdown', gives: 'Pick a career for each player, such as doctor, lawyer or coder, and pay to promote him up it.', ok: () => stepPast(stepBy('town')) },
+    { k: 'w5', n: 'Invest in your players', when: 'Win the Backyard Brawl', gives: 'Pick a career for each player, such as doctor, lawyer or coder, and pay to promote him up it.', ok: () => won(0) || stepPast(stepBy('town')) },
     { k: 't0', n: 'Fans and the complex', when: 'Win the Backyard Brawl', gives: 'Fans, merchandise, and land to build your complex on.', ok: () => won(0) },
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
@@ -658,12 +659,12 @@
      so nobody already playing is put back behind a door. */
   const OPENING = true;   // new teams start with the opening. The older test suites run with this off; opentest runs with it on.
   const openStage = () => (S && S.open ? Math.min(3, S.wins || 0) : 3);
-  const OPEN_SAY = [null, ['Training', 'Your players can train now. Speed, Accuracy or Stamina, one day at a time.'], ['The Gear room', 'It is open, and a free marker is waiting on the rack.'], ['Tournaments', 'You are invited to the Backyard Brawl. Win it and the league begins.']];
+  const OPEN_SAY = [null, ['Training'], ['The Gear room', 'A free marker is on the rack.'], ['The Backyard Brawl']];
   function openCheck() {
     if (!S || !S.open || S.ob) return;
-    const st = openStage(), seen = S.openSeen || 0;
-    for (let k = seen + 1; k <= st; k++) { cheer(k === 3 ? 'You are invited!' : 'Unlocked', OPEN_SAY[k], k === 3 ? '🎟️' : '🔓'); if (k === 2) S.markers.push(PB.newMarker(S.nextMk++, 0, 'm1')); }
-    if (st > seen) S.openSeen = st;
+    const st = openStage(), k = (S.openSeen || 0) + 1; if (k > st) return false;
+    cheer(k === 3 ? 'You are invited!' : 'Unlocked', OPEN_SAY[k], k === 3 ? '🎟️' : '🔓'); if (k === 2) S.markers.push(PB.newMarker(S.nextMk++, 0, 'm1'));
+    S.openSeen = k; return true;
   }
   function singleGo() {
     if (!S || S.tour || openStage() >= 3 || !lineupFor(3)) return;
@@ -682,8 +683,9 @@
   function checkLad() {
     if (!S || S.ob) return;
     if (!S.lad) { baselineLad(); return; }
-    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; ui.toasts.push('L:' + r.k); cheer('Unlocked', [r.n, r.gives], '🔓'); } });
-    openCheck();
+    // The gold strip announces a ladder rung; the full pop-up is kept for the opening, one stage per win (Tray 12/29: a trickle, not "bam, bam, bam").
+    LADDER.forEach(r => { if (S.lad[r.k] == null && r.ok()) { S.lad[r.k] = S.week || 1; ui.toasts.push('L:' + r.k); } });
+    if (!(S.tour && !S.tour.done)) openCheck();
   }
   function ladderCard() {
     const next = LADDER.find(r => !r.ok()), done = LADDER.filter(r => r.ok()).length;
