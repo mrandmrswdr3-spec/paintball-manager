@@ -229,11 +229,12 @@
     const u = A.user();
     if (!u) return `<div class="card soft"><div class="eyebrow">Leaderboard</div><div class="muted">Sign in to see how your team ranks against other players.</div></div>`;
     const all = board.rows.concat(CPU).sort((a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating);
-    const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${board.open && board.state === 'ok' ? board.rows.length + ' player' + (board.rows.length === 1 ? '' : 's') + ' · ' + CPU.length + ' CPU teams' : 'See how you rank'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Hide' : 'Open'}</button></div>`;
-    if (!board.open) return `<div class="card soft">${head}</div>`;
+    if (!board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
+    const mineI = all.findIndex(r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot);
+    const head = `<div class="row"><div><div class="eyebrow">Leaderboard</div><b>${mineI >= 0 ? 'You are ' + (mineI + 1) + ' of ' + all.length : 'Top five'}</b></div><button class="btn small ghost" data-act="board-toggle">${board.open ? 'Top 5' : 'All'}</button></div>`;
     const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
-      : all.map((r, i) => `<div class="lbrow${r.user_id === u.id && (+r.slot || 1) === PBStore.slot ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
-    return `<div class="card soft">${head}<div class="muted">Ranked by biggest title won, then titles, then wins. Teams marked CPU are computer teams.</div>${body}</div>`;
+      : all.map((r, i) => !board.open && i >= 5 && i !== mineI ? '' : `<div class="lbrow${r.user_id === u.id && (+r.slot || 1) === PBStore.slot ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
+    return `<div class="card soft" id="boardcard">${head}${board.open ? '<div class="muted">Ranked by biggest title won, then titles, then wins. Teams marked CPU are computer teams.</div>' : ''}${body}</div>`;
   }
   // Team slots: one player, up to three teams. Switching saves this team, then loads the other one.
   const slots = { state: '', rows: [] };
@@ -478,6 +479,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 65, t: 'A cleaner HQ', d: 'The week card, team practice and the trophy card are off HQ. The trophy case is at the Complex. The week\'s profit and loss reads top to bottom. The leaderboard shows the top five.' },
     { v: 64, t: 'Six new 3D maps', d: 'Tire Yard, Rec Ball, Pipe Works, Timber Fort, The Arena and World Stage are in the 3D map list.' },
     { v: 63, t: 'Thirteen tournaments', d: 'Seven new tournaments sit between the big six, each with its own team size and map. Win one to open the next.' },
     { v: 62, t: 'Your day is on Team', d: 'Team says what day it is. Train, Work or Rest is the whole team\'s day. Tap a player to set him differently. The coach\'s word sits under the player it is about.' },
@@ -1181,6 +1183,12 @@
         cx3.cam.position.set(Math.sin(cx3.ang) * cx3.R, cx3.H, Math.cos(cx3.ang) * cx3.R); cx3.cam.lookAt(0, 3, 0); cx3.r.render(cx3.scene, cx3.cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
     } catch (e) { cx3.bad = true; }
   }
+  function trophyCase() {
+    const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('') + TSTEPS.map(x => stepWon(x.id) ? `<span class="tag gold">${esc(x.name)} ×${S.steps[x.id]}</span>` : '').join('');
+    return `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
+        ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here.</div>'}
+        <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>`;
+  }
   function viewComplex() {
     const open = cxOpen(), jobs = cxJobs(), crew = cxCrew(), sel = CX[ui.cxSel] ? ui.cxSel : (jobs[0] ? jobs[0].k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
     const spots = { stands: [29, 37, 42, 14], field: [27, 53, 46, 29], gym: [4, 53, 17, 26], shop: [79, 53, 17, 26], conc: [38, 85, 24, 8] };
@@ -1239,25 +1247,23 @@
     // The HQ cards by name. The page runs in the order of the week (12/28): what the staff bring, the plan, practice,
     // then the day's result; money and the rest after. The 3D card is gone from HQ: 3D is offered at the match.
     const P = {
-      news: `${S.ob || ui.tour >= 0 ? '' : newsCard()}`,
+      news: `${S.ob || ui.tour >= 0 ? '' : (c => c ? '<div class="newsover"><div class="newsbox">' + c + '</div></div>' : '')(newsCard())}`,
       review: `${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
       opened: `${openedCard()}`,
       lost: `${lostCard() || backupCard()}`,
       money: `${moneyCard()}`,
       books: `${booksCard()}`,
       pnl: `${pnlCard()}`,
-      week: `${weekStrip()}`,
+      week: '',
       table: `${lgTableCard()}`,
       meeting: `${t ? '' : meetingCard()}`,
       main: `${prepping() ? (weekOn() ? todayHQ() + '<details class="restrows byhand"' + (ui.prepOpen ? ' open' : '') + '><summary>Set every player by hand</summary>' + prepCard() + '</details>' : prepCard()) : '<div class="card">' + next + '</div>'}`,
-      prac: `${t ? '' : pracCard()}`,
+      prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t ? '' : dayLogCard()}`,
       ladder: `${ladderCard()}`,
       ach: `${achCard()}`,
-      trophy: `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
-        ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here.</div>'}
-        <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>`,
+      trophy: '',
       board: `${boardCard()}`,
       signin: `${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`,
     };
@@ -1884,7 +1890,10 @@
         ${w.cap || w.sold ? `<div class="eyebrow">Bought to keep · not in the profit${w.cap ? ' · ' + money(w.cap) : ''}</div>${group('out', isCap)}${group('in', c => c === 'Gear sold')}` : ''}`
       : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Merchandise', p.merch) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
     const top = it ? `Revenue ${money(w.rev)}${w.cogs ? ' · COGS ' + money(w.cogs) : ''} · Expenses ${money(w.exp)}` : `Revenue ${money(inn)} · Expenses ${money(out)}`;
-    return `<div class="card soft"><div class="row"><div><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><b>${top}</b><div style="color:${net >= 0 ? 'inherit' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit ' : 'Net loss '}${money(Math.abs(net))}</b></div></div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
+    const line = (l, v) => `<div class="row"><span>${l}</span><b>${money(v)}</b></div>`;
+    return `<div class="card soft" id="pnlcard"><div class="row"><div class="eyebrow">Profit and loss${p.week ? ' · week ' + p.week : ''}</div><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Statement'}</button></div>
+      ${line('Revenue', it ? w.rev : inn)}${it && w.cogs ? line('Cost of goods', w.cogs) : ''}${line('Expenses', it ? w.exp : out)}
+      <div class="row netrow" style="color:${net >= 0 ? 'var(--good, #1b7a3a)' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b>${money(Math.abs(net))}</b></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
       ${detail}</div>`;
   }
@@ -2813,7 +2822,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() + (S.ob || ui.tour >= 0 ? '' : trophyCase()) : tab === 'own' ? viewOwner() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
