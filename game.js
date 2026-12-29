@@ -481,6 +481,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 72, t: 'Player cards', d: 'A player opens as a card: his picture in your colours, his rating, and a border that grows from Rookie to Pro, Star and Legend. Name and look is a button on the card.' },
     { v: 71, t: 'Small fixes', d: 'In 3D, a win with another round to play says Next match and goes straight to it. Flankers go to where they last saw you. Fewer words on the cards: tap a stat for more.' },
     { v: 70, t: 'Padlocks, and a helper', d: 'Locked things show a padlock that says what opens them. New teams: team gear, fans, the complex and research open one at a time. Lose three times running at one event and a free helper offers to join.' },
     { v: 69, t: 'The Team page runs the day', d: 'Tap a player on the field to set his day and what he trains. Flags show who needs rest. The by-hand list moved here too. Mood shows from day one.' },
@@ -1800,13 +1801,14 @@
       ${m ? '<div class="muted">' + PB.PART_SLOTS.map(k => PB.SLOT_LABEL[k] + ': <b>' + esc(PB.ITEM[m[k]].name) + '</b>').join('<br>') + '</div>' : ''}
       <div class="muted">Team gear: <b>${PB.GEAR.cleats.levels[S.gear.cleats]}</b>, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
       <button class="btn small ghost" data-act="go-shop" data-mk="${m ? m.id : 0}" style="align-self:flex-start">${m ? 'Upgrade this marker in the Gear room ›' : 'Buy him a marker in the Gear room ›'}</button></div>`;
-    const sub = subFor(p), armed = ui.armed === 'rel' + p.id;
-    const release = lookCard(p) + `<div class="card soft"><div class="eyebrow">Release</div>
+    const sub = subFor(p), armed = ui.armed === 'rel' + p.id, ov = PB.ovr(p), tier = ov >= 85 ? { c: 't3', n: 'Legend' } : ov >= 70 ? { c: 't2', n: 'Star' } : ov >= 55 ? { c: 't1', n: 'Pro' } : { c: 't0', n: 'Rookie' };
+    const release = `<div class="card soft"><div class="eyebrow">Release</div>
       ${S.players.length <= fmtN() ? '<div class="muted">You need ' + (fmtN() > 3 ? fmtN() + ' players for this tournament' : 'three players') + '. Sign a replacement from Recruits on the Team tab first.</div>'
         : `<div class="muted">${sl >= 0 ? esc(first(sub.name)) + ' comes off the bench to play ' + PB.SLOT_NAME[role] + '.' : 'He is on the bench, so the lineup does not change.'} His marker goes back to the gear bag.</div>
           <button class="btn small ${armed ? '' : 'ghost'}" data-act="release" data-id="${p.id}" style="align-self:flex-start">${armed ? 'Tap again to release ' + esc(first(p.name)) : 'Release ' + esc(first(p.name)) + ' from the team'}</button>`}</div>`;
     return `<button class="btn small ghost" data-act="close-player" style="align-self:flex-start">‹ All players</button>
-      <div class="card"><div class="row"><div><span class="slot">${role ? PB.SLOT_NAME[role] : 'Bench'}</span><br><span class="pname" style="font-size:21px">${esc(p.name)}</span> <button class="numbtn" data-act="num-open" aria-label="Change his number">#${p.num || ''}</button>${info('pcard')}</div><span class="big" style="font-size:44px">${PB.rating([eff])}</span></div>
+      <div class="card pcard ${tier.c}"><div class="pc-art" style="background:linear-gradient(165deg,${S.color} 0%,${S.color} 38%,#14171a 100%)"><span class="pc-team">${esc(S.name)}</span><span class="pc-tier">${tier.n}</span><span class="big pc-ovr">${PB.rating([eff])}</span>${figure(p, 150)}<button class="pc-edit" data-act="look-open" data-id="${ui.lookId === p.id ? 0 : p.id}">✎ Name and look</button></div>
+        <div class="row"><div><span class="slot">${role ? PB.SLOT_NAME[role] : 'Bench'}</span><br><span class="pname" style="font-size:21px">${esc(p.name)}</span> <button class="numbtn" data-act="num-open" aria-label="Change his number">#${p.num || ''}</button>${info('pcard')}</div></div>
         ${ui.numOpen ? `<div class="numrow"><label for="num-in">His number, 1 to 99<input type="number" id="num-in" min="1" max="99" inputmode="numeric" value="${p.num || ''}"></label><button class="btn small go" data-act="num-save">Save</button></div><div class="muted">If a teammate already wears it, they swap.</div>` : ''}
         <div>${prefTag(p)} ${role && p.pref === role ? '<span class="tag you">+' + PB.ROLE_BONUS + ' in position</span>' : ''} ${jobTag(p)}</div>
         ${statRows(p, eff)}
@@ -1815,6 +1817,7 @@
         <div class="muted"><b>${hl.name}</b>${fd === 0 ? '' : ': <b>' + (fd > 0 ? '+' : '') + fd + '</b> on every stat (' + [moodOn() && ml.d ? 'mood' : '', hl.d ? 'health' : ''].filter(Boolean).join(' and ') + ')'}${injOn() && !p.inj ? ' · injury risk ' + Math.max(1, Math.round(PB.injuryRisk(p, injCare()) * 100)) + '% a match' : ''}</div>
         ${p.inj ? `<div class="chip down" style="white-space:normal;text-align:left"><b>${esc(p.inj.n)}</b>: ${STAT_LONG[p.inj.k]} −${PB.INJ.pen} for ${wks(p.inj.w)}. ${PB.INJ.restDays} Rest days in a week heal a week more${p.inj.r ? ' (' + p.inj.r + ' so far)' : ''}. Playing on it can make it worse.</div>` : ''}
 </div>
+      ${ui.lookId === p.id ? lookCard(p) : ''}
       ${playerCard(p, role)}
       ${well}${week}${gear}${release}`;
   }
