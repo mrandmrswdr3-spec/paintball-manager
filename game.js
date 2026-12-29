@@ -2640,7 +2640,7 @@
     return `<div class="daystrip">${Array.from({ length: D }, (_, i) => box(i)).join('')}<div class="daybox fix"><small>Sat</small><b>${end}</b></div></div>`;
   }
   const weekOn = () => !!S && !S.ob && ui.tour < 0 && (S.week || 1) >= 2;
-  function dayBar() { return weekOn() ? `<div class="daybar" id="daybar">${dayBoxes()}</div>` : ''; }   // the top of every page but HQ, which has the card
+  function dayBar() { return weekOn() ? `<div class="daybar" id="daybar">${dayBoxes()}</div>` : ''; }   // the top of the pages where a day gets spent: Team, Events, Complex. HQ has the card; Gear spends no days
   function weekStrip() {
     if (!weekOn()) return '';
     const left = daysLeft(), D = PB.PREP_DAYS, pick = ui.could;
@@ -2717,7 +2717,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? dayBar() + viewTeam() : tab === 'shop' ? dayBar() + viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? dayBar() + viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? dayBar() + viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? dayBar() + viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
