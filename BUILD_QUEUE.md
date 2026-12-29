@@ -949,3 +949,11 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Tray: once the week flow is built, release it so he can click through it; then he decides whether it stays or is rolled back.
 - Tray: 'When we release it, everything': the release includes the week flow, the held innate limits (10%) and the 3D marker.
 - Events page (Tray, playing v105): "It's a mess." "I don't know what to do, and everything's grayed out or unclickable." Cause to confirm with him: prep days left, so every entry button is disabled ("Finish prep week first"). Fix proposed: a banner at the top of Events while prep days remain, with a button that runs them there. He wants to talk the Events page through.
+
+## Events page: Tray's walk-through (12/28 night, by voice). Not built. Needs one confirming pass before building: it changes how a week works.
+- What he saw: "Finish prep week first" on everything because the HQ days were not run. The team size row (3, 5, 7, 10) at the top "is just kind of odd, and I don't know why you would click it". The season card shows but nothing can be done. Backyard Brawl sits apart at the top and the other tournaments at the bottom; "can't really tell what order they go in".
+- League table: belongs on HQ ("put season rankings on that HQ tab"), not Events.
+- Hosting: he likes the projected crowd, but wants a RANGE, not exact numbers ("nobody really knows what happens... this is the projection").
+- Rule: the season is its own thing and is capped by weeks. Tournaments are available whenever they are open to you, not capped by the week. You can always host a tournament.
+- Days as the budget (he agreed with this on the call: "Everything costs days. You can enter a tournament, you can rest, you can work, you can train. But there's only so many days in the week." "Build that in however the tournament workflow works the best."): entering a tournament costs days; hosting one takes 3 or 4 days "because you got to prep for it".
+- Open before building: how many days a week has, what each thing costs, whether the league match is a fixed day, and what happens to the 5-day prep week and the Run buttons.

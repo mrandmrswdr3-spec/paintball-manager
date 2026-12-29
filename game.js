@@ -1033,6 +1033,55 @@
       ${part('stands', 104, 104, 152, 38, 'SEATING', stands)}${ppl}${part('field', 96, 150, 168, 78, 'FIELD LOT', field)}${part('gym', 14, 150, 62, 70, 'GYM', gym)}${part('shop', 284, 150, 62, 70, 'PRO SHOP', shop)}${part('conc', 146, 240, 68, 18, 'FOOD', conc)}
     </svg>`;
   }
+  /* ---------- The marker, in 3D ----------
+     The gear room shows the marker as a metal model on a turntable: it turns by itself, and a drag spins it. The 3D code
+     is fetched only when the gear room is open. A device that cannot draw it keeps the flat drawing. */
+  const mk3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: -0.5, drag: null, rest: 0, last: 0 };
+  function mk3Mount() {
+    const host = document.getElementById('mk3d');
+    if (!host) { if (mk3.raf) { cancelAnimationFrame(mk3.raf); mk3.raf = 0; } return; }
+    if (mk3.bad || !window.WebGLRenderingContext) return;
+    if (!mk3.mod) {
+      if (mk3.busy) return; mk3.busy = true;
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798505189')])
+        .then(m => { mk3.mod = { T: m[0], build: m[1].buildMarker, studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
+        .catch(() => { mk3.bad = true; mk3.busy = false; });
+      return;
+    }
+    const T = mk3.mod.T, m = S.markers.find(x => String(x.id) === host.dataset.mk); if (!m) return;
+    try {
+      if (!mk3.r) {
+        const r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setClearColor(0x000000, 0);
+        r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+        const scene = new T.Scene(); scene.environment = mk3.mod.studio(T, r);
+        const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(-6, 14, 10); scene.add(key);
+        const rim = new T.DirectionalLight(0xffffff, 0.9); rim.position.set(8, 4, -12); scene.add(rim); mk3.rim = rim;
+        const table = new T.Mesh(new T.CylinderGeometry(11, 11.6, 0.5, 64), new T.MeshStandardMaterial({ color: 0x15181c, metalness: 0.9, roughness: 0.35 })); table.position.y = -7.4; scene.add(table);
+        const ring = new T.Mesh(new T.TorusGeometry(10.6, 0.09, 8, 96), new T.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = -7.12; scene.add(ring); mk3.ring = ring;
+        const cam = new T.PerspectiveCamera(26, 2, 1, 200); mk3.r = r; mk3.scene = scene; mk3.cam = cam; mk3.group = null; mk3.pivot = new T.Group(); scene.add(mk3.pivot);
+        const el = r.domElement; el.style.touchAction = 'pan-y'; el.style.cursor = 'grab'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'The marker in 3D. Drag to turn it.');
+        el.addEventListener('pointerdown', e => { mk3.drag = e.clientX; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+        el.addEventListener('pointermove', e => { if (mk3.drag == null) return; mk3.ang += (e.clientX - mk3.drag) * 0.012; mk3.drag = e.clientX; });
+        const end = () => { mk3.drag = null; mk3.rest = Date.now() + 2500; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      }
+      const el = mk3.r.domElement; if (el.parentNode !== host) { host.textContent = ''; host.appendChild(el); host.classList.add('on3d'); }
+      const ix = k => Math.max(0, PB.CATALOG[k].findIndex(x => x.id === m[k]));
+      const o = { bi: Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)), b: ix('barrel'), f: ix('feeder'), t: ix('trigger'), k: ix('tank'), color: S.color, sel: host.dataset.sel || '' };
+      const sig = JSON.stringify(o);
+      if (sig !== mk3.sig) {
+        if (mk3.group) { mk3.pivot.remove(mk3.group); mk3.group.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); }
+        mk3.group = mk3.mod.build(T, o); mk3.pivot.add(mk3.group); mk3.sig = sig;
+        mk3.rim.color.set(S.color); mk3.ring.material.color.set(S.color);
+        mk3.len = mk3.group.userData.size.x;
+      }
+      const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(Math.min(380, Math.max(190, w * 0.46)));
+      if (mk3.w !== w) { mk3.w = w; mk3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; mk3.cam.aspect = w / h; mk3.cam.updateProjectionMatrix(); }
+      if (!mk3.raf) { const loop = ts => { mk3.raf = requestAnimationFrame(loop); if (!document.getElementById('mk3d')) { cancelAnimationFrame(mk3.raf); mk3.raf = 0; return; }
+        const dt = Math.min(0.1, mk3.last ? (ts - mk3.last) / 1000 : 0.016); mk3.last = ts; if (mk3.drag == null && Date.now() > mk3.rest) mk3.ang += dt * 0.35;
+        mk3.pivot.rotation.y = mk3.ang; const d = (mk3.len || 26) * 1.55; mk3.cam.position.set(0, d * 0.2, d); mk3.cam.lookAt(0, -1.2, 0); mk3.r.render(mk3.scene, mk3.cam); }; mk3.last = 0; mk3.raf = requestAnimationFrame(loop); }
+    } catch (e) { mk3.bad = true; }
+  }
+
   /* ---------- The complex, in 3D ----------
      The Complex page shows the same model the 3D game puts round your home field. The 3D code is fetched only when
      that page is opened. A device that cannot draw it keeps the flat picture. */
@@ -1880,7 +1929,7 @@
     const cell = (label, val) => `<div class="cell"><span>${label}</span><b>${val}</b></div>`;
     const give = giving ? givePanel(m, owner, 'Put it on the rack') : '';
     const bench = `<div class="bench${ui.carDir ? ' slide' + ui.carDir : ''}" data-swipe="1"><div class="row"><div><b>${esc(mkName(m))}</b><div class="muted">${owner ? 'Carried by ' + esc(owner.name) : 'On the rack, nobody is using it'}</div></div><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : owner ? 'Reassign' : 'Give'}</button></div>
-      ${give}${markerArt(m, seg === 'gear' ? '' : seg)}
+      ${give}<div class="mk3d" id="mk3d" data-mk="${m.id}" data-sel="${seg === 'gear' ? '' : seg}">${markerArt(m, seg === 'gear' ? '' : seg)}</div>
       <div class="statgrid">${cell('Accuracy', '+' + s.acc)}${cell('Fire rate', '+' + s.rof + '%')}${cell('On the run', '+' + Math.round(s.run * 100))}${cell('Stamina', '+' + s.sta)}${cell('Speed', (s.spd > 0 ? '+' : '') + s.spd)}</div>
       ${!giving ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="justify-self:start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc())) + (owner ? ' · ' + esc(first(owner.name)) + ' gets a rental' : '')}</button>` : ''}</div>`;
     ui.carDir = '';   // slide in once, not on every redraw
@@ -2542,7 +2591,7 @@
     if (!rung('t0')) locks.push(lockBox('Fans and the complex', LADDER.find(r => r.k === 't0').when));
     return `<div class="dhead"><div><div class="eyebrow">${lg() ? 'Season ' + lg().yr + ' · week ' + lg().wk + ' of ' + CAL.length : 'Week ' + wk}</div><h1>Headquarters</h1></div></div>
       <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P.review}${P.meeting}${prep ? P.main : ''}${P.prac}${P.daylog}${P.money}</div>
-        <div class="dcol">${P.lost}${P.opened}${P.books}${P.pnl}${P.ach}${P.trophy}${P.board}${locks.join('')}${P.news}${P.signin}</div></div>`;
+        <div class="dcol">${P.lost}${P.opened}${P.books}${P.pnl}${P.ach}${P.trophy}${P.board}${locks.join('')}${P.news}${P.ladder}${P.signin}</div></div>`;
   }
 
   function render() {
@@ -2594,7 +2643,7 @@
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
-    cx3Mount(); kitMount();
+    cx3Mount(); kitMount(); mk3Mount();
   }
   function fitPart(m, k, it) {
     if (!m || !it || it.slot !== k || m[k] === it.id) return false;
@@ -3653,7 +3702,7 @@
       ctx.fillText(M.banner.toUpperCase(), W / 2, H / 2 + 2);
     }
   }
-  window.addEventListener('resize', () => { if (match) draw(); cx3Mount(); });
+  window.addEventListener('resize', () => { if (match) draw(); cx3Mount(); mk3Mount(); });
   window.__match = () => match;   // read-only, for the automated checks
   document.addEventListener('pointerdown', e => {
     const c = e.target && e.target.id === 'field' ? e.target : null; if (!c || !match || match.phase !== 'play' || !match.geo) return;
