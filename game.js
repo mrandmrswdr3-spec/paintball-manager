@@ -478,6 +478,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 55, t: 'Every player has his own limits', d: 'Once you have staff, each player has a ceiling of his own for Speed, Accuracy and Stamina. Good staff lift it a little. A scout gives you a range on a recruit before you sign.' },
+    { v: 54, t: 'The marker, for real', d: 'In the gear room the marker is a metal model on a turntable. Drag it to spin it. New parts change how it looks.' },
+    { v: 53, t: 'A shorter week', d: 'HQ runs in the order of the week. Staff ideas come first with a Not now button, and players who are fine are folded away.' },
     { v: 52, t: 'Built for a computer', d: 'On a computer the menu runs down the left and every page uses the whole screen. Phones are unchanged.' },
     { v: 51, t: 'New things say so', d: 'When a new part of the game opens, HQ tells you and takes you there, with one short tip the first time.' },
     { v: 50, t: 'Name and look', d: 'Open a player to change his name, skin, hair and cut. No two players share a name now.' },
