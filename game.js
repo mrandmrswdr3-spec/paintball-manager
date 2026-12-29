@@ -2628,16 +2628,29 @@
   }
 
   // The week on HQ: five days, what each went on, and what is open to put in the free ones.
-  function weekStrip() {
-    if (!S || S.ob || ui.tour >= 0 || (S.week || 1) < 2) return '';
-    const t = S.tour, D = PB.PREP_DAYS, ev = S.wkEv || {}, left = daysLeft(), L = lg();
+  /* The do is the plan (12/28, Tray): no planning step. Train, work, enter an event: each one spends days, and the
+     week runs along the top of every page so he always sees what is left and what is coming. */
+  const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  function dayBoxes() {
+    const t = S.tour, D = PB.PREP_DAYS, ev = S.wkEv || {}, L = lg();
     const box = i => { const d = i + 1, now = !t && d === S.day, busy = t && t.side && d >= t.d0 && d < t.d0 + t.side, past = d < S.day || (t && !t.side);
-      return `<div class="daybox${now ? ' now' : busy ? ' ev' : past ? ' past' : ''}"><small>Day ${d}</small><b>${ev[d] ? esc(ev[d]) : busy ? (t.friendly ? 'Challenge' : t.host ? 'Hosting' : esc(PB.TIERS[t.tier].name)) : now ? 'Today' : past ? 'Done' : 'Free'}</b></div>`; };
+      return `<div class="daybox${now ? ' now' : busy ? ' ev' : past ? ' past' : ''}"><small>${DAYN[i] || 'Day ' + d}</small><b>${ev[d] ? esc(ev[d]) : busy ? (t.friendly ? 'Challenge' : t.host ? 'Hosting' : esc(PB.TIERS[t.tier].name)) : now ? 'Today' : past ? 'Done' : 'Free'}</b></div>`; };
     const end = L ? (lgKind() === 'L' ? 'League match' : CAL_NAME[lgKind()]) : 'Tournament day';
-    const could = left ? PB.TIERS.map((x, i) => (sideOpen(i) && DAY_COST[i] <= left && S.cash >= feeFor(i, 3) ? `<button class="chipbtn" data-tab="events">${esc(x.name)} · ${DAY_COST[i]} day${DAY_COST[i] === 1 ? '' : 's'}</button>` : '')).join('') + (!hostWhy() ? `<button class="chipbtn" data-tab="events">Host · ${HOST_DAYS} days</button>` : '') + `<button class="chipbtn" data-tab="events">Challenge · ${CHAL_DAYS} day</button>` : '';
+    return `<div class="daystrip">${Array.from({ length: D }, (_, i) => box(i)).join('')}<div class="daybox fix"><small>Sat</small><b>${end}</b></div></div>`;
+  }
+  const weekOn = () => !!S && !S.ob && ui.tour < 0 && (S.week || 1) >= 2;
+  function dayBar() { return weekOn() ? `<div class="daybar" id="daybar">${dayBoxes()}</div>` : ''; }   // the top of every page but HQ, which has the card
+  function weekStrip() {
+    if (!weekOn()) return '';
+    const left = daysLeft(), D = PB.PREP_DAYS, pick = ui.could;
+    const chip = (x, i) => (sideOpen(i) && DAY_COST[i] <= left ? `<button class="chipbtn${pick === i ? ' on' : ''}" data-act="could" data-i="${i}">${esc(x.name)} · ${DAY_COST[i]} day${DAY_COST[i] === 1 ? '' : 's'}</button>` : '');
+    const could = left ? PB.TIERS.map(chip).join('') + (!hostWhy() ? `<button class="chipbtn" data-tab="events">Host · ${HOST_DAYS} days</button>` : '') + `<button class="chipbtn" data-tab="events">Challenge · ${CHAL_DAYS} day</button>` : '';
+    const door = n => { const no = sizeWhy(n), poor = S.cash < feeFor(pick, n);
+      return `<button class="btn ${no || poor ? '' : 'go'}" data-act="enter" data-i="${pick}" data-n="${n}" ${no || poor ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(feeFor(pick, n)) : 'win ' + money(sidePrize(pick, n))}</small></button>`; };
+    const doors = left && pick != null && sideOpen(pick) && DAY_COST[pick] <= left ? `<div class="eyebrow">${esc(PB.TIERS[pick].name)}: enter which division?</div><div class="doors">${PB.SIZES.map(door).join('')}</div>` : '';
     return `<div class="card" id="weekstrip"><div class="row"><div><div class="eyebrow">Your week</div><b>${left} of ${D} days free</b></div></div>
-      <div class="daystrip">${Array.from({ length: D }, (_, i) => box(i)).join('')}<div class="daybox fix"><small>Then</small><b>${end}</b></div></div>
-      ${could ? '<div class="could"><span class="eyebrow">This week you could</span>' + could + '</div>' : ''}</div>`;
+      ${dayBoxes()}
+      ${could ? '<div class="could"><span class="eyebrow">Today you could</span>' + could + '</div>' : ''}${doors}</div>`;
   }
   /* Computer layout (12/28). On a screen 1000 px or wider the menu runs down the left and each page is laid out in
      columns. The cards are the same ones a phone shows: only where they sit changes. Matches, the first-week lesson
@@ -2703,7 +2716,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? viewShop() : tab === 'events' ? viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? dayBar() + viewTeam() : tab === 'shop' ? dayBar() + viewShop() : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? dayBar() + viewComplex() : tab === 'own' ? viewOwner() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
@@ -3401,7 +3414,8 @@
         if (p && S.players.length < PB.MAX_ROSTER && S.cash >= cost) { S.cash -= cost; book('out', 'Player signings', p.name, cost); S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; }
         break;
       }
-      case 'enter': enter(+d.i, +d.n); break;
+      case 'enter': enter(+d.i, +d.n); if (S.tour && tab === 'hq') tab = 'events'; ui.could = null; break;
+      case 'could': ui.could = ui.could === +d.i ? null : +d.i; break;
       case 'chal': chalGo(+d.k); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
