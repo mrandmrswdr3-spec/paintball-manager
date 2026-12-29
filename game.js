@@ -819,7 +819,7 @@
   const potK = (p, k) => potOn() ? (pot(p), PB.potK(p, k, S.staff)) : 1;
   const potGuess = (p, k) => potOn() ? (pot(p), PB.potGuess(p, k, S.staff.scout, u01('guess:' + (S.gid || '') + ':' + p.id + ':' + k))) : null;
   // On a recruit's card: the scout's guess at how far he can go, as a range for each stat. No scout, no line.
-  const scoutLine = p => { const g = ['spd', 'acc', 'sta'].map(k => [k, potGuess(p, k)]); return g[0][1] ? `<div class="muted scoutline">Scout: ${g.map(([k, r]) => STAT[k] + ' ' + r[0] + '–' + r[1]).join(' · ')}</div>` : ''; };
+  const scoutLine = p => { const g = ['spd', 'acc', 'sta'].map(k => [k, potGuess(p, k)]); return g[0][1] ? `<div class="scoutline"><span class="tag line">Scout</span>${g.map(([k, r]) => '<span class="chip">' + STAT[k] + ' ' + r[0] + '–' + r[1] + '</span>').join('')}</div>` : ''; };
   const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
@@ -1192,7 +1192,7 @@
     const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
       ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">Start the next week</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
-      : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]}</h2><div class="muted">You are ${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
+      : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]}</h2><div class="muted">${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
       : `<div class="eyebrow">Tournament day</div><h2>${esc(tier.name)}</h2><div class="muted">${tier.size} teams · Entry ${money(feeFor(S.unlocked))} · Winner takes ${money(tier.prize)}</div><button class="btn go wide" data-tab="events">Pick a tournament</button>`;
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
@@ -1254,7 +1254,7 @@
     const body = open ? shown.map(({ a, i }) => `<div class="advice"><div class="row"><span class="tag ${a.act ? 'you' : ''}">${esc(a.role)}</span><span class="muted">${esc(a.who)}</span></div>
         <div>${esc(a.text)}</div>${a.opts ? a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small" data-act="advice" data-i="${i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') + `<div class="yn">${no(i)}</div>` : a.act && a.label ? `<div class="yn"><button class="btn small go" data-act="advice" data-i="${i}">${esc(a.label)}</button>${no(i)}</div>` : ''}</div>`).join('') : '';
     return `<div class="card" data-tour="meeting"><div class="row"><div><div class="eyebrow">Week ${S.week || 1}</div><h2>Staff meeting</h2></div><button class="btn small ghost" data-act="meet-toggle">${open ? 'Hide' : (todo ? todo + ' idea' + (todo > 1 ? 's' : '') : 'Open')}</button></div>
-      ${open ? '<div class="muted">' + (shown.length ? 'Your staff bring ideas. Some come with choices, and not every choice is a good one.' : 'Nobody has anything for you right now.') + '</div>' : ''}
+      ${open && !shown.length ? '<div class="muted">Nobody has anything for you right now.</div>' : ''}
       ${open && S.moodLog ? '<div class="advice"><div class="row"><span class="tag">Last week in the locker room</span></div><div>' + S.moodLog.map(x => '<b>' + esc(first(x.n)) + '</b> ' + (x.d > 0 ? '+' : '') + x.d + ' mood' + (x.unmet.length ? ' <span class="muted">(missing: ' + esc(x.unmet.join(', ').toLowerCase()) + ')</span>' : '')).join('<br>') + '</div></div>' : ''}${body}</div>`;
   }
 
