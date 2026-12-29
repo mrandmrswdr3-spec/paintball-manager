@@ -478,6 +478,10 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 59, t: 'A truer marker', d: 'The trigger is a thin blade now, barrels stay silver or black, and the best barrel has a slotted tip.' },
+    { v: 58, t: 'Challenge a team', d: 'On Events, pick a team near your rating and play them for pride. One day, no prize.' },
+    { v: 57, t: 'Tournaments in order', d: 'Events lists them one to six. Pick the division when you enter. The league table moved to HQ.' },
+    { v: 56, t: 'Days are your budget', d: 'A week is five days. A tournament, hosting or a challenge can go on any free day and uses days up. HQ shows the week and what would fit.' },
     { v: 55, t: 'Every player has his own limits', d: 'Once you have staff, each player has a ceiling of his own for Speed, Accuracy and Stamina. Good staff lift it a little. A scout gives you a range on a recruit before you sign.' },
     { v: 54, t: 'The marker, for real', d: 'In the gear room the marker is a metal model on a turntable. Drag it to spin it. New parts change how it looks.' },
     { v: 53, t: 'A shorter week', d: 'HQ runs in the order of the week. Staff ideas come first with a Not now button, and players who are fine are folded away.' },
@@ -742,6 +746,15 @@
   const evN = () => { const n = S.evN | 0; return PB.SIZES.indexOf(n) >= 0 && !sizeWhy(n) ? n : 3; };
   const lineupStats = n => { const roles = PB.rolesFor(n || fmtN()); return lineupIds(n).map((id, i) => PB.effective(byId(id), roles[i], S.gear, mkOf(byId(id)), S.staff.tech)); };
   const prizeOf = (i, n) => Math.round(PB.TIERS[i].prize * PB.sizePay(n));
+  /* Days are the budget (12/28). A week has five days. Work, training and rest each take a day; a tournament below the
+     grand ones, hosting, or a challenge can be played on any free day and takes the days listed here. The league match
+     and finals week stay where the season puts them. A side event pays against the days it eats: winning pays about two
+     and a half times what those days of work would have, so entering is a bet. */
+  const DAY_COST = [1, 2, 2], HOST_DAYS = 3, CHAL_DAYS = 1;
+  const daysLeft = () => (S && !S.tour && S.day <= PB.PREP_DAYS ? PB.PREP_DAYS + 1 - S.day : 0);
+  const dayPay = () => S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0);
+  const sideOpen = i => i < DAY_COST.length && i <= S.unlocked;
+  const sidePrize = (i, n) => Math.max(prizeOf(i, n), Math.round(2.5 * dayPay() * DAY_COST[i] * Math.sqrt(PB.sizePay(n)) / 10) * 10);
   const teamRating = n => PB.rating(lineupStats(n));
   const slotOf = id => S.lineup.indexOf(id);
 
@@ -1191,7 +1204,7 @@
     if (ui.books) return viewBooks();
     const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
-      ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">Start the next week</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
+      ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">' + (t.side ? 'Back to the week' : 'Start the next week') + '</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
       : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]}</h2><div class="muted">${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
       : `<div class="eyebrow">Tournament day</div><h2>${esc(tier.name)}</h2><div class="muted">${tier.size} teams · Entry ${money(feeFor(S.unlocked))} · Winner takes ${money(tier.prize)}</div><button class="btn go wide" data-tab="events">Pick a tournament</button>`;
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
@@ -1206,6 +1219,8 @@
       money: `${moneyCard()}`,
       books: `${booksCard()}`,
       pnl: `${pnlCard()}`,
+      week: `${weekStrip()}`,
+      table: `${lgTableCard()}`,
       meeting: `${t ? '' : meetingCard()}`,
       main: `${prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
       prac: `${t ? '' : pracCard()}`,
@@ -1220,7 +1235,7 @@
       signin: `${window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user() ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Not signed in</div><div>Your team is saved on this phone only.</div></div><button class="btn small go" data-tab="acct">Sign in</button></div></div>' : ''}`,
     };
     P.three = '';
-    const order = ['review', 'lost', 'meeting', 'main', 'prac', 'daylog', 'opened', 'money', 'books', 'pnl', 'ach', 'trophy', 'board', 'ladder', 'news', 'signin'];
+    const order = ['review', 'lost', 'week', 'meeting', 'main', 'prac', 'daylog', 'opened', 'money', 'books', 'pnl', 'table', 'ach', 'trophy', 'board', 'ladder', 'news', 'signin'];
     return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
@@ -2219,7 +2234,7 @@
     if (k === 'L') { const r = lgRival(), o3 = lgOpp(3);
       week = `<div class="card" style="border-color:var(--you)"><div class="row"><div><div class="eyebrow">League match ${lgMatchNo()} of 8</div><h3>vs ${esc(r.name)}</h3></div><span class="tag gold">${money(lgPay())} to win</span></div>
         <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(fieldOf(L.div))}</div>
-        <button class="btn go wide" data-act="lg-enter" data-n="${evN()}" ${prep ? 'disabled' : ''}>${prep ? 'Finish prep week first' : 'Play the league match · ' + evN() + ' v ' + evN()}</button></div>`; }
+        <button class="btn go wide" data-act="lg-enter" data-n="${evN()}" ${ui.tour >= 0 ? 'disabled' : ''}>${prep ? 'Run to Friday and play · ' + evN() + ' v ' + evN() : 'Play the league match · ' + evN() + ' v ' + evN()}</button></div>`; }
     else if (k === 'G') week = L.invite != null
       ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>${pos <= 2 ? 'You finished the league in the top two.' : 'Your ' + esc(PB.TIERS[GRAND - 1].name) + ' win this season is your way in.'} Your invitation is below. Win it and you go up a division for certain.</div></div>`
       : `<div class="card soft"><div class="eyebrow">Finals week</div><div>${L.div + 1 < GRAND ? 'Grand tournaments start at the State division. Finish in the top two to move up.' : 'No invitation this season. The top two in the league get one, and so does a ' + esc(PB.TIERS[GRAND - 1].name) + ' winner.'} You finished <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b>. Enter an open tournament, or end the week.</div></div>`;
@@ -2227,9 +2242,9 @@
     const end = k !== 'L' && !S.tour ? `<button class="btn wide" data-act="week-end" ${prep ? 'disabled' : ''}>${prep ? 'Finish the week on HQ first' : 'End the week without a tournament'}</button>` : '';
     return `<div class="row"><h2>Season ${L.yr}${info('league')}</h2><span class="tag you">${DIV_NAME[L.div]} League</span></div>
       <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}.${L.wild ? ' <b>You hold a wild card.</b>' : ''}</div>
-      ${lgStrip()}${week}${end}
-      <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>`;
+      ${lgStrip()}${week}${end}`;
   }
+  const lgTableCard = () => (lg() ? `<div class="card soft" id="lgtable"><div class="eyebrow">League table</div>${lgStandings()}</div>` : '');
   function lgReview() {    // last season's result, on HQ until dismissed
     const z = S.lgLast; if (!z) return '';
     return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Season ${z.yr} is over</div><h2>${['1st', '2nd', '3rd', '4th', '5th'][z.pos - 1]} in the ${DIV_NAME[z.div]} League · ${z.w}–${z.l}</h2>
@@ -2243,7 +2258,7 @@
   const hostName = () => first(S.name) + ' Invitational';
   const hostCtx = () => ({ tier: PB.clamp(lg() ? lg().div : S.unlocked, 0, PB.TIERS.length - 1), fans: S.fans || 0, stands: cxLv('stands'), conc: cxLv('conc') });
   const hostUsed = () => lg() ? !!lg().hosted : !!S.hostWk && (S.week || 1) - S.hostWk < 8;
-  const hostWhy = () => !cxLv('field') ? 'Build a field at your complex first' : prepping() ? 'Finish prep week first' : lg() && lgKind() === 'L' ? 'Not on a league weekend' : lg() && lgKind() === 'G' && lg().invite != null ? 'You are invited to a grand tournament' : hostUsed() ? (lg() ? 'One a season, and this season\'s is done' : 'Wait a few weeks before the next one') : '';
+  const hostWhy = () => !cxLv('field') ? 'Build a field at your complex first' : prepping() && daysLeft() < HOST_DAYS ? 'Needs ' + HOST_DAYS + ' free days' : !prepping() && lg() && lgKind() === 'L' ? 'Not on a league weekend' : lg() && lgKind() === 'G' && lg().invite != null ? 'You are invited to a grand tournament' : hostUsed() ? (lg() ? 'One a season, and this season\'s is done' : 'Wait a few weeks before the next one') : '';
   function hostCard() {
     if (!cxOpen()) return '';
     const why = hostWhy();
@@ -2261,12 +2276,31 @@
       ${why ? '<div class="muted"><b>' + why + '.</b></div>' : ''}
       ${go(evN())}</div>`;
   }
+  // Challenge a team off the leaderboard: one free day, the computer runs their side, nothing but pride at stake.
+  // The server keeps a team's name and rating, not its players, so the squad is built to that team's strength.
+  function chalRows() { const u = window.PBAuth && window.PBAuth.user && window.PBAuth.user(); const mine = r => u && r.user_id === u.id;
+    return board.rows.filter(r => !mine(r)).concat(CPU).filter(r => r && r.name).sort((a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating())).slice(0, 4); }
+  function chalCard() {
+    if ((S.week || 1) < 2) return '';
+    const left = daysLeft(), rows = chalRows();
+    return `<div class="card soft" id="chalcard"><div class="row"><div><div class="eyebrow">Challenge a team</div><b>${CHAL_DAYS} day · for pride</b></div></div>
+      ${rows.map((r, k) => `<div class="row"><span><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''} <span class="muted">rated ${r.rating}</span></span><button class="btn small ${left >= CHAL_DAYS ? 'go' : ''}" data-act="chal" data-k="${k}" ${left >= CHAL_DAYS ? '' : 'disabled'}>Challenge</button></div>`).join('')}
+      ${left >= CHAL_DAYS ? '' : '<div class="muted">Needs a free day.</div>'}</div>`;
+  }
+  function chalGo(k) {
+    const r = chalRows()[k], n = evN(); if (!r || S.tour || daysLeft() < CHAL_DAYS || !lineupFor(n)) return;
+    let ti = 0; PB.TIERS.forEach((t, i) => { if (Math.abs(t.rating - r.rating) < Math.abs(PB.TIERS[ti].rating - r.rating)) ti = i; });
+    const opp = PB.genOpponents(R, PB.TIERS[ti], 1, n)[0]; opp.name = r.name;
+    S.tour = { tier: ti, n, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }, opp], rounds: [], done: false, result: null, champ: '', friendly: true, side: CHAL_DAYS, d0: S.day };
+    S.last = null; S.dayLog = null; rollRound();
+  }
   function hostGo(n) {
-    n = PB.SIZES.indexOf(n) >= 0 ? n : 3; if (hostWhy() || S.tour || sizeWhy(n) || !lineupFor(n)) return;
+    const wasPrep = prepping(); n = PB.SIZES.indexOf(n) >= 0 ? n : 3; if (hostWhy() || S.tour || sizeWhy(n) || !lineupFor(n)) return;
     const c = PB.hostPick(ui.host), p = PB.hostPlan(c, hostCtx()), need = p.cost + p.purse; if (S.cash < need) return;
     S.cash -= need; tally('fee', need); if (p.cost) book('out', 'Hosting', 'Referees, field and visiting teams', p.cost); book('out', 'Hosting', 'Purse set aside', p.purse);
     const tier = Object.assign({}, PB.TIERS[p.tier], { size: p.size });
     S.tour = { tier: p.tier, n, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, p.size - 1, n)), rounds: [], done: false, result: null, champ: '', host: { name: hostName(), size: p.size, c, plan: p } };
+    if (wasPrep) { S.tour.side = HOST_DAYS; S.tour.d0 = S.day; }
     if (lg()) lg().hosted = 1; S.hostWk = S.week || 1; S.last = null; S.dayLog = null;
     rollRound();
   }
@@ -2306,21 +2340,24 @@
     if (L && kind === 'G' && L.invite != null && !L.champ && !S.tour) { const g0 = lgGrand(); if (g0 != null && g0 < L.invite) { L.invite = g0; save(); } }
     const nSel = evN();
     // One team size for the week, picked once. Every entry button below is for that size.
-    const sizes = `<div class="hostrow sizepick"><span class="eyebrow">Team size</span><div class="hostopts n4">${PB.SIZES.map(k => { const why = sizeWhy(k); return `<button data-act="ev-n" data-n="${k}" aria-pressed="${nSel === k}" ${why ? 'disabled' : ''}><b>${k} v ${k}</b>${why ? `<small>${why}</small>` : ''}</button>`; }).join('')}</div></div>`;
-    return sizes + (L ? lgCard() + `<h2>Tournaments${info('tourn')}</h2><p class="muted" style="margin:0">${kind === 'L' ? 'League week: open tournaments are closed.' : 'Open tournaments are on this week.'}${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`
-      : `<h2>Tournaments</h2><p class="muted" style="margin:0">Your team rating is <b>${rating}</b>. Win one to unlock the next.${prep ? ' <b>Prep week has ' + left + ' day' + (left === 1 ? '' : 's') + ' left</b>, so finish it on the HQ tab first.' : ''}</p>`) + hostCard() + PB.TIERS.map((t, i) => {
-      const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, shut = L && (kind === 'L' || (grand && !invited));
+    const sizes = `<div class="hostrow sizepick"><span class="eyebrow">Size for league, hosting, challenges</span><div class="hostopts n4">${PB.SIZES.map(k => { const why = sizeWhy(k); return `<button data-act="ev-n" data-n="${k}" aria-pressed="${nSel === k}" ${why ? 'disabled' : ''}><b>${k} v ${k}</b>${why ? `<small>${why}</small>` : ''}</button>`; }).join('')}</div></div>`;
+    const cap = (L ? '' : 'Win one to unlock the next. ') + (prep ? '<b>' + left + ' day' + (left === 1 ? '' : 's') + ' free this week.</b> A tournament uses days.' : '');
+    return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + PB.TIERS.map((t, i) => {
+
+      const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, side = prep && sideOpen(i), cost = DAY_COST[i] || 0, shut = !side && (prep || (L && (kind === 'L' || (grand && !invited))));
       const locked = L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked;
-      const btn = n => { const poor = S.cash < feeFor(i, n);
-        return `<button class="btn ${locked ? '' : 'go'} wide" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || prep || shut ? 'disabled' : ''}>${prep ? 'Finish prep week first' : poor ? 'Need ' + money(feeFor(i, n)) : 'Enter ' + n + ' v ' + n + ' · win ' + money(prizeOf(i, n))}</button>`; };
+      const few = side && cost > left, win = n => (side ? sidePrize(i, n) : prizeOf(i, n));
+      const btn = n => { const poor = S.cash < feeFor(i, n), no = sizeWhy(n);
+        return `<button class="btn ${locked || no ? '' : 'go'}" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || shut || few || no ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(feeFor(i, n)) : 'win ' + money(win(n))}</small></button>`; };
+      const door = shut ? `<button class="btn wide" disabled>${prep ? (grand ? 'Finals week only' : 'Not open to you yet') : 'Not this week'}</button>` : few ? `<button class="btn wide" disabled>Needs ${cost} free days</button>` : `<div class="eyebrow">Enter which division?</div><div class="doors">${PB.SIZES.map(btn).join('')}</div>`;
       return `<div class="card ${locked ? 'soft' : ''}">
-        <div class="row"><h3>${esc(t.name)}</h3>${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
+        <div class="row"><h3><span class="tnum">${i + 1}</span>${esc(t.name)}</h3>${!locked && cost && prep ? `<span class="tag you">${cost} day${cost === 1 ? '' : 's'}</span>` : ''}${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
         <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
         ${L && i === GRAND - 1 && lgGrand() != null ? (L.wild ? '<div><span class="tag gold">Wild card won this season</span></div>' : '<div><span class="tag gold">Wild card</span> Win it this season and you are invited to the ' + esc(PB.TIERS[lgGrand()].name) + '.</div>') : ''}
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
-        ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : btn(nSel)}</div>`;
-    }).join('');
+        ${locked ? `<button class="btn wide" disabled>${grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : door}</div>`;
+    }).join('') + sizes + hostCard() + chalCard();
   }
 
   function lastCard() {
@@ -2346,7 +2383,7 @@
         <div class="title">${won ? '<em>League win</em>' : 'League loss'}</div>
         ${lastCard()}
         <div class="card soft"><div class="eyebrow">League table · ranked by win rate</div>${lgStandings()}</div>
-        <button class="btn go wide" data-act="finish">Back to HQ</button>`;
+        <button class="btn go wide" data-act="finish">${t.side ? 'Back to the week' : 'Back to HQ'}</button>`;
     }
     if (t.done) {
       const champ = t.result === 'champ';
@@ -2357,7 +2394,7 @@
         ${champ && t.host ? '<p style="margin:0">You won your own tournament.</p>' : champ ? `<p style="margin:0">${money(t.paid != null ? t.paid : prizeOf(t.tier, t.n))} prize money is in the bank.${unlockedNew ? ' <b>' + esc(PB.TIERS[t.tier + 1].name) + '</b> is now unlocked.' : ''}${t.tier === PB.TIERS.length - 1 ? ' You won the biggest event in paintball.' : ''}</p>${t.cup ? `<div class="card" style="border-color:var(--gold)"><div class="cup">${cupArt(t.cup)}</div><div class="eyebrow" style="text-align:center">Season ${t.cup} champions</div><div style="text-align:center">The cup is in your trophy case. <b>Season ${t.cup + 1}</b> starts now: every team is better and the prize money is bigger.</div></div>` : ''}` : `<p style="margin:0">${esc(t.champ)} took the title. Upgrade, train, and come back.</p>`}
         ${lastCard()}
         <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}</div></div>
-        <button class="btn go wide" data-act="finish">Back to HQ</button>`;
+        <button class="btn go wide" data-act="finish">${t.side ? 'Back to the week' : 'Back to HQ'}</button>`;
     }
     const opp = t.entrants[1], rn = t.league ? 'League match' : PB.roundName(tier.size, t.round), mine = teamRating();
     const upcoming = [];
@@ -2590,6 +2627,18 @@
     go('hq');
   }
 
+  // The week on HQ: five days, what each went on, and what is open to put in the free ones.
+  function weekStrip() {
+    if (!S || S.ob || ui.tour >= 0 || (S.week || 1) < 2) return '';
+    const t = S.tour, D = PB.PREP_DAYS, ev = S.wkEv || {}, left = daysLeft(), L = lg();
+    const box = i => { const d = i + 1, now = !t && d === S.day, busy = t && t.side && d >= t.d0 && d < t.d0 + t.side, past = d < S.day || (t && !t.side);
+      return `<div class="daybox${now ? ' now' : busy ? ' ev' : past ? ' past' : ''}"><small>Day ${d}</small><b>${ev[d] ? esc(ev[d]) : busy ? (t.friendly ? 'Challenge' : t.host ? 'Hosting' : esc(PB.TIERS[t.tier].name)) : now ? 'Today' : past ? 'Done' : 'Free'}</b></div>`; };
+    const end = L ? (lgKind() === 'L' ? 'League match' : CAL_NAME[lgKind()]) : 'Tournament day';
+    const could = left ? PB.TIERS.map((x, i) => (sideOpen(i) && DAY_COST[i] <= left && S.cash >= feeFor(i, 3) ? `<button class="chipbtn" data-tab="events">${esc(x.name)} · ${DAY_COST[i]} day${DAY_COST[i] === 1 ? '' : 's'}</button>` : '')).join('') + (!hostWhy() ? `<button class="chipbtn" data-tab="events">Host · ${HOST_DAYS} days</button>` : '') + `<button class="chipbtn" data-tab="events">Challenge · ${CHAL_DAYS} day</button>` : '';
+    return `<div class="card" id="weekstrip"><div class="row"><div><div class="eyebrow">Your week</div><b>${left} of ${D} days free</b></div></div>
+      <div class="daystrip">${Array.from({ length: D }, (_, i) => box(i)).join('')}<div class="daybox fix"><small>Then</small><b>${end}</b></div></div>
+      ${could ? '<div class="could"><span class="eyebrow">This week you could</span>' + could + '</div>' : ''}</div>`;
+  }
   /* Computer layout (12/28). On a screen 1000 px or wider the menu runs down the left and each page is laid out in
      columns. The cards are the same ones a phone shows: only where they sit changes. Matches, the first-week lesson
      and the sign-up pages keep the phone column. */
@@ -2605,8 +2654,8 @@
     if (wk < 2) locks.push(lockBox('The books', 'Week 2'));
     if (!rung('t0')) locks.push(lockBox('Fans and the complex', LADDER.find(r => r.k === 't0').when));
     return `<div class="dhead"><div><div class="eyebrow">${lg() ? 'Season ' + lg().yr + ' · week ' + lg().wk + ' of ' + CAL.length : 'Week ' + wk}</div><h1>Headquarters</h1></div></div>
-      <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P.review}${P.meeting}${prep ? P.main : ''}${P.prac}${P.daylog}${P.money}</div>
-        <div class="dcol">${P.lost}${P.opened}${P.books}${P.pnl}${P.ach}${P.trophy}${P.board}${locks.join('')}${P.news}${P.ladder}${P.signin}</div></div>`;
+      <div class="drow"><div class="dcol w2"><div class="card hero">${next}</div>${P.review}${P.week}${P.meeting}${prep ? P.main : ''}${P.prac}${P.daylog}${P.money}</div>
+        <div class="dcol">${P.lost}${P.opened}${P.table}${P.books}${P.pnl}${P.ach}${P.trophy}${P.board}${locks.join('')}${P.news}${P.ladder}${P.signin}</div></div>`;
   }
 
   function render() {
@@ -2694,11 +2743,14 @@
   /* ---------- Actions ---------- */
   function enter(i, n) {
     const tier = PB.TIERS[i]; n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
-    if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
-    else if (i > S.unlocked) return;
-    if (S.cash < feeFor(i, n) || S.tour || prepping() || sizeWhy(n) || !lineupFor(n)) return;
+    const side = prepping() && sideOpen(i) ? DAY_COST[i] : 0;          // played on free days this week; the week goes on afterwards
+    if (prepping() && (!side || side > daysLeft())) return;
+    if (!side) { if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
+      else if (i > S.unlocked) return; }
+    if (S.cash < feeFor(i, n) || S.tour || sizeWhy(n) || !lineupFor(n)) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
+    if (side) { S.tour.side = side; S.tour.sp = sidePrize(i, n); S.tour.d0 = S.day; }
     S.last = null; S.dayLog = null; S.lastTier = i;
     rollRound();
   }
@@ -2963,7 +3015,7 @@
     const t = S.tour, lv = t.live || {}; delete t.live;
     const tier = tierOf(t), E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
     const rn = t.league ? 'League match' : PB.roundName(tier.size, t.round);
-    const ids = lineupIds().slice(), prize = t.host ? 0 : prizeOf(t.tier, t.n);   // at your own event the money is the gate, not a prize
+    const ids = lineupIds().slice(), prize = t.host || t.friendly ? 0 : Math.max(prizeOf(t.tier, t.n), t.sp || 0);   // at your own event the money is the gate, not a prize
 
     // Book the result first, so a reload mid-animation cannot replay the match.
     const round = { name: rn, res: [{ a: S.name, b: opp.name, sa: m.score[0], sb: m.score[1], you: true }] };
@@ -2980,11 +3032,11 @@
     } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host) S.trophies[t.tier]++;
-        cheer('Champions!', [esc(tier.name), t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
-        if (t.host) { /* your own event: no trophy for the case, no door opened */ }
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly) S.trophies[t.tier]++;
+        cheer(t.friendly ? 'You won!' : 'Champions!', [t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
+        if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
-        if (t.host) { /* nothing */ }
+        if (t.host || t.friendly) { /* nothing */ }
         else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; else if (t.tier === GRAND - 1 && lgGrand() != null && !lg().wild) { lg().wild = 1; t.wild = lgGrand(); cheer('Wild card!', ['You are invited to the ' + esc(PB.TIERS[t.wild].name), 'in finals week, wherever you finish in the league.'], '🎟️'); } }      // with the league on, divisions move you up, and a grand title makes it certain
         else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
@@ -3022,12 +3074,19 @@
   }
 
   // Wrap up a finished tournament: pay sponsors, bring in new free agents, start the next prep week.
-  function closeTour() { if (!S.tour || !S.tour.done) return; weekWrap(S.tour.result === 'champ' || S.tour.result === 'lgwin'); }
+  function closeTour() {
+    if (!S.tour || !S.tour.done) return;
+    if (S.tour.side) {                      // a side event: it used up its days and the week carries on
+      const t = S.tour; if (!S.wkEv) S.wkEv = {}; for (let k = 0; k < t.side; k++) S.wkEv[t.d0 + k] = t.friendly ? 'Challenge' : t.host ? 'Hosting' : PB.TIERS[t.tier].name;
+      S.day = Math.min(PB.PREP_DAYS + 1, t.d0 + t.side); S.tour = null; S.dayLog = null; return;
+    }
+    weekWrap(S.tour.result === 'champ' || S.tour.result === 'lgwin');
+  }
   // A week with no tournament: only allowed once the league is on, on a week that is not a league match.
   function endWeek() { if (!lg() || lgKind() === 'L' || S.tour || prepping()) return; weekWrap(false); go('hq'); }
   function weekWrap(good) {
     S.moodLog = PB.weekMood(S, good); moodOff();
-    S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null;
+    S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; ui.meetOpen = null; S.wkEv = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
     addFans(cxFans() + foodFans());
@@ -3343,7 +3402,8 @@
         break;
       }
       case 'enter': enter(+d.i, +d.n); break;
-      case 'lg-enter': lgEnter(+d.n); break;
+      case 'chal': chalGo(+d.k); break;
+      case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;
       case 'lg-sp': lgSpecial(d.k); break;

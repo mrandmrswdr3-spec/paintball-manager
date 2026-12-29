@@ -5,7 +5,7 @@
    o: { bi      body model, 0 to 5
         b,f,t,k barrel 0-4, feeder 0-4, trigger 0-3, tank 0-4 (the catalog order: stock first)
         color   team colour, '#rrggbb'
-        sel     'barrel' | 'feeder' | 'trigger' | 'tank' | '' : the part being looked at glows in the team colour } */
+        sel     'barrel' | 'feeder' | 'trigger' | 'tank' | '' : the part being looked at gets a faint lift, so it keeps its own colour } */
 export function buildMarker(T, o) {
   const g = new T.Group(), team = new T.Color(o.color || '#e0245e');
   const mat = (color, metal, rough, more) => new T.MeshStandardMaterial(Object.assign({ color, metalness: metal, roughness: rough }, more || {}));
@@ -36,13 +36,17 @@ export function buildMarker(T, o) {
 
   /* Barrel: longer, slimmer, ported or two-piece as it gets better. */
   const b = Math.max(0, Math.min(4, o.b | 0)), bl = [9.6, 10.8, 14.2, 12.4, 13.4][b], br = [0.62, 0.57, 0.52, 0.47, 0.47][b];
-  const bM = [mat(0x9aa1a8, 0.9, 0.45), mat(0xc9ced3, 1, 0.22), mat(0x8e969e, 1, 0.3), gloss(0x1b1e22), GOLD][b];
+  const bM = [mat(0x9aa1a8, 0.9, 0.45), mat(0xc9ced3, 1, 0.22), mat(0x8e969e, 1, 0.3), gloss(0x1b1e22), gloss(0x24282d)][b];
   const barrel = part('barrel'), bx = -4.9 - bl / 2;
   put(barrel, cyl(br, bl), bM, bx, 0.25, 0, 0, 0, Math.PI / 2);
   put(barrel, cyl(br + 0.16, 0.7), STEEL, -5.2, 0.25, 0, 0, 0, Math.PI / 2);                               // the collar where it threads in
   if (b === 1 || b === 4) put(barrel, cyl(br + 0.1, bl * 0.45), b === 4 ? gloss(0x1b1e22) : mat(0x7b838b, 1, 0.3), -4.9 - bl + bl * 0.225, 0.25, 0, 0, 0, Math.PI / 2);
   if (b >= 2) for (let i = 0; i < (b === 2 ? 6 : 4); i++) [0, 1, 2].forEach(a => put(barrel, cyl(0.1, br * 2.06, 10), BLACK, -4.9 - bl + 0.9 + i * 0.8, 0.25, 0, a * Math.PI / 3, 0, 0));   // porting
   if (b === 3) [0.25, 0.5, 0.75].forEach(f => put(barrel, new T.TorusGeometry(br + 0.02, 0.05, 8, 28), STEEL, -4.9 - bl * f, 0.25, 0, 0, Math.PI / 2, 0));
+  if (b === 4) {                                                                                           // a slotted muzzle tip, our own shape
+    put(barrel, cyl(br + 0.24, 1.5), mat(0xc9ced3, 1, 0.22), -4.9 - bl + 0.75, 0.25, 0, 0, 0, Math.PI / 2);
+    [0, 1, 2, 3].forEach(a => put(barrel, new T.BoxGeometry(0.9, 0.16, (br + 0.24) * 2.04), BLACK, -4.9 - bl + 0.7, 0.25, 0, a * Math.PI / 4, 0, 0));
+  }
   put(barrel, cyl(br * 0.72, 0.06), BLACK, -4.9 - bl - 0.01, 0.25, 0, 0, 0, Math.PI / 2);                 // the bore
 
   /* Feeder: a round gravity hopper up to a low, sharp loader. */
@@ -70,9 +74,12 @@ export function buildMarker(T, o) {
 
   /* Trigger: single blade, roller, long two-finger switch, magnetic blade. */
   const t = Math.max(0, Math.min(3, o.t | 0)), trig = part('trigger');
-  const tp = [[[-0.1, 0], [0.8, 0], [0.7, -1.4], [0.1, -1.1]], [[-0.3, 0], [0.8, 0], [0.7, -1.6], [-0.1, -1.2]], [[-1.3, 0], [0.8, 0], [0.7, -1.8], [-1.0, -1.5]], [[-1.5, 0], [0.8, 0], [0.7, -2.0], [-1.2, -1.6]]][t];
-  put(trig, ext(poly(tp), 0.5, 0.06), [mat(0x8e969e, 1, 0.35), mat(0xc9ced3, 1, 0.22), GOLD, TEAM][t], 0.1, -1.4, 0);
-  if (t === 1 || t === 3) put(trig, cyl(0.24, 0.72, 16), t === 3 ? STEEL : BLACK, 0.35, -2.2, 0, Math.PI / 2);
+  // A real trigger is a thin curved blade, not a block: a strip bent forward, longer for the two-finger ones.
+  const blade = (len, bow, w) => { const N = 10, L = [], Rr = []; for (let i = 0; i <= N; i++) { const u = i / N, x = -bow * Math.sin(u * Math.PI * 0.62) - u * 0.25, y = -u * len; L.push([x - w / 2, y]); Rr.unshift([x + w / 2, y]); } return poly(L.concat(Rr)); };
+  const tl = [1.25, 1.35, 1.6, 1.7][t], tw = [0.2, 0.18, 0.17, 0.15][t];
+  put(trig, ext(blade(tl, [0.3, 0.38, 0.5, 0.55][t], tw), t >= 2 ? 0.62 : 0.4, 0.03), [mat(0x8e969e, 1, 0.35), mat(0xc9ced3, 1, 0.22), GOLD, mat(0x1b1e22, 1, 0.3)][t], 0.75, -1.35, 0);
+  put(trig, cyl(0.12, 0.7, 12), STEEL, 0.75, -1.4, 0, Math.PI / 2);                                         // the pivot pin
+  if (t === 1 || t === 3) put(trig, cyl(0.1, 0.5, 12), STEEL, 0.95, -1.9, 0, 0, 0, Math.PI / 2);          // the adjuster screw behind it
 
   /* Tank: a big steel bottle down to a short carbon one, screwed in behind the grip. */
   const k = Math.max(0, Math.min(4, o.k | 0)), tk = [[7.8, 1.4], [7.0, 1.25], [7.0, 1.15], [4.8, 1.1], [6.2, 1.0]][k], tank = part('tank');
@@ -87,7 +94,7 @@ export function buildMarker(T, o) {
 
   /* The part being looked at glows in the team colour. */
   const lit = g.getObjectByName(o.sel || '');
-  if (lit) lit.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = team.clone(); m.material.emissiveIntensity = 0.32; } });
+  if (lit) lit.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = team.clone(); m.material.emissiveIntensity = 0.05; } });
 
   // Centre it on its own middle so it turns about itself.
   const box = new T.Box3().setFromObject(g), c = box.getCenter(new T.Vector3()); g.children.forEach(ch => ch.position.sub(c));

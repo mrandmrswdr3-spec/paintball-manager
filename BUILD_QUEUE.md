@@ -984,3 +984,5 @@ Still open: taxes as an audit pop-up or a plain slice of profit each season; the
 - Tray: 'Build it so I can see it' (the week planner on HQ, Events as season plus ordered tournaments, days as the budget). Branch: days.
 - Agreed (Tray): prizes tied to the days an event eats: winning pays two to three times what those days of work would have; losing pays less than working.
 - Agreed (Tray: 'we got to do that'): a job pays the same whatever league the team is in; prizes, sponsors and the gate are what grow. Today job pay climbs with the division (PB.payFor(p, tier)). A balance change: to be done as its own piece with the numbers shown, not inside the week planner build.
+- Agreed (Tray): invite codes, one per family, so the game is exclusive: 'We need to go on and build that in.' Needs a table and a check on the server (he pastes the SQL); the link alone stays open until then. Parent gate on the live PvP door from day one; test only with families whose parent said yes directly.
+- Tray 12/28 late: World Cup field goes to 32 teams. Rounds are best of 3 (he read it as 'two-loss elimination'): confirm what the bracket does today before changing. Not built.
