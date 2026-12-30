@@ -26,6 +26,7 @@
   // Bring a team saved by an earlier build up to date without losing anything.
   function migrate(s) {
     if (!s || s.v !== 1) return null;
+    if ((s.payV || 0) < 2) { (s.players || []).forEach(p => { const j = p.job; if (!j || !j.f || !PB.FIELDS[j.f]) return; const F = PB.FIELDS[j.f], l = Math.max(0, Math.min(F.pay.length - 1, j.l | 0)), m = Math.round(F.pay[l] * Math.pow(1 + PB.STAR_PAY, j.x | 0) * 1000) / 1000; if (m > j.m) j.m = m; }); s.payV = 2; }
     if (s.moodSeen == null && s.hired && s.hired.mgr > 0) s.moodSeen = 1;
     if (s.lad && !s.open) { if (s.lad.tg == null) s.lad.tg = 0; if (s.lad.t0 != null && s.lad.fans == null) s.lad.fans = s.lad.t0; }   // a team already playing: the new rung names are not news to it
     if (!s.markers) {
@@ -481,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 74, t: 'Careers pay', d: 'Each career step now pays about double the last, up to about $2,000 a day for a top doctor, and promotions cost less for what they bring. The Team page lists every player with his numbers. Bigger adverts: TV and streaming. In 3D you can play any player at 7 v 7 and 10 v 10.' },
     { v: 73, t: 'Profit by business', d: 'The books have a new page: what each business made and what it cost, with the shared costs underneath. Adverts show what a fan costs and what he is worth.' },
     { v: 72, t: 'Player cards', d: 'A player opens as a card: his picture in your colours, his rating, and a border that grows from Rookie to Pro, Star and Legend. Name and look is a button on the card.' },
     { v: 71, t: 'Small fixes', d: 'In 3D, a win with another round to play says Next match and goes straight to it. Flankers go to where they last saw you. Fewer words on the cards: tap a stat for more.' },
@@ -933,7 +935,8 @@
      three players post every week; more tags and more followers pull more fans, their following never stops growing,
      and now and then a clip takes off. Both are set once and run by themselves: no weekly clicking. A fan event is the
      one that is a choice each week: the whole team gives up a prep day to meet people. All of it grows with your division. */
-  const ADS = [{ n: 'No adverts', c: 0, f: 0 }, { n: 'Flyers', c: 150, f: 6 }, { n: 'Radio spot', c: 600, f: 20 }, { n: 'Billboard', c: 2000, f: 55 }];
+  // The bigger the buy, the cheaper each fan (Tray 12/30): $25, $20, $16, $12 and $10 a fan before the fan rules scale them.
+  const ADS = [{ n: 'No adverts', c: 0, f: 0 }, { n: 'Flyers', c: 150, f: 6 }, { n: 'Radio spot', c: 600, f: 30 }, { n: 'Billboard', c: 2000, f: 125 }, { n: 'TV spot', c: 6000, f: 500 }, { n: 'Streaming deal', c: 15000, f: 1500 }];
   const fanK = () => 1 + 0.5 * (S.unlocked || 0), fanCostK = () => 1 + 0.6 * (S.unlocked || 0);
   const adCost = i => Math.round(ADS[i].c * fanCostK() / 10) * 10, adFans = i => Math.round(ADS[i].f * fanK());
   const FACES = 3, postFans = p => (1.5 + car(p).tags * 0.02 + Math.sqrt(p.soc || 0) * 0.04) * fanK();
@@ -1519,6 +1522,15 @@
       ${drills}
       <div class="dayflags">${flags}</div><div class="muted">Tap a player on the field to give him his own day.</div></div>${dayLogCard()}`;
   }
+  // Everyone and his numbers in one glance, no tapping in (Tray 12/30: "I cannot easily see the players or their skill levels"). Tap a row to pick him on the field.
+  function rosterTable() {
+    if (S.ob) return '';
+    const roles = PB.rolesFor(fmtN()), ord = S.lineup.map(byId).filter(Boolean).concat(S.players.filter(p => slotOf(p.id) < 0));
+    const num = (p, k) => `<b class="${p[k] >= 97 ? 'full' : ''}">${Math.round(p[k])}</b>`, hc = h => h < 40 ? 'down' : h < 60 ? 'warn' : '';
+    const row = p => { const i = slotOf(p.id), f = dayFlag(p), role = i >= 0 ? roles[i] : null;
+      return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${esc(first(p.name))}<small>${role ? PB.SLOT_NAME[role] : 'Bench'}${role && p.pref !== role ? ' · best ' + PB.SLOT_NAME[p.pref] : ''}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
+    return `<div class="card rtab"><div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${ord.map(row).join('')}</div>`;
+  }
   // The same day, set player by player (Tray 12/29: kept beside tap-on-the-field until he picks one).
   function handCard() {
     if (!weekOn() || S.tour || !prepping()) return '';
@@ -1745,6 +1757,7 @@
     const bench = S.players.filter(p => slotOf(p.id) < 0);
     return `${seg}${teamDay()}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating(sqN())}</span></div>
       ${squadField()}
+      ${rosterTable()}
       ${handCard()}
       ${five() ? '' : fiveCard()}
       <div id="recruits">${shopPlayers()}</div>`;

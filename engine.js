@@ -733,6 +733,10 @@
     sports: { name: 'Sports', cost: 0.9, pay: [0.6, 0.87, 1.26, 1.82, 2.63, 3.8, 5.5], strain: 0.9, steps: ['Dog walker', 'Lawn mowing', 'Lifeguard', 'Field referee', 'Coach', 'Athletic director', 'Sports agent'] },
     media: { name: 'Media', cost: 1.0, pay: [0.5, 0.73, 1.08, 1.58, 2.32, 3.41, 5.0], strain: 0.95, steps: ['Paper route', 'Photographer', 'Videographer', 'Streamer', 'Producer', 'Director', 'Studio owner'] }
   };
+  // Each step up now pays a bit more than double the one before (it was about 1.6 times), so a career is worth the money put in.
+  // The first step of every field is unchanged, and so are the starter jobs players arrive with. Tray 12/30: "work pays $500 after I invest a ton".
+  PB.CAREER_TOP = 9.22; Object.keys(PB.FIELDS).forEach(k => { const F = PB.FIELDS[k], a = F.pay[0], top = F.pay[F.pay.length - 1] * PB.CAREER_TOP, n = F.pay.length - 1; F.pay = F.pay.map((v, i) => Math.round(a * Math.pow(top / a, i / n) * 100) / 100); });
+  PB.PROMO_DAYS = 15;   // a promotion costs about this many working days of the raise it brings (it was 40)
   PB.FIELD_ORDER = ['medicine', 'law', 'finance', 'tech', 'business', 'media', 'trades', 'auto', 'sports', 'food'];
   // Which field and step a job is in. Jobs from before careers are found by their title.
   PB.fieldOf = job => {
@@ -749,7 +753,7 @@
     const x = (p.job.x | 0) + 1;
     return { f: at.f, l: last, n: F.steps[last] + ' ' + '★'.repeat(Math.min(x, 5)) + (x > 5 ? ' ' + x : ''), m: Math.round(Math.max(p.job.m, F.pay[last]) * (1 + PB.STAR_PAY) * 1000) / 1000, x };
   };
-  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.COURSE_WEEKS * 5 * (n.m - p.job.m) * PB.JOB_BASE * PB.FIELDS[n.f].cost * Math.pow(PB.STAR_COST, n.x || 0) / 10) * 10) : 0; };
+  PB.promoCost = (p, tierIdx) => { const n = PB.promo(p); return n ? Math.max(40, Math.round(PB.PROMO_DAYS * (n.m - p.job.m) * PB.JOB_BASE * PB.FIELDS[n.f].cost * Math.pow(PB.STAR_COST, n.x || 0) / 10) * 10) : 0; };
   // Moving to another field: one step lower than where he is now.
   PB.switchTo = (p, f) => { const at = PB.fieldOf(p.job), F = PB.FIELDS[f]; if (!F || f === at.f) return null; const l = Math.max(0, at.l - 1); return { f, l, n: F.steps[l], m: F.pay[l], x: 0 }; };
   PB.switchCost = (p, tierIdx) => Math.max(40, Math.round(20 * PB.JOB_BASE / 10) * 10);

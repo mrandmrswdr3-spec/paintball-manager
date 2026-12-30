@@ -522,6 +522,14 @@ body.desk .daybar{max-width:760px}
 .chip.you{background:#dbe9fb;color:#1c4f8f}
 .sqday{display:grid;gap:3px}
 .sqday .seg button{min-height:38px;font-size:13px;padding:2px 2px}
+.rtab{padding:6px 10px;gap:0}
+.rrow{display:grid;grid-template-columns:24px minmax(0,1fr) 34px 34px 34px 46px 22px;gap:4px;align-items:center;width:100%;min-height:44px;padding:4px 2px;border:0;border-top:1.5px solid rgba(20,23,26,.12);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rrow b{text-align:right;font:700 16px/1 var(--cond);font-variant-numeric:tabular-nums}
+.rrow b.full{color:#b07d00}.rrow b.down{color:var(--bad)}.rrow b.warn{color:#b07d00}
+.rrow.on{background:rgba(242,183,5,.22);border-radius:8px}
+.rrow.rhead{min-height:26px;border-top:0;cursor:default}.rrow.rhead b,.rrow.rhead .rname{font:700 10.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.rname{font:600 15px/1.15 var(--body);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rname small{display:block;font:500 11.5px/1.2 var(--body);color:var(--ink2)}
+.rflag{text-align:center;font-size:14px}.rflag.down{color:var(--bad)}.rflag.up{color:#2c8a3a}.rflag.full{color:#b07d00}
 .hrow{display:grid;gap:4px;padding:8px 0;border-top:2px solid rgba(20,23,26,.12)}
 .hrow .seg button{min-height:38px}
 details.moreagents{display:grid;gap:8px}

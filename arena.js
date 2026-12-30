@@ -10,6 +10,7 @@ const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
 let W = W0, L = L0, N = 3;                              // this game's field and players a side: set by setup()
 const EYE = 1.6, R_BODY = 0.36, H_BODY = 1.8;
+const OUT_X = 1.3, OUT_Z = 1.6;                           // how far outside the painted lines the net, fence or tape stands
 const RT = { m: 2, T: 14 }, TICK = 0.19;                // engine real-time mode: about five engine ticks a second
 const GRAV = 3, MY_GRAV = 4.5, MY_SPEED = 55, AI_SPEED = 42, RATE = 8, HOPPER = 200;
 const TUCK = 0.32;                                       // how much of a leaning player stays behind the edge of his bunker, in metres
@@ -420,7 +421,7 @@ function buildField(MAP, FIELD, n) {
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
   if (look === 'turf' && n <= 5) for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
   // ---- round the edge and beyond: what makes each place that place. None of it is in play. ----
-  const NX = W / 2 + 1.3, NZ = L / 2 + 1.6;
+  const NX = W / 2 + OUT_X, NZ = L / 2 + OUT_Z;
   const at = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); if (ry) g.rotation.y = ry; FG.add(g); return g; };
   const sheet = (w, h, x, y, z, ry, m, T) => { const geo = new THREE.PlaneGeometry(w, h); if (T) planeUV(geo, w, h, T); const p = new THREE.Mesh(geo, m); p.position.set(x, y, z); p.rotation.y = ry; p.receiveShadow = true; FG.add(p); return p; };
   const ring = (h, m, T) => { sheet(NX * 2, h, 0, h / 2, -NZ, 0, m, T); sheet(NX * 2, h, 0, h / 2, NZ, Math.PI, m, T); sheet(NZ * 2, h, -NX, h / 2, 0, Math.PI / 2, m, T); sheet(NZ * 2, h, NX, h / 2, 0, -Math.PI / 2, m, T); };
@@ -521,7 +522,9 @@ function pushOut(p, r) {
     if (d > 1e-5) { p.x += ox / d * (r - d); p.z += oz / d * (r - d); }
     else if (hx + r - Math.abs(dx) < hz + r - Math.abs(dz)) p.x = c.x + (dx < 0 ? -1 : 1) * (hx + r); else p.z = c.z + (dz < 0 ? -1 : 1) * (hz + r);
   }
-  p.x = clamp(p.x, -W / 2 + r, W / 2 - r); p.z = clamp(p.z, -L / 2 + r, L / 2 - r);
+  // You stop at the net you can see, not at the painted line (Tray 12/30: "a clear wall" behind the pipe pile on the back line). The match engine still places you inside the lines.
+  const ox = p === H ? OUT_X - 0.12 : 0, oz = p === H ? OUT_Z - 0.12 : 0;
+  p.x = clamp(p.x, -W / 2 - ox + r, W / 2 + ox - r); p.z = clamp(p.z, -L / 2 - oz + r, L / 2 + oz - r);
 }
 
 /* ---- Players. Each figure is one mesh wearing one small painted sheet: the jersey front and back (the team's pattern,
@@ -695,7 +698,9 @@ function setup(mapI, n) {
   G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
   F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : OPP.slice(0, n));
   $('#top').classList.toggle('many', n > 5);
-  const roles = PB.rolesFor(n), list = n <= 5 ? team.pl.map((p, i) => ({ i, big: p.n, small: PB.SLOT_NAME[roles[i]] })) : ['F', 'M', 'B'].map(r => { const i = roles.indexOf(r); return { i, big: PB.SLOT_NAME[r], small: team.pl[i].n }; });
+  // Any player on the field can be played, at every size (Tray 12/30: at 7 v 7 only three were offered).
+  const roles = PB.rolesFor(n), list = team.pl.map((p, i) => ({ i, big: p.n, small: PB.SLOT_NAME[roles[i]] }));
+  $('#m-pick').style.gridTemplateColumns = 'repeat(' + (n <= 5 ? 3 : n <= 8 ? 4 : 5) + ',minmax(0,1fr))'; $('#m-pick').classList.toggle('many', n > 5);
   const def = roles.indexOf('M');
   $('#m-pick').innerHTML = list.map(o => `<button class="btn${o.i === def ? ' go' : ''}" data-i="${o.i}">${esc(o.big)}<small${o.i === def ? ' style="color:#fff"' : ''}>${esc(o.small)}</small></button>`).join('');
   document.querySelectorAll('#m-map button').forEach((b, i) => b.classList.toggle('on', i === mapI)); document.querySelectorAll('#m-size button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
