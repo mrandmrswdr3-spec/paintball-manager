@@ -74,15 +74,16 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #m-diag:empty{display:none}
 #m-detail{font:700 14px/1.2 "Barlow Condensed",sans-serif;color:#4a4f55;background:none;border:0;text-decoration:underline;cursor:pointer;padding:2px}
 #lockhint{bottom:64px}
-#flash{top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 50% 45%,transparent 0 18%,var(--them) 75%);opacity:0}
-#flash.go{animation:flash 1.1s ease-out}
-@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+#flash{top:0;left:0;right:0;bottom:0;opacity:0}
+#flash.go{animation:flash 1.8s ease-in}
+@keyframes flash{0%,35%{opacity:.95}100%{opacity:0}}
 #nogl{color:#fff;text-align:center;padding:30px}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="touch"></div>
+<div class="hud" id="flash"></div>
 <div class="hud" id="top"><span style="color:var(--you)" class="pips" id="pipA"></span><span id="score">0 – 0</span><span style="color:var(--them)" class="pips" id="pipB"></span></div>
 <div class="hud" id="cross"></div>
 <div class="hud" id="paint"><b></b><span id="balls">200</span><small>AIR</small><span id="air"><i id="airbar"></i></span></div>
@@ -91,7 +92,6 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <canvas class="hud" id="radar" hidden></canvas>
 <div class="hud" id="call" hidden></div>
 <div class="hud" id="lockhint" hidden>CLICK TO AIM</div>
-<div class="hud" id="flash"></div>
 <div id="stick"><i></i></div>
 <div id="fire">FIRE</div>
 <a id="quit" href="index.html" aria-label="Back to the manager">✕</a>

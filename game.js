@@ -482,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
     { v: 74, t: 'Careers pay', d: 'Each career step now pays about double the last, up to about $2,000 a day for a top doctor, and promotions cost less for what they bring. The Team page lists every player with his numbers. Bigger adverts: TV and streaming. In 3D you can play any player at 7 v 7 and 10 v 10.' },
     { v: 73, t: 'Profit by business', d: 'The books have a new page: what each business made and what it cost, with the shared costs underneath. Adverts show what a fan costs and what he is worth.' },
     { v: 72, t: 'Player cards', d: 'A player opens as a card: his picture in your colours, his rating, and a border that grows from Rookie to Pro, Star and Legend. Name and look is a button on the card.' },
@@ -3864,13 +3865,12 @@
     draw();
   }
 
+  const SPL = [];
   function blob(ctx, x, y, r, seed, color) {
-    ctx.fillStyle = color;
-    for (let i = 0; i < 7; i++) {
-      const a = (seed * 37 + i * 53) % 360 * Math.PI / 180, d = r * (0.25 + ((seed * 13 + i * 29) % 10) / 12), rr = r * (0.3 + ((seed + i * 7) % 5) / 10);
-      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 0, 7); ctx.fill();
-    }
-    ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, 7); ctx.fill();
+    const k = Math.abs(Math.round(seed)) % 16;
+    if (!SPL[k]) { const s = PB.splatShape(k + 1), p = new Path2D(), n = s.out.length, mid = i => [(s.out[i % n][0] + s.out[(i + 1) % n][0]) / 2, (s.out[i % n][1] + s.out[(i + 1) % n][1]) / 2];
+      p.moveTo(...mid(0)); for (let i = 1; i <= n; i++) p.quadraticCurveTo(s.out[i % n][0], s.out[i % n][1], ...mid(i)); p.closePath(); s.drops.forEach(d => { p.moveTo(d[0] + d[2], d[1]); p.arc(d[0], d[1], d[2], 0, 7); }); SPL[k] = p; }
+    ctx.save(); ctx.translate(x, y); ctx.scale(r * 1.7, r * 1.7); ctx.fillStyle = color; ctx.fill(SPL[k]); ctx.restore();
   }
 
   function draw() {
@@ -3944,7 +3944,7 @@
       let bx = b[0] + (s.p || 0), by = b[1];
       if (!s.hit && !s.blk) { const ang = ((s.from * 7 + s.to * 3 + t1 * 13) % 10) / 10 * Math.PI * 2; bx += Math.cos(ang) * 0.07; by += Math.sin(ang) * 0.07; bx = a[0] + (s.o || 0) + (bx - a[0] - (s.o || 0)) * 1.2; by = a[1] + (by - a[1]) * 1.2; }
       const ax = fx(a[0] + (s.o || 0)), ay = fy(a[1]), ex = fx(bx), ey = fy(by), dx = ex - ax, dy = ey - ay, len2 = dx * dx + dy * dy || 1;
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 0.6;
       let stop = 1;
       if (!s.hit) bks.forEach(k => {
         const tt = ((k[0] - ax) * dx + (k[1] - ay) * dy) / len2; if (tt <= 0 || tt >= stop) return;
@@ -3952,7 +3952,7 @@
         if (d2 < k[2] * k[2]) stop = Math.max(0.05, tt - Math.sqrt(k[2] * k[2] - d2) / Math.sqrt(len2));
       });
       if (f >= stop && stop < 1) { blob(ctx, ax + dx * stop, ay + dy * stop, 3.2 * u, s.from * 31 + s.to * 7 + t1, col); return; }
-      ctx.fillStyle = col; [0, 0.09, 0.18].forEach((lag, n) => { const ff = f - lag; if (ff <= 0 || ff >= stop) return; ctx.beginPath(); ctx.arc(ax + dx * ff, ay + dy * ff, (1.25 - n * 0.2) * u, 0, 7); ctx.fill(); ctx.stroke(); });
+      ctx.fillStyle = col; [0, 0.09, 0.18].forEach((lag, n) => { const ff = f - lag; if (ff <= 0 || ff >= stop) return; ctx.beginPath(); ctx.arc(ax + dx * ff, ay + dy * ff, (0.75 - n * 0.13) * u, 0, 7); ctx.fill(); ctx.stroke(); });
     });
 
     // Players, seen from above: shoulders in the team colour, a masked head, and a marker held out in front.

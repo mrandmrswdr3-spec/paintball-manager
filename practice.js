@@ -42,7 +42,7 @@
     ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x, y - r * 0.05, r * 0.62, r * 0.3, 0, 0, 7); ctx.fill();   // the mask lens
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.2, y - r * 0.12, r * 0.18, r * 0.08, 0, 0, 7); ctx.fill();
   }
-  function splat(ctx, x, y, r, col) { ctx.fillStyle = col; for (let i = 0; i < 7; i++) { const a = i * 0.9 + x, d = r * (0.25 + (i % 3) * 0.2); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.5 - i * 0.04), 0, 7); ctx.fill(); } }
+  function splat(ctx, x, y, r, col) { const S = PB.splatShape(1 + Math.abs(Math.round(x + y)) % 16); ctx.fillStyle = col; ctx.beginPath(); S.out.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](x + p[0] * r * 1.4, y + p[1] * r * 1.4)); ctx.closePath(); S.drops.forEach(d => { ctx.moveTo(x + (d[0] + d[2]) * r * 1.4, y + d[1] * r * 1.4); ctx.arc(x + d[0] * r * 1.4, y + d[1] * r * 1.4, d[2] * r * 1.4, 0, 7); }); ctx.fill(); }
 
   /* ---- 1. Snap shots: opponents pop out from bunkers. Tap them. Leave your own players alone. ---- */
   function targets(host, o, done) {

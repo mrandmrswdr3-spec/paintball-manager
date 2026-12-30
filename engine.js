@@ -103,6 +103,17 @@
   // Half-width and half-height of each bunker kind, in bunker units: 0 wide brick, 1 can, 2 dorito, 3 box.
   const BK = [[1.3, 0.45], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8]];
   // The field as the screen draws it: a bunker unit across and along (in field units), and how much longer than wide it is.
+  // The shape paint leaves: an uneven middle, fingers thrown outward, and loose drops past them. Size is about 1 from middle
+  // to the longest finger. drip adds a run down the wall. Same number, same splat. Used by the 3D game, the 2D match and the drills.
+  PB.splatShape = (seed, drip) => {
+    const r = PB.rng(seed * 7919 + 17), n = 56, arms = [], k = 7 + Math.floor(r() * 4), turn = r() * 6.28, out = [], drops = [];
+    for (let i = 0; i < k; i++) arms.push({ a: turn + (i + (r() - 0.5) * 0.7) / k * Math.PI * 2, l: 0.14 + r() * r() * 0.5, w: 0.09 + r() * 0.08 });
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; let d = 0.42 + 0.04 * Math.sin(a * 3 + turn);
+      arms.forEach(m => { const q = Math.atan2(Math.sin(a - m.a), Math.cos(a - m.a)) / m.w; d += m.l * Math.exp(-q * q); }); out.push([Math.cos(a) * d, Math.sin(a) * d]); }
+    arms.forEach(m => { if (r() < 0.75) { const d = 0.62 + m.l + r() * 0.2; drops.push([Math.cos(m.a) * d, Math.sin(m.a) * d, 0.035 + r() * 0.05]); } });
+    if (drip) for (let i = 0; i < 2; i++) { const x = -0.2 + i * 0.32 + r() * 0.08, len = 0.6 + r() * 0.6; drops.push([x, -len, 0.075, 0.045, len]); }      // a run: end x, end y, its bead, half its width, its length
+    return { out, drops };
+  };
   PB.GEO = { ux: 0.0397, uy: 0.0291, asp: 1.365 };
   PB.PUSH = { on: true, after: 9, late: 0.6, gap: 5, beside: 0.11, near: 0.21, tag: 0.8, back: 0.42, rush: 0.68 };
   // The flank (the 3D game only). after: not before this far into a point. rest: the pause between runs (both in engine ticks).

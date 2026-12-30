@@ -108,8 +108,8 @@ const M = { white: new THREE.MeshBasicMaterial({ color: 0xffffff }), dark: lam(0
   bunk: [lam(0xf2b705), lam(0xf6c62a), lam(0xe9a900), lam(0xf2b705)], edge: new THREE.LineBasicMaterial({ color: 0x14171a }),
   net: new THREE.MeshBasicMaterial({ color: 0x14171a, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
   ball: [new THREE.MeshBasicMaterial({ color: team.color }), new THREE.MeshBasicMaterial({ color: team.them })],
-  splat: [lam(team.color), lam(team.them)], shade: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }) };
-const GEO = { shade: new THREE.CircleGeometry(0.46, 16), ball: new THREE.SphereGeometry(0.055, 8, 6), splat: new THREE.SphereGeometry(0.09, 12, 8) };
+  splat: [team.color, team.them].map(c => new THREE.MeshPhongMaterial({ color: c, specular: 0x555555, shininess: 70, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), shade: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }) };
+const GEO = { shade: new THREE.CircleGeometry(0.46, 16), ball: new THREE.SphereGeometry(0.032, 8, 6) };
 
 const COL = [];   // everything solid: { x, z, hx, hz, h, kind: 'box' | 'cyl' | 'pyr', top }
 // Surfaces and shape builders come from the shared kit (kit3d.js); the complex uses the same ones.
@@ -408,10 +408,10 @@ function buildField(MAP, FIELD, n) {
   if (look === 'turf' && !turfed) { const sm = MAT.mow || (MAT.mow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false })); for (let z = -L / 2; z < L / 2 - 1; z += 9.6) flat(W, 4.8, 0, z + 2.4, sm, 0.006); }
   [[L / 2 - 0.5, team.color], [-L / 2 + 0.5, team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z)); });
   // cover: the very same layout and footprints the match engine uses for line of sight
-  const solid = (mesh, col) => { mesh.castShadow = mesh.receiveShadow = true; FG.add(mesh); COL.push(col); };
+  const solid = (mesh, col) => { mesh.castShadow = mesh.receiveShadow = true; FG.add(mesh); col.src = mesh; COL.push(col); };
   PB.bunkers(FIELD, n).forEach((q, i) => {
     const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L;
-    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); const r = SKIN[MAP.skins[q.kind]](g, hx, hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { x, z, hx, hz, h: r.h, kind: 'box' }); return; }
+    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); const r = SKIN[MAP.skins[q.kind]](g, hx, hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
     const mt = M.bunk[q.kind]; let m, col;
     if (q.kind === 1) { const h = 2.3; m = new THREE.Mesh(new THREE.CylinderGeometry(hx, hx, h, 22), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz: hx, h, kind: 'cyl' }; }
     else if (q.kind === 2) { const h = 2.4, top = 0.38, geo = new THREE.CylinderGeometry(top * Math.SQRT2, Math.SQRT2, h, 4); geo.rotateY(Math.PI / 4); m = new THREE.Mesh(geo, mt); m.scale.set(hx, 1, hz); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'pyr', top }; }
@@ -420,6 +420,9 @@ function buildField(MAP, FIELD, n) {
   });
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
   if (look === 'turf' && n <= 5) for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
+  // each bunker's own triangles, taken before everything is welded together: paint is laid on these
+  COL.forEach(c => { if (!c.src) return; const T = [], v = new THREE.Vector3(); c.src.updateWorldMatrix(true, true); c.src.traverse(o => { if (!o.isMesh || (o.material && o.material.transparent)) return; const A = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : A.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(o.matrixWorld); T.push(v.x, v.y, v.z); } }); c.tri = new Float32Array(T); c.src = null; });
+  SPLATS.forEach(m => { m.visible = false; });
   // ---- round the edge and beyond: what makes each place that place. None of it is in play. ----
   const NX = W / 2 + OUT_X, NZ = L / 2 + OUT_Z;
   const at = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); if (ry) g.rotation.y = ry; FG.add(g); return g; };
@@ -607,8 +610,42 @@ buildGun(1);
 /* ---- Paintballs and splats ---- */
 const BALLS = [], SPLATS = []; let splatAt = 0;
 for (let i = 0; i < 180; i++) { const m = new THREE.Mesh(GEO.ball, M.ball[0]); m.visible = false; scene.add(m); BALLS.push({ m, on: false, pos: m.position, vel: new THREE.Vector3() }); }
-for (let i = 0; i < 140; i++) { const m = new THREE.Mesh(GEO.splat, M.splat[0]); m.visible = false; scene.add(m); SPLATS.push(m); }
-function splat(x, y, z, t, flat) { const m = SPLATS[splatAt++ % SPLATS.length]; m.material = M.splat[t]; m.position.set(x, y, z); const s = rnd(0.8, 1.5); m.scale.set(s, flat ? 0.12 : s, s); m.visible = true; }
+// A splat is a flat shape laid on whatever it hit. Its edge normals lean outward, so it catches the light like a wet bump.
+const splatGeo = (seed, drip) => { const S = PB.splatShape(seed, drip), P = [], N = [], v = (x, y, nx, ny) => { P.push(x, y, 0); const l = Math.hypot(nx, ny, 1); N.push(nx / l, ny / l, 1 / l); };
+  const fan = (cx, cy, pts) => pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], e = t => { const dx = t[0] - cx, dy = t[1] - cy, d = Math.hypot(dx, dy) || 1; v(t[0], t[1], dx / d * 0.9, dy / d * 0.9); }; v(cx, cy, 0, 0); e(p); e(q); });
+  fan(0, 0, S.out); S.drops.forEach(d => { fan(d[0], d[1], Array.from({ length: 9 }, (_, i) => [d[0] + Math.cos(i / 9 * 6.2832) * d[2], d[1] + Math.sin(i / 9 * 6.2832) * d[2]])); if (d[3]) fan(d[0], d[1] / 2, [[d[0] - d[3], d[1]], [d[0] + d[3], d[1]], [d[0] + d[3], 0], [d[0] - d[3], 0]]); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; };
+const SPLAT_G = [1, 2, 3, 4, 5, 6].map(i => splatGeo(i)), DRIP_G = [7, 8, 9].map(i => splatGeo(i, true));
+for (let i = 0; i < 200; i++) { const m = new THREE.Mesh(SPLAT_G[0], M.splat[0]); m.visible = false; scene.add(m); SPLATS.push(m); }
+const sN = new THREE.Vector3(), sX = new THREE.Vector3(), sY = new THREE.Vector3(), sM = new THREE.Matrix4();
+function splat(p, n, t, size) {
+  const m = SPLATS[splatAt++ % SPLATS.length], wall = Math.abs(n.y) < 0.5, drip = wall && Math.random() < 0.4;
+  m.geometry = (drip ? DRIP_G : SPLAT_G)[Math.floor(Math.random() * (drip ? DRIP_G : SPLAT_G).length)]; m.material = M.splat[t];
+  sX.set(0, 1, 0); if (!wall) sX.set(0, 0, 1); sX.cross(n).normalize(); sY.crossVectors(n, sX); m.quaternion.setFromRotationMatrix(sM.makeBasis(sX, sY, n)); if (!drip) m.rotateZ(Math.random() * 6.28);
+  m.position.copy(p).addScaledVector(n, 0.006 + (splatAt % 8) * 0.0006); m.scale.setScalar(size || rnd(0.14, 0.24)); m.visible = true;
+}
+// Where the paint lands on the thing you can see. The solid shapes are plain boxes and drums; a pipe or a tyre pile inside
+// one is not, so the shot is carried on to the drawn surface. c.tri is that bunker's own triangles, kept when the field is built.
+const ray = new THREE.Ray(), tv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], hv = new THREE.Vector3();
+function rayTri(T, far, n) { let best = far; for (let i = 0; i < T.length; i += 9) { tv[0].fromArray(T, i); tv[1].fromArray(T, i + 3); tv[2].fromArray(T, i + 6);
+    if (!ray.intersectTriangle(tv[0], tv[1], tv[2], false, hv)) continue; const d = hv.distanceTo(ray.origin); if (d < best) { best = d; if (n) { n.subVectors(tv[1], tv[0]).cross(tv[2].sub(tv[0])).normalize(); if (n.dot(ray.direction) > 0) n.negate(); } } } return best < far ? best : -1; }
+const lp = new THREE.Vector3(), ld = new THREE.Vector3(), po = new THREE.Vector3();
+function landOn(c, from, vel, t) {
+  let d = -1; ld.copy(vel).normalize();
+  if (c.tri) { ray.direction.copy(ld); ray.origin.copy(from).addScaledVector(ld, -0.25); d = rayTri(c.tri, 3, sN);
+    if (d < 0) { ld.set(c.x - from.x, 0, c.z - from.z).normalize(); ray.direction.copy(ld); ray.origin.copy(from); d = rayTri(c.tri, 3, sN); } }
+  if (d < 0) { lp.copy(from); const ex = (from.x - c.x) / c.hx, ez = (from.z - c.z) / c.hz; if (from.y > c.h) sN.set(0, 1, 0); else if (c.kind === 'cyl') sN.set(from.x - c.x, 0, from.z - c.z).normalize(); else if (Math.abs(ex) > Math.abs(ez)) sN.set(Math.sign(ex), 0, 0); else sN.set(0, 0, Math.sign(ez) || 1); splat(lp, sN, t, 0.12); return lp; }
+  lp.copy(ray.origin).addScaledVector(ray.direction, d);
+  // near an edge it would hang out in the air: make it small enough to sit on what is there
+  let size = rnd(0.14, 0.24); if (c.tri && c.tri.length < 13500) { ray.direction.copy(sN).negate(); po.set(0, 1, 0); if (Math.abs(sN.y) > 0.9) po.set(1, 0, 0); sX.crossVectors(po, sN).normalize(); sY.crossVectors(sN, sX);
+    for (let q = 0; q < 4; q++) { ray.origin.copy(lp).addScaledVector(sN, 0.1).addScaledVector(q < 2 ? sX : sY, (q % 2 ? 1 : -1) * size * 0.6); if (rayTri(c.tri, 0.2) < 0) { size = 0.09; break; } } }
+  splat(lp, sN, t, size); return lp;
+}
+// Loose drops thrown off a hit.
+const DROPS = []; let dropAt = 0; for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(GEO.ball, M.ball[0]); m.visible = false; scene.add(m); DROPS.push({ m, v: new THREE.Vector3(), life: 0 }); }
+function burst(p, t, n, back) { if (dist2me(p) > 30) return; for (let i = 0; i < (Q === 0 ? Math.ceil(n / 2) : n); i++) { const d = DROPS[dropAt++ % DROPS.length]; d.m.material = M.ball[t]; d.m.position.copy(p); d.m.scale.setScalar(rnd(0.35, 0.8)); d.v.set(rnd(-1.6, 1.6), rnd(0.2, 2.4), rnd(-1.6, 1.6)); if (back) d.v.addScaledVector(back, 1.6); d.life = rnd(0.25, 0.5); d.m.visible = true; } }
+function drops(dt) { for (const d of DROPS) { if (d.life <= 0) continue; d.life -= dt; d.v.y -= 9.8 * dt; d.m.position.addScaledVector(d.v, dt); if (d.life <= 0 || d.m.position.y < 0.02) { d.life = 0; d.m.visible = false; } } }
+const UP = new THREE.Vector3(0, 1, 0);
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 // from and aim are points in the world; the ball is thrown to land on aim (its drop is allowed for).
 function fireBall(from, aim, speed, t, kind, by, hitWho) {
@@ -619,23 +656,24 @@ function fireBall(from, aim, speed, t, kind, by, hitWho) {
 }
 function killBall(b) { b.on = false; b.m.visible = false; }
 function balls(dt) {
+  drops(dt);
   for (const b of BALLS) {
     if (!b.on) continue;
     const n = Math.max(1, Math.ceil(b.vel.length() * dt / 0.22)), h = dt / n;
     for (let i = 0; i < n && b.on; i++) {
       tmpA.copy(b.pos); b.vel.y -= b.g * h; if (G.wind && b.kind === 'me') { b.vel.x += G.wind.x * h; b.vel.z += G.wind.z * h; } b.pos.addScaledVector(b.vel, h); b.life += h;
       const p = b.pos;
-      if (b.hitWho >= 0 && b.life >= b.max) { killBall(b); break; }                                  // the engine already decided this one lands
-      if (p.y <= 0.03) { splat(p.x, 0.03, p.z, b.t, true); killBall(b); break; }
+      if (b.hitWho >= 0 && b.life >= b.max) { burst(p, b.t, 8); killBall(b); break; }                                  // the engine already decided this one lands
+      if (p.y <= 0.03) { lp.set(p.x, 0.014, p.z); splat(lp, UP, b.t); killBall(b); break; }
       if (Math.abs(p.x) > W / 2 + 1.2 || Math.abs(p.z) > L / 2 + 1.5 || b.life > 3) { killBall(b); break; }   // the netting
-      let hitC = false; for (const c of COL) if (inside(c, p.x, p.y, p.z)) { hitC = true; break; }
-      if (hitC) { splat(tmpA.x, tmpA.y, tmpA.z, b.t, false); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
+      let hitC = null; for (const c of COL) if (inside(c, p.x, p.y, p.z)) { hitC = c; break; }
+      if (hitC) { burst(landOn(hitC, tmpA, b.vel, b.t), b.t, 5, sN); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
         for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
           if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) {
             if (G.wx === 'cold' && Math.random() < BOUNCE) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint does not always break
-            if (PB.tagOut(X, k, G.slot)) { f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
+            if (PB.tagOut(X, k, G.slot)) { burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
     }
   }
@@ -787,7 +825,11 @@ function tick() {
 function youOut(by) {
   if (!H.alive) return;
   H.alive = false; PB.tagOut(X, G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600);
-  const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');   // a splash of their paint across the screen
+  const fl = $('#flash'), pt = (S, x, y, r) => { const q = p => (x + p[0] * r).toFixed(1) + ' ' + (y - p[1] * r).toFixed(1), n = S.out.length, md = i => { const a = S.out[i % n], c = S.out[(i + 1) % n]; return q([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]); };
+    let d = 'M' + md(0); for (let i = 1; i <= n; i++) d += 'Q' + q(S.out[i % n]) + ' ' + md(i); d += 'Z'; let h = '<path d="' + d + '"/>'; S.drops.forEach(o => { h += '<circle cx="' + (x + o[0] * r).toFixed(1) + '" cy="' + (y - o[1] * r).toFixed(1) + '" r="' + (o[2] * r).toFixed(1) + '"/>'; if (o[3]) h += '<rect x="' + (x + (o[0] - o[3]) * r).toFixed(1) + '" y="' + y + '" width="' + (o[3] * 2 * r).toFixed(1) + '" height="' + (-o[1] * r).toFixed(1) + '"/>'; }); return h; };
+  const vw = innerWidth, vh = innerHeight, R = Math.min(vw, vh), sd = Math.floor(Math.random() * 40), sg = Math.random() < 0.5 ? -1 : 1;
+  fl.innerHTML = '<svg width="100%" height="100%" fill="var(--them)">' + pt(PB.splatShape(sd + 1, true), vw / 2 + sg * vw * 0.14, vh * 0.36, R * 0.5) + pt(PB.splatShape(sd + 2), vw / 2 - sg * vw * 0.3, vh * 0.7, R * 0.24) + pt(PB.splatShape(sd + 3), vw / 2 + sg * vw * 0.38, vh * 0.8, R * 0.15) + '</svg>';
+  fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');   // a splash of their paint across the screen
 }
 function endPoint() {
   if (G.state !== 'play') return;
