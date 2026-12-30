@@ -128,3 +128,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 120 | Dec 29 09:07 | Player cards: his picture in your colours, a border that grows from Rookie to Legend, Name and look on the card |
 | 121 | Dec 29 09:29 | The books by line of business: what each one made and cost, shared costs underneath; adverts show the cost of a fan |
 | 122 | Dec 29 22:30 | Careers pay about double each step up to about $2,000 a day; every player and his numbers on the Team page; TV and streaming adverts; 3D: play any player, no clear wall |
+| 123 | Dec 30 13:45 | Paint splats on what it hits and on your mask when you are tagged; smaller paintballs |
