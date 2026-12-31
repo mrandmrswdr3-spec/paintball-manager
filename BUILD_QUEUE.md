@@ -1111,3 +1111,12 @@ RULES HE SET 12/29:
 - Use: a 3 v 3 sim match is about 380 balls at five balls a shot (10 v 10 about 1,800). In 3D a teammate's shot is one ball and yours count one by one: a scripted point with the trigger held used 431.
 - Prices $120 and $240 a case are first guesses. Tests: painttest.js; pictures: paint1.py. los5.js fails without /tmp/engine.prelos.js, an old file that is not in the repo.
 - How hard they shoot (PB.FIRE, S.paint.fire): burns 0.6 / 1 / 1.6 times the paint. On standard, even teams: Save 45.1% wins, Normal 48.8, Spray 52.3. In 3D it changes team-mates only, and the balls drawn are the same; it moves their hits and the paint count.
+
+## 12/30 late: the team shoe (branch `shoes`, not released)
+- His ask: uniform, shoes and masks should act like the marker page; off the shelf first, then a partner, then research, then sold to fans under a player's name. Settled: ONE set for the whole team, built one at a time. Shoes are first; mask and uniform follow the same pattern.
+- Page: Gear room, Team gear, Shoes. `viewShoe` in game.js, `shoe3d.js` for the model (same turntable as the marker). Numbers in `PB.SHOE`, `PB.SHOE_RND`.
+- Sole IS the old cleats level (`S.gear.cleats`): same prices, same +4 Speed. New: `S.gear.grip` (mud), `S.gear.sup` (leg injuries), `S.gear.deal.shoe` (signed), `S.gear.sig.shoe` (whose name), `lab.grip` and `lab.sup`, `proj.f` (what is being researched). The third spikes and support parts are partner only.
+- Sales: 10% of merchandise, +1% a version (to 10), up to +15% for the player's followers. Needs one finished version and a merch table.
+- Partner timing is unchanged: new teams get the shoe offer at the Regional Major, older teams at the County Open.
+- Planned next. Mask: lens (glare), anti-fog (cold, rain), airflow (heat), weight (Stamina); no protection level, every mask is safe. Uniform: jersey (heat, cold), pants (rain), padding (injuries).
+- Prices and percentages are first guesses. Test: shoetest.js; pictures: shoe1.py.

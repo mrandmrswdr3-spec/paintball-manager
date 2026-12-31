@@ -212,7 +212,7 @@
       p *= (angle ? (s.wide ? T.flankAngle : 0.95) : 0.4 * (1 + T.comSpot * rel(com[s.team]))) / F.cover;   // Communication: knowing where they sit. More bunkers, more cover
     }
     const wx = F.wx || 'clear';
-    if (wx === 'rain' && g.moving) p *= 1.12;
+    if (wx === 'rain' && g.moving) p *= 1 + 0.12 * (1 - (g.st.grip || 0));
     else if (wx === 'wind') p *= clamp(1 - 0.5 * d, 0.55, 1);
     else if (wx === 'hot') p *= 0.93;
     else if (wx === 'cold') p *= 0.87;
@@ -283,7 +283,7 @@
         if (p.free) { if (p.moving) p.settled = 0; else p.settled++; }
         else if (p.moving) {
           const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx * kx, dy);
-          const mud = F.wx === 'rain' ? 0.6 + 0.4 * p.st.spd / 99 : 1;   // in the mud a slow player bogs down much more than a fast one
+          const mud = F.wx === 'rain' ? PB.mudPace(p.st.spd, p.st.grip) : 1;   // in the mud a slow player bogs down much more than a fast one
           const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len / rm * rv;   // a longer field is a longer run
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
@@ -645,6 +645,26 @@
   PB.labCost = lv => Math.round(1200 * Math.pow(1.5, lv) / 100) * 100;      // 1,200 · 1,800 · 2,700 · 4,100 · 6,100 · 9,100 ...
   PB.labWeeks = lv => Math.min(4, 1 + Math.floor(lv / 3));
   PB.LAB_MERCH = 0.05;
+  /* The team shoe (12/30). One pair for the whole team, built from parts like a marker is.
+       sole   weight: S.gear.cleats, the old shoe levels at the old prices and the old +4 Speed each
+       grip   spikes: how much of the mud they take away in the rain (S.gear.grip)
+       sup    support: how many leg injuries never happen (S.gear.sup)
+     The last grip and support part is made by the partner only. Research then adds to whichever of the three he picks:
+     Speed one point at a time, grip and support a slice of what is left, so neither ever reaches everything. */
+  PB.SHOE = {
+    sole: [{ n: 'Old rubber', oz: 17 }, { n: 'Turf sole', oz: 15 }, { n: 'Field sole', oz: 13 }, { n: 'Speed sole', oz: 11 }, { n: 'Feather sole', oz: 9 }],
+    grip: [{ n: 'Worn flat', cost: 0, v: 0 }, { n: 'Rubber studs', cost: 300, v: 0.2 }, { n: 'Field spikes', cost: 1200, v: 0.4 }, { n: 'Mud claws', cost: 3000, v: 0.6, own: 1 }],
+    sup: [{ n: 'Soft heel', cost: 0, v: 0 }, { n: 'Padded collar', cost: 300, v: 0.15 }, { n: 'Ankle straps', cost: 1200, v: 0.3 }, { n: 'Ankle cradle', cost: 3000, v: 0.45, own: 1 }]
+  };
+  PB.SHOE_RND = { grip: 0.08, sup: 0.08 };    // the slice of what is left that one version takes
+  PB.SHOE_LACES = ['Flat', 'Round', 'Cord', 'Strap'];
+  const shoeFx = (gear, k) => { const L = PB.SHOE[k], i = clamp((gear && gear[k]) | 0, 0, L.length - 1); return 1 - (1 - L[i].v) * Math.pow(1 - PB.SHOE_RND[k], PB.labLv(gear, k)); };
+  PB.shoeGrip = gear => shoeFx(gear, 'grip');
+  PB.shoeSup = gear => shoeFx(gear, 'sup');
+  // How many versions a partner has finished. The shoe has three things to research, and each one counts.
+  PB.labVer = (gear, k) => k === 'shoe' ? PB.labLv(gear, 'shoe') + PB.labLv(gear, 'grip') + PB.labLv(gear, 'sup') : PB.labLv(gear, k);
+  // Mud: how much of his pace a runner keeps. Grip gives back part of what the mud took.
+  PB.mudPace = (spd, grip) => { const m = 0.6 + 0.4 * spd / 99; return grip && m < 1 ? m + (1 - m) * grip : m; };
   PB.labLv = (gear, k) => (gear && gear.lab && gear.lab[k]) || 0;
   // Markers and parts belong to the team. A marker is a body plus four parts; every piece has a weight.
   PB.CATALOG = {
@@ -751,6 +771,7 @@
       rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
     };
     ['spd', 'acc', 'sta'].forEach(k => { out[k] = Math.round(out[k]); });
+    const grip = PB.shoeGrip(gear); if (grip > 0) out.grip = grip;   // only counts in the rain
     if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
     if (on.com) out.com = clamp(p.com + b + c, 1, 99);
     return out;
@@ -1129,7 +1150,8 @@
     const k = (S && S.kit) || {}, c1 = (S && S.color) || '#e2265b', sh = k.shoe || {};
     return { pat: PB.KIT_PATS.some(p => p.k === k.pat) ? k.pat : 'solid', c1, c2: /^#[0-9a-f]{6}$/i.test(k.c2 || '') ? k.c2 : (PB.isLight(c1) ? '#14171a' : '#ffffff'), seed: 7,
       lens: PB.LENS[k.lens] ? k.lens : 0, shell: k.shell ? 1 : 0,
-      shoe: { name: String(sh.name || '').slice(0, 18), st: PB.SHOE_STYLES[sh.st] ? sh.st : 0, c1: /^#[0-9a-f]{6}$/i.test(sh.c1 || '') ? sh.c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(sh.c2 || '') ? sh.c2 : c1 } };
+      shoe: { name: String(sh.name || '').slice(0, 18), st: PB.SHOE_STYLES[sh.st] ? sh.st : 0, c1: /^#[0-9a-f]{6}$/i.test(sh.c1 || '') ? sh.c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(sh.c2 || '') ? sh.c2 : c1,
+        lace: PB.SHOE_LACES[sh.lace] ? sh.lace : 0, c3: /^#[0-9a-f]{6}$/i.test(sh.c3 || '') ? sh.c3 : '#ffffff' } };
   };
   // A made-up kit for a team that has none of its own: the same name always gets the same one.
   PB.kitFor = function (name, color) {
@@ -1198,7 +1220,7 @@
     ctx.beginPath(); ctx.arc(X(0.42), Y(base - 0.13), W * 0.045, 0, 7); ctx.fill(); [[0.36, -0.2, 0.014], [0.49, -0.2, 0.012], [0.47, -0.05, 0.016]].forEach(d => { ctx.beginPath(); ctx.arc(X(d[0]), Y(base + d[1]), W * d[2], 0, 7); ctx.fill(); });   // our own mark: a paint splat
     ctx.restore();
     ctx.strokeStyle = '#14171a'; upper(); ctx.stroke();
-    ctx.strokeStyle = PB.ink(shoe.c1); ctx.lineWidth = Math.max(1.5, W * 0.014);                // laces
+    ctx.strokeStyle = shoe.c3 || PB.ink(shoe.c1); ctx.lineWidth = Math.max(1.5, W * 0.014);                // laces
     for (let i = 0; i < 4; i++) { const t = i / 3, lx = 0.4 + t * 0.2, ly = top + 0.16 + t * (base - 0.27 - top - 0.16 + 0.1); ctx.beginPath(); ctx.moveTo(X(lx - 0.035), Y(ly + 0.03)); ctx.lineTo(X(lx + 0.035), Y(ly - 0.03)); ctx.stroke(); }
   };
 
