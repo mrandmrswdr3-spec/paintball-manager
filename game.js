@@ -482,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 80, t: 'New free agents every day', d: 'One new player comes each day, and the one marked Last day leaves. A scout finds up to three more. Roster full? Pick who makes room and sign in one go.' },
     { v: 79, t: 'Players by spot', d: 'The Team list is grouped by main spot: Front, Mid and Back. A star means he starts, for the match size picked over the field. "try Mid" means his skill fits Mid better.' },
     { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Gear counts in full and can take a player past 100. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
@@ -741,7 +742,7 @@
     sta: { t: 'Stamina', d: ['How much he can do before he rests.', 'He stays sharp late in a point.', 'A hard week costs him less health.'] },
     fans: { t: 'Fans', d: ['Wins bring fans and titles bring a crowd. Losing sends a few home.', 'Fans turn into money once you sell them something: merchandise, food at your complex, tickets when you host.', 'Adverts and your faces of the team run by themselves every week. A fan event is your call: it costs the whole team a prep day.'] },
     faces: { t: 'Faces of the team', d: ['Pick up to three players. They post every week without you.', 'Each button shows the fans he brings a week and his followers. More tags and more followers bring more fans.', 'It costs each of them 3 energy a week.'] },
-    agents: { t: 'Free agents', d: ['A new group shows up after every tournament. Better tournaments bring better players.', 'Check the day job: a good earner is worth a bench spot.', 'A new player takes a spare marker from the rack if there is one.'] },
+    agents: { t: 'Free agents', d: ['One new player comes each day, and the one marked Last day leaves. A new week brings a whole new group. Better tournaments bring better players.', 'Check the day job: a good earner is worth a bench spot.', 'A new player takes a spare marker from the rack if there is one.'] },
     careers: { t: 'Careers', d: ['Bigger jobs pay more but take more energy out of a player on a work day.', 'Higher Stamina means less energy lost. Raises from steady work add pay.', 'The total is what the whole team earns in a day if everyone works.'] },
     kit: { t: 'Uniform', d: ['Looks only: it changes nothing in play.', 'Your players wear it in every match, with their own name and number on the back.', 'More patterns come with each uniform version from your partner.'] },
     labs: { t: 'Gear partners', d: ['Companies that build gear with your team.', 'One project at a time. It costs money and takes a week or more.', 'Every version is a little better than the last, and there is no last one.'] },
@@ -1651,7 +1652,7 @@
         p.health = Math.max(0, p.health + PB.energyCost(p, 'train'));
         if (p[j] < 97 && R() < trainOdds(p, j)) { p[j]++; r[j]++; } else { r.miss++; if (potK(p, j) <= 0.34) r.top = STAT_LONG[j]; }
       });
-      S.day++;
+      S.day++; agentDay();
     }
     const to = S.day - 1;
     S.dayLog = { label: from === to ? 'Day ' + from : 'Days ' + from + '–' + to, rows: S.players.map(p => rows[p.id]) };
@@ -2335,18 +2336,48 @@
       else PB.jerseyDraw(x, c.width, c.height, k, t === 'back' ? { back: true, num: c.dataset.num, name: c.dataset.name } : { chest: S.name, num: c.dataset.num || (byId(S.lineup[0]) || {}).num }); });
   }
 
+  /* Free agents, one new face a day (12/30, his ask: "Can i just get new recruits daily?"). Each day the one who has waited
+     longest leaves and a new one takes his place at the top, so he always knows who goes next. A new week is a whole new group. */
+  const agentSpots = () => 3 + Math.min(3, S.staff.scout || 0);
+  const lastAgent = () => { const l = S.market.filter(p => !p.free); return l.length >= agentSpots() ? l[l.length - 1] : null; };
+  function agentDay() {
+    if (S.ob) return;
+    const p = limitPlayer(PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout)[0]); S.nextId++; p.nw = 1;
+    S.market.forEach(q => { delete q.nw; });
+    const helpers = S.market.filter(q => q.free), rest = S.market.filter(q => !q.free);
+    while (rest.length >= agentSpots()) rest.pop();
+    S.market = helpers.concat(p, rest); uniqueNames(S.market, S.players);
+  }
+  function letGo(id) {
+    const who = byId(id), sub = who && subFor(who); if (!who || S.players.length <= fmtN() || (slotOf(id) >= 0 && !sub)) return false;
+    S.lineup5 = null; if (slotOf(id) >= 0) S.lineup[slotOf(id)] = sub.id;
+    S.players = S.players.filter(p => p.id !== id); delete S.jobBack[id]; delete S.jobs[id]; S.markers.forEach(m => { if (m.pid === id) m.pid = 0; });
+    if (ui.player === id) ui.player = 0; return true;
+  }
+  function signAgent(id) {
+    const p = S.market.find(q => q.id === id), cost = p && !p.free ? PB.recruitCost(p) : 0;
+    if (!p || S.players.length >= PB.MAX_ROSTER || S.cash < cost) return false;
+    S.cash -= cost; book('out', 'Player signings', p.name, cost); delete p.nw; S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; return true;
+  }
+  // The roster is full: pick who makes room, weakest first, and do both in one go.
+  function swapPick(p, cost) {
+    const out = ui.swapOut && byId(ui.swapOut);
+    const row = q => `<button class="swrow" data-act="swap-out" data-id="${q.id}" aria-pressed="${ui.swapOut === q.id}"><span><b>${esc(q.name)}</b><small>${PB.SLOT_NAME[q.pref]}${slotOf(q.id) >= 0 ? ' · starts' : ''}</small></span><span>${Math.round(q.spd)}</span><span>${Math.round(q.acc)}</span><span>${Math.round(q.sta)}</span></button>`;
+    return `<div class="swap"><div class="swrow swhead"><span>Who makes room?</span><span>Spd</span><span>Acc</span><span>Sta</span></div>${S.players.slice().sort((a, b) => PB.ovr(a) - PB.ovr(b)).map(row).join('')}
+      <button class="btn go wide" data-act="swap-go" data-id="${p.id}" ${out && S.cash >= cost ? '' : 'disabled'}>${out ? 'Release ' + esc(out.name) + ',<br>sign ' + esc(p.name) + (cost ? ' · ' + money(cost) : '') : 'Tap a player above'}</button><button class="btn ghost wide" data-act="swap-open" data-id="0">Never mind</button></div>`;
+  }
   function shopPlayers() {
-    const full = S.players.length >= PB.MAX_ROSTER;
+    const full = S.players.length >= PB.MAX_ROSTER, last = lastAgent(), sat = !prepping(), sc = S.staff.scout || 0;
     // Slim rows at the bottom (12/28): a face, a rating, his best spot. Tap one for the whole card.
-    const market = S.market.length ? S.market.map(p => {
-      const cost = p.free ? 0 : PB.recruitCost(p);
-      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : prefTag(p)}<span class="ovr">${PB.ovr(p)}</span></summary>
+    const market = S.market.map(p => {
+      const cost = p.free ? 0 : PB.recruitCost(p), when = p.free ? '' : sat || p === last ? '<span class="tag out">Last day</span>' : p.nw ? '<span class="tag gold">New</span>' : '';
+      const act = full && ui.swap === p.id ? swapPick(p, cost) : full ? `<button class="btn wide" data-act="swap-open" data-id="${p.id}" ${S.cash < cost ? 'disabled' : ''}>Pick who makes room${cost ? ' · ' + money(cost) : ''}</button>` : `<button class="btn wide" data-act="sign" data-id="${p.id}" ${S.cash < cost ? 'disabled' : ''}>${p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button>`;
+      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${when}${p.free ? '<span class="tag gold">Helper · free</span>' : `<span class="tag line">${PB.SLOT_NAME[p.pref]}</span>`}<span class="ovr">${PB.ovr(p)}</span></summary>
         <div>${jobTag(p)}</div>${recruitRows(p)}
-        <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button></details>`;
-    }) : null;
-    if (!market) return `<h2>Free agents${info('agents')}</h2><p class="muted" style="margin:0">Everyone has been signed.</p>`;
-    const top = market.slice(0, 3), more = market.slice(3), openMore = more.length && S.market.slice(3).some(p => p.id === ui.agent);
-    return `<h2>Free agents${info('agents')}</h2>${top.join('')}${more.length ? `<details class="restrows moreagents"${openMore ? ' open' : ''}><summary>${more.length} more</summary>${more.join('')}</details>` : ''}`;
+        ${act}</details>`;
+    });
+    const scout = sc >= 3 ? '' : !staffOpen() ? '<span>🔒 A scout finds more. Win the State Cup to hire staff.</span>' : `<span>${sc ? 'A better scout finds more, up to six.' : 'A scout finds more, and shows their limits.'}</span><button class="btn small" data-act="team-tab" data-k="staff">${sc ? 'Staff' : 'Hire a scout'}</button>`;
+    return `<h2>Free agents${info('agents')}</h2><div class="card soft agnote"><div class="row"><b>A new one every day</b><span class="tag ${full ? 'out' : 'line'}">Roster ${S.players.length} of ${PB.MAX_ROSTER}</span></div>${scout ? `<div class="row">${scout}</div>` : ''}</div>${market.length ? market.join('') : '<p class="muted" style="margin:0">Everyone has been signed. A new one comes tomorrow.</p>'}`;
   }
 
 
@@ -3376,6 +3407,7 @@
     if (!S.tour || !S.tour.done) return;
     if (S.tour.side) {                      // a side event: it used up its days and the week carries on
       const t = S.tour; if (!S.wkEv) S.wkEv = {}; for (let k = 0; k < t.side; k++) S.wkEv[t.d0 + k] = t.single ? 'Match' : t.friendly ? 'Challenge' : t.host ? 'Hosting' : tierOf(t).name;
+      for (let k = 0; k < t.side; k++) agentDay();
       S.day = Math.min(PB.PREP_DAYS + 1, t.d0 + t.side); S.tour = null; S.dayLog = null; return;
     }
     weekWrap(S.tour.result === 'champ' || S.tour.result === 'lgwin');
@@ -3690,8 +3722,14 @@
       }
       case 'release': {
         const id = +d.id;
-        if (ui.armed === 'rel' + id) { const who = byId(id), sub = who && subFor(who); if (who && S.players.length > fmtN() && (slotOf(id) < 0 || sub)) { S.lineup5 = null; if (slotOf(id) >= 0) S.lineup[slotOf(id)] = sub.id; S.players = S.players.filter(p => p.id !== id); delete S.jobBack[id]; delete S.jobs[id]; S.markers.forEach(m => { if (m.pid === id) m.pid = 0; }); if (ui.player === id) ui.player = 0; } ui.armed = ''; }
-        else ui.armed = 'rel' + id;
+        if (ui.armed === 'rel' + id) { letGo(id); ui.armed = ''; } else ui.armed = 'rel' + id;
+        break;
+      }
+      case 'swap-open': ui.swap = +d.id; ui.swapOut = 0; if (ui.swap) ui.agent = ui.swap; break;
+      case 'swap-out': ui.swapOut = +d.id; break;
+      case 'swap-go': {
+        const p = S.market.find(q => q.id === +d.id), cost = p && !p.free ? PB.recruitCost(p) : 0;
+        if (p && ui.swapOut && S.cash >= cost && letGo(ui.swapOut)) { signAgent(p.id); ui.swap = ui.swapOut = ui.agent = 0; }
         break;
       }
       case 'gear': {
@@ -3700,8 +3738,7 @@
         break;
       }
       case 'sign': {
-        const p = S.market.find(q => q.id === +d.id), cost = p && !p.free ? PB.recruitCost(p) : 0;
-        if (p && S.players.length < PB.MAX_ROSTER && S.cash >= cost) { S.cash -= cost; book('out', 'Player signings', p.name, cost); S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; }
+        signAgent(+d.id);
         break;
       }
       case 'enter': enter(+d.i, +d.n); if (S.tour && tab === 'hq') tab = 'events'; ui.could = null; break;
