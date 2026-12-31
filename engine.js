@@ -691,7 +691,7 @@
   Object.keys(PB.CATALOG).forEach(slot => PB.CATALOG[slot].forEach(it => { it.slot = slot; PB.ITEM[it.id] = it; }));
   PB.STOCK_WT = 6.6;          // rental pump with all stock parts
   PB.SPEED_PER_LB = 4;        // each pound lighter than stock is +4 Speed, each pound heavier is -4
-  PB.MAX_MARKERS = 12;   // one for every player on a full roster of 10, and two spares
+  PB.MAX_MARKERS = 14;   // one for every player on a full roster of 12, and two spares
   // How well a marker holds its air when it is fired fast, from 0 (a rental body on a steel tank) to 1. The body does
   // most of it and the tank the rest. The 3D game uses it: a marker that cannot keep up sprays and drops its paint.
   const partNo = id => Math.max(0, parseInt(String(id || '').slice(1), 10) || 0);
@@ -726,7 +726,7 @@
      is about where he belongs, not how good he is. */
   PB.KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
   PB.fitBonus = (p, role) => { const k = PB.KEYSTAT[role]; return k ? clamp(Math.round((p[k] - (p.spd + p.acc + p.sta) / 3) / 2.5), -5, 5) : 0; };
-  PB.MAX_ROSTER = 10;   // a spare for every slot, even in 5-player events
+  PB.MAX_ROSTER = 12;   // ten for 10 v 10 and two subs (was 10 until 12/30)
   PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
   PB.SIZES = [3, 5, 7, 10];
   PB.sizePay = n => n === 10 ? 2.75 : n === 7 ? 2 : n === 5 ? PB.FIVE_PRIZE : 1;   // bigger events cost more to enter and pay more
@@ -974,7 +974,8 @@
   PB.genMarket = function (rand, tierIdx, nextId, extra) {
     const base = PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].rating;
     const out = [];
-    for (let i = 0; i < 3 + Math.min(3, extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8) + PB.scoutBonus(extra || 0), nextId + i));   // a scout finds up to three more, and past level 3 better ones
+    for (let i = 0; i < 3 + Math.min(3, extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8) + PB.scoutBonus(extra || 0), nextId + i));
+    out.forEach(p => { p.wants = PB.assignWants(rand, ['improve', 'improve'].concat(tierIdx >= 2 ? ['lux'] : [])); });   // a scout finds up to three more, and past level 3 better ones
     return out;
   };
 
@@ -983,16 +984,19 @@
   // Every player has two or three things he plays for besides money. Meeting them lifts his mood each week;
   // ignoring them drags it down. Health is energy: training, work and matches use it, rest days restore it.
   PB.WANT_KEYS = ['play', 'pos', 'win', 'gear', 'train', 'stage', 'rest'];
-  PB.WANT_NAME = { play: 'Playing time', pos: 'His position', win: 'Winning', gear: 'Good gear', train: 'Serious practice', stage: 'The big stage', rest: 'Time off' };
+  // Two more that only recruits bring (12/30): one wants to get better and learns faster for it, one wants to fly first class.
+  PB.IMPROVE = { days: 2, k: 1.25 };
+  PB.WANT_NAME = { play: 'Playing time', pos: 'His position', win: 'Winning', gear: 'Good gear', train: 'Serious practice', stage: 'The big stage', rest: 'Time off', improve: 'Getting better', lux: 'First class travel' };
   PB.GEAR_WANT = [100, 400, 1200, 2500, 5000, 9000];      // marker value a gear-minded player expects, by top tournament open
   PB.ENERGY = { train: -6, work: -4, rest: 30, match: -5 };
   PB.MOOD_STEP = { met: 4, unmet: -8, champion: 5, settle: 0.2 };   // settle: each week mood drifts a fifth of the way back toward 60
   PB.WEEKEND_REST = 15;                                             // health everyone gets back between weeks
   const cash = n => '$' + Math.round(n).toLocaleString('en-US');
-  PB.assignWants = function (rand) {
-    const pool = PB.WANT_KEYS.slice(), out = [], n = rand() < 0.5 ? 2 : 3;
+  PB.assignWants = function (rand, extra) {
+    const pool = PB.WANT_KEYS.concat(extra || []), out = [], n = rand() < 0.5 ? 2 : 3;
     while (out.length < n && pool.length) {
       const k = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+      if (out.includes(k)) continue;                 // 'improve' is in the hat twice, so hungry players are not rare
       if ((k === 'play' && out.includes('pos')) || (k === 'pos' && out.includes('play'))) continue;   // too alike to pair
       out.push(k);
     }
@@ -1023,6 +1027,12 @@
       if (S.lastTier == null) return { ok: true, note: 'No tournament played yet.' };
       return S.lastTier >= top ? { ok: true, note: 'Last tournament was the biggest one open to you.' } : { ok: false, note: 'Wants the ' + PB.TIERS[top].name + ', not smaller events.' };
     }
+    if (k === 'improve') {
+      if (['spd', 'acc', 'sta'].every(q => p[q] >= 97 || (p.pot && p[q] >= PB.potCeil(p, q, S.staff)))) return { ok: true, note: 'He is as good as he can get, and proud of it.' };
+      const n = p.trn || 0; return { ok: n >= PB.IMPROVE.days, note: 'Trained ' + n + ' of the ' + PB.IMPROVE.days + ' days he wants each week.' };
+    }
+    if (k === 'lux') { const t = S.trip; if (!t || t.wk !== (S.week || 1)) return { ok: true, note: 'No trip this week.' };
+      return t.first ? { ok: true, note: 'Flew first class this week.' } : { ok: false, note: 'Flew economy this week. He wants first class.' }; }
     const r = p.rested || 0;
     return r > 0 ? { ok: true, note: 'Had ' + r + ' rest day' + (r > 1 ? 's' : '') + ' this week.' } : { ok: false, note: 'No rest day yet this week.' };
   };
@@ -1060,7 +1070,7 @@
       d += Math.round((60 - was) * PB.MOOD_STEP.settle);
       p.mood = clamp(was + d, 0, 100);
       p.health = Math.min(100, (p.health == null ? 100 : p.health) + PB.WEEKEND_REST);
-      p.rested = 0;
+      p.rested = 0; p.trn = 0;
       return { n: p.name, d, mood: p.mood, unmet };
     });
   };
