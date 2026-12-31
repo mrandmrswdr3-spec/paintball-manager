@@ -712,6 +712,9 @@ function sound(kind, dist, pitch) {
 /* ---- The match ---- */
 const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0, wx: 'clear', wxPick: 'clear', wind: null };
 if (!MATCH) try { const v = localStorage.getItem('paintball-arena-wx'); if (WX[v]) G.wxPick = v; } catch (e) { /* clear skies */ }
+// The game being played: plain, or one of the flag games. A real match plays its tournament's; practice plays the one picked on the first screen.
+G.mode = MATCH ? (MATCH.opts && PB.MODES[MATCH.opts.mode] ? MATCH.opts.mode : null) : null;
+if (!MATCH) try { const v = localStorage.getItem('paintball-arena-mode'); if (PB.MODES[v]) G.mode = v; } catch (e) { /* the plain game */ }
 if (!MATCH) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
 const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1 };
 let F_NAME = [];
@@ -742,6 +745,7 @@ function setup(mapI, n) {
   const def = roles.indexOf('M');
   $('#m-pick').innerHTML = list.map(o => `<button class="btn${o.i === def ? ' go' : ''}" data-i="${o.i}">${esc(o.big)}<small${o.i === def ? ' style="color:#fff"' : ''}>${esc(o.small)}</small></button>`).join('');
   document.querySelectorAll('#m-map button').forEach((b, i) => b.classList.toggle('on', i === mapI)); document.querySelectorAll('#m-size button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  document.querySelectorAll('#m-mode button').forEach(b => b.classList.toggle('on', (b.dataset.g || null) === G.mode));
   const wxRow = $('#m-wx'); wxRow.hidden = !!MATCH || !!LOOK[MAPS[mapI].look].indoor; wxRow.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === G.wx));
   if (G.state === 'menu') { camera.position.set(-W * 0.32, look0(), L / 2 + 6); camera.lookAt(2, 1, -2); }
 }
@@ -769,17 +773,17 @@ function newPoint() {
     const o = Object.assign({}, MATCH.opts || {}); o.field = G.field;
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
   } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
-    X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field); }
+    X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field, G.mode); }
   X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
   X.ps.forEach(p => { if (!p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
-  BALLS.forEach(killBall);
+  BALLS.forEach(killBall); setFlags();
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? 0.6 + 0.4 * (team.pl[G.slot].st.spd || 50) / 99 : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
-  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', WX[G.wx] ? WX[G.wx].tip : '', 700); hud(true); grab(false);
+  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', 700); hud(true); grab(false);
 }
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
@@ -820,6 +824,7 @@ function tick() {
   if (X.shots.length > 4000) X.shots.length = 0;   // nothing reads old shots; keep the list short
   if (X.frames.length > 4) X.frames.length = 1;
   spot();
+  if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); }
   if (!paused) endPoint();
 }
 function youOut(by) {
@@ -836,7 +841,7 @@ function endPoint() {
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
   if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
-  show(won ? 'POINT' : 'THEIR POINT', G.score[0] + ' – ' + G.score[1], 2400); hud(true);
+  show(won ? 'POINT' : 'THEIR POINT', (X.reason === 'flag' ? (X.fl.mode === 'ctf2' ? 'Flag brought home · ' : 'Flag hung · ') : X.reason === 'held' ? 'Holding the flag · ' : '') + G.score[0] + ' – ' + G.score[1], 2400); hud(true); $('#flag').hidden = true;
 }
 function endMatch() {
   const won = G.score[0] > G.score[1]; G.state = 'end'; document.exitPointerLock && document.exitPointerLock();
@@ -941,6 +946,48 @@ function figs(dt) {
 }
 const GREY = new THREE.Color(0x8a8f94);
 
+/* ---- Flag games. The engine decides everything (who has the flag, when it is hung); this only draws it:
+   a ring on the ground at each base, a pole and cloth for each flag, a line of words saying what to do. ---- */
+const FLAGS = { g: null, items: [], seen: 0, key: '' };
+const FLAG_GEO = { ring: new THREE.RingGeometry(1.05, 1.4, 32), pole: new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8), cloth: new THREE.PlaneGeometry(0.95, 0.6) };
+const flagCol = f => f.team === 0 ? team.color : f.team === 1 ? team.them : '#f2b705';
+function setFlags() {
+  if (FLAGS.g) { FLAGS.g.traverse(o => { if (o.material) o.material.dispose(); }); scene.remove(FLAGS.g); }
+  FLAGS.g = null; FLAGS.items = []; FLAGS.seen = 0; FLAGS.key = ''; $('#flag').hidden = true;
+  if (!X || !X.fl) return;
+  const g = FLAGS.g = new THREE.Group(); scene.add(g);
+  X.fl.base.forEach((b, tm) => { const m = new THREE.Mesh(FLAG_GEO.ring, new THREE.MeshBasicMaterial({ color: tm ? team.them : team.color, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(wx(b.x), 0.05, wz(b.y)); g.add(m); });
+  X.fl.f.forEach(f => { const fg = new THREE.Group(), pole = new THREE.Mesh(FLAG_GEO.pole, new THREE.MeshLambertMaterial({ color: 0xf4f1e6 })), cloth = new THREE.Mesh(FLAG_GEO.cloth, new THREE.MeshLambertMaterial({ color: f.team < 0 ? 0xffffff : flagCol(f), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const edge = new THREE.Mesh(FLAG_GEO.cloth, new THREE.MeshBasicMaterial({ color: 0x14171a, side: THREE.DoubleSide })); edge.scale.set(1.16, 1.24, 1); cloth.add(edge);   // an ink edge, so it reads against any bunker or sky
+    pole.position.y = 1.2; cloth.position.set(0.5, 2.06, 0); fg.add(pole); fg.add(cloth); g.add(fg); FLAGS.items.push(fg); });
+  flags3d(); flagHud();
+}
+function flags3d() {
+  if (!X || !X.fl) return;
+  X.fl.f.forEach((f, i) => { const m = FLAGS.items[i]; if (!m) return;
+    if (f.by >= 0) { if (f.by === G.slot) { m.visible = false; return; } const c = F[f.by]; m.visible = !c.dead; m.position.set(c.x + 0.28, 0.5, c.z); m.rotation.z = 0; }
+    else { m.visible = true; m.position.set(wx(f.x), 0, wz(f.y)); m.rotation.z = f.home ? 0 : -0.5; }                // lying where it fell: it leans
+    m.children[1].rotation.y = Math.sin(G.now * 3 + i * 1.7) * 0.3; });
+}
+function flagNote(e) {
+  const two = X.fl.mode === 'ctf2', me = e.who === G.slot, mine = e.who >= 0 && e.who < N, nm = e.who >= 0 ? String(F_NAME[e.who]).toUpperCase() : '';
+  if (e.k === 'take') { if (me) { show('YOU HAVE THE FLAG', two ? 'Run it home' : 'Hang it at their base', 2200); sound('tag', 0); } else if (mine) show(nm + ' HAS THE FLAG', 'Cover him', 1600); else show(two ? 'THEY HAVE YOUR FLAG' : 'THEY HAVE THE FLAG', 'Tag ' + F_NAME[e.who], 1900); }
+  else if (e.k === 'drop') show('FLAG DOWN', '', 1200);
+  else if (e.k === 'back') show('FLAG RETURNED', '', 1200);
+}
+// One line under the score that always says what to do next.
+function flagHud() {
+  const el = $('#flag'); if (!X || !X.fl || !H.alive || G.state === 'over') { el.hidden = true; return; }
+  const two = X.fl.mode === 'ctf2', f = X.fl.f[two ? 1 : 0], mine = two ? X.fl.f[0] : null;
+  let t = two ? 'TAKE THEIR FLAG · BRING IT HOME' : 'GRAB THE FLAG ON THE 50';
+  if (f.by === G.slot) t = two ? 'YOU HAVE THEIR FLAG · RUN IT HOME' : 'YOU HAVE THE FLAG · HANG IT AT THEIR BASE';
+  else if (mine && mine.by >= 0) t = 'THEY HAVE YOUR FLAG · TAG ' + String(F_NAME[mine.by]).toUpperCase();
+  else if (f.by >= 0 && f.by < N) t = String(F_NAME[f.by]).toUpperCase() + ' HAS THE FLAG · COVER HIM';
+  else if (f.by >= 0) t = 'THEY HAVE THE FLAG · TAG ' + String(F_NAME[f.by]).toUpperCase();
+  else if (mine && !mine.home) t = 'YOUR FLAG IS DOWN · TOUCH IT TO SEND IT HOME';
+  if (t !== FLAGS.key) { FLAGS.key = t; el.textContent = t; } el.hidden = false;
+}
+
 /* ---- What you see around the edge of the screen ---- */
 let hudKey = '', msgT = 0;
 function hud(force) {
@@ -1008,6 +1055,12 @@ function radar() {
   for (let i = 0; i < 2 * N; i++) { const p = X.ps[i], f = F[i]; if (i === G.slot || !p.alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
     if (i < N) dot(f.x, f.z, '#ff5c8a', 1, false);
     else { const al = f.spot ? 1 : clamp(1 - (G.now - (f.spotAt == null ? -9 : f.spotAt)) / 1.5, 0, 1); if (al > 0.02) dot(f.x, f.z, '#59b4ff', al, f.spot && p.moving); } }
+  if (X.fl) {      // flag games: a square for each base, a pennant for each flag
+    const rc = tm => tm === 0 ? '#ff5c8a' : tm === 1 ? '#59b4ff' : '#fff';
+    X.fl.base.forEach((b, tm) => { g.strokeStyle = rc(tm); g.lineWidth = 1.5; g.strokeRect(sx(wx(b.x)) - 4.5, sz(wz(b.y)) - 4.5, 9, 9); });
+    X.fl.f.forEach(f => { const c = f.by < 0 ? null : f.by === G.slot ? H : F[f.by], x = sx(c ? c.x : wx(f.x)), z = sz(c ? c.z : wz(f.y));
+      g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, z + 3); g.lineTo(x, z - 7); g.stroke(); g.fillStyle = rc(f.team); g.beginPath(); g.moveTo(x, z - 7); g.lineTo(x + 6, z - 4.5); g.lineTo(x, z - 2); g.closePath(); g.fill(); });
+  }
   if (H.alive) {   // you: an arrow pointing where you look, and how wide you can see
     const x = sx(H.x), z = sz(H.z), dx = -Math.sin(H.yaw), dz = -Math.cos(H.yaw), nx = -dz, nz = dx;
     g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x, z); g.arc(x, z, 26, Math.atan2(dz, dx) - 0.62, Math.atan2(dz, dx) + 0.62); g.closePath(); g.fill();
@@ -1114,7 +1167,7 @@ function advance(dt) {
     G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
-  balls(dt); figs(dt); hud();
+  balls(dt); figs(dt); flags3d(); hud();
   if (G.now >= RAD.at) { RAD.at = G.now + 0.06; radar(); }
   if (!CALL.hidden && (G.now >= RAD.callEnd || !H.alive)) CALL.hidden = true;
   if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
@@ -1131,6 +1184,8 @@ function advance(dt) {
   let m0 = 0, n0 = 3; if (!MATCH) try { m0 = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('paintball-arena-map'))); n0 = +localStorage.getItem('paintball-arena-size') || 3; } catch (e) { /* home field, three a side */ }
   $('#m-map').innerHTML = MAPS.map((m, i) => `<button data-m="${i}">${m.name}</button>`).join(''); $('#m-size').innerHTML = [3, 5, 7, 10].map(n => `<button data-n="${n}">${n} v ${n}</button>`).join('');
   $('#m-map').hidden = $('#m-size').hidden = !!MATCH;
+  $('#m-mode').innerHTML = [['', 'Classic']].concat(Object.keys(PB.MODES).map(k => [k, PB.MODES[k].name])).map(o => `<button data-g="${o[0]}">${o[1]}</button>`).join(''); $('#m-mode').hidden = !!MATCH;
+  $('#m-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.mode = PB.MODES[b.dataset.g] ? b.dataset.g : null; try { localStorage.setItem('paintball-arena-mode', G.mode || ''); } catch (er) { /* not kept */ } setup(G.map, N); });
   $('#m-wx').innerHTML = WX_KEYS.map(k => `<button data-w="${k}">${PB.WX[k].name}</button>`).join('');
   $('#m-wx').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.wxPick = b.dataset.w; try { localStorage.setItem('paintball-arena-wx', G.wxPick); } catch (er) { /* not kept */ } setup(G.map, N); });
   $('#m-map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(+b.dataset.m, N); });

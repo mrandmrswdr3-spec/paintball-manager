@@ -251,10 +251,110 @@
     return 0.5 * avg(T.filter((x, i) => roles[i] === PB.TEAM_KEY[k]).map(x => x[k])) + 0.5 * avg(T.filter((x, i) => roles[i] !== PB.TEAM_KEY[k]).map(x => x[k]));
   };
 
+
+  /* ---------- Capture the flag ----------
+     Two game modes besides the plain one. Neither exists unless a point is started with a mode, so a plain point is
+     exactly as before.
+       ctf2  Capture the flag. Each team has a flag at its own base. Take theirs and bring it home before they
+             bring yours home. (Making a team wait for its own flag to come back was tried: one point in ten ended
+             with both carriers standing at their bases until the clock ran out.)
+       ctf1  Centre flag. One flag on the 50. Take it and hang it at THEIR base.
+     Tagging every opponent still wins the point. A tagged carrier drops the flag where he stands. In ctf2 a dropped
+     flag goes home when one of its own team touches it, or by itself after a while. When time runs out, a team
+     holding a flag the other side wants wins the point.
+     Computer players: one runner a team goes for the flag, bunker to bunker; a Rush team goes soonest. Everyone
+     shoots the carrier first. In ctf2 the Backs stay home as guards. */
+  PB.MODES = {
+    ctf2: { name: 'Capture the flag', short: 'Two flags', line: 'Take their flag and bring it home.' },
+    ctf1: { name: 'Center flag', short: 'Center flag', line: 'Grab the flag on the 50 and hang it at their base.' }
+  };
+  // r: how close counts as touching (field distance). base: how far up the field a base stands. back: ticks a dropped flag lies before it goes home.
+  // after / late: when a team first sends a runner (ticks in ctf1, share of the clock in ctf2), by plan. go: share of the clock after which a carrier stops waiting.
+  // hop: the longest single run between bunkers. rest: ticks behind cover between runs. w: how much more a carrier draws fire.
+  PB.FLAG = { r: 0.05, base: 0.955, back: 10, after: { rush: 3, flank: 5, hold: 9 }, late: { rush: 0.04, flank: 0.09, hold: 0.15 }, go: 0.5, hop: 0.3, rest: 1, w: 6, eyes: 0.12, clock: 1.5 };   // eyes: how much a runner minds each opponent who could shoot at a spot. clock: ctf2 points run this much longer (it is a long way there and back)
+  function flagInit(X, mode) {
+    const hitB = (x, y) => X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.028 && Math.abs(y - c.y) < c.hh + 0.022);
+    // The nearest clear ground, looking sideways first so a flag on the 50 stays the same distance from both teams.
+    const free = (x, y) => { for (const e of [0, 0.03, -0.03, 0.06, -0.06]) for (let k = 0; k <= 22; k++) for (const sg of k ? [1, -1] : [1]) { const d = sg * k * 0.02; if (!hitB(x + d, y + e)) return { x: x + d, y: y + e }; } return { x, y }; };
+    const b0 = free(0.5, PB.FLAG.base), base = [b0, { x: 1 - b0.x, y: 1 - b0.y }];
+    const mk = (q, team) => ({ x: q.x, y: q.y, hx: q.x, hy: q.y, team, by: -1, home: true, down: 0 });
+    X.fl = { mode, base, f: mode === 'ctf2' ? [mk(base[0], 0), mk(base[1], 1)] : [mk(free(0.5, 0.5), -1)], run: [-1, -1], log: [] };
+    if (mode === 'ctf2') X.ticks = Math.round(X.ticks * PB.FLAG.clock);
+    X.frames[0].fl = X.fl.f.map(f => [f.x, f.y, f.by]);
+  }
+  function flagDrop(X, who) {
+    const p = X.ps[who]; if (!X.fl || p.carry == null) return;
+    const f = X.fl.f[p.carry]; f.by = -1; f.x = p.x; f.y = p.y; f.down = X.t; p.carry = null; X.fl.log.push({ t: X.t, k: 'drop', f: X.fl.f.indexOf(f), who });
+  }
+  function flagTick(X, t) {
+    const FL = X.fl, ps = X.ps, kx = X.kx || 1, K = PB.FLAG, rT = X.rt ? X.rt.T : 1;
+    const D = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    const count = tm => ps.filter(p => p.alive && p.team === tm).length;
+    const log = (k, f, who) => FL.log.push({ t, k, f, who });
+    const home = f => { f.x = f.hx; f.y = f.hy; f.home = true; f.by = -1; };
+    // Who has it, who picks it up, who sends it home.
+    FL.f.forEach((f, fi) => {
+      if (f.by >= 0) { const p = ps[f.by]; f.x = p.x; f.y = p.y; return; }
+      if (f.team >= 0 && !f.home && t - f.down >= K.back * rT) { home(f); log('back', fi, -1); return; }
+      let best = -1, bd = K.r;
+      ps.forEach((p, i) => { if (!p.alive || p.carry != null || (f.team === p.team && f.home)) return; const d = D(p.x, p.y, f.x, f.y); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) return;
+      const p = ps[best];
+      if (f.team === p.team) { home(f); log('back', fi, best); }
+      else { f.by = best; f.home = false; f.x = p.x; f.y = p.y; p.carry = fi; p.fhid = 0; log('take', fi, best); }
+    });
+    // Hung: the point is over.
+    for (let fi = 0; fi < FL.f.length; fi++) { const f = FL.f[fi]; if (f.by < 0) continue;
+      const p = ps[f.by], goal = FL.base[FL.mode === 'ctf2' ? p.team : 1 - p.team];
+      if (D(p.x, p.y, goal.x, goal.y) < K.r) { X.winner = p.team; X.reason = 'flag'; log('hang', fi, f.by); return; } }
+    // The computer players.
+    for (let team = 0; team < 2; team++) {
+      const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
+      const sg = team === 0 ? 1 : -1, f = FL.f[FL.mode === 'ctf2' ? 1 - team : 0];
+      const ai = p => p.alive && p.team === team && !p.you && !p.free && !p.dug;
+      const go = (p, x, y) => { if (D(p.x, p.y, x, y) < 0.012) return; if (p.moving && Math.abs(p.tx - x) < 1e-6 && Math.abs(p.ty - y) < 1e-6) return;
+        p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; p.wide = false; };
+      const spotOk = (p, x, y) => !X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006) && !ps.some(o => o.alive && o !== p && D(o.x, o.y, x, y) < 0.05);
+      // Behind the nearest bunker that is not further up the field than he is.
+      const hide = p => { let q = null, bd = 9; X.bk.forEach(b => { const x = b.x, y = clamp(b.y + sg * PB.OPEN_BEHIND, 0.03, 0.97); if ((y - p.y) * sg < -0.02 || !spotOk(p, x, y)) return; const d = D(p.x, p.y, x, y); if (d < bd) { bd = d; q = { x, y }; } });
+        if (q) go(p, q.x, q.y); };
+      // One run toward a place: straight there if it is close, else to the bunker within a run that gets him nearest.
+      const hop = (p, gx, gy) => { const dg = D(p.x, p.y, gx, gy); if (dg <= K.hop) { go(p, gx, gy); return; }
+        let q = null, bs = 99;
+        X.bk.forEach(b => { const x = b.x, y = clamp(b.y + sg * PB.OPEN_BEHIND, 0.03, 0.97), r = D(p.x, p.y, x, y); if (r < 0.04 || r > K.hop || !spotOk(p, x, y)) return; const d = D(x, y, gx, gy); if (d > dg - 0.03) return; const sc = d + K.eyes * eyes(p, x, y); if (sc < bs) { bs = sc; q = { x, y }; } });
+        if (q) go(p, q.x, q.y); else go(p, clamp(p.x + (gx - p.x) * K.hop / dg, 0.03, 0.97), clamp(p.y + (gy - p.y) * K.hop / dg, 0.03, 0.97)); };
+      const eyes = (p, x, y) => { if (!PB.LOS.on) return 0; const d = { x, y, team, moving: false, alive: true }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && PB.canSee(o, d, X.bk)) n++; }); return n; };
+      const rested = p => !p.moving && p.settled >= K.rest * rT;
+      const drop = () => { const r = FL.run[team]; if (r >= 0) ps[r].fr = false; FL.run[team] = -1; };
+      if (f.by >= 0 && ps[f.by].team === team) {                      // one of ours has it
+        drop(); const c = ps[f.by]; if (!ai(c)) continue;
+        if (FL.mode === 'ctf2') go(c, FL.base[team].x, FL.base[team].y);   // run it home
+        else if (own > opp || opp <= 1 || t > X.ticks * K.go) { if (rested(c) || c.fhid === 0) { c.fhid = 2; hop(c, FL.base[1 - team].x, FL.base[1 - team].y); } }   // work it up the field
+        else if (!c.fhid && !c.moving) { c.fhid = 1; hide(c); }       // even numbers: sit on it behind cover
+      } else if (f.by >= 0) {                                        // they have it: the runner gets back behind something
+        const r = FL.run[team]; if (r >= 0 && ai(ps[r]) && !ps[r].moving) hide(ps[r]); drop();
+      } else {                                                       // it is there for the taking
+        let r = FL.run[team]; if (r >= 0 && !ai(ps[r])) { drop(); r = -1; }
+        if (r < 0) {
+          const plan = (ps.find(p => p.alive && p.team === team) || {}).plan || 'hold';
+          const want = own > opp || (FL.mode === 'ctf1' ? t >= K.after[plan] * rT : t > X.ticks * K.late[plan]);
+          if (want) { let bd = 99; ps.forEach((p, i) => { if (!ai(p) || p.carry != null) return; const d = D(p.x, p.y, f.x, f.y) + (FL.mode === 'ctf2' && p.role === 'B' ? 0.6 : 0); if (d < bd) { bd = d; r = i; } });
+            if (r >= 0) { FL.run[team] = r; ps[r].fr = true; ps[r].settled = Math.max(ps[r].settled, K.rest * rT); } }
+        }
+        if (r >= 0 && rested(ps[r])) hop(ps[r], f.x, f.y);
+      }
+      if (FL.mode === 'ctf2') {                                       // our own flag is lying out there: the nearest of us fetches it
+        const mine = FL.f[team];
+        if (mine.by < 0 && !mine.home) { let w = -1, bd = 0.45; ps.forEach((p, i) => { if (!ai(p) || p.carry != null || p.fr) return; const d = D(p.x, p.y, mine.x, mine.y); if (d < bd) { bd = d; w = i; } }); if (w >= 0) { go(ps[w], mine.x, mine.y); ps[w].fret = true; } }
+        else ps.forEach(p => { if (p.fret && p.team === team) { p.fret = false; if (ai(p) && !p.moving) hide(p); } });
+      }
+    }
+  }
+
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
   // A point is built in three steps so a coach can stop it and make a call: pointInit, pointRun (as many times as
   // needed), pointEnd. simulatePoint runs all three straight through and is unchanged for everyone who makes no call.
-  PB.pointInit = function (A, B, planA, planB, field) {
+  PB.pointInit = function (A, B, planA, planB, field, mode) {
     const ps = [], n = A.length, fmt = fmtOf(n), F = field || PB.FIELD0;
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt, F));
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt, F));
@@ -262,6 +362,7 @@
       frames: [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }], shots: [], outs: [],
       C: { t: 0, gi: 0, hot: {}, field: F, cov: [0, 0], tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] } };
     if (fmt.k) X0.kx = fmt.k;   // a wider field (7 and 10 a side): distances across it count for more
+    if (PB.MODES[mode]) flagInit(X0, mode);
     return X0;
   };
   // Runs ticks until the point is decided, time runs out, or stop(X) says to pause after a tick. Returns true when paused.
@@ -294,6 +395,7 @@
           else if (p.balls === 0 && p.pods > 0 && !p.out && !p.moving) { p.pods--; p.reload = PB.YOU.reload; }
         }
       }
+      if (X.fl) { flagTick(X, t); if (X.winner >= 0) { X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive), fl: X.fl.f.map(f => [f.x, f.y, f.by]) }); break; } }
       // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
       // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
       // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
@@ -308,7 +410,7 @@
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
-        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2) return;
+        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2 || p.fr || p.carry != null) return;
           ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
@@ -353,7 +455,7 @@
         // How many of the other side, besides the man he is after, could shoot at someone standing there: a spot half their team covers is a bad one.
         const eyes = (s, him) => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && (him || o !== fr) && PB.canSee(o, d, X.bk)) n++; }); return n; };
         let best = null, bs = 1e9;
-        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && q.mark == null && q.settled >= 2)).forEach(q => spots(q).forEach(s => {
+        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && q.mark == null && q.settled >= 2 && !q.fr && q.carry == null)).forEach(q => spots(q).forEach(s => {
           const reach = FD(q.x, q.y, s.x, s.y); if (reach < 0.04 || reach > FL.far) return;         // he is there already, or it is the far end of the field
           if (!PB.canSee({ x: s.x, y: s.y, team, moving: false }, was, X.bk)) return;
           const n = eyes(s); if (n > FL.max) return;                                                // too many of them cover it: that is not a flank, it is a way to get shot
@@ -408,6 +510,7 @@
           if (g.moving) w += 1.5;
           if (lead && lead !== s && lead.team === s.team && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
           if (s.mark === gi) w += 4;                                   // the man he is running down
+          if (g.carry != null) w += PB.FLAG.w;                         // the man with the flag
           if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
@@ -418,7 +521,7 @@
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
-          if (!s.moving && !s.dug && !s.you) { s.blind = (s.blind || 0) + 1;
+          if (!s.moving && !s.dug && !s.you && !(X.fl && (s.fr || s.carry != null || (X.fl.mode === 'ctf2' && s.role === 'B')))) { s.blind = (s.blind || 0) + 1;
             if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
               if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
@@ -441,9 +544,9 @@
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
         if (g.free) shots[shots.length - 1].ch = pHit;
         if (s.you && s.balls > 0) s.balls--;
-        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
+        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; if (X.fl) flagDrop(X, gi); }
       }
-      X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
+      X.frames.push(X.fl ? { pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive), fl: X.fl.f.map(f => f.by >= 0 ? [ps[f.by].x, ps[f.by].y, f.by] : [f.x, f.y, -1]) } : { pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
       const a = count(0), b = count(1);
       if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
       else if (stop && stop(X)) return true;
@@ -455,7 +558,7 @@
   // Someone outside the engine (the 3D game's paintballs) tagged a player.
   PB.tagOut = function (X, who, by) {
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
-    g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--;
+    g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--; if (X.fl) flagDrop(X, who);
     const a = X.ps.filter(p => p.alive && p.team === 0).length, b = X.ps.filter(p => p.alive && p.team === 1).length;
     if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
     return true;
@@ -464,19 +567,22 @@
     const ps = X.ps, count = t => ps.filter(p => p.alive && p.team === t).length;
     if (X.winner < 0) {
       X.reason = 'time';
-      const a = count(0), b = count(1);
-      if (a !== b) X.winner = a > b ? 0 : 1;
+      const a = count(0), b = count(1), has = t => !!X.fl && X.fl.f.some(f => f.by >= 0 && ps[f.by].team === t);
+      if (has(0) !== has(1)) { X.winner = has(0) ? 0 : 1; X.reason = 'held'; }
+      else if (a !== b) X.winner = a > b ? 0 : 1;
       else {
         const pow = t => ps.filter(p => p.alive && p.team === t).reduce((s, p) => s + p.st.acc + p.st.sta, 0);
         X.winner = pow(0) + rand() * 60 >= pow(1) + rand() * 60 ? 0 : 1;
       }
     }
     X.done = true;
-    return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
+    const res = { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
+    if (X.fl) { res.mode = X.fl.mode; res.flags = X.fl.log; res.base = X.fl.base; }
+    return res;
   };
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
-  PB.simulatePoint = function (A, B, planA, planB, rand, field) {
-    const X = PB.pointInit(A, B, planA, planB, field);
+  PB.simulatePoint = function (A, B, planA, planB, rand, field, mode) {
+    const X = PB.pointInit(A, B, planA, planB, field, mode);
     PB.pointRun(X, rand);
     return PB.pointEnd(X, rand);
   };
@@ -510,7 +616,7 @@
     const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
     while (score[0] < 2 && score[1] < 2) {
       const k = points.length;
-      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field);
+      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field, opts && opts.mode);
       points.push(pt); score[pt.winner]++;
     }
     return { points, score, won: score[0] > score[1] };
@@ -520,13 +626,13 @@
   PB.simPointK = function (A, B, planA, planB, rand, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
-    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field);
+    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field, opts && opts.mode);
   };
   // The same k-th point, but opened for a coach: returns the paused-able state instead of a finished point.
   PB.pointInitK = function (A, B, planA, planB, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
-    const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
+    const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field, opts && opts.mode);
     if (opts && opts.openA) PB.setOpens(X, 0, opts.openA);
     return X;
   };
