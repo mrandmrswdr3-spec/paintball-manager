@@ -144,3 +144,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 136 | Dec 31 00:48 | Play a friend, step 1: two people on one field by private link, no shooting yet; privacy page updated |
 | 137 | Dec 31 08:08 | Horn Run (bomb squad): carry the box to the ring in 3D practice, five a side, sides swap |
 | 138 | Dec 31 08:24 | Flag games: Center flag and Capture the flag in three tournaments, Sim it, Coach it, 3D and practice |
+| 139 | Dec 31 08:43 | Protect the President: live match against a friend with paint, tags and score; privacy page updated |
