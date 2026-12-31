@@ -49,7 +49,7 @@ section{display:grid;gap:12px}
 </main>
 <script type="module">
 /* The door to live PvP. Not linked from the game yet. It never opens the manager or touches a saved team. */
-import { newCode, goodCode } from './net.js?v=1';
+import { newCode, goodCode } from './net.js?v=1798699686';
 const $ = s => document.querySelector(s), via = new URLSearchParams(location.search).get('via') === 'local' ? 'local' : '', K = 'paintball-pvp-ok';
 const field = (s, code) => 'arena.html?pvp=1&s=' + s + (via ? '&via=local' : '') + '#' + code;
 let want = 0;
