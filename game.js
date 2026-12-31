@@ -1582,7 +1582,7 @@
   const JOBWORD = { work: 'Work', rest: 'Rest', train: 'Train', spd: 'Speed', acc: 'Accuracy', sta: 'Stamina' };
   // What a player needs today, at a glance: on the field, on the by-hand list and at the top of the Team page.
   const dayFlag = p => p.inj ? { c: 'down', t: p.inj.n + ' (' + wks(p.inj.w) + ')', pic: '🩹' } : p.health < 60 ? { c: 'down', t: 'Needs rest', pic: '😴' } : ['spd', 'acc', 'sta'].every(k => p[k] >= (capOf(p, k) || 97)) ? { c: 'full', t: 'At his best', pic: '★' } : { c: 'up', t: 'Fine', pic: '✓' };
-  const weekTags = () => `${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
+  const weekTags = () => `${S.weekPay ? '<div><span class="tag gold">Sponsors +' + money(S.weekPay) + '</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
       ${S.labDone && PB.LABS[S.labDone.k] ? '<div><span class="tag gold">' + PB.LABS[S.labDone.k].what + ' v' + S.labDone.lv + ' is ready: ' + PB.LABS[S.labDone.k].gain + '</span></div>' : ''}`;
@@ -1632,11 +1632,15 @@
     const say = [['rest', who(j => j === 'rest')], ['train', who(j => j !== 'rest' && j !== 'work')], ['work', who(j => j === 'work')]].filter(x => x[1].length)
       .map(([k, n], i, all) => `${k === 'rest' ? 'Rest' : k === 'train' ? 'Train' : 'Send'} ${n.length === S.players.length ? 'everyone' : n.length <= 2 ? n.join(' and ') : (i && i === all.length - 1 ? 'the other ' : '') + n.length}${k === 'work' ? ' to work' : ''}`).join(', ').replace(/, (\w)/g, (m, c) => ', ' + c.toLowerCase());
     const walk = `<button class="btn ${coached ? 'ghost' : ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in<small>${ideas ? ideas + ' idea' + (ideas === 1 ? '' : 's') : 'nothing new'} · free</small></button>`;
-    const free = `<div class="coachcard${staff ? '' : ' locked'}" data-call="staff"><img src="img/hq-coach.jpg" alt=""><div><h3>${coached ? 'Coach' : 'Staff meeting'}</h3><div class="csay">${!staff ? rung('t3') : coached ? `“${say}.”` : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today'}</div>
-      ${staff ? `<div class="cbtns">${coached ? '<button class="btn go" data-act="day-go" data-k="coach">Follow his plan<small>uses 1 day</small></button>' : ''}${walk}</div>` : ''}</div>${staff ? '' : `<span class="calllock">${LOCK_SVG}</span>`}</div>`;
+    // The space beside the coach: what yesterday did, or on a fresh week, who does what in his plan.
+    const names = f => cw.filter(x => x.c && x.c.j === f).map(x => esc(first(x.p.name))).join(', ');
+    const planList = coached ? `<div class="recap"><b class="rh">His plan</b>${[['rest', 'Rest'], ['spd', 'Speed'], ['acc', 'Accuracy'], ['sta', 'Stamina'], ['work', 'Work']].map(([k, l]) => names(k) ? `<span><b>${l}</b> ${names(k)}</span>` : '').join('')}</div>` : '';
+    const side = dayLogCard(true) || (deskOn ? planList : '');
+    const free = `<div class="toprow${side ? ' two' : ''}"><div class="coachcard${staff ? '' : ' locked'}" data-call="staff"><img src="img/hq-coach.jpg" alt=""><div><h3>${coached ? 'Coach' : 'Staff meeting'}</h3><div class="csay">${!staff ? rung('t3') : coached ? `“${say}.”` : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today'}</div>
+      ${staff ? `<div class="cbtns">${coached ? '<button class="btn go" data-act="day-go" data-k="coach">Follow his plan<small>uses 1 day</small></button>' : ''}${walk}</div>` : ''}</div>${staff ? '' : `<span class="calllock">${LOCK_SVG}</span>`}</div>${side}</div>`;
     const day = DAYLONG[S.day - 1];
-    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div></div>
-      ${weekTags()}${dayLogCard()}${sat ? '' : free}
+    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><div class="headtags">${weekTags()}</div></div>
+      ${sat ? '' : free}
       ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>')}</div>${free}`
         : `<div class="callsec"><h3>${coached ? 'Or your way' : 'Spend ' + day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', rest ? `<b>${rest} player${rest === 1 ? ' needs' : 's need'} rest</b>` : 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
         ${card('fans', 'fans', 'Fan event', !fans ? rung('fans') : fanDone ? 'Done for this week' : fanFree ? 'Once a week' : 'Not today', fanFree ? fanDo : '<button class="btn ghost" disabled>' + (fanDone ? 'Done' : 'Not today') + '</button>', !fans, 'Uses 1 day')}
@@ -1709,7 +1713,7 @@
       <button class="btn go wide" data-act="runday">Run day ${S.day}</button>
       ${left > 1 ? `<button class="btn ghost wide" data-act="runweek">Run all ${left} days like this</button>` : ''}</div>`;
   }
-  function dayLogCard() {
+  function dayLogCard(small) {
     const L = S.dayLog; if (!L) return '';
     // Fewer words (12/28): one total for the money, then only what changed, grouped. No line per player.
     const names = f => L.rows.filter(f).map(r => esc(first(r.n))).join(', ');
@@ -1721,6 +1725,8 @@
     if (names(r => r.miss && !r.top)) out.push('<b>No gain yet</b> ' + names(r => r.miss && !r.top));
     const top = L.rows.filter(r => r.top).map(r => esc(first(r.n)) + ' (' + r.top + ')').join(', ');
     if (top) out.push('<b>' + (S.staff.coach > 0 ? 'Coach: near his limit' : 'Near his limit') + '</b> ' + top);
+    const when = esc(L.label.replace(/^Day (\d)$/, (m, n) => DAYLONG[n - 1] || m));
+    if (small) return `<div class="recap" data-tour="daylog"><b class="rh">${when}</b>${(L.note ? [esc(L.note)] : []).concat(out).map(x => `<span>${x}</span>`).join('')}</div>`;   // HQ: beside the coach, never a card of its own (12/30: "too much dead prime space")
     return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label.replace(/^Day (\d)$/, (m, n) => DAYLONG[n - 1] || m))}</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${out.map(x => '<div>' + x + '</div>').join('')}</div>`;
   }
   function runDays(n) {
