@@ -1137,3 +1137,11 @@ RULES HE SET 12/29:
 - Partner timing (his pick): new teams get the uniform partner at the Tri-County Classic (was the State Cup) and the shoe offer at the State Cup (was the Regional Major). Older teams unchanged. The Regional Major now opens nothing new: the mask partner (Nationals today) could move there when masks are built.
 - Planned next. Mask: lens (glare), anti-fog (cold, rain), airflow (heat), weight (Stamina); no protection level, every mask is safe. Uniform: jersey (heat, cold), pants (rain), padding (injuries).
 - Prices and percentages are first guesses. Test: shoetest.js; pictures: shoe1.py.
+
+- Branch complex-v2 (12/30 night, released after the shoe): THE COMPLEX REBUILT. His words: "I love the 3d picture! Other then that this is cheap and clunky."
+  - Page: the picture with five doors under it (Grounds, Lockers, Gym, Office, Trophies), one tile a building, ONE card for the one picked, builders on one line. Tapping a tile turns the picture to that building.
+  - rooms.js (new): locker room (a locker, jersey, number and mask for each player), gym (2, 6 or 15 racks by level), coach's office (needs the grandstand; the glass looks on the real field model), trophy room (a lit case per league season with its record; the best title on a stand). All shapes and words drawn here.
+  - S.tlog = { season: { title id: count } } is written from now on. Titles won before it share a case called "Earlier": the game never noted which season they were from.
+  - Food: a slider for each dish, 25 cent steps. Crowd = fans x 8, 10, 13 or 16% by seating. Odds that one person buys fall as the price goes up (foodOdds; each dish has its own hidden turning point). The page shows the odds, what a dish costs, and last week's result, never the best price. Old Low/Fair/High prices carry over as dollars.
+  - Costs, all 15 levels: 361,000 before, 1,539,500 now. Level 1 is close to before, level 2 about double, level 3 about five times. Builders 10,000 and 60,000. Turf 60,000 once, +10 fans a week. A team keeps what it built, valued at what it paid (S.cx.old); a team already on turf keeps it.
+  - NOT checked: a whole career played at the new prices; the rooms on a real phone.

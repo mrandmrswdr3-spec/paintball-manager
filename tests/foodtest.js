@@ -12,23 +12,24 @@ const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
 const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=tour-skip]'].forEach(s=>{const t=g.d.querySelector(s);if(t)t.click()})}};
 const open=()=>{g.click('[data-tab=cx]');tips();const b=g.d.querySelector('[data-act=cx-sel][data-k=conc]');if(b)b.click();tips()};
-const weekly=()=>{const m=/\$([\d,]+) a week/.exec(g.text());return m?+m[1].replace(/,/g,''):-1};
 let st=S();st.trophies[0]=1;st.cash=60000;st.fans=1000;st.cx={lv:{field:2,stands:1,conc:1},jobs:[],crew:1};reboot(st);tips();open();
 ok(g.d.querySelectorAll('[data-act=food-next]').length===2,'a snack table has 2 dishes');
 ok(/Hot dog/.test(g.text())&&/Soda/.test(g.text()),'the starter menu is hot dog and soda');
-ok(weekly()===150,'the starter menu at fair prices earns what the stand always did: $150 a week for 1,000 fans (got '+weekly()+')');
-st=S();st.cx.lv.conc=2;reboot(st);tips();open();ok(g.d.querySelectorAll('[data-act=food-next]').length===3&&weekly()===300,'level 2: 3 dishes, $300 (got '+weekly()+')');
-st=S();st.cx.lv.conc=3;reboot(st);tips();open();ok(g.d.querySelectorAll('[data-act=food-next]').length===4&&weekly()===500,'level 3: 4 dishes, $500 (got '+weekly()+')');
-// a high price with no chef earns less; with a trained chef it earns more
-g.click('[data-act=food-price][data-i="0"][data-p="2"]');tips();const hi0=weekly();ok(hi0<500,'a high price with no chef earns less ('+hi0+')');
-ok(S().cx.menu[0].p===2,'the price is saved');
-const paid=[];for(let i=0;i<3;i++){paid.push(g.d.querySelector('[data-act=chef-hire]').textContent.trim());g.click('[data-act=chef-hire]');tips()}
-ok(S().cx.chef===3&&/Sous chef/.test(g.text()),'three hires make a sous chef');const hi3=weekly();ok(hi3>500,'with a sous chef the high price earns more than the old menu ('+hi3+')');
-ok(paid.join(' | ')==='Hire · $1,500 | Train · $2,700 | Train · $4,900','the chef costs 1,500, then 2,700, then 4,900: '+paid.join(' | '));ok(S().cash<=60000-8000&&S().cash>=60000-9100,'and the money left the bank (cash '+S().cash+')');
-// a low price brings fans
-g.click('[data-act=food-price][data-i="1"][data-p="0"]');tips();ok(/· \+4 fans/.test(g.text()),'one low price brings 4 fans a week at 1,000 fans');
+const put=(i,v)=>{const e=g.d.querySelector('.fprice[data-i="'+i+'"]');e.value=v;e.dispatchEvent(new g.w.Event('input',{bubbles:true}));e.dispatchEvent(new g.w.Event('change',{bubbles:true}))};
+const odds=i=>+g.d.querySelector('[data-fo="'+i+'"] b').textContent;
+ok(/Crowd: 100 a week/.test(g.text()),'1,000 fans and bleachers bring a crowd of 100');
+const o0=odds(0);put(0,8);const o1=odds(0);put(0,1.5);const o2=odds(0);ok(o1<o0&&o0<o2,'dearer means fewer buy: $8 '+o1+', $4 '+o0+', $1.50 '+o2+' in 100');
+ok(S().cx.menu[0].d===1.5&&/\$1\.50/.test(g.d.querySelector('[data-fp="0"]').textContent),'the price is shown and saved');
+put(0,999);ok(S().cx.menu[0].d===10,'the slider stops at its top');
+// every dish has a best price inside the slider, not at an end: worked out from what the page shows
+{const cost={'Hot dog':1,'Soda':0.4};[0,1].forEach(i=>{const e=g.d.querySelector('.fprice[data-i="'+i+'"]'),nm=g.d.querySelectorAll('[data-act=food-next]')[i].textContent.replace(/[^A-Za-z ]/g,'').trim();let best=0,at=0;for(let v=0.5;v<=+e.max;v+=0.25){put(i,v);const m=odds(i)*(v-cost[nm]);if(m>best){best=m;at=v}}ok(at>1&&at<+e.max-1,nm+': best near $'+at)})}
+st=S();st.cx.lv.stands=3;reboot(st);tips();open();ok(/Crowd: 160 a week/.test(g.text()),'a stadium brings more of the same fans');
+// the three old prices carry over
+st=S();st.cx.menu=[{k:'dog',p:2},{k:'soda',p:0}];reboot(st);tips();open();ok(/\$5\.25/.test(g.text())&&/\$2\.25/.test(g.text()),'old High and Low prices carry over as dollars');
+{const a=odds(0);for(let i=0;i<3;i++){g.click('[data-act=chef-hire]');tips()}ok(S().cx.chef===3&&odds(0)>a,'three hires make a sous chef, and more people buy')}
+st=S();st.cx.lv.conc=3;st.cx.lv.field=3;delete st.cx.menu;reboot(st);tips();open();ok(g.d.querySelectorAll('[data-act=food-next]').length===4,'level 3: 4 dishes');
 // swapping a dish: never two of the same, premium dishes appear at level 3
-const names=()=>[...g.d.querySelectorAll('[data-act=food-next]')].map(b=>b.textContent.replace(/\s*·?\s*\$.*/,'').trim());
+const names=()=>[...g.d.querySelectorAll('[data-act=food-next]')].map(b=>b.textContent.replace('⇄','').trim());
 let seen=new Set(names());for(let i=0;i<12;i++){g.click('[data-act=food-next][data-i="3"]');tips();const n=names();ok(new Set(n).size===n.length,'no dish twice: '+n.join(', '));n.forEach(x=>seen.add(x))}
 ok(seen.has('BBQ plate')&&seen.has('Burger')&&seen.has('Wings'),'the dearer dishes can be put on a food court menu');
 st=S();st.cx.lv.conc=1;reboot(st);tips();open();ok(g.d.querySelectorAll('[data-act=food-next]').length===2&&!names().some(n=>/BBQ|Burger|Wings/.test(n)),'back at level 1 the menu is 2 dishes and nothing from the higher levels: '+names().join(', '));

@@ -60,6 +60,10 @@
       s.cups = []; for (let i = 1; i <= cups; i++) s.cups.push({ s: i });
       s.season = cups + 1; s.s0 = { w: s.wins || 0, l: s.losses || 0, wk: s.week || 1 };
     }
+    if (s.cx && s.cx.v !== 2) {   // 12/30: building prices went up and turf costs money. What a team already has, it keeps, at what it paid.
+      const o = Object.assign({}, s.cx.lv); (s.cx.jobs || (s.cx.job ? [s.cx.job] : [])).forEach(j => { o[j.k] = Math.max(o[j.k] || 0, j.lv || 0); });
+      s.cx.old = o; s.cx.oldCrew = s.cx.crew || 1; if (s.cx.surface === 'turf') s.cx.turf = 'kept'; s.cx.v = 2;
+    }
     if (!s.wk) s.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: s.cash };
     if (!s.sponsors) s.sponsors = [];
     if (!s.week) s.week = 1;
@@ -492,7 +496,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 87, t: 'Snap shots: true hits', d: 'Paint has to land on the player, not near him. You have 3 lives and do not win them back: a getaway costs one, and so does the lady.' },
+    { v: 88, t: 'Snap shots: true hits', d: 'Paint has to land on the player, not near him. You have 3 lives and do not win them back: a getaway costs one, and so does the lady.' },
+    { v: 87, t: 'A complex to be proud of', d: 'Step inside: a locker room, a gym, the coach\'s office over your field, and a trophy room with a lit case for every season. Slide your food prices and find what sells. Buildings cost more now, and turf is an upgrade. What you already built is yours.' },
     { v: 86, t: 'Your team shoe', d: 'In the Gear room, under Team gear: the shoe is in 3D now, with its own sole, spikes and support. Win your way to the shoe partner, sign, and research your own. Then put a player\'s name on it and sell it to fans.' },
     { v: 85, t: 'New free agents every day', d: 'The list is new every day. A scout finds up to three more and tells you what a player wants, so you know if you can keep him happy. Some want to get better and learn faster. Some want first class. The roster now holds 12. Full? Pick who makes room and sign in one go.' },
     { v: 84, t: 'A new HQ', d: 'Every way to spend the day is in one place: follow the coach, or tap Train, Work or Rest and the day is played. Mini-games, fan events and the biggest events are right there. The Sunday Splat reports your last event, and the books have a Finance tab.' },
@@ -764,7 +769,7 @@
     paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.', 'Spray burns more paint for more hits. Save paint does the opposite. In 3D it sets your teammates; your own trigger is yours.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
-    food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
+    food: { t: 'Food stands', d: ['Slide the price. The higher it is, the fewer people buy. A cheap dish also brings fans.', 'More fans and better seating mean a bigger crowd, so more chances to sell.', 'Try a price, play a week, and see what it made. Tap a dish to swap it. A chef sells more of everything.'] },
     complex: { t: 'Your complex', d: ['Buildings take real time to finish. Each builder does one job at a time.', 'This is the home field you play on in 3D.', 'Seating brings more fans for every win and sets the crowd when you host.', 'The field, the food stand, the gym and the pro shop each pay their own way.'] }
   };
   const info = k => S && S.noHelp ? '' : `<button class="infob" data-act="info" data-k="${k}" aria-label="How ${INFO[k] ? INFO[k].t.toLowerCase() : 'this'} works">?</button>`;
@@ -1156,52 +1161,57 @@
 
   /* ---------- The complex: buildings he owns. Each one takes real time to build, one crew at a time. ---------- */
   const CX = {
-    field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [1500, 9000, 45000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${[0, 4, 12, 30][l]} fans a week` },
-    stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [4000, 22000, 100000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `Wins bring ${[0, 25, 50, 100][l]}% more fans` },
-    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [1500, 9000, 40000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by your fans, your menu and your prices.', fx: l => `${[0, 2, 3, 4][l]} dishes on the menu` },
-    gym: { name: 'Gym', lv: ['Weight shed', 'Team gym', 'Performance center'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'Players recover faster during prep week.', fx: l => `+${[0, 2, 4, 6][l]} energy back per player each day` },
-    shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [2500, 12000, 50000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${[0, 20, 40, 60][l]}% more` }
+    field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [2500, 20000, 200000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${[0, 4, 12, 30][l]} fans a week` },
+    stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [5000, 45000, 650000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `Wins bring ${[0, 25, 50, 100][l]}% more fans` },
+    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [2000, 15000, 130000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by your fans, your menu and your prices.', fx: l => `${[0, 2, 3, 4][l]} dishes on the menu` },
+    gym: { name: 'Gym', lv: ['Weight shed', 'Team gym', 'Performance center'], cost: [3000, 22000, 210000], min: [10, 60, 360], what: 'Players recover faster during prep week.', fx: l => `+${[0, 2, 4, 6][l]} energy back per player each day` },
+    shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [3000, 22000, 210000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${[0, 20, 40, 60][l]}% more` }
   };
+  // What the buildings cost before 12/30: a team that built at those prices keeps them "at cost" on its balance sheet.
+  const CX_OLD = { field: [1500, 9000, 45000], stands: [4000, 22000, 100000], conc: [1500, 9000, 40000], gym: [2500, 12000, 50000], shop: [2500, 12000, 50000], crew: [0, 6000, 30000] };
+  const TURF_COST = 60000, TURF_FANS = 10;   // turf is laid once; after that he can show grass or turf
   const CX_ORDER = ['field', 'stands', 'conc', 'gym', 'shop'];
-  const cx = () => (S.cx || (S.cx = { lv: {}, jobs: [], crew: 1 }));
+  const cx = () => (S.cx || (S.cx = { lv: {}, jobs: [], crew: 1, v: 2 }));
   // Builders. Each builder does one job at a time; hire more to build more than one thing at once.
-  const BUILDER_COST = [0, 6000, 30000], MAX_BUILDERS = 3;
+  const BUILDER_COST = [0, 10000, 60000], MAX_BUILDERS = 3;
   const cxCrew = () => Math.max(1, Math.min(MAX_BUILDERS, (S && S.cx && S.cx.crew) || 1));
   const cxJobs = () => { const c = S && S.cx; if (!c) return []; if (!c.jobs) { c.jobs = c.job ? [c.job] : []; delete c.job; } return c.jobs; };
   const cxJob = k => cxJobs().find(j => j.k === k) || null;
   const cxLv = k => (S && S.cx && S.cx.lv[k]) || 0;
   const cxOpen = () => (late() ? rung('t0') : (S.trophies || []).some(n => n > 0)) || CX_ORDER.some(k => cxLv(k) > 0) || cxJobs().length > 0;
-  const cxFans = () => [0, 4, 12, 30][cxLv('field')];
+  const turfOn = () => cxLv('field') > 0 && !!(S.cx && S.cx.turf) && S.cx.surface === 'turf';
+  const cxFans = () => [0, 4, 12, 30][cxLv('field')] + (turfOn() ? TURF_FANS : 0);
   const cxWinFans = () => 1 + [0, 0.25, 0.5, 1][cxLv('stands')];
-  /* Food: a menu, prices and a chef. The stand sells what is on its menu: 2, 3 or 4 dishes by level. Each dish has a
-     price: low, fair or high. The starter menu at fair prices with no chef earns what the stand always earned. A high
-     price earns more a sale but sells less, unless the chef is good. A low price earns a little less and brings new
-     fans. Dearer dishes open at levels 2 and 3. The chef sells more of everything and never tops out. */
+  /* Food: a menu, prices and a chef. A share of the fans turns up each week, more with better seating. Each person in the
+     crowd may buy each dish: the higher the price, the lower the odds. t is where a dish's odds fall to half of their
+     best, as a part of its usual price p; nobody is told it, so the best price is his to find. A cheap dish also brings
+     fans. A chef sells more of everything and people will pay a little more for it. Dearer dishes open at levels 2 and 3. */
   const FOOD = {
-    dog: { n: 'Hot dog', c: 1, p: 4, a: 1 }, soda: { n: 'Soda', c: 0.4, p: 3, a: 1.2 }, nachos: { n: 'Nachos', c: 1.2, p: 5, a: 0.9 }, pizza: { n: 'Pizza slice', c: 1.5, p: 5, a: 1 },
-    corn: { n: 'Popcorn', c: 0.5, p: 3, a: 0.85 }, lemon: { n: 'Lemonade', c: 0.6, p: 4, a: 0.9 }, ice: { n: 'Ice cream', c: 1, p: 4.5, a: 0.9 },
-    burger: { n: 'Burger', c: 2.5, p: 8, a: 0.75, lv: 2 }, wings: { n: 'Wings', c: 3, p: 9, a: 0.65, lv: 2 }, bbq: { n: 'BBQ plate', c: 4.5, p: 13, a: 0.5, lv: 3 }
+    dog: { n: 'Hot dog', c: 1, p: 4, t: 1.1, a: 1 }, soda: { n: 'Soda', c: 0.4, p: 3, t: 0.95, a: 1.2 }, nachos: { n: 'Nachos', c: 1.2, p: 5, t: 1.2, a: 0.9 }, pizza: { n: 'Pizza slice', c: 1.5, p: 5, t: 1.05, a: 1 },
+    corn: { n: 'Popcorn', c: 0.5, p: 3, t: 1.3, a: 0.85 }, lemon: { n: 'Lemonade', c: 0.6, p: 4, t: 0.9, a: 0.9 }, ice: { n: 'Ice cream', c: 1, p: 4.5, t: 1.15, a: 0.9 },
+    burger: { n: 'Burger', c: 2.5, p: 8, t: 1.1, a: 0.75, lv: 2 }, wings: { n: 'Wings', c: 3, p: 9, t: 1.2, a: 0.65, lv: 2 }, bbq: { n: 'BBQ plate', c: 4.5, p: 13, t: 0.95, a: 0.5, lv: 3 }
   };
   const FOOD_ORDER = ['dog', 'soda', 'nachos', 'pizza', 'corn', 'lemon', 'ice', 'burger', 'wings', 'bbq'], FOOD_START = ['dog', 'soda', 'nachos', 'pizza'];
-  const FOOD_PRICE = [0.75, 1, 1.3], FOOD_PNAME = ['Low', 'Fair', 'High'], FOOD_BASE = [0, 0.15 / 6.12, 0.3 / 9.54, 0.5 / 13.04];
+  const FOOD_OLD = [0.75, 1, 1.3], TURNOUT = [0.08, 0.1, 0.13, 0.16];   // FOOD_OLD: the three prices there used to be
   const foodSlots = () => [0, 2, 3, 4][cxLv('conc')];
   const chefLv = () => (S && S.cx && S.cx.chef) || 0;
   const chefBoost = l => 1 + 0.4 * (1 - Math.pow(0.8, l));
   const chefCost = l => Math.round(1500 * Math.pow(1.8, l) / 100) * 100;
   const CHEF_NAME = ['No chef', 'Line cook', 'Grill cook', 'Sous chef', 'Head chef', 'Executive chef'];
   const chefName = l => l < CHEF_NAME.length ? CHEF_NAME[l] : 'Executive chef ★' + (l - CHEF_NAME.length + 1);
+  const foodTop = k => Math.round(FOOD[k].p * 2.5 * 4) / 4, foodClamp = (k, d) => Math.round(PB.clamp(+d || 0, 0.5, foodTop(k)) * 4) / 4;   // quarters
   function foodMenu() {   // the menu as it stands: the saved one, cut or filled to the stand's number of dishes
-    const n = foodSlots(), m = ((S.cx && S.cx.menu) || []).filter(x => x && FOOD[x.k] && (FOOD[x.k].lv || 1) <= cxLv('conc')).slice(0, n).map(x => ({ k: x.k, p: x.p === 0 || x.p === 2 ? x.p : 1 }));
-    FOOD_START.forEach(k => { if (m.length < n && !m.some(x => x.k === k)) m.push({ k, p: 1 }); });
+    const n = foodSlots(), m = ((S.cx && S.cx.menu) || []).filter(x => x && FOOD[x.k] && (FOOD[x.k].lv || 1) <= cxLv('conc')).slice(0, n).map(x => ({ k: x.k, d: foodClamp(x.k, x.d > 0 ? x.d : FOOD[x.k].p * (FOOD_OLD[x.p] || 1)) }));
+    FOOD_START.forEach(k => { if (m.length < n && !m.some(x => x.k === k)) m.push({ k, d: FOOD[k].p }); });
     return m;
   }
-  const foodDemand = p => p === 0 ? 1.35 : p === 2 ? Math.min(1, 0.6 + 0.07 * chefLv()) : 1;
-  const foodCost = x => FOOD[x.k].p * FOOD_PRICE[x.p];
-  const foodUnits = x => (S.fans || 0) * FOOD_BASE[cxLv('conc')] * FOOD[x.k].a * foodDemand(x.p) * chefBoost(chefLv());   // how many of a dish sell in a week
-  const foodItemPay = x => foodUnits(x) * (foodCost(x) - FOOD[x.k].c);
+  const crowd = () => Math.round((S.fans || 0) * TURNOUT[cxLv('stands')]);   // how many come to the ground in a week
+  const foodOdds = x => { const f = FOOD[x.k], v = f.p * f.t * (1 + (chefBoost(chefLv()) - 1) / 2); return Math.min(0.95, 0.6 * f.a * chefBoost(chefLv()) / (1 + Math.exp(3 * (x.d / v - 1)))); };   // the odds that one person buys it
+  const foodUnits = x => crowd() * foodOdds(x);
+  const foodItemPay = x => foodUnits(x) * (x.d - FOOD[x.k].c);
   const cxConc = () => cxLv('conc') ? Math.round(foodMenu().reduce((s, x) => s + foodItemPay(x), 0) / 10) * 10 : 0;   // what the stands clear: sales less what the food cost to make
-  const foodSales = () => cxLv('conc') ? Math.max(cxConc(), Math.round(foodMenu().reduce((s, x) => s + foodUnits(x) * foodCost(x), 0) / 10) * 10) : 0;   // what they took at the till (foodCost is the price on the menu)
-  const foodFans = () => cxLv('conc') ? Math.round(foodMenu().filter(x => x.p === 0).length * (S.fans || 0) * 0.004) : 0;
+  const foodSales = () => cxLv('conc') ? Math.max(cxConc(), Math.round(foodMenu().reduce((s, x) => s + foodUnits(x) * x.d, 0) / 10) * 10) : 0;   // what they took at the till 
+  const foodFans = () => cxLv('conc') ? Math.round(foodMenu().reduce((a, x) => a + PB.clamp((1 - x.d / FOOD[x.k].p) / 0.25, 0, 1), 0) * (S.fans || 0) * 0.004) : 0;
   const cxRest = () => [0, 2, 4, 6][cxLv('gym')];
   const cxMerch = () => 1 + [0, 0.2, 0.4, 0.6][cxLv('shop')];
   const clock = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); if (ms <= 0) return 'done'; if (ms < 60000) return Math.ceil(ms / 1000) + ' sec'; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
@@ -1266,7 +1276,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798698137'), import('./shoe3d.js?v=1798698137')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798698633'), import('./shoe3d.js?v=1798698633')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1307,22 +1317,51 @@
   }
 
   /* ---------- The complex, in 3D ----------
-     The Complex page shows the same model the 3D game puts round your home field. The 3D code is fetched only when
-     that page is opened. A device that cannot draw it keeps the flat picture. */
-  const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0 };
-  const cx3Sig = () => JSON.stringify([S.cx && S.cx.lv, cxJobs().map(j => j.k), S.color, S.name, Math.floor((S.fans || 0) / 20), S.sponsors, S.cx && S.cx.surface]);
+     The Complex page shows the same model the 3D game puts round your home field, and the rooms inside it (rooms.js).
+     The 3D code is fetched only when that page is opened. A device that cannot draw it keeps the flat picture. */
+  const ROOMS = [
+    { k: 'out', n: 'Grounds', ok: () => true },
+    { k: 'locker', n: 'Lockers', t: 'Locker room', ok: () => cxLv('field') > 0, why: 'Opens with the practice field' },
+    { k: 'gym', n: 'Gym', t: 'Gym', ok: () => cxLv('gym') > 0, why: 'Opens when you build the weight shed' },
+    { k: 'office', n: 'Office', t: 'Coach\'s office', ok: () => cxLv('stands') > 1, why: 'Opens with the grandstand: it looks down on your field' },
+    { k: 'trophy', n: 'Trophies', t: 'Trophy room', ok: () => true }
+  ];
+  const roomNow = () => ROOMS.find(r => r.k === ui.cxRoom) || ROOMS[0], roomShown = () => roomNow().ok() ? roomNow().k : 'out';
+  // Every title there is, smallest to biggest. The place in this list is the trophy's rank: its size, metal and shape.
+  const TROPHY_ORDER = ['T0', 'town', 'T1', 'tri', 'T2', 'gate', 'border', 'T3', 'coast', 'T4', 'conti', 'champs', 'T5'];
+  const titleName = id => /^T\d$/.test(id) ? PB.TIERS[+id[1]].name : (stepBy(id) || { name: id }).name;
+  const titleCount = id => /^T\d$/.test(id) ? (S.trophies || [])[+id[1]] || 0 : (S.steps || {})[id] || 0;
+  const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
+  // One case for each season: its record and what was won in it. Titles from before seasons were written down share a case.
+  function trophyCases() {
+    const log = S.tlog || {}, hist = lg() ? S.lgHist || [] : (S.cups || []).map(c => ({ yr: c.s, w: c.w, l: c.l, pos: 0 })), now = lg() ? lg().yr : S.season || 1, C = [], early = {};
+    TROPHY_ORDER.forEach(id => { const n = titleCount(id) - Object.keys(log).reduce((a, y) => a + (log[y][id] || 0), 0); if (n > 0) early[id] = n; });
+    if (Object.keys(early).length) C.push({ t: 'Earlier', s: '', won: early });
+    const ys = Array.from(new Set(hist.map(h => h.yr).concat(Object.keys(log).map(Number), now))).sort((a, b) => a - b);
+    ys.forEach(y => { const h = hist.find(q => q.yr === y); C.push({ t: 'Season ' + y, s: y === now ? (lg() ? lg().w + '–' + lg().l : (S.wins || 0) + '–' + (S.losses || 0)) + ' so far' : h && h.w != null ? h.w + '–' + h.l + (h.pos ? ' · ' + ORD[h.pos - 1] : '') : '', won: log[y] || {} }); });
+    return C.slice(-9);
+  }
+  const caseCups = c => TROPHY_ORDER.reduce((a, id, i) => a.concat(Array(Math.min(15, c.won[id] || 0)).fill(i)), []);
+  const bestTitle = () => TROPHY_ORDER.reduce((a, id, i) => titleCount(id) > 0 ? i : a, -1);
+  const caseSel = () => { const C = trophyCases(); return ui.cxCase != null && C[ui.cxCase] ? ui.cxCase : C.length - 1; };
+  const officeScreen = () => { const L = S.last && !S.last.scrim ? S.last : null; return L ? [(L.won ? 'WON ' : 'LOST ') + L.score[0] + '–' + L.score[1], 'v ' + L.opp, 'All time ' + (S.wins || 0) + '–' + (S.losses || 0)] : [(S.wins || 0) + '–' + (S.losses || 0), 'All-time record', lg() ? DIV_NAME[lg().div] + ' League' : S.name]; };
+  const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0, yaw: 0, dir: 1, goal: null, face: '', room: null, view: '' };
+  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym')] : v === 'trophy' ? [trophyCases(), bestTitle()]
+    : [S.cx && S.cx.lv, cxJobs().map(j => j.k), Math.floor((S.fans || 0) / 20), S.sponsors, S.cx && S.cx.surface, v === 'office' ? [officeScreen(), bestTitle()] : 0]));
+  const cx3Drop = () => { const G = cx3.group; if (!G) return; if (G.parent) G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); cx3.group = null; };
+  const OFFICE_AT = [0, 8.2, 32];
   function cx3Mount() {
     const host = document.getElementById('cx3d');
     if (!host) { if (cx3.raf) { cancelAnimationFrame(cx3.raf); cx3.raf = 0; } return; }
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798698137'), import('./stadium.js?v=1798698137')])
-        .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
-        .catch(() => { cx3.bad = true; cx3.busy = false; });
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798698633'), import('./stadium.js?v=1798698633'), import('./rooms.js?v=1798698633')])
+        .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
+        .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
     }
-    const T = cx3.mod.T, kit = cx3.mod.kit;
+    const T = cx3.mod.T, kit = cx3.mod.kit, v = roomShown();
     try {
       if (!cx3.r) {
         const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
@@ -1330,74 +1369,108 @@
         scene.add(new T.HemisphereLight(0xffffff, 0x54714f, 1.45)); const sun = new T.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-45, 80, 40); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
         const sc = sun.shadow.camera; sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 1; sc.far = 260; sc.updateProjectionMatrix(); scene.add(sun); scene.add(sun.target);
         const gt = kit.tex('grass').clone(); gt.needsUpdate = true; gt.repeat.set(60, 60); const ground = new T.Mesh(new T.PlaneGeometry(420, 420), new T.MeshLambertMaterial({ map: gt, color: 0x4f9648 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.receiveShadow = true; scene.add(ground);
-        const cam = new T.PerspectiveCamera(40, 1.6, 1, 700); cx3.r = r; cx3.scene = scene; cx3.cam = cam; cx3.group = null;
-        const el = r.domElement; el.style.touchAction = 'pan-y'; el.setAttribute('aria-label', 'Your complex in 3D. Drag to turn it.');
-        el.addEventListener('pointerdown', e => { cx3.drag = e.clientX; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
-        el.addEventListener('pointermove', e => { if (cx3.drag == null) return; cx3.ang -= (e.clientX - cx3.drag) * 0.008; cx3.drag = e.clientX; });
-        const end = () => { cx3.drag = null; cx3.rest = Date.now() + 2500; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+        const inside = new T.Scene(); inside.background = new T.Color(0x15181b); inside.add(new T.HemisphereLight(0xffffff, 0x8a7a68, 1.15));   // the rooms with no window
+        const cam = new T.PerspectiveCamera(40, 1.6, 0.1, 700); cam.rotation.order = 'YXZ'; cx3.r = r; cx3.scene = scene; cx3.inside = inside; cx3.cam = cam; cx3.group = null;
+        const el = r.domElement; el.style.touchAction = 'pan-y'; el.setAttribute('aria-label', 'Your complex in 3D. Drag to look round.');
+        el.addEventListener('pointerdown', e => { cx3.drag = e.clientX; cx3.goal = null; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+        el.addEventListener('pointermove', e => { if (cx3.drag == null) return; const dx = e.clientX - cx3.drag; cx3.drag = e.clientX; if (cx3.room) { const c = cx3.room; cx3.yaw = PB.clamp(cx3.yaw - dx * 0.005, -c.range, c.range); } else cx3.ang -= dx * 0.008; });
+        const end = () => { cx3.drag = null; cx3.rest = Date.now() + 6000; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
       }
       const el = cx3.r.domElement; if (el.parentNode !== host) { host.textContent = ''; host.appendChild(el); host.classList.add('on3d'); }
-      const sig = cx3Sig();
+      const sig = cx3Sig(v);
       if (sig !== cx3.sig) {
-        if (cx3.group) { cx3.scene.remove(cx3.group); cx3.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
-        const built = cxLv('field') > 0, W = 28, L = 38.2;
-        const grp = cx3.mod.build(T, kit, { W, L, lv: (S.cx && S.cx.lv) || {}, jobs: cxJobs().reduce((a, j) => { a[j.k] = true; return a; }, {}), color: S.color, name: S.name, fans: S.fans || 0, surface: S.cx && S.cx.surface, field: built,
-          sponsors: (S.sponsors || []).map(id => sponsorOf(id).name).filter(Boolean) });
-        if (!built) { kit.bx(grp, W, 0.08, L, kit.tm('noise', 0x9a7f58, 4), 0, 0, 0); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(c => kit.bx(grp, 0.2, 1.4, 0.2, 0xf2b705, c[0] * W / 2, 0.7, c[1] * L / 2)); }
-        kit.weld(grp); cx3.scene.add(grp); cx3.group = grp; cx3.sig = sig; cx3.r.shadowMap.needsUpdate = true;
-        cx3.R = 44 + cxLv('stands') * 8; cx3.H = 22 + cxLv('stands') * 5;
+        cx3Drop(); const W = 28, L = 38.2, outside = v === 'out' || v === 'office'; let grp = new T.Group(), room = null;
+        if (outside) {
+          const built = cxLv('field') > 0;
+          grp = cx3.mod.build(T, kit, { W, L, lv: (S.cx && S.cx.lv) || {}, jobs: cxJobs().reduce((a, j) => { a[j.k] = true; return a; }, {}), color: S.color, name: S.name, fans: S.fans || 0, surface: S.cx && S.cx.surface, field: built, box: v === 'out' && cxLv('stands') > 1,
+            sponsors: (S.sponsors || []).map(id => sponsorOf(id).name).filter(Boolean) });
+          if (!built) { kit.bx(grp, W, 0.08, L, kit.tm('noise', 0x9a7f58, 4), 0, 0, 0); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(c => kit.bx(grp, 0.2, 1.4, 0.2, 0xf2b705, c[0] * W / 2, 0.7, c[1] * L / 2)); }
+        }
+        if (v !== 'out') {
+          const K0 = PB.kitOf(S);
+          const got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], lens: PB.LENS[K0.lens].c, shell: K0.shell,
+            players: S.players.map(p => ({ n: lastName(p.name), num: p.num || 1 })), jersey: (c, w, h, p) => PB.jerseyDraw(c, w, h, K0, { back: true, num: p.num, name: p.n }),
+            cases: v === 'trophy' ? trophyCases().map(c => ({ t: c.t, s: c.s, cups: caseCups(c) })) : [] });
+          room = Object.assign({}, got.cam); if (v === 'office') { got.g.position.set(OFFICE_AT[0], OFFICE_AT[1], OFFICE_AT[2]); room.at = room.at.map((a, i) => a + OFFICE_AT[i]); }
+          grp.add(got.g);
+        }
+        kit.weld(grp); cx3.stage = v === 'out' || v === 'office' ? cx3.scene : cx3.inside; cx3.stage.add(grp); cx3.group = grp; cx3.sig = sig; cx3.r.shadowMap.needsUpdate = true;
+        if (cx3.view !== v && room) { cx3.yaw = room.yaw; cx3.goal = null; cx3.dir = 1; cx3.rest = Date.now() + 2500; }
+        cx3.view = v; cx3.room = room; cx3.R = 44 + cxLv('stands') * 8; cx3.H = 22 + cxLv('stands') * 5;
       }
-      const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(w * 0.62); if (cx3.w !== w) { cx3.w = w; cx3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; cx3.cam.aspect = w / h; cx3.cam.updateProjectionMatrix(); }
+      if (cx3.goCase && cx3.room && cx3.room.spots) { cx3.goal = cx3.room.spots[caseSel()]; cx3.rest = Date.now() + 12000; } cx3.goCase = false;
+      if (cx3.face && !cx3.room) { const A = { conc: 0.7, shop: -0.7, gym: -2.45, field: 0.35, stands: -1.1 }[cx3.face]; if (A != null) { cx3.goal = A; cx3.rest = Date.now() + 8000; } } cx3.face = '';
+      const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(w * (deskOn ? 0.6 : 0.78)); if (cx3.w !== w || cx3.hh !== h) { cx3.w = w; cx3.hh = h; cx3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; cx3.cam.aspect = w / h; }
       if (!cx3.raf) { const loop = ts => { cx3.raf = requestAnimationFrame(loop); if (!document.getElementById('cx3d')) { cancelAnimationFrame(cx3.raf); cx3.raf = 0; return; }
-        const dt = Math.min(0.1, cx3.last ? (ts - cx3.last) / 1000 : 0.016); cx3.last = ts; if (cx3.drag == null && Date.now() > cx3.rest) cx3.ang += dt * 0.1;
-        cx3.cam.position.set(Math.sin(cx3.ang) * cx3.R, cx3.H, Math.cos(cx3.ang) * cx3.R); cx3.cam.lookAt(0, 3, 0); cx3.r.render(cx3.scene, cx3.cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
+        const dt = Math.min(0.1, cx3.last ? (ts - cx3.last) / 1000 : 0.016), c = cx3.room, cam = cx3.cam, idle = cx3.drag == null && Date.now() > cx3.rest; cx3.last = ts;
+        const fov = c ? c.fov : 40; if (cam.fov !== fov || cx3.asp !== cam.aspect) { cam.fov = fov; cx3.asp = cam.aspect; cam.updateProjectionMatrix(); }
+        if (c) {
+          if (cx3.goal != null) { cx3.yaw += (cx3.goal - cx3.yaw) * Math.min(1, dt * 4); if (Math.abs(cx3.goal - cx3.yaw) < 0.005) cx3.goal = null; }
+          else if (idle) { cx3.yaw += cx3.dir * dt * 0.06; if (Math.abs(cx3.yaw) > c.range * 0.8) cx3.dir = cx3.yaw > 0 ? -1 : 1; }
+          cam.position.set(c.at[0], c.at[1], c.at[2]); cam.rotation.set(c.pitch, -cx3.yaw, 0);
+        } else {
+          if (cx3.goal != null) { let g = (cx3.goal - cx3.ang) % (Math.PI * 2); if (g > Math.PI) g -= Math.PI * 2; if (g < -Math.PI) g += Math.PI * 2; cx3.ang += g * Math.min(1, dt * 3); if (Math.abs(g) < 0.01) cx3.goal = null; }
+          else if (idle) cx3.ang += dt * 0.1;
+          cam.position.set(Math.sin(cx3.ang) * cx3.R, cx3.H, Math.cos(cx3.ang) * cx3.R); cam.lookAt(0, 3, 0);
+        }
+        cx3.r.render(cx3.stage, cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
     } catch (e) { cx3.bad = true; }
   }
-  function trophyCase() {
-    const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('') + TSTEPS.map(x => stepWon(x.id) ? `<span class="tag gold">${esc(x.name)} ×${S.steps[x.id]}</span>` : '').join('');
-    return `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
-        ${(S.cups || []).length ? '<div class="case">' + S.cups.map(c => `<div class="cupbox">${cupArt(c.s)}<b>Season ${c.s}</b><small>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</small></div>`).join('') + '</div>' : '<div class="muted">Win the World Cup to put a season cup here.</div>'}
-        <div class="trophies">${trophies || '<span class="muted">No event titles yet. Win a tournament to put one here.</span>'}</div></div>`;
-  }
+  const shortK = n => n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
+  const foodLine = x => `<b>${Math.round(foodOdds(x) * 100)}</b> in 100 buy · costs you $${FOOD[x.k].c.toFixed(2)}`;
+  const CX_ICON = {
+    field: '<path d="M3 9h26v15H3z" fill="#3a9a4e"/><path d="M16 9v15M3 9h26v15H3z"/><path d="M8 13h3v3H8zM21 17h3v3h-3z" fill="#f2b705"/>',
+    stands: '<path d="M4 26V19h7v-5h7V9h10v17z" fill="#b9c3cb"/><path d="M4 19h7M11 14h7M18 9h10"/>',
+    conc: '<path d="M6 14h20v12H6z" fill="#f4efe2"/><path d="M4 14l3-7h18l3 7z" fill="#c8102e"/><path d="M12 7l-1 7M20 7l1 7"/>',
+    gym: '<path d="M11 16h10" /><path d="M7 9h4v14H7zM21 9h4v14h-4z" fill="#5b646b"/><path d="M3 12h4v8H3zM25 12h4v8h-4z" fill="#9aa4ac"/>',
+    shop: '<path d="M11 6l5 3 5-3 7 5-3 5-3-1v12H10V15l-3 1-3-5z" fill="#1b7fd4"/>'
+  };
   function viewComplex() {
-    const open = cxOpen(), jobs = cxJobs(), crew = cxCrew(), sel = CX[ui.cxSel] ? ui.cxSel : (jobs[0] ? jobs[0].k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
-    const spots = { stands: [29, 37, 42, 14], field: [27, 53, 46, 29], gym: [4, 53, 17, 26], shop: [79, 53, 17, 26], conc: [38, 85, 24, 8] };
-    const hot = CX_ORDER.map(k => `<button class="lotbtn" data-act="cx-sel" data-k="${k}" aria-label="${CX[k].name}" aria-pressed="${k === sel}" style="left:${spots[k][0]}%;top:${spots[k][1]}%;width:${spots[k][2]}%;height:${spots[k][3]}%"></button>`).join('');
-    const banner = false ? ''
-      : ui.cxDone ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished. Your builder is free for the next job.</div></div>`
-      : !open ? `<div class="banner"><div class="eyebrow">Not yet</div><div>${late() ? '🔒 Win the Tri-County Classic' : 'Win your first tournament'} and the land is yours to build on.</div></div>` : '';
-    const row = k => {
-      const l = cxLv(k), b = CX[k], why = cxWhyNot(k), mine = !!cxJob(k);
-      return `<div class="card${k === sel ? '' : ' soft'}" ${k === sel ? 'style="border-color:var(--you)"' : ''}>
-        <div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div><span class="tag ${l ? 'gold' : 'line'}">Level ${l} of 3</span></div>
-        ${l ? `<div><b>Now:</b> ${b.fx(l)}</div>` : `<div class="muted">${b.what}</div>`}
-        ${k === 'conc' && l ? (() => { const m = foodMenu(), cl = chefLv(), cc = chefCost(cl);
-          return `<div class="eyebrow">Menu · tap a dish to swap it${info('food')}</div>` + m.map((x, i) => `<div class="row" style="gap:6px"><button class="btn small ghost" data-act="food-next" data-i="${i}" style="flex:1;justify-items:start;text-align:left">${FOOD[x.k].n} · $${foodCost(x).toFixed(2)}</button><span style="display:flex;gap:4px">${[0, 1, 2].map(p => `<button class="btn small ${x.p === p ? 'go' : ''}" data-act="food-price" data-i="${i}" data-p="${p}">${FOOD_PNAME[p]}</button>`).join('')}</span></div>`).join('')
-            + `<div class="muted">${money(cxConc())} a week${foodFans() ? ' · +' + foodFans() + ' fans' : ''}</div>
-            <div class="row"><span><b>${chefName(cl)}</b><br><span class="muted">${cl ? '+' + Math.round((chefBoost(cl) - 1) * 100) + '% food sold' : 'Sells more of everything'}</span></span><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="chef-hire" ${S.cash < cc ? 'disabled' : ''}>${cl ? 'Train' : 'Hire'} · ${money(cc)}</button></div>`; })() : ''}
-        ${k === 'field' && l ? `<div class="row"><b>Surface</b><span style="display:flex;gap:6px">${['grass', 'turf'].map(s => `<button class="btn small ${((S.cx && S.cx.surface) || 'grass') === s ? 'go' : ''}" data-act="cx-surface" data-s="${s}">${s === 'grass' ? 'Grass' : 'Turf'}</button>`).join('')}</span></div>` : ''}
-        ${l < 3 ? `<div><b>${l ? 'Next' : 'Build'}: ${b.lv[l]}</b> · ${b.fx(l + 1)}</div><div class="row"><span class="muted">${money(b.cost[l])} · takes ${span(b.min[l])}</span><button class="btn small ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${mine ? 'Building…' : why || 'Build'}</button></div>` : '<div class="muted">Fully built.</div>'}
-      </div>`;
-    };
-    // The builders, up top: who is working on what, how long is left, who is free, and hiring another.
+    const open = cxOpen(), jobs = cxJobs(), crew = cxCrew(), rm = roomNow(), v = rm.k, inRoom = v !== 'out', shown = roomShown();
+    const sel = CX[ui.cxSel] ? ui.cxSel : (jobs[0] ? jobs[0].k : CX_ORDER.find(k => !cxWhyNot(k)) || 'field');
+    const flatOnly = cx3.bad || !window.WebGLRenderingContext;
+    const banner = ui.cxDone && !inRoom ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished.</div></div>`
+      : !open && !inRoom ? `<div class="banner"><div class="eyebrow">Not yet</div><div>${late() ? '🔒 Win the Tri-County Classic' : 'Win your first tournament'} and the land is yours to build on.</div></div>` : '';
+    const pips = l => `<span class="pips" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`;
+    // The picture, with the doors into each room along the bottom of it.
+    const weekly = (cx().sold || []).reduce((a, x) => a + x.m, 0), fansWk = cxFans() + foodFans(), bits = [fansWk ? '+' + fansWk + ' fans a week' : '', weekly && cxLv('conc') ? 'food made ' + money(weekly) + ' last week' : ''].filter(Boolean).join(' · ');
+    const stage = `<div class="cxstage"><div class="site" id="cx3d">${flatOnly && shown !== 'out' ? `<div class="roomflat">${rm.t}</div>` : flatOnly ? cxArt() : '<div class="roomflat">…</div>'}</div>
+      <div class="cxdoors">${ROOMS.map(r => `<button data-act="cx-room" data-k="${r.k}" aria-pressed="${r.k === v}" class="${r.ok() ? '' : 'shut'}">${r.ok() ? '' : '🔒 '}${r.n}</button>`).join('')}</div></div>`;
+    // One tile a building: what it is, how far it has got, what is next.
+    const tile = k => { const l = cxLv(k), j = jobs.findIndex(x => x.k === k), why = cxWhyNot(k), can = !why;
+      return `<button class="cxtile${k === sel ? ' on' : ''}${l ? '' : ' lot'}" data-act="cx-sel" data-k="${k}" aria-pressed="${k === sel}"><svg viewBox="0 0 32 32" fill="none" stroke="#14171a" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${CX_ICON[k]}</svg><b>${CX[k].name.replace('Concessions', 'Food').replace('Home turf', 'Field').replace('Seating', 'Seats').replace('Pro shop', 'Shop')}</b>${pips(l)}<small class="${can ? 'can' : ''}">${j >= 0 ? `<span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span>` : l >= 3 ? 'Done' : shortK(CX[k].cost[l])}</small></button>`; };
+    // The builders on one line: a hat each, and one more for hire.
     const hat = busy => `<svg class="bhat" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="10" fill="#e9b98f" stroke="#14171a" stroke-width="2"/><path d="M7 21a13 13 0 0 1 26 0z" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><rect x="4" y="20" width="32" height="4" rx="2" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><circle cx="16" cy="27" r="1.5" fill="#14171a"/><circle cx="24" cy="27" r="1.5" fill="#14171a"/></svg>`;
-    const brow = i => { const j = jobs[i];
-      return j ? `<div class="brow busy">${hat(true)}<div style="min-width:0;flex:1"><b>Builder ${i + 1}</b> · building <b>${CX[j.k].lv[j.lv - 1]}</b><div class="bbar"><i data-cxbar="${i}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - j.at) / Math.max(1, j.to - j.at) * 100)))}%"></i></div></div><span class="tag gold" data-cxclock="${i}">${clock(j.to - Date.now())}</span></div>`
-        : `<div class="brow">${hat(false)}<div style="flex:1"><b>Builder ${i + 1}</b> · free<div class="muted">Pick something below and tap Build.</div></div><span class="tag you">Ready</span></div>`; };
-    const hire = crew < MAX_BUILDERS ? `<div class="brow"><div style="flex:1"><b>Hire builder ${crew + 1}</b><div class="muted">Build ${crew + 1} things at the same time.</div></div><button class="btn small ${S.cash >= BUILDER_COST[crew] ? 'go' : ''}" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>${money(BUILDER_COST[crew])}</button></div>` : '';
-    const builders = open ? `<div class="card" style="gap:8px"><div class="row"><div class="eyebrow">Builders</div><span class="tag ${jobs.length < crew ? 'you' : 'line'}">${crew - jobs.length} of ${crew} free</span></div>${Array.from({ length: crew }, (_, i) => brow(i)).join('')}${hire}${jobs.length ? '<div class="muted">Building keeps going while you play, and while the game is closed.</div>' : ''}</div>` : '';
-    const weekly = cxConc(), bits = [cxFans() + foodFans() ? '+' + (cxFans() + foodFans()) + ' fans' : '', weekly ? money(weekly) + ' food sales' : ''].filter(Boolean).join(' · ');
-    if (deskOn) return `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
-      <div class="drow"><div class="dcol dmain"><div class="site" id="cx3d">${cxArt()}${hot}</div>${bits ? `<div class="muted" style="text-align:center">Every week the complex brings in ${bits}.</div>` : ''}<div class="muted">Drag the picture to turn it.</div></div>
-      <div class="dcol dside">${builders}${banner}${row(sel)}</div></div>
-      <div class="dlist">${CX_ORDER.filter(k => k !== sel).map(row).join('')}</div>`;
-    return `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((s, k) => s + cxLv(k), 0)} of 15 built</span></div>
-      <div class="site" id="cx3d">${cxArt()}${hot}</div>
-      ${builders}
-      ${banner}
-      ${bits ? `<div class="muted" style="text-align:center">Every week the complex brings in ${bits}.</div>` : ''}
-      ${row(sel)}${CX_ORDER.filter(k => k !== sel).map(row).join('')}
-      <div class="muted">Drag the picture to turn it.</div>`;
+    const builders = open ? `<div class="cxcrew">${Array.from({ length: crew }, (_, i) => hat(!!jobs[i])).join('')}<span><b>${crew - jobs.length} of ${crew}</b> builder${crew === 1 ? '' : 's'} free</span>${crew < MAX_BUILDERS ? `<button class="btn small ghost" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>Hire · ${shortK(BUILDER_COST[crew])}</button>` : ''}</div>` : '';
+    // The one card: the building that is picked.
+    const foodPart = () => { const m = foodMenu(), cl = chefLv(), cc = chefCost(cl), last = (S.cx && S.cx.sold) || [];
+      return `<div class="row"><span class="eyebrow">Menu${info('food')}</span><span class="muted">Crowd: <b>${crowd().toLocaleString('en-US')}</b> a week</span></div>` + m.map((x, i) => { const w = last.find(q => q.k === x.k);
+        return `<div class="dish"><div class="row"><button class="dishname" data-act="food-next" data-i="${i}" aria-label="Swap ${FOOD[x.k].n}">${FOOD[x.k].n} <span aria-hidden="true">⇄</span></button><b class="dishp" data-fp="${i}">$${x.d.toFixed(2)}</b></div>
+          <input type="range" class="fprice" data-i="${i}" min="0.5" max="${foodTop(x.k)}" step="0.25" value="${x.d}" aria-label="${FOOD[x.k].n} price">
+          <div class="row"><small data-fo="${i}">${foodLine(x)}</small>${w ? `<small>Last week at $${w.d.toFixed(2)}: sold ${w.n.toLocaleString('en-US')}, made <b>${money(w.m)}</b></small>` : ''}</div></div>`; }).join('')
+        + `<div class="row"><span><b>${chefName(cl)}</b><br><span class="muted">${cl ? '+' + Math.round((chefBoost(cl) - 1) * 100) + '% food sold' : 'Sells more of everything'}</span></span><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="chef-hire" ${S.cash < cc ? 'disabled' : ''}>${cl ? 'Train' : 'Hire'} · ${money(cc)}</button></div>`; };
+    const turfPart = () => cx().turf ? `<div class="row"><b>Surface</b><span style="display:flex;gap:6px">${['grass', 'turf'].map(q => `<button class="btn small ${(cx().surface || 'grass') === q ? 'go' : ''}" data-act="cx-surface" data-s="${q}">${q === 'grass' ? 'Grass' : 'Turf'}</button>`).join('')}</span></div>`
+      : `<div class="cxnext"><div><small>Upgrade</small><b>Turf</b><span>+${TURF_FANS} fans a week</span></div><button class="btn ${S.cash >= TURF_COST ? 'go' : ''}" data-act="cx-turf" ${S.cash < TURF_COST ? 'disabled' : ''}>${S.cash < TURF_COST ? 'Need ' : ''}${money(TURF_COST)}</button></div>`;
+    const card = k => { const l = cxLv(k), b = CX[k], why = cxWhyNot(k), j = jobs.findIndex(x => x.k === k);
+      return `<div class="card cxcard"><div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div>${pips(l)}</div>
+        <div class="${l ? '' : 'muted'}">${l ? (k === 'field' && turfOn() ? `+${cxFans()} fans a week` : b.fx(l)) : b.what}</div>
+        ${j >= 0 ? `<div class="cxnext busy"><div style="flex:1"><small>Building</small><b>${b.lv[l]}</b><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div></div>`
+        : l < 3 ? `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(b.min[l])}</small><b>${b.lv[l]}</b><span>${b.fx(l + 1)}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(b.cost[l])}</button></div>` : ''}
+        ${k === 'field' && l ? turfPart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
+    const lock = r => `<div class="lockbox"><b>🔒 ${r.t}</b><span>${r.why}</span></div>`;
+    const trophies = () => { const C = trophyCases(), i = caseSel(), c = C[i], ids = TROPHY_ORDER.filter(id => c.won[id]).reverse();
+      return `<div class="card cxcard"><div class="row"><div class="eyebrow">Trophy case</div><span class="muted">${TROPHY_ORDER.reduce((a, id) => a + titleCount(id), 0)} won in all</span></div>
+        ${C.length > 1 ? `<div class="casetabs">${C.map((q, n) => `<button data-act="cx-case" data-i="${n}" aria-pressed="${n === i}">${q.t}</button>`).join('')}</div>` : ''}
+        <div class="row"><h3>${c.t}</h3>${c.s ? `<b>${c.s}</b>` : ''}</div>
+        <div class="trophies">${ids.map(id => `<span class="tag gold">${esc(titleName(id))}${c.won[id] > 1 ? ' ×' + c.won[id] : ''}</span>`).join('') || '<span class="muted">Win a tournament to put a trophy here.</span>'}</div></div>`; };
+    const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? trophies()
+      : v === 'gym' ? card('gym')
+      : v === 'locker' ? `<div class="card cxcard"><div class="row"><h3>Locker room</h3><span class="muted">${S.players.length} of ${PB.MAX_ROSTER} lockers</span></div><div class="lockers">${S.players.map(p => `<button data-act="open-player" data-id="${p.id}"><b>${p.num || ''}</b>${esc(lastName(p.name))}</button>`).join('')}</div></div>`
+      : `<div class="card cxcard"><div class="row"><h3>Coach's office</h3><b>${S.wins || 0}–${S.losses || 0}</b></div><button class="btn go wide" data-act="room" data-k="office">Hear the coach out</button></div>`;
+    const head = `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((a, k) => a + cxLv(k), 0)} of 15 built</span></div>`;
+    const grounds = `<div class="cxtiles">${CX_ORDER.map(tile).join('')}</div>${builders}${banner}${card(sel)}`, foot = bits && !inRoom ? `<div class="muted" style="text-align:center">${bits}</div>` : '';
+    if (deskOn) return `${head}<div class="drow"><div class="dcol dmain">${stage}${foot}</div><div class="dcol dside">${inRoom ? below : grounds}</div></div>`;
+    return `${head}${stage}${inRoom ? below : grounds}${foot}`;
   }
 
   // A season cup. Each season's cup gets its own metal and ribbon, so the case fills with different ones.
@@ -2085,7 +2158,8 @@
     const gear = S.markers.reduce((a, m) => a + sell(m.model) + PB.PART_SLOTS.reduce((b, k) => b + (m[k] !== PB.STOCK[k] ? sell(m[k]) : 0), 0), 0) + Object.keys(S.bag || {}).reduce((a, id) => a + (S.bag[id] > 0 ? sell(id) * S.bag[id] : 0), 0);
     const upTo = (arr, lv) => arr.slice(0, lv).reduce((a, v) => a + v, 0), sumF = (f, lv) => { let t = 0; for (let i = 0; i < lv; i++) t += f(i); return t; };
     const team = upTo(PB.GEAR_COST, S.gear.cleats) + upTo(PB.GEAR_COST, S.gear.mask) + ['grip', 'sup'].reduce((a, k) => a + upTo(PB.SHOE[k].map(x => x.cost), (S.gear[k] || 0) + 1), 0);
-    const build = CX_ORDER.reduce((a, k) => a + upTo(CX[k].cost, cxLv(k)), 0) + upTo(BUILDER_COST, cxCrew()) + sumF(chefCost, chefLv()) + upTo(MERCH.map(m => m.cost), (S.merch || 0) + 1);
+    const build = CX_ORDER.reduce((a, k) => { const l = cxLv(k), o = Math.min(l, ((S.cx && S.cx.old) || {})[k] || 0); return a + upTo(CX_OLD[k], o) + upTo(CX[k].cost, l) - upTo(CX[k].cost, o); }, 0)
+      + (() => { const n = cxCrew(), o = Math.min(n, (S.cx && S.cx.oldCrew) || 0); return upTo(CX_OLD.crew, o) + upTo(BUILDER_COST, n) - upTo(BUILDER_COST, o); })() + (S.cx && S.cx.turf === 'paid' ? TURF_COST : 0) + sumF(chefCost, chefLv()) + upTo(MERCH.map(m => m.cost), (S.merch || 0) + 1);
     const pj = S.gear.proj, labs = PB.LAB_ORDER.reduce((a, k) => a + sumF(PB.labCost, PB.labVer(S.gear, k)), 0) + (pj ? PB.labCost(PB.labVer(S.gear, pj.k)) : 0);
     const held = S.tour && S.tour.host && !S.tour.done ? S.tour.host.plan.purse : 0;
     const A = [{ l: 'Cash', v: S.cash, how: '' }, { l: 'Markers and parts', v: gear, how: 'what they would sell for today' }, { l: 'Team gear', v: team, how: 'at cost' }, { l: 'Complex', v: build, how: 'at cost' }, { l: 'Partner versions', v: labs, how: 'at cost' }, { l: 'Purse set aside', v: held, how: 'yours again if you win' }].filter(x => x.v || x.l === 'Cash');
@@ -3226,7 +3300,7 @@
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? (openStage() < 2 ? `<h2>Gear room</h2><div class="card soft lockbox"><div class="eyebrow">🔒 Locked</div><div><b>Win ${2 - openStage()} more match${2 - openStage() === 1 ? '' : 'es'}</b> to open the Gear room. A free marker comes with it.</div></div>` : viewShop()) : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() + (S.ob || ui.tour >= 0 ? '' : trophyCase()) : tab === 'own' ? viewOwner() : tab === 'fin' ? viewFin() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? (openStage() < 2 ? `<h2>Gear room</h2><div class="card soft lockbox"><div class="eyebrow">🔒 Locked</div><div><b>Win ${2 - openStage()} more match${2 - openStage() === 1 ? '' : 'es'}</b> to open the Gear room. A free marker comes with it.</div></div>` : viewShop()) : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : tab === 'fin' ? viewFin() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
@@ -3593,6 +3667,7 @@
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
         cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; S.stuck = null; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
+        if (!t.host && !t.friendly && !t.single) { const y = lg() ? lg().yr : S.season || 1, id = t.step || 'T' + t.tier; if (!S.tlog) S.tlog = {}; if (!S.tlog[y]) S.tlog[y] = {}; S.tlog[y][id] = (S.tlog[y][id] || 0) + 1; }   // the trophy room: what was won in which season
         cheer(t.friendly ? 'You won!' : 'Champions!', [t.single ? 'You beat ' + esc(opp.name) : t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.single ? money(prize) + ' for the win' : t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
         if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1;
           if (first1 && nx) cheer('Unlocked', [esc(nx.name), 'You can enter it now.'], '🔓'); }
@@ -3667,6 +3742,7 @@
     S.fit = S.players.filter(p => PB.healWeek(p, injCare(), R)).map(p => first(p.name));
     S.labDone = null; if (S.gear.proj && --S.gear.proj.w <= 0) { const k = S.gear.proj.k, f = S.gear.proj.f || k; if (!S.gear.lab) S.gear.lab = {}; S.gear.lab[f] = (S.gear.lab[f] || 0) + 1; S.labDone = { k, f, lv: PB.labVer(S.gear, k) }; S.gear.proj = null; }
     const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp - shoePay()); book('in', 'Merchandise', shoeName() + (shoeSig() ? ' · ' + shoeSig().name : ''), shoePay()); if (food) { const sales = foodSales(); book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], sales); book('out', 'Food cost', 'Ingredients', sales - food); }   // the books show sales and what the food cost; the bank gets the difference, as before
+    if (cxLv('conc')) { cx().sold = foodMenu().map(x => ({ k: x.k, d: x.d, n: Math.round(foodUnits(x)), m: Math.round(foodItemPay(x)) })); cx().crowd = crowd(); }   // last week's till, dish by dish: how he finds the right price
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     staffWeek();
     const back = k.back || 0, inn = k.work + k.prize + k.ach + S.weekPay + merch, buys = Math.max(0, k.start + inn - k.fee - pr.paid - back - S.cash);
@@ -3810,8 +3886,11 @@
       case 'mk-close': ui.bayMk = ui.marker; ui.marker = 0; break;
       case 'sfx-test': sfx('bolt'); return;
       case 'own-load': ownLoad(true); return;
-      case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; break;
-      case 'cx-surface': cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
+      case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; ui.cxRoom = 'out'; cx3.face = d.k; break;
+      case 'cx-surface': if (d.s === 'turf' && !cx().turf) return; cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
+      case 'cx-turf': if (!cxLv('field') || cx().turf || S.cash < TURF_COST) return; S.cash -= TURF_COST; book('out', 'Complex', 'Turf', TURF_COST); cx().turf = 'paid'; cx().surface = 'turf'; break;
+      case 'cx-room': if (!ROOMS.some(r => r.k === d.k)) return; ui.cxRoom = d.k; ui.cxDone = ''; if (d.k === 'gym') ui.cxSel = 'gym'; break;
+      case 'cx-case': ui.cxCase = +d.i; cx3.goCase = true; break;
       case 'ads': { const i = +d.i; if (!ADS[i]) return; S.ads = i; break; }
       case 'kit-pat': { const x = PB.KIT_PATS.find(q => q.k === d.k); if (!x || x.lv > labLv('kit')) return; S.kit = Object.assign({}, S.kit, { pat: x.k }); break; }
       case 'kit-c2': if (PB.KIT_COLORS.indexOf(d.c) < 0) return; S.kit = Object.assign({}, S.kit, { c2: d.c }); break;
@@ -3843,8 +3922,7 @@
       case 'fanev': { const e = FANEV.find(x => x.k === d.k); if (!e || fanEvWhy(e)) return; const c = fanEvCost(e), n = fanEvFans(e); S.cash -= c; if (c) book('out', 'Advertising', e.n, c); addFans(n);
         S.players.forEach(p => { p.health = Math.max(0, p.health - 2); if (e.mood && moodOn()) p.mood = PB.clamp(p.mood + e.mood, 0, 100); }); S.fanEvWk = S.week || 0;
         S.dayLog = { label: 'Day ' + S.day, rows: [], note: e.n + ': the whole team met the fans. +' + n + ' fans' + (e.mood && moodOn() ? ', and spirits are up.' : '.') }; S.day++; agentDay(); break; }
-      case 'food-next': { const m = foodMenu(), i = +d.i; if (!m[i]) return; const ok = FOOD_ORDER.filter(k => (FOOD[k].lv || 1) <= cxLv('conc') && !m.some((x, j) => j !== i && x.k === k)); m[i].k = ok[(ok.indexOf(m[i].k) + 1) % ok.length]; cx().menu = m; ui.cxSel = 'conc'; break; }
-      case 'food-price': { const m = foodMenu(), i = +d.i, p = +d.p; if (!m[i] || !(p === 0 || p === 1 || p === 2)) return; m[i].p = p; cx().menu = m; ui.cxSel = 'conc'; break; }
+      case 'food-next': { const m = foodMenu(), i = +d.i; if (!m[i]) return; const ok = FOOD_ORDER.filter(k => (FOOD[k].lv || 1) <= cxLv('conc') && !m.some((x, j) => j !== i && x.k === k)); m[i].k = ok[(ok.indexOf(m[i].k) + 1) % ok.length]; m[i].d = FOOD[m[i].k].p; cx().menu = m; ui.cxSel = 'conc'; break; }
       case 'chef-hire': { const l = chefLv(), c = chefCost(l); if (!cxLv('conc') || S.cash < c) return; S.cash -= c; cx().chef = l + 1; book('out', 'Complex', chefName(l + 1), c); ui.cxSel = 'conc'; break; }
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
       case 'cx-hire': { const n = cxCrew(), c = BUILDER_COST[n]; if (n >= MAX_BUILDERS || !cxOpen() || S.cash < c) return; S.cash -= c; book('out', 'Complex', 'Builder ' + (n + 1), c); cx().crew = n + 1; break; }
@@ -4060,6 +4138,11 @@
     }, 1000);
   }
 
+  // The food price slider: the numbers move with his thumb, and the price is saved when he lets go.
+  document.addEventListener('input', e => { const el = e.target; if (!el || !el.classList || !el.classList.contains('fprice') || !S) return;
+    const i = +el.dataset.i, m = foodMenu(); if (!m[i]) return; m[i].d = foodClamp(m[i].k, el.value); cx().menu = m;
+    const p = document.querySelector('[data-fp="' + i + '"]'), o = document.querySelector('[data-fo="' + i + '"]'); if (p) p.textContent = '$' + m[i].d.toFixed(2); if (o) o.innerHTML = foodLine(m[i]); });
+  document.addEventListener('change', e => { const el = e.target; if (el && el.classList && el.classList.contains('fprice') && S) save(); });
   document.addEventListener('change', e => { if (e.target && e.target.id === 'box-file' && e.target.files && e.target.files[0]) boxPick(e.target.files[0]); });
 
   /* ---------- Match playback ---------- */
