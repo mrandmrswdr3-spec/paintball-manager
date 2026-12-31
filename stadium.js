@@ -9,6 +9,7 @@
         fans          how many fans (fills the seats and the car park)
         sponsors      [names] for the boards and the paint on the field
         surface       'grass' or 'turf'
+        box           true to draw the coach's office, up high at your end (the manager's page only)
         field         true to draw the field itself too (the manager's page); the 3D game draws its own } */
 export function buildComplex(THREE, K, o) {
   const { tm, mat, signMat, bx, cy, prism, part, MAT } = K, g = new THREE.Group();
@@ -84,6 +85,8 @@ export function buildComplex(THREE, K, o) {
   if (gLv === 1) shop(at(gx, gz), 5, 4, 3, tm('ribs', 0x9aa3a6, 1.2), dark, 'GYM', 0.2);
   if (gLv === 2) shop(at(gx, gz), 11, 7, 4.6, tm('brick', 0xb07a62, 2.2), dark, 'GYM', 0.4);
   if (gLv >= 3) { const q = at(gx - 2, gz - 1); shop(q, 16, 9, 8, tm('noise', 0xd9dde0, 3), you, 'PERFORMANCE', 0.7); bx(q, 16.1, 0.4, 9.1, dark, 0, 4.1, 0); }
+  // ---- the coach's office, up on legs behind your end ----
+  if (o.box) { const q = at(0, 32, Math.PI), y = 8.2; [-1, 1].forEach(a => [-1, 1].forEach(b => bx(q, 0.5, y, 0.5, steel, a * 3.6, y / 2, b * 2.3))); bx(q, 2.2, y, 2.2, tm('noise', 0xb9bdc0, 2), 0, y / 2, -1.4); bx(q, 9.4, 0.35, 6.8, dark, 0, y - 0.1, 0); bx(q, 9, 3.3, 6.2, cream, 0, y + 1.65, 0); bx(q, 9.6, 0.4, 7, you, 0, y + 3.5, 0); bx(q, 8.6, 1.9, 0.1, mat(0x2b3a44), 0, y + 1.7, 3.12); for (let i = 1; i < 4; i++) bx(q, 0.1, 1.9, 0.12, cream, -4.3 + i * 2.15, y + 1.7, 3.14); }
   // ---- cars, at the far corner on your right: the more fans, the fuller ----
   if (sLv >= 1) { const q = at(W / 2 + 14, -(L / 2 + 12)), n = Math.min(24, 3 + Math.floor(fans / 60)), P = [0xb85c34, 0x5a8a9c, 0xd6ad42, 0x7c8376, 0x9a4444, 0xe8e2d0, 0x2a2d30];
     bx(q, 22, 0.06, 13, tm('crack', 0x55585b, 5), 0, 0.03, 0); for (let i = 0; i < 9; i++) bx(q, 0.1, 0.02, 4.4, cream, -10 + i * 2.5, 0.07, -3.6), bx(q, 0.1, 0.02, 4.4, cream, -10 + i * 2.5, 0.07, 3.6);

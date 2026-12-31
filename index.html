@@ -471,8 +471,8 @@ body.desk .card[data-tour="prep"]>.job{grid-column:auto}
 body.desk .card[data-tour="prep"]>.btn.wide{justify-self:start;min-width:360px}
 body.desk #view[data-dtab="team"] .dmain,body.desk #view[data-dtab="shop"] .dmain{flex:0 0 520px}
 body.desk #view[data-dtab="events"] .dmain{flex:0 0 470px}
-body.desk #view[data-dtab="cx"] .dmain{flex:3 1 0}
-body.desk #view[data-dtab="cx"] .dside{flex:2 1 0}
+body.desk #view[data-dtab="cx"] .dmain{flex:9 1 0}
+body.desk #view[data-dtab="cx"] .dside{flex:5 1 0}
 body.desk #recruits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 body.desk #recruits>:not(.card){grid-column:1 / -1}
 body.desk .bay{margin:-22px -28px -30px;padding:22px 28px 30px}
@@ -663,6 +663,41 @@ body.desk .callgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 body.desk .call{grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}body.desk .callpic img{position:absolute;inset:0;height:100%;min-height:0;max-height:none;border-radius:11px 11px 0 0}body.desk .callin h3{font-size:20px}
 body.desk .freelist{grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}body.desk .freeline img{width:104px;height:78px}body.desk .freeline b{font-size:18px}body.desk .callsec h3{font-size:24px}body.desk .callsec{font-size:18px}body.desk .callgrid.one{grid-template-columns:minmax(0,520px)}
 body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roomhead{max-width:1010px}body.desk .office img{aspect-ratio:148/71}
+/* The complex: the picture with its doors, one tile a building, one card. */
+.cxstage{flex:none;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#15181b}
+.cxstage .site{border:0;border-radius:0}
+.roomflat{aspect-ratio:1.28;display:grid;place-items:center;color:#f4efe2;background:#23272b;font:400 20px/1.2 var(--display)}
+.cxdoors{display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink)}
+.cxdoors button{border:0;border-top:4px solid transparent;background:none;color:#cfd4d8;font:700 15px/1.1 var(--cond);padding:10px 2px 12px;min-height:46px;min-width:0;white-space:nowrap}
+.cxdoors button.shut{color:#8b939a;font-size:13.5px}
+.cxdoors button[aria-pressed="true"]{color:#fff;border-top-color:var(--gold);background:#2a2f35}
+.cxtiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.cxtile{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);padding:7px 2px 8px;min-width:0}
+.cxtile svg{width:34px;height:34px}
+.cxtile b{font:700 16px/1 var(--cond)}
+.cxtile small{font:700 14px/1 var(--cond);color:var(--ink2);white-space:nowrap}
+.cxtile small.can{color:var(--good)}
+.cxtile.lot{background:#e9e3d2}.cxtile.lot svg{opacity:.45}
+.cxtile.on{background:#fff1c2;box-shadow:0 0 0 3px var(--gold)}
+.pips{display:inline-flex;gap:3px}.pips i{width:11px;height:7px;border:1.5px solid var(--ink);border-radius:2px;background:#fff}.pips i.on{background:var(--gold)}
+.cxcard .pips i{width:20px;height:11px}
+.cxcrew{display:flex;align-items:center;gap:8px;font-size:15px}.cxcrew .bhat{width:30px;height:30px}.cxcrew .btn{margin-left:auto}
+.cxnext{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:2px solid var(--line);padding-top:10px}
+.cxnext>div{display:grid;gap:3px;min-width:0}
+.cxnext small{font:700 14px/1 var(--cond);color:var(--ink2);letter-spacing:.04em}
+.cxnext b{font:400 15px/1.15 var(--display)}
+.cxnext .btn{flex:0 1 auto;max-width:52%}
+.dish{border-top:2px solid var(--line);padding-top:9px;display:grid;gap:4px}
+.dish small{font-size:14px;color:var(--ink2)}.dish .row{flex-wrap:wrap}
+.dishname{border:0;background:none;padding:4px 0;color:var(--ink);font:700 18px/1.1 var(--body)}
+.dishp{font:400 20px/1 var(--display)}
+.fprice{width:100%;height:34px;margin:0;accent-color:var(--you);touch-action:pan-y}
+.casetabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.casetabs button,.lockers button{flex:none;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:700 15px/1 var(--cond);padding:9px 10px;min-height:38px}
+.casetabs button[aria-pressed="true"]{background:var(--gold)}
+.lockers{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.lockers button{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;overflow:hidden}
+.lockers button b{font:400 15px/1 var(--display);color:var(--you)}
 </style>
 </head>
 <body>
