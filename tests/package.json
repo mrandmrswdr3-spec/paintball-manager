@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/bungee": "^6.0.0",
+    "jsdom": "^31.3.0"
+  }
+}

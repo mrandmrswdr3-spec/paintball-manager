@@ -1,0 +1,11 @@
+const g={};new Function('window','globalThis',require('fs').readFileSync('engine.js','utf8'))(g,g);const PB=g.PB;
+const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok',m)};
+const mk=(f,l,sta)=>({sta:sta||50,job:{f,l,n:PB.FIELDS[f].steps[l],m:PB.FIELDS[f].pay[l],r:2}});
+const doc=mk('medicine',6),piz=mk('food',1),vol=mk('medicine',0);
+ok(PB.payFor(doc,0)>PB.payFor(mk('law',6),0)&&PB.FIELD_ORDER.every(k=>k==='medicine'||PB.payFor(mk(k,6),0)<PB.payFor(doc,0)),'the doctor out-earns every other top job');
+ok(new Set(PB.FIELD_ORDER.map(k=>PB.payFor(mk(k,6),0))).size===10,'no two top jobs pay the same');
+ok(-PB.energyCost(doc,'work')>=2*-PB.energyCost(piz,'work'),'a doctor work day costs at least twice the energy of a pizza job');
+ok(PB.energyCost(doc,'train')===PB.energyCost(piz,'train')&&PB.energyCost(doc,'match')===PB.energyCost(piz,'match'),'training and matches cost the same for everyone');
+ok(-PB.energyCost(doc,'work')<=15,'the doctor can still work two days and play: at most 15 a day');
+ok(PB.energyCost(vol,'work')>=-6,'a starter job stays light');
+const st=Object.assign({},doc,{job:Object.assign({},doc.job,PB.promo(doc))});ok(PB.energyCost(st,'work')===PB.energyCost(doc,'work'),'extra training past the top adds no strain');

@@ -1,0 +1,12 @@
+const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');
+let html=fs.readFileSync('index.html','utf8').replace(/\.js\?v=\d+"/g,'.js"');for(const f of ['engine.js','advice.js','storage.js','game.js'])html=html.replace(`<script src="${f}"></script>`,()=>'<script>'+fs.readFileSync(f,'utf8')+'</script>');
+const KEY='paintball-manager-v1';const errs=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// an old-format team: nerve stat, a nerve training job, mid-tournament
+const old={v:1,name:'Old Team',color:'#1b7fd4',cash:900,players:[1,2,3].map(i=>({id:i,name:'P'+i+' Old',pref:'FMB'[i-1],spd:50+i,acc:48,nrv:44+i,job:{n:'Welder',m:1.8,r:0,d:0},mood:60,health:80,rested:0,wants:['win','rest']})),lineup:[1,2,3],gear:{cleats:1,mask:1},unlocked:1,trophies:[1,0,0,0,0,0],wins:3,losses:2,plan:'hold',market:[{id:10,name:'Free Agent',pref:'F',spd:50,acc:50,nrv:50,job:{n:'Barista',m:1,r:0,d:0}}],nextId:20,tour:null,last:null,day:2,jobs:{1:'nrv',2:'work'},dayLog:null,markers:[1,2,3].map(i=>({id:i,pid:i,model:'m0',barrel:'b0',feeder:'f0',trigger:'t0',tank:'k2'})),nextMk:4,bag:{},staff:{coach:1,tech:0,scout:0,pit:0,mgr:0,field:0},sponsors:[],weekPay:0,week:4,form:[],lastTier:0,moodLog:null,jobBack:{},gid:'abc',t:5};
+(async()=>{const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.localStorage.setItem('paintball-manager-classic','1');w.matchMedia=()=>({matches:true});w.localStorage.setItem(KEY,JSON.stringify(old));w.addEventListener('error',e=>errs.push(e.message))}});const w=dom.window,d=w.document;await sleep(40);
+ console.log('header:',d.querySelector('#tname').textContent,'|',d.querySelector('#trec').textContent,'| no intro/tour:',!/First, play/.test(d.querySelector('#view').textContent)&&d.querySelector('#tour').hidden);
+ d.querySelector('[data-act=runday]').click();await sleep(20);const s=JSON.parse(w.localStorage.getItem(KEY));
+ console.log('players:',s.players.map(p=>`sta ${p.sta} nrv ${p.nrv} str ${p.str} tw ${p.tw} com ${p.com} health ${p.health}`).join(' | '));
+ console.log('job nrv->sta:',s.jobs[1],'| market converted:',s.market[0].sta,s.market[0].nrv,'| day',s.day);
+ console.log('page mentions Nerve:',/Nerve|NRV/.test(d.body.textContent),'| mentions STA:',/STA/.test(d.body.textContent));
+ console.log('errors',errs);process.exit(0)})();

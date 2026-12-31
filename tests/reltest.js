@@ -1,0 +1,13 @@
+const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');
+let html=fs.readFileSync('index.html','utf8').replace(/\.js\?v=\d+"/g,'.js"');for(const f of ['engine.js','advice.js','storage.js','game.js'])html=html.replace(`<script src="${f}"></script>`,()=>'<script>'+fs.readFileSync(f,'utf8')+'</script>');
+const KEY='paintball-manager-v1';const errs=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.localStorage.setItem('paintball-manager-classic','1');w.matchMedia=()=>({matches:true});w.Element.prototype.scrollIntoView=function(){};w.addEventListener('error',e=>errs.push(e.message))}});const w=dom.window,d=w.document;
+ const click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};const S=()=>JSON.parse(w.localStorage.getItem(KEY));
+ await sleep(30);d.querySelector('#team-name').value='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');
+ let s=S();const starter=s.lineup[0],bench=s.players.find(p=>!s.lineup.includes(p.id));
+ click('.namebtn');const card=[...d.querySelectorAll('#view .card')].pop();console.log('starter page:',card.textContent.replace(/\s+/g,' ').trim());
+ click('[data-act=release]');console.log('after one tap still on team:',S().players.length,'| button now:',d.querySelector('[data-act=release]').textContent);
+ click('[data-act=release]');s=S();console.log('after second tap: roster',s.players.length,'| released gone:',!s.players.some(p=>p.id===starter),'| bench player now starts at Front:',s.lineup[0]===bench.id,'| markers freed:',s.markers.filter(m=>m.pid===starter).length===0,'| back on list:',!!d.querySelector('.pcard'));
+ click('[data-act=sq-tap]');click('[data-act=open-player]');const c2=[...d.querySelectorAll('#view .card')].pop();console.log('with only three left:',c2.textContent.replace(/\s+/g,' ').trim(),'| button present:',!!d.querySelector('[data-act=release]'));
+ click('[data-tab=hq]');click('[data-act=runweek]');click('[data-tab=events]');click('[data-act=enter]');click('[data-act=sim]');click('[data-act=match-close]');console.log('match still runs after the release: record',S().wins+'-'+S().losses);
+ console.log('errors',errs);process.exit(0)})().catch(e=>{console.log('FAIL',e.stack.split('\n').slice(0,3).join(' '),errs);process.exit(1)});
