@@ -1120,8 +1120,10 @@ RULES HE SET 12/29:
 - HQ told apart (12/30, "make it clear of the options you have to spend the day"): First = free (staff meeting, rest the tired). Spend the day = pick one (Team day, Fan event, Play an event), each tagged with the days it uses.
 - HQ, third round (12/30): ONE COACH (`.coachcard`: his plan for the day with Follow his plan, and Walk in for the ideas; no second Coach button). Play an event lists the three biggest prizes he can enter. THE SUNDAY SPLAT is built (`paperNote` writes `S.paper` when an event ends, `paperCard` draws it): real rounds, scores and the star with the most tags. New for you is a gold bar at the very top. On a phone Fan event and Play an event fold to photo bars. Fonts added: Playfair Display, Old Standard (OFL).
 - PREVIEW: one playable preview of the branch, made-up teams, kept at one link and updated in place. Do not make more mock-ups.
+- HQ tightened (12/30, "too much dead prime space"): yesterday's result is a small panel beside the coach (his plan by name on a fresh week), sponsor money sits by the title, the locked staff bar is slim.
 
-## 12/30: free agents (v131 when released)
+
+## 12/30: free agents (v132 when released)
 - FREE AGENTS: the whole list is new every day (first built as one a day; his answer: "You would not know you had the perfect recruit without the scout"). A free helper stays. With a full roster, "Pick who makes room" releases one and signs the other in one go.
 - ROSTER 12 (was 10), his ask: ten for 10 v 10 and two subs. Marker rack 14.
 - WHAT A RECRUIT WANTS, from the scout: one thing at level 1, two at level 2, all of it at level 3 with a verdict (easy or hard to keep happy). Two new wants, recruits only: improve (train 2 days a week; learns 25% faster, PB.IMPROVE) and lux (first class on weeks you travel). His words: "We want players that want to improve. Not players that want 1st-class travel and rest each week." The coach now trains or rests a player who asked for it.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="130">
+<meta name="build" content="131">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -602,9 +602,13 @@ body.desk .trow{grid-template-columns:minmax(0,1fr) repeat(5,68px);gap:7px}
 body.desk .paper h2{font-size:38px}
 .coachcard{display:grid;grid-template-columns:104px minmax(0,1fr);background:#fffaf0;color:var(--ink);border-radius:12px;overflow:hidden}.coachcard img{display:block;width:100%;height:100%;min-height:130px;object-fit:cover;object-position:50% 25%}
 .coachcard>div{padding:10px 12px 12px;display:grid;gap:7px;align-content:center}.coachcard h3{margin:0;font:400 17px/1.1 var(--display)}.csay{font-size:16.5px;line-height:1.3}
+.toprow{display:grid;gap:8px}.headtags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.headtags:empty{display:none}
+.recap{display:flex;flex-wrap:wrap;gap:3px 12px;align-content:flex-start;background:#fff6d6;color:var(--ink);border-radius:12px;padding:9px 12px;font:500 15px/1.3 var(--body)}.recap .rh{font:400 14px/1.4 var(--display)}
+body:not(.desk) .callhead{flex-wrap:wrap;gap:6px 10px}body.desk .coachcard.locked{grid-template-columns:52px minmax(0,1fr) auto}body.desk .coachcard.locked img{height:52px;min-height:52px}body.desk .coachcard.locked>div{display:flex;align-items:baseline;gap:14px;padding:6px 16px}body.desk .coachcard.locked h3{font-size:18px}body.desk .coachcard.locked .csay{font-size:17px}body.desk .coachcard.locked .calllock{min-height:38px}body.desk .callhead{align-items:center}body.desk .toprow.two{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px}body.desk .toprow.two:has(.coachcard.locked){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.desk .recap{flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:5px;padding:12px 18px;font-size:16px}body.desk .recap .rh{font-size:17px}
 .cbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px}.cbtns .btn{min-height:50px;padding:6px}.cbtns small{display:block;margin-top:4px;font:600 13.5px/1 var(--body);letter-spacing:0;text-transform:none}
 .coachcard.locked{grid-template-columns:72px minmax(0,1fr) auto;align-items:center}.coachcard.locked img{min-height:72px;height:72px;filter:grayscale(1) brightness(.6)}.coachcard.locked .calllock{margin-right:12px;padding:0 14px}
-body.desk .coachcard:not(.locked){grid-template-columns:250px minmax(0,1fr)}body.desk .coachcard:not(.locked) img{height:170px}body.desk .coachcard>div{padding:14px 20px;gap:10px}body.desk .coachcard h3{font-size:24px}body.desk .csay{font-size:20px}body.desk .cbtns{grid-template-columns:repeat(2,minmax(0,240px))}
+body.desk .coachcard:not(.locked){grid-template-columns:210px minmax(0,1fr)}body.desk .coachcard:not(.locked) img{height:100%;min-height:150px;max-height:190px}body.desk .coachcard>div{padding:14px 20px;gap:10px}body.desk .coachcard h3{font-size:24px}body.desk .csay{font-size:20px}body.desk .cbtns{grid-template-columns:repeat(2,minmax(0,1fr))}
 .callbar{display:grid;grid-template-columns:84px minmax(0,1fr) 30px;align-items:center;gap:12px;width:100%;padding:0 12px 0 0;border:0;border-radius:11px;overflow:hidden;background:#fffaf0;color:var(--ink);text-align:left;font:500 15px/1.25 var(--body)}
 .callbar img{display:block;width:84px;height:66px;object-fit:cover}.callbar b{display:block;font:400 15px/1.2 var(--display)}.callbar i{font:400 24px/1 var(--display);text-align:center}
 #openedcard{flex:none;background:var(--gold);color:var(--ink);border:4px solid var(--ink);border-radius:14px;padding:12px;display:grid;gap:9px}#openedcard h2{font-size:22px}#openedcard>div{display:flex;flex-wrap:wrap;gap:8px}#openedcard .btn{flex:1 1 auto;min-height:46px;font-size:13.5px}
@@ -683,11 +687,11 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798695416"></script>
-<script src="advice.js?v=1798695416"></script>
-<script src="storage.js?v=1798695416"></script>
-<script src="cloud.js?v=1798695416"></script>
-<script src="practice.js?v=1798695416"></script>
-<script src="game.js?v=1798695416"></script>
+<script src="engine.js?v=1798696931"></script>
+<script src="advice.js?v=1798696931"></script>
+<script src="storage.js?v=1798696931"></script>
+<script src="cloud.js?v=1798696931"></script>
+<script src="practice.js?v=1798696931"></script>
+<script src="game.js?v=1798696931"></script>
 </body>
 </html>
