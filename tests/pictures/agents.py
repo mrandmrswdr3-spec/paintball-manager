@@ -43,12 +43,14 @@ async def main():
                 await pg.reload(); await pg.wait_for_timeout(700); await clr(); await pg.click('[data-tab=team]'); await pg.wait_for_timeout(300); await clr()
                 for k in range(2): await pg.evaluate("k=>{document.querySelectorAll('.agent')[k].open=true}",k)
                 await shot('#recruits','x-scout%d.png'%lv)
-            await shot('#recruits','y-scout3.png')
             async def setS(js):
                 await pg.evaluate("([K,js])=>{const S=JSON.parse(localStorage.getItem(K));new Function('S',js)(S);localStorage.setItem(K,JSON.stringify(S))}",[K,js]); await pg.reload(); await pg.wait_for_timeout(700); await clr(); await pg.click('[data-tab=team]'); await pg.wait_for_timeout(300); await clr()
-            await setS("S.hired.scout=0;S.staff.scout=0;S.players=S.players.slice(0,10);S.day=2;S.market=S.market.slice(0,3)")
+            for lv in [1,3]:
+                await setS("S.hired.scout=S.staff.scout=%d;S.crew.scout={n:'Dana Field',lv:%d,xp:0};S.travel='eco';S.players=S.players.slice(0,9);S.market=S.market.slice(0,3);S.market[0].wants=['improve','win','stage'];S.market[1].wants=['rest','lux','gear']"%(lv,lv))
+                for n in range(2): await pg.evaluate("n=>{document.querySelectorAll('.agent')[n].open=true}",n)
+                await shot('.agent','y-w%d.png'%lv)
+            await setS("S.hired.scout=0;S.staff.scout=0;S.day=2;S.market=S.market.slice(0,3)")
             await pg.click('[data-act=runday]'); await pg.wait_for_timeout(300); await clr(); await clr(); await shot('#recruits','y-none.png')
-            await pg.evaluate("document.querySelector('.agent').open=true"); await pg.click('.agent [data-act=swap-open]'); await pg.wait_for_timeout(200); await pg.click('.swrow[data-act=swap-out]'); await pg.wait_for_timeout(200); await shot('.swap','y-swap.png')
             print('overflow',await pg.evaluate("document.querySelector('#view').scrollWidth>document.querySelector('#view').clientWidth+2"))
             print('errors',errs)
             await b.close()
