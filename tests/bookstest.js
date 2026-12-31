@@ -21,7 +21,7 @@ g.click('[data-tab=hq]');tips();
 ok(g.has('[data-act=books][data-k=pl]'),'HQ has a way into the books');
 // spend on something you keep, and on something you do not
 g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k=gear]');tips();const c0=S().cash;g.click('[data-act=gear][data-k=cleats]');tips();ok(S().cash===c0-200,'bought turf shoes for $200');
-g.click('[data-tab=hq]');tips();g.click('[data-act=runday]');tips();
+g.click('[data-tab=team]');tips();g.click('[data-act=runday]');tips();g.click('[data-tab=hq]');tips();
 g.click('[data-act=books][data-k=pl]');tips();
 ok(/The books/.test(g.text())&&/This week/.test(g.text())&&/Last week/.test(g.text())&&/Season/.test(g.text()),'the profit and loss statement has three periods');
 {const jobs=cells('Day jobs'),tg=cells('Team gear'),rev=cells('Total revenue'),cg=cells('Total COGS'),gp=cells('Gross profit'),exp=cells('Total expenses'),prof=cells('Net profit'),ch=cells('Change in cash');
@@ -55,7 +55,7 @@ g.click('[data-act=books][data-k=bud]');tips();
  // go over it
  g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving HQ closes the books');g.click('[data-act=bay-seg][data-k=gear]');tips();g.click('[data-act=gear][data-k=mask]');tips();
  g.click('[data-tab=hq]');tips();g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=bud]');tips();ok(/\$150 over/.test(g.text()),'spending $400 against a $250 budget shows $150 over');
- g.click('[data-act=books][data-k=""]');tips();ok(!g.has('.budrow')&&g.has('[data-act=runday]'),'the back button returns to HQ');}
+ g.click('[data-act=books][data-k=""]');tips();ok(!g.has('.budrow')&&g.has('#todayhq'),'the back button returns to HQ');}
 // a week later: last week and the season carry the numbers
 {let st=S();st.day=6;st.fans=1000;st.cx=st.cx||{lv:{}};st.cx.lv=Object.assign({},st.cx.lv,{conc:1});reboot(st);tips();const cashA=S().cash,wkA=JSON.parse(JSON.stringify(S().wk.items));g.click('[data-tab=events]');tips();const kind=['L','L','C','L','L','S','L','L','T','L','L','G'][S().lg.wk-1];
  if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');tips();
@@ -74,10 +74,10 @@ g.click('[data-act=books][data-k=bud]');tips();
  const sgn=c=>(/−|-/.test(c)?-1:1)*num(c.replace('−',''));
  ok(num(cg[1])>=cost&&sgn(gp[1])===num(rev[1])-num(cg[1])&&sgn(np[1])===sgn(gp[1])-num(exp[1]),'last week adds up: revenue '+rev[1]+', COGS '+cg[1]+', gross profit '+gp[1]+', expenses '+exp[1]+', net profit '+np[1]);
  // the card on HQ shows the same four numbers for last week
- g.click('[data-act=books][data-k=""]');tips();const card=[...g.d.querySelectorAll('.card')].find(c=>/Profit and loss · week/.test(c.textContent));
+ g.click('[data-act=books][data-k=""]');tips();const card=[...g.d.querySelectorAll('.card')].find(c=>c.id==='pnlcard'&&/Week/.test(c.textContent));
  if(card){const t=card.textContent.replace(/\s+/g,' '),m=t.match(/Revenue\s*\$([\d,]+)(?:\s*Cost of goods\s*\$([\d,]+))?\s*Expenses\s*\$([\d,]+)/),n=t.match(/Net (profit|loss)\s*\$([\d,]+)/);
   ok(m&&n&&num(m[1])===num(rev[1])&&num(m[2]||0)===num(cg[1])&&num(m[3])===num(exp[1])&&(n[1]==='profit'?1:-1)*num(n[2])===sgn(np[1]),'the HQ card agrees with the books: '+m[0]+', '+n[0]);
-  g.click('[data-act=pnl-toggle]');tips();const t2=[...g.d.querySelectorAll('.card')].find(c=>/Profit and loss · week/.test(c.textContent)).textContent;
+  g.click('[data-act=pnl-toggle]');tips();const t2=[...g.d.querySelectorAll('.card')].find(c=>c.id==='pnlcard'&&/Week/.test(c.textContent)).textContent;
   ok(/Cost of goods sold · \$/.test(t2)&&/Ingredients/.test(t2)&&/Food stands/.test(t2)&&/Bought to keep · not in the profit/.test(t2),'its statement breaks out cost of goods sold, and what was bought to keep sits outside the profit');
   // profit by line of business ties to the same net
   g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=lob]');tips();g.click('[data-act=lob-p][data-k=b]');tips();

@@ -21,7 +21,7 @@ g.click('[data-tab=team]');tips();const t=g.text();
 {const sl=g.d.querySelector('.scoutline');const tx=sl?sl.textContent:'';ok(/Speed\\d+\\/\\d+–\\d+Accuracy\\d+\\/\\d+–\\d+Stamina\\d+\\/\\d+/.test(tx),'with a scout, a recruit card carries his guess: '+tx);}
 ok(!/9[0-9]\\b.*ceiling|ceiling|potential/i.test(t),'no jargon words for it anywhere');
 ok([...g.d.querySelectorAll('#teamday .tcell[data-j=spd]')].every(x=>/^70\\/7\\d$/.test(x.textContent))&&[...g.d.querySelectorAll('#teamday .tcell[data-j=acc]')].every(x=>/^40\\/9\\d$/.test(x.textContent)),'each stat shows today over his own limit: '+[...g.d.querySelectorAll('#teamday .trow:nth-child(2) .tcell')].map(x=>x.textContent).join(' '));
-g.click('[data-tab=hq]');tips();let gains=0,n=0;for(let i=0;i<4;i++){const b=g.d.querySelector('[data-act=runday]');if(!b)break;const before=S().players.reduce((a,p)=>a+p.spd,0);b.click();tips();gains+=S().players.reduce((a,p)=>a+p.spd,0)-before;n++;const s2=S();s2.players.forEach(p=>{p.health=100});s2.jobs={};s2.players.forEach(p=>s2.jobs[p.id]='spd');if(i<3){s2.day=2;reboot(s2);tips()}}
+g.click('[data-tab=team]');tips();let gains=0,n=0;for(let i=0;i<4;i++){const b=g.d.querySelector('[data-act=runday]');if(!b)break;const before=S().players.reduce((a,p)=>a+p.spd,0);b.click();tips();gains+=S().players.reduce((a,p)=>a+p.spd,0)-before;n++;const s2=S();s2.players.forEach(p=>{p.health=100});s2.jobs={};s2.players.forEach(p=>s2.jobs[p.id]='spd');if(i<3){s2.day=2;reboot(s2);tips()}}
 ok(n>0&&gains<=2,'players at their Speed limit hardly gain from Speed training: '+gains+' points over '+n+' days for the whole team');
 ok(/Coach: near his limit/.test(g.text()),'and the day results say so in the coach\\'s words');
 ok(g.errs.length===0,'no page errors '+g.errs.join('|'));

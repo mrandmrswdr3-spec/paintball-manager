@@ -18,9 +18,10 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `practice.js` | Training drills |
 | `advice.js` | What the staff suggest |
 | `storage.js`, `cloud.js` | Saves on the device and the server |
+| `img/` | Pictures for HQ and the coach's office, rendered in Blender for this game |
 | `index.html` | Page and all manager CSS |
 
-Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
+Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `viewOffice` (coach's office), `paperNote` and `paperCard` (The Sunday Splat), `viewFin`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
 
 ## Working with the owner
 - He is the idea person; you are the developer. Be honest, push back, and say so when an idea would make the game clunky.
@@ -36,7 +37,7 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 - **The gold dot** shows only when there is something worth doing. Never on skipping a day.
 - **"The do is the plan."** On Team, tap what each player does, then Run the day; picks carry over. Training is a day, an event is its days, match on Saturday.
 - **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. Never the word "full".
-- **HQ is a dashboard.** No players, staff or team rating there.
+- **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. New for you goes at the very top. League and World share a card, with a CPU teams switch. No Next unlock card.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
 - **Real limits.** One star skill a player, the other two lower. Camp and drills stop at a limit. Gear goes on top, past 100: that is the point of gear. Players are matched to spots, and learn a new one by playing it.
