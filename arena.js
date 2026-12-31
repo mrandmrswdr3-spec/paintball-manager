@@ -719,6 +719,7 @@ function sound(kind, dist, pitch) {
 
 /* ---- The match ---- */
 const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0, wx: 'clear', wxPick: 'clear', wind: null };
+if (!MATCH && !PVP_ON) try { G.horn = /[?&]horn=1/.test(window.location.search) || (!/[?&]horn=0/.test(window.location.search) && localStorage.getItem('paintball-arena-mode') === 'horn'); } catch (e) { /* the ordinary game */ }
 if (!MATCH && !PVP_ON) try { const v = localStorage.getItem('paintball-arena-wx'); if (WX[v]) G.wxPick = v; } catch (e) { /* clear skies */ }
 if (!MATCH && !PVP_ON) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
 const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1 };
@@ -733,12 +734,12 @@ function setup(mapI, n) {
     if (mi > 0) { mapI = mi; G.field = Object.assign({}, f, { wx: LOOK[MAPS[mi].look].indoor ? 'clear' : wx }); }
     else G.field = isPlain(f) ? (wx === 'clear' ? PB.FIELD0 : Object.assign({}, PB.FIELD0, { wx, home: 1 })) : Object.assign({}, f, { wx }); }
   else {
-    n = [3, 5, 7, 10].indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
+    n = G.horn ? PB.HORN.size : [3, 5, 7, 10].indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
     const f = MAPS[mapI].field; G.field = n > 5 && f !== PB.FIELD0 && f.wid > 1 ? Object.assign({}, f, { wid: 1 }) : f;   // big games are already on a wider field
     const wx = LOOK[MAPS[mapI].look].indoor || !WX[G.wxPick] ? 'clear' : G.wxPick;                                          // practice: the weather you picked, unless there is a roof
     if (wx !== 'clear') G.field = Object.assign({}, G.field, { wx, home: G.field === PB.FIELD0 ? 1 : 0 });
     team.pl = roster(n);
-    if (!PVP_ON) try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
+    if (!PVP_ON) try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); if (!G.horn) localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
   }
   N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null; radarFit();
   G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
@@ -750,6 +751,7 @@ function setup(mapI, n) {
   const def = roles.indexOf('M');
   $('#m-pick').innerHTML = list.map(o => `<button class="btn${o.i === def ? ' go' : ''}" data-i="${o.i}">${esc(o.big)}<small${o.i === def ? ' style="color:#fff"' : ''}>${esc(o.small)}</small></button>`).join('');
   document.querySelectorAll('#m-map button').forEach((b, i) => b.classList.toggle('on', i === mapI)); document.querySelectorAll('#m-size button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  document.body.classList.toggle('hornmode', !!G.horn); $('#m-size').hidden = !!MATCH || !!G.horn; document.querySelectorAll('#m-mode button').forEach(b => b.classList.toggle('on', (b.dataset.h === '1') === !!G.horn)); hornHide();
   const wxRow = $('#m-wx'); wxRow.hidden = !!MATCH || !!LOOK[MAPS[mapI].look].indoor; wxRow.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === G.wx));
   if (G.state === 'menu') { camera.position.set(-W * 0.32, look0(), L / 2 + 6); camera.lookAt(2, 1, -2); }
 }
@@ -781,19 +783,20 @@ function newPoint() {
   X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; if (PVP) PVP.point(X); X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
+  if (G.horn) hornStart();
   X.ps.forEach(p => { if (!p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall);
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
-  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', WX[G.wx] ? WX[G.wx].tip : '', 700); hud(true); grab(false);
+  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
 }
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -829,7 +832,7 @@ function tick() {
   for (let k = n0; k < X.shots.length; k++) onShot(X.shots[k]);
   if (X.shots.length > 4000) X.shots.length = 0;   // nothing reads old shots; keep the list short
   if (X.frames.length > 4) X.frames.length = 1;
-  spot();
+  spot(); if (X.horn) hornNews();
   if (!paused) endPoint();
 }
 function youOut(by) {
@@ -847,6 +850,7 @@ function endPoint() {
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
   if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
+  if (X.horn) { G.pt++; show(X.reason === 'horn' ? 'HORN!' : X.reason === 'defuse' ? 'SHUT OFF' : X.reason === 'time' ? 'TIME' : won ? 'POINT' : 'THEIR POINT', (won ? 'Your point' : 'Their point') + ' · ' + G.score[0] + ' – ' + G.score[1], 2400); hornHud(); hud(true); return; }
   show(won ? 'POINT' : 'THEIR POINT', G.score[0] + ' – ' + G.score[1], 2400); hud(true);
 }
 function endMatch() {
@@ -854,7 +858,7 @@ function endMatch() {
   $('#e-eye').textContent = G.score[0] + ' – ' + G.score[1] + (G.tags ? ' · ' + G.tags + (G.tags === 1 ? ' TAG' : ' TAGS') : '');
   $('#e-title').textContent = won ? 'You win' : 'You lose'; $('#end').hidden = false;
   const nx = $('#e-next'), up = !MATCH && won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
-  $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : (G.map || N !== 3 ? MAPS[G.map].name.toUpperCase() + ' · ' + N + ' V ' + N + ' · ' : '') + LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
+  $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : (G.horn ? 'HORN RUN · ' + MAPS[G.map].name.toUpperCase() + ' · ' : G.map || N !== 3 ? MAPS[G.map].name.toUpperCase() + ' · ' + N + ' V ' + N + ' · ' : '') + LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
   if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'), more = won && !!MATCH.more; bk.classList.add('go'); bk.textContent = more ? 'Next match' : 'Back to the manager'; bk.href = more ? 'index.html?next=1' : 'index.html'; }
 }
 
@@ -1014,6 +1018,8 @@ function radar() {
     g.strokeStyle = '#ffe9a8'; g.fillStyle = '#ffe9a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx0 - ux * 8, cz0 - uz * 8); g.lineTo(cx0 + ux * 5, cz0 + uz * 5); g.stroke();
     g.beginPath(); g.moveTo(cx0 + ux * 9, cz0 + uz * 9); g.lineTo(cx0 + ux * 3 + px * 4, cz0 + uz * 3 + pz * 4); g.lineTo(cx0 + ux * 3 - px * 4, cz0 + uz * 3 - pz * 4); g.closePath(); g.fill();
   }
+  if (X.horn) { const h = X.horn, zx = sx(wx(h.zone.x)), zz = sz(wz(h.zone.y)); g.strokeStyle = '#f2b705'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(zx, zz, HZ.rx * kx, HZ.rz * kz, 0, 0, 6.3); g.stroke();
+    g.fillStyle = h.armed && Math.sin(G.now * 10) > 0 ? '#fff' : '#f2b705'; g.fillRect(sx(HB.position.x) - 3, sz(HB.position.z) - 3, 6, 6); }
   const dot = (x, z, col, al, ring) => { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(sx(x), sz(z), 3, 0, 6.3); g.fill();
     if (ring) { g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(sx(x), sz(z), 5.4, 0, 6.3); g.stroke(); } g.globalAlpha = 1; };
   for (let i = 0; i < 2 * N; i++) { const p = X.ps[i], f = F[i]; if (i === G.slot || !p.alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
@@ -1125,8 +1131,8 @@ function advance(dt) {
     if (H.alive) human(dt);
     G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
-  } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
-  balls(dt); figs(dt); hud();
+  } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= (G.horn ? PB.HORN.toWin : TO_WIN)) endMatch(); else newPoint(); }
+  balls(dt); figs(dt); hud(); if (G.horn) hornDraw(dt);
   if (G.now >= RAD.at) { RAD.at = G.now + 0.06; radar(); }
   if (!CALL.hidden && (G.now >= RAD.callEnd || !H.alive)) CALL.hidden = true;
   if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
@@ -1136,7 +1142,64 @@ function advance(dt) {
   else { camera.position.lerp(SPEC, Math.min(1, dt * 2)); camera.lookAt(0, 0, -2); vm.visible = false; }
 }
 
+
+/* ---- Horn Run (the rules are PB.hornInit and friends in engine.js; this draws them). Five a side, the sides swap
+   every point, first to three. A gold ring marks the target and a beam of light stands over it and over the box,
+   so both can be found from anywhere on the field. Nothing to press: stand in the ring with the box to set it, stand
+   on a set box to shut it off. ---- */
+const HZ = { g: new THREE.Group(), rx: 1, rz: 1 }, HB = new THREE.Group(), HEL = $('#horn');
+(function hornBuild() {
+  const gold = new THREE.MeshBasicMaterial({ color: 0xf2b705, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), beam = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.22, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), gold); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xf2b705, transparent: true, opacity: 0.13, depthWrite: false })); fill.rotation.x = -Math.PI / 2; fill.position.y = 0.03;
+  HZ.ring = new THREE.Group(); HZ.ring.add(ring, fill); HZ.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 16, 8), beam); HZ.beam.position.y = 8; HZ.g.add(HZ.ring, HZ.beam);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.34), lam(0xd8342c)), cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 0.38), M.dark); cap.position.y = 0.2;
+  const bell = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 14, 1, true), new THREE.MeshLambertMaterial({ color: 0xf2b705, side: THREE.DoubleSide })); bell.rotation.x = Math.PI; bell.position.y = 0.4;
+  HB.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); HB.lamp.position.set(0.17, 0.27, 0);
+  HB.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), new THREE.MeshBasicMaterial({ color: 0xff5a4d, transparent: true, opacity: 0.3, depthWrite: false })); HB.beam.position.y = 4.8;
+  HB.add(body, cap, bell, HB.lamp, HB.beam); HB.traverse(o => { if (o.isMesh && o !== HB.beam) o.castShadow = true; });
+  HZ.g.visible = HB.visible = false; scene.add(HZ.g, HB);
+})();
+const hornMine = () => !!X && !!X.horn && X.horn.att === 0;   // is your team the one attacking this point
+function hornHide() { HZ.g.visible = HB.visible = false; if (HEL) HEL.hidden = true; }
+function hornStart() {
+  const h = PB.hornInit(X, (G.pt | 0) % 2), kx = X.kx || 1; G.hev = h.ev.length; G.hkey = '';
+  HZ.rx = h.zone.r / kx * W; HZ.rz = h.zone.r / PB.GEO.asp * L; HZ.ring.scale.set(HZ.rx, 1, HZ.rz); HZ.g.position.set(wx(h.zone.x), 0, wz(h.zone.y)); HZ.g.visible = HB.visible = true; hornDraw(0);
+}
+// What just happened to the box, said once.
+function hornNews() {
+  const h = X.horn, me = G.slot, mine = hornMine();
+  for (; G.hev < h.ev.length; G.hev++) { const e = h.ev[G.hev];
+    if (e.k === 'drop') { if (e.who !== me) show('BOX DOWN', mine ? 'Walk over it to take it' : '', 1300); }
+    else if (e.k === 'pick') { if (e.who === me) { show('YOU HAVE IT', 'Stand in the gold ring', 1500); sound('call', 0); } }
+    else if (e.k === 'set') { show('BOX SET', !H.alive ? '' : mine ? 'Keep them off it' : 'Stand on it to shut it off', 1700); sound('call', 0); } }
+}
+function hornHud() {
+  if (!HEL || !X || !X.horn) return;
+  const h = X.horn, s = PB.hornState(X), mine = hornMine(), me = G.slot, secs = v => Math.ceil(v * TICK), left = h.armed ? secs(Math.ceil(PB.HORN.fuse * RT.T) - (X.t - h.at)) : secs(X.ticks - X.t);
+  let t, bar = 0, cls = mine ? 'you' : 'them';
+  if (G.state === 'over') { HEL.hidden = true; return; }
+  if (h.armed) { if (s.defuse > 0) { t = mine ? 'THEY ARE SHUTTING IT OFF' : 'SHUTTING IT OFF'; bar = s.defuse; cls = mine ? 'them' : 'you'; } else { t = mine ? 'SET · HORN IN ' + left : H.alive ? 'STAND ON THE BOX · ' + left : 'HORN IN ' + left; bar = s.fuse; cls = 'gold'; } }
+  else if (s.plant > 0) { t = mine ? 'SETTING IT' : 'THEY ARE SETTING IT'; bar = s.plant; }
+  else if (mine) t = (h.who === me ? 'YOU HAVE THE BOX · GET TO THE RING' : h.who >= 0 ? esc(F_NAME[h.who]).toUpperCase() + ' HAS THE BOX' : 'BOX DOWN · WALK OVER IT') + ' · ' + left;
+  else t = (h.who >= 0 ? 'DEFEND THE RING' : 'BOX DOWN · DEFEND') + ' · ' + left;
+  const key = t + '|' + Math.round(bar * 50) + cls; if (key === G.hkey) return; G.hkey = key;
+  HEL.hidden = false; HEL.className = 'hud ' + cls; HEL.firstElementChild.textContent = t; HEL.lastElementChild.style.visibility = bar > 0 ? 'visible' : 'hidden'; HEL.lastElementChild.firstElementChild.style.transform = 'scaleX(' + bar.toFixed(2) + ')';
+}
+function hornDraw(dt) {
+  if (!X || !X.horn) { hornHide(); return; }
+  const h = X.horn, c = h.who; let x, y = 0.18, z, held = false;
+  if (c === G.slot && H.alive) { x = H.x; z = H.z; held = true; }
+  else if (c >= 0) { const f = F[c]; x = f.x - Math.sin(f.g.rotation.y) * 0.32; z = f.z - Math.cos(f.g.rotation.y) * 0.32; y = 0.95; }
+  else { x = wx(h.bx); z = wz(h.by); }
+  HB.visible = !held; HB.position.set(x, y, z); HB.rotation.y += dt * (h.armed ? 0 : 0.8);
+  HB.beam.visible = c < 0; HB.lamp.visible = !h.armed || Math.sin(G.now * (6 + 10 * (1 - PB.hornState(X).fuse))) > 0;
+  HZ.beam.visible = !h.armed; HZ.ring.position.y = 0.01 * Math.sin(G.now * 3);
+  hornHud();
+}
+
 /* ---- The first screen ---- */
+function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G.horn; if (G.horn) el.textContent = '5 v 5 · Carry the box to the gold ring · Sides swap · First to ' + PB.HORN.toWin; }
 (function menu() {
   $('#m-team').textContent = MATCH ? String(MATCH.label || 'Match').toUpperCase() + ' · VS ' + String(MATCH.opp.name || 'them').toUpperCase() : team.name.toUpperCase() + ' · 3D';
   if (MATCH) { $('#m-lvrow').hidden = true; $('#m-lv').hidden = true; $('#m-note').hidden = false; $('#m-note').textContent = 'First to ' + TO_WIN + (RES.sa || RES.sb ? ' · ' + RES.sa + ' – ' + RES.sb + ' so far' : '') + ' · it counts'; }
@@ -1147,7 +1210,9 @@ function advance(dt) {
   $('#m-wx').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.wxPick = b.dataset.w; try { localStorage.setItem('paintball-arena-wx', G.wxPick); } catch (er) { /* not kept */ } setup(G.map, N); });
   $('#m-map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(+b.dataset.m, N); });
   $('#m-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(G.map, +b.dataset.n); });
-  setup(m0, n0);
+  $('#m-mode').hidden = !!MATCH; $('#m-mode').innerHTML = '<button data-h="0">Match</button><button data-h="1">Horn Run</button>';
+  $('#m-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.horn = b.dataset.h === '1'; try { localStorage.setItem('paintball-arena-mode', G.horn ? 'horn' : ''); } catch (er) { /* not kept */ } let n = 3; try { n = +localStorage.getItem('paintball-arena-size') || 3; } catch (er) { /* three */ } setup(G.map, n); hornNote(); });
+  setup(m0, n0); hornNote();
   if (paintGrade()) $('#m-note').textContent += ' · ' + PB.PAINT[paintGrade()].n.toUpperCase() + ' PAINT';
   if (MATCH && WX[G.wx]) $('#m-note').textContent += ' · ' + PB.WX[G.wx].name.toUpperCase();
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
@@ -1165,5 +1230,5 @@ function advance(dt) {
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ };   // for the automated checks
+window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
 if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798699686').then(m => { PVP = m.start(window.__arena); }); }
