@@ -61,8 +61,9 @@ export function buildRoom(THREE, K, kind, o) {
       cy(q, 0.015, LW - 0.14, chrome, 0, 1.86, 0.02, null, 6).rotation.z = Math.PI / 2;
       flat(q, 1.08, 1.24, 300, 0, 1.24, 0.06, (c, W, HH) => o.jersey(c, W, HH, p), true);
       mask(q, -0.28, 2.15, 0.08); bx(q, 0.34, 0.2, 0.24, black, 0.3, 2.06, 0.06); [-1, 1].forEach(s => bx(q, 0.12, 0.09, 0.3, dark, s * 0.09, 0.515, 0.2)); };
-    const back = [], n = 10; for (let i = 0; i < 6; i++) back.push([-3.4 + i * LW, -d / 2 + 0.4, 0]);
-    const slots = back.concat([[-w / 2 + 0.4, -1.75, Math.PI / 2], [w / 2 - 0.4, -1.75, -Math.PI / 2], [-w / 2 + 0.4, -1.75 + LW, Math.PI / 2], [w / 2 - 0.4, -1.75 + LW, -Math.PI / 2]]), order = [2, 3, 1, 4, 0, 5, 6, 7, 8, 9];
+    const back = [], n = P.length > 10 ? 12 : 10;   // two more by the door once the roster passes ten
+    for (let i = 0; i < 6; i++) back.push([-3.4 + i * LW, -d / 2 + 0.4, 0]);
+    const slots = back.concat([[-w / 2 + 0.4, -1.75, Math.PI / 2], [w / 2 - 0.4, -1.75, -Math.PI / 2], [-w / 2 + 0.4, -1.75 + LW, Math.PI / 2], [w / 2 - 0.4, -1.75 + LW, -Math.PI / 2], [-w / 2 + 0.4, -1.75 + 2 * LW, Math.PI / 2], [w / 2 - 0.4, -1.75 + 2 * LW, -Math.PI / 2]]), order = [2, 3, 1, 4, 0, 5, 6, 7, 8, 9, 10, 11];
     for (let i = 0; i < n; i++) { const s = slots[order[i]]; locker(s[0], s[1], s[2], P[i]); }
     bx(g, 5.6, 0.62, 0.06, you, 0, 3.12, -d / 2 + 0.06); words(g, 5.4, 0.54, 0, 3.12, -d / 2 + 0.1, [name], col, '#ffffff', 768);
     [[-1.9, 0.3], [1.9, 0.3]].forEach(b => { bx(g, 2.2, 0.08, 0.5, wood, b[0], 0.48, b[1] - 0.6); [-1, 1].forEach(s => bx(g, 0.08, 0.46, 0.42, dark, b[0] + s * 0.9, 0.23, b[1] - 0.6)); });
