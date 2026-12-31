@@ -482,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
     { v: 74, t: 'Careers pay', d: 'Each career step now pays about double the last, up to about $2,000 a day for a top doctor, and promotions cost less for what they bring. The Team page lists every player with his numbers. Bigger adverts: TV and streaming. In 3D you can play any player at 7 v 7 and 10 v 10.' },
     { v: 73, t: 'Profit by business', d: 'The books have a new page: what each business made and what it cost, with the shared costs underneath. Adverts show what a fan costs and what he is worth.' },
@@ -2769,11 +2770,14 @@
     const lesson = ui.tour >= 0 && prepping() && tab === 'hq';
     if (tab === 'hq') {
       if (lesson) return;
-      if (prepping()) mark('[data-act=runday]');
+      // Never the skip or run-day buttons (12/30): on a prep day the only thing to point at is a player who needs rest,
+      // or, for a new team, its next match. Nothing to recommend, no dot.
+      if (prepping()) { if (!mark('.dayflags .flagbtn.down') && openStage() < 3) mark('[data-tab=events]'); }
       else if (S.tour && S.tour.done) mark('[data-act=finish]');
       else mark('[data-tab=events]');
     } else if (tab === 'events') {
-      if (S.tour) mark(S.tour.done ? '[data-act=finish]' : '[data-act=sim]');
+      if (!S.tour && openStage() < 3) mark('[data-act=single]');
+      else if (S.tour) mark(S.tour.done ? '[data-act=finish]' : '[data-act=sim]');
       else if (!prepping()) { const ok = [...document.querySelectorAll('#view [data-act=enter][data-n="3"]')].filter(e => !e.disabled); if (ok.length) ok[ok.length - 1].classList.add('hot'); }
     } else if (tab === 'team') {
       const a = ideas.map(x => x.act).find(x => ['slot', 'sponsor', 'sponsorswap'].includes(x.type));
@@ -2926,10 +2930,10 @@
     // player's call, so having cash never lights a tab.
     const free = a => a.act.type === 'givemk' || (a.act.type === 'fit' && S.bag[a.act.part] > 0);
     const dots = {
-      hq: !S.tour && S.day <= PB.PREP_DAYS,
+      hq: prepping() && weekOn() && S.players.some(p => dayFlag(p).c === 'down' && !(S.pin || {})[p.id]),
       team: ideas.some(a => ['slot', 'sponsor', 'sponsorswap'].includes(a.act.type)),
       shop: ideas.some(free),
-      events: (!S.tour && S.day > PB.PREP_DAYS) || (S.tour && !S.tour.done),
+      events: (!S.tour && (S.day > PB.PREP_DAYS || openStage() < 3)) || (S.tour && !S.tour.done),
       cx: !!ui.cxDone
     };
     const me = $('#me'); if (me) { me.hidden = !S || !!match || !!S.ob; me.classList.toggle('dot', !!(window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user())); me.setAttribute('aria-current', String(tab === 'acct')); }
