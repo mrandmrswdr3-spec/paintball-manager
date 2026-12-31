@@ -15,6 +15,7 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `game.js` | Every manager screen and button. `S` is the saved team, `ui` is what is open, `render()` redraws. Buttons use `data-act` and one big switch |
 | `arena.html`, `arena.js` | The 3D match (three.js in `vendor/`) |
 | `kit3d.js`, `marker3d.js`, `stadium.js` | 3D uniforms, markers, the complex |
+| `rooms.js` | The rooms inside the complex: lockers, gym, office, trophies |
 | `practice.js` | Training drills |
 | `advice.js` | What the staff suggest |
 | `storage.js`, `cloud.js` | Saves on the device and the server |
