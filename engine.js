@@ -272,6 +272,7 @@
        1/m as far, and everything counted in ticks (hit chances, the wait before a push, patience) is stretched by T.
        A player marked free moves himself: the engine never moves him or fires for him, and paint aimed at him is not
        decided here; the shot is handed back with its chance (ch) for the 3D game to fly as a real paintball.
+       One player on EACH side may be free (two people playing each other). X.rt.quiet = 1: everyone runs, nobody shoots.
        Without X.rt none of this runs and a point is exactly as before. */
     const RT = X.rt || null, rm = RT ? RT.m : 1, rT = RT ? RT.T : 1;
     const kx = X.kx || 1, rv = (RT && RT.v) || 1;   // kx: how much wider than a 5-player field. rv: the 3D game's running speed for this field
@@ -377,23 +378,24 @@
         const j = Math.floor(rand() * (i + 1)); const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
       }
       // The player someone has taken over (if any). While he runs, any opponent a teammate has a line on is being shot at: cover.
-      const lead = ps.find(p => p.you && p.alive) || null;
-      if (lead) { let any = false; ps.forEach(e => { e.cvd = false; if (!lead.moving || !e.alive || e.team === lead.team) return; e.cvd = ps.some(m => m.alive && m !== lead && m.team === lead.team && PB.canSee(m, e, X.bk)); any = any || e.cvd; });
+      const leads = [0, 1].map(tm => ps.find(p => p.you && p.alive && p.team === tm) || null);
+      if (leads[0] || leads[1]) ps.forEach(e => { e.cvd = false; });
+      for (const lead of leads) if (lead) { let any = false; ps.forEach(e => { if (!lead.moving || !e.alive || e.team === lead.team) return; e.cvd = ps.some(m => m.alive && m !== lead && m.team === lead.team && PB.canSee(m, e, X.bk)); any = any || e.cvd; });
         if (any && !lead.covTold) { lead.covTold = true; (X.notes = X.notes || []).push({ t, k: 'cover' }); } if (!lead.moving) lead.covTold = false; }
       /* Real-time skill (X.rt.sk = one entry per team: { react, out: [a, b], in: [a, b] }, all in ticks).
          A settled computer player snap-shoots: out for a moment, then tucked in for a moment, and he fires only while out.
          And nobody fires at a free-moving player the instant he appears: he has to stay in a shooter's sight for that
          shooter's reaction time first. s.sawF counts those ticks; s.sawO is which edge the shooter sees him from. */
       if (RT && RT.sk) {
-        const fr = ps.find(p => p.free && p.alive) || null;
-        ps.forEach(s => { if (!s.alive || s.free) return; const k = RT.sk[s.team];
+        const frs = [1, 0].map(tm => ps.find(p => p.free && p.alive && p.team === tm) || null);   // the free player each side is up against
+        ps.forEach(s => { if (!s.alive || s.free) return; const k = RT.sk[s.team], fr = frs[s.team];
           if (s.moving) { s.pkOut = true; s.pkEnd = null; }
           else if (s.pkEnd == null || t >= s.pkEnd) { s.pkOut = s.pkEnd == null ? true : !s.pkOut; const r = s.pkOut ? k.out : k.in; s.pkEnd = t + r[0] + Math.floor(rand() * (r[1] - r[0] + 1)); }
-          if (fr && fr.team !== s.team) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; } });
+          if (fr) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; } });
       }
       for (const si of order) {
         const s = ps[si];
-        if (!s.alive) continue;
+        if (!s.alive || (RT && RT.quiet)) continue;
         if (RT && RT.sk && !s.free && s.pkOut === false) continue;   // tucked in between snap shots
         if (s.you && (s.aim == null || (!s.out && !s.moving) || s.balls === 0)) continue;   // he shoots only when you say so, and never from tucked in
         const targets = [];
@@ -406,7 +408,7 @@
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
-          if (lead && lead !== s && lead.team === s.team && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
+          const lead = leads[s.team]; if (lead && lead !== s && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
           if (s.mark === gi) w += 4;                                   // the man he is running down
           if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
