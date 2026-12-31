@@ -74,10 +74,10 @@ g.click('[data-act=books][data-k=bud]');tips();
  const sgn=c=>(/−|-/.test(c)?-1:1)*num(c.replace('−',''));
  ok(num(cg[1])>=cost&&sgn(gp[1])===num(rev[1])-num(cg[1])&&sgn(np[1])===sgn(gp[1])-num(exp[1]),'last week adds up: revenue '+rev[1]+', COGS '+cg[1]+', gross profit '+gp[1]+', expenses '+exp[1]+', net profit '+np[1]);
  // the card on HQ shows the same four numbers for last week
- g.click('[data-act=books][data-k=""]');tips();const card=[...g.d.querySelectorAll('.card')].find(c=>/Profit and loss · week/.test(c.textContent));
+ g.click('[data-act=books][data-k=""]');tips();const card=[...g.d.querySelectorAll('.card')].find(c=>c.id==='pnlcard'&&/Week/.test(c.textContent));
  if(card){const t=card.textContent.replace(/\s+/g,' '),m=t.match(/Revenue\s*\$([\d,]+)(?:\s*Cost of goods\s*\$([\d,]+))?\s*Expenses\s*\$([\d,]+)/),n=t.match(/Net (profit|loss)\s*\$([\d,]+)/);
   ok(m&&n&&num(m[1])===num(rev[1])&&num(m[2]||0)===num(cg[1])&&num(m[3])===num(exp[1])&&(n[1]==='profit'?1:-1)*num(n[2])===sgn(np[1]),'the HQ card agrees with the books: '+m[0]+', '+n[0]);
-  g.click('[data-act=pnl-toggle]');tips();const t2=[...g.d.querySelectorAll('.card')].find(c=>/Profit and loss · week/.test(c.textContent)).textContent;
+  g.click('[data-act=pnl-toggle]');tips();const t2=[...g.d.querySelectorAll('.card')].find(c=>c.id==='pnlcard'&&/Week/.test(c.textContent)).textContent;
   ok(/Cost of goods sold · \$/.test(t2)&&/Ingredients/.test(t2)&&/Food stands/.test(t2)&&/Bought to keep · not in the profit/.test(t2),'its statement breaks out cost of goods sold, and what was bought to keep sits outside the profit');
   // profit by line of business ties to the same net
   g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=lob]');tips();g.click('[data-act=lob-p][data-k=b]');tips();
