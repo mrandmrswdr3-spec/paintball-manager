@@ -48,7 +48,7 @@ const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toas
  g.click('[data-tab=hq]');tips();ok(/Fit again: /.test(g.text()),'HQ says who is fit again');}
 // a longer one: shown on the squad and the player card, rest heals it faster, playing on it can make it worse
 {let st=S();const id=st.lineup[0];st.players.find(p=>p.id===id).inj={n:'Tweaked knee',k:'spd',w:3};st.day=1;reboot(st);tips();
- g.click('[data-tab=hq]');tips();ok(/1 player needs rest/.test(g.text())&&!!g.d.querySelector('.call [data-act=day-rest]'),'HQ says one player needs rest, with a button for it');
+ g.click('[data-tab=hq]');tips();ok(/1 player needs rest/.test(g.text())&&!!g.d.querySelector('#todayhq [data-act=day-rest]'),'HQ says one player needs rest, with a button for it');
  g.click('[data-tab=team]');tips();g.click('[data-act=open-player][data-id="'+id+'"]');tips();ok(/Tweaked knee: Speed −15 for 3 weeks\. 2 Rest days in a week heal a week more\. Playing on it can make it worse\./.test(g.text().replace(/\s+/g,' ')),'his card explains it in one line');
  const other=S().players.find(p=>!p.inj);g.click('[data-act=close-player]');tips();g.click('[data-tab=team]');tips();g.click('[data-act=open-player][data-id="'+other.id+'"]');tips();ok(/injury risk \d+% a match/.test(g.text()),'a healthy player\'s card shows his risk');
  g.click('[data-act=close-player]');tips();g.click('[data-tab=team]');tips();

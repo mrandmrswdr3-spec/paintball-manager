@@ -491,7 +491,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 78, t: 'A new HQ', d: 'Every choice waiting on you is in one place, and you can make most of them right there. Walk into the coach\'s office for the staff meeting. Fans sit beside your cash, and the books have their own Finance tab.' },
+    { v: 78, t: 'A new HQ', d: 'Every choice waiting on you is in one place. Tap Coach, Train, Work or Rest and the day is played. Training mini-games and fan events are right there, the coach has an office, and the books have a Finance tab.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
@@ -1315,9 +1315,9 @@
       main: `${!t && weekOn() ? callsCard() : prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
       prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
-      daylog: `${t ? '' : dayLogCard()}`,
+      daylog: `${t || weekOn() ? '' : dayLogCard()}`,
       rank: `${S.ob || ui.tour >= 0 ? '' : rankCard()}`,
-      save: `${S.ob || ui.tour >= 0 || lostCard() ? '' : deviceCard()}`,
+      save: `${S.ob || ui.tour >= 0 || lostCard() || deskOn ? '' : deviceCard()}`,
     };
     P.three = '';
     const order = ['review', 'lost', 'main', 'prac', 'daylog', 'opened', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
@@ -1513,24 +1513,38 @@
   // The team's day, the staff's ideas and the weekly fan event. Adverts and faces run by themselves, so they stay off it.
   function callsCard() {
     const sat = !prepping(), left = PB.PREP_DAYS + 1 - S.day, L = lg(), rest = sat ? 0 : S.players.filter(needsRest).length, ideas = meetingIdeas().filter(x => x.a.act || x.a.opts).length;
-    const fanFree = fansOn() && FANEV.some(e => !fanEvWhy(e)), fanDone = S.fanEvWk === (S.week || 0), todo = (rest ? 1 : 0) + (ideas ? 1 : 0) + (fanFree ? 1 : 0);
+    const fanFree = fansOn() && FANEV.some(e => !fanEvWhy(e)), fanDone = S.fanEvWk === (S.week || 0);
     const end = L ? (lgKind() === 'L' ? 'vs ' + esc(lgRival().name) : esc(CAL_NAME[lgKind()])) : 'Tournament day';
-    const card = (k, pic, name, say, btn, lock) => `<div class="call${lock ? ' locked' : ''}" data-call="${k}"><img src="img/hq-${pic}.jpg" alt=""><div class="callin"><div><h3>${name}</h3><div>${say}</div></div>${lock ? `<div class="calllock">${LOCK_SVG}</div>` : btn}</div></div>`;
+    // Two groups (12/30: "make it clear of the options you have to spend the day"): what is free, then what uses the day. Every card that uses days says how many.
+    const card = (k, pic, name, say, btn, lock, uses) => `<div class="call${lock ? ' locked' : ''}" data-call="${k}"><div class="callpic"><img src="img/hq-${pic}.jpg" alt="">${uses && !lock ? `<span class="tag gold">${uses}</span>` : ''}</div><div class="callin"><div><h3>${name}</h3><div>${say}</div></div>${lock ? `<div class="calllock">${LOCK_SVG}</div>` : btn}</div></div>`;
     const staff = staffOpen(), fans = fansOn(), rung = k => { const w = LADDER.find(r => r.k === k).when; return w; };
-    const week = Array.from({ length: PB.PREP_DAYS }, (_, i) => `<span class="${i + 1 === S.day ? 'now' : i + 1 < S.day ? 'past' : ''}">${DAYN[i] || i + 1}</span>`).join('') + `<span class="${sat ? 'now' : 'sat'}">Sat</span>`;
-    const pick = ui.fanPick && fanFree ? `<div class="fanpick">${FANEV.map(e => { const why = fanEvWhy(e); return `<button class="btn ghost" data-act="fanev" data-k="${e.k}" ${why ? 'disabled' : ''}><b>${e.n}</b><span>${why || '+' + fanEvFans(e) + ' fans' + (fanEvCost(e) ? ' · ' + money(fanEvCost(e)) : '') + (e.mood && moodOn() ? ' · mood up' : '')}</span></button>`; }).join('')}</div>` : '';
-    // Set the day without leaving HQ (12/30): one tap rests the tired ones, or sets everyone. Team is for player by player.
-    const job = p => S.jobs[p.id] || 'work', every = f => S.players.every(p => f(job(p), p)), lock = openStage() < 1;
+    const fanDo = `<div class="dayquick">${FANEV.map(e => { const why = fanEvWhy(e); return `<button class="fanbtn" data-act="fanev" data-k="${e.k}" ${why ? 'disabled' : ''}><b>${e.n}</b><span>${why || '+' + fanEvFans(e) + ' fans' + (fanEvCost(e) ? ' · ' + money(fanEvCost(e)) : '')}</span></button>`; }).join('')}</div>`;
+    // Choosing is doing (12/30): a tap on Coach, Train, Work or Rest plays the day. Tired players he has rested stay resting.
+    // Picks made one by one on Team are played with My picks. Train is the last stat he picked for each player.
+    const job = p => S.jobs[p.id] || 'work', every = f => S.players.every(p => f(job(p))), lock = openStage() < 1;
+    const payAll = S.players.reduce((a, p) => a + (job(p) === 'rest' && dayFlag(p).c === 'down' ? 0 : PB.payFor(p, S.unlocked)), 0);
     const pay = S.players.filter(p => job(p) === 'work').reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), nr = S.players.filter(p => job(p) === 'rest').length, nt = S.players.filter(p => job(p) !== 'rest' && job(p) !== 'work').length;
-    const plan = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · ');
-    const quick = [['coach', 'Coach', every((j, p) => { const c = coachWord(p); return c && c.j === j; })], ['train', 'Train', every(j => j !== 'work' && j !== 'rest')], ['work', 'Work', every(j => j === 'work')], ['rest', 'Rest', every(j => j === 'rest')]].filter(x => x[0] !== 'coach' || S.staff.coach > 0);
-    const dayDo = `<div class="dayquick">${rest ? `<button class="btn go" data-act="day-rest">Rest ${rest === 1 ? esc(first(S.players.find(needsRest).name)) : rest + ' players'}</button>` : ''}<div class="quickrow">${quick.map(([k, l, on]) => `<button class="tall" data-act="day-all" data-k="${k}" aria-pressed="${on}"${lock && (k === 'coach' || k === 'train') ? ' disabled' : ''}>${l}</button>`).join('')}</div><button class="bylink" data-tab="team">Player by player ›</button></div>`;
-    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + DAYLONG[S.day - 1]}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><span class="tag gold">${sat ? 'Time to play' : todo ? todo + (todo === 1 ? ' call' : ' calls') + ' to make' : 'All set'}</span></div>
-      <div class="callweek">${week}</div>${weekTags()}
-      <div class="callgrid">${sat ? card('play', 'field', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>') : card('team', 'field', 'Set the day', rest ? `<b>${rest} player${rest === 1 ? ' needs' : 's need'} rest</b>` : plan, dayDo)}
-        ${card('staff', 'coach', 'Staff meeting', !staff ? rung('t3') : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today', `<button class="btn ${ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in</button>`, !staff)}
-        ${card('fans', 'fans', 'Fan event', !fans ? rung('fans') : fanDone ? 'Done for this week' : fanFree ? 'One a week, takes a day' : 'Not today', fanFree ? `<button class="btn go" data-act="fan-pick" aria-expanded="${!!ui.fanPick}">${ui.fanPick ? 'Close' : 'Pick one'}</button>` : '<button class="btn ghost" disabled>' + (fanDone ? 'Done' : 'Not today') + '</button>', !fans)}</div>${pick}
-      ${sat ? '' : `<div class="callrun"><button class="btn run" data-act="runday">Run ${DAYLONG[S.day - 1]}</button><button class="btn ghost" data-tab="events">Play an event</button><button class="btn ghost" data-act="runweek">Skip to Friday</button></div>`}</div>`;
+    const plan = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · '), mixed = !every(j => j === 'work') && !every(j => j === 'rest') && !every(j => j !== 'work' && j !== 'rest');
+    const quick = [['coach', 'Coach', 'his advice'], ['train', 'Train', 'your last picks'], ['work', 'Work', '+' + money(payAll)], ['rest', 'Rest', '+' + PB.ENERGY.rest + ' health']].filter(x => x[0] !== 'coach' || S.staff.coach > 0);
+    const mini = !lock && pracReady() ? `<div class="mini"><span>Train with a mini-game · bonus</span><div class="quickrow">${['tg', 'call', 'beat'].map(k => `<button class="tall" data-act="day-mini" data-go="${k}">${PRAC[k].b}<small>${STAT_LONG[PRAC[k].s]}</small></button>`).join('')}</div></div>` : '';
+    const dayDo = `<div class="dayquick"><div class="quickgrid${quick.length === 3 ? ' three' : ''}">${quick.map(([k, l, sub]) => `<button class="tall" data-act="day-go" data-k="${k}"${lock && (k === 'coach' || k === 'train') ? ' disabled' : ''}>${l}<small>${sub}</small></button>`).join('')}</div>${mixed ? `<button class="tall picks" data-act="runday">My picks<small>${plan}</small></button>` : ''}${mini}<button class="bylink" data-tab="team">Player by player ›</button></div>`;
+    // What there is to play in the days left, the biggest prize first. Entering is done on Events, where the division is picked.
+    const evs = sat ? [] : TSTEPS.filter(x => !stepWhy(x)).map(x => ({ n: x.name, d: x.days, w: stepPrize(x) }))
+      .concat(PB.TIERS.map((x, i) => sideOpen(i) && (i === 0 || majorOpen(i)) && DAY_COST[i] <= daysLeft() ? { n: x.name, d: DAY_COST[i], w: sidePrize(i, evN()) } : null).filter(Boolean)).sort((a, b) => b.w - a.w).slice(0, 2)
+      .concat(openStage() < 3 ? [] : !hostWhy() ? [{ n: 'Host your own', d: HOST_DAYS }] : [{ n: 'Challenge a team', d: CHAL_DAYS }]);
+    const dn = n => n + ' day' + (n === 1 ? '' : 's');
+    const evDo = `<div class="dayquick">${evs.map(x => `<button class="fanbtn" data-tab="events"><b>${esc(x.n)}</b><span>${dn(x.d)}${x.w ? ' · win ' + money(x.w) : ''}</span></button>`).join('')}<button class="bylink" data-tab="events">All events ›</button></div>`;
+    const line = (pic, name, say, btn) => `<div class="freeline">${pic ? `<img src="img/hq-${pic}.jpg" alt="">` : ''}<div><b>${name}</b><span>${say}</span></div>${btn}</div>`;
+    const free = `<div class="callsec"><h3>${sat ? 'Before you play' : 'First'}</h3><span>Free, does not use the day</span></div><div class="freelist">${staff ? line('coach', 'Staff meeting', ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today', `<button class="btn ${ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in</button>`) : `<div class="call locked" data-call="staff">${line('coach', 'Staff meeting', rung('t3'), `<span class="calllock">${LOCK_SVG}</span>`)}</div>`}
+      ${rest ? line('', `${rest} player${rest === 1 ? ' needs' : 's need'} rest`, 'They rest while the others go on', `<button class="btn go" data-act="day-rest">Rest ${rest === 1 ? 'him' : 'them'}</button>`) : ''}</div>`;
+    const day = DAYLONG[S.day - 1];
+    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div></div>
+      ${weekTags()}${dayLogCard()}${sat ? '' : free}
+      ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>')}</div>${free}`
+        : `<div class="callsec"><h3>Spend ${day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
+        ${card('fans', 'fans', 'Fan event', !fans ? rung('fans') : fanDone ? 'Done for this week' : fanFree ? 'Once a week' : 'Not today', fanFree ? fanDo : '<button class="btn ghost" disabled>' + (fanDone ? 'Done' : 'Not today') + '</button>', !fans, 'Uses 1 day')}
+        ${card('event', 'cup', 'Play an event', 'Win prize money', evDo, false, 'Uses ' + ([...new Set(evs.map(x => x.d))].sort().filter((x, i, a) => i === 0 || i === a.length - 1).join('–') || '1') + (evs.some(x => x.d > 1) || !evs.length ? ' days' : ' day'))}</div>
+      <button class="btn ghost wide" data-act="runweek">Skip to Saturday<small>Plays the ${left === 1 ? 'last day' : left + ' days left'} as they are set</small></button>`}</div>`;
   }
   function teamDay() {
     if (!weekOn() || S.tour) return '';
@@ -1566,6 +1580,14 @@
     const o = weekPlans().pool.find(x => x.k === k);
     S.players.forEach(p => { const c = k === 'coach' && coachWord(p), j = k === 'coach' ? c && c.j : o && o.plan[p.id]; if (j) setJob(p, j); });
   }
+  // From HQ: set everyone and play the day in one tap. A tired player he has already rested is left resting.
+  function dayGo(k, drill) {
+    if (!prepping() || (openStage() < 1 && (k === 'train' || k === 'coach')) || (drill && !pracReady())) return;
+    const keep = S.players.filter(p => S.jobs[p.id] === 'rest' && dayFlag(p).c === 'down');
+    dayAll(k); keep.forEach(p => { S.jobs[p.id] = 'rest'; });
+    runDays(1); ui.dayTrain = false; save(); render(); $('#view').scrollTop = 0;
+    if (drill) pracOpen(drill);
+  }
   function dayDrill(go) {
     if (!prepping() || !pracReady()) return;
     runDays(1); ui.dayTrain = false; save(); render(); pracOpen(go); return true;
@@ -1600,7 +1622,7 @@
     if (names(r => r.miss && !r.top)) out.push('<b>No gain yet</b> ' + names(r => r.miss && !r.top));
     const top = L.rows.filter(r => r.top).map(r => esc(first(r.n)) + ' (' + r.top + ')').join(', ');
     if (top) out.push('<b>' + (S.staff.coach > 0 ? 'Coach: near his limit' : 'Near his limit') + '</b> ' + top);
-    return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label)}</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${out.map(x => '<div>' + x + '</div>').join('')}</div>`;
+    return `<div class="card soft" data-tour="daylog"><div class="eyebrow">${esc(L.label.replace(/^Day (\d)$/, (m, n) => DAYLONG[n - 1] || m))}</div>${L.note ? `<div><b>${esc(L.note)}</b></div>` : ''}${out.map(x => '<div>' + x + '</div>').join('')}</div>`;
   }
   function runDays(n) {
     if (!prepping()) return;
@@ -2024,7 +2046,7 @@
     const top = it ? `Revenue ${money(w.rev)}${w.cogs ? ' · COGS ' + money(w.cogs) : ''} · Expenses ${money(w.exp)}` : `Revenue ${money(inn)} · Expenses ${money(out)}`;
     const line = (l, v) => `<div class="row"><span>${l}</span><b>${money(v)}</b></div>`;
     return `<div class="card" id="pnlcard"><div class="row"><div><h2>Money</h2><div class="muted">${p.week ? 'Week ' + p.week : 'Last week'}</div></div><span><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Detail'}</button> <button class="btn small" data-act="books" data-k="pl">Finance</button></span></div>
-      ${line('Revenue', it ? w.rev : inn)}${it && w.cogs ? line('Cost of goods', w.cogs) : ''}${line('Expenses', it ? w.exp : out)}
+      ${line('Revenue', it ? w.rev : inn)}${line('Cost of goods', it ? w.cogs : p.fee)}${line('Expenses', it ? w.exp : out - p.fee)}
       <div class="row netrow" style="color:${net >= 0 ? 'var(--good, #1b7a3a)' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b>${money(Math.abs(net))}</b></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
       ${detail}</div>`;
@@ -2793,7 +2815,7 @@
       if (lesson) return;
       // Never the skip or run-day buttons (12/30): on a prep day the only thing to point at is a player who needs rest,
       // or, for a new team, its next match. Nothing to recommend, no dot.
-      if (prepping()) { if (weekOn() ? !(S.players.some(needsRest) && mark('.call [data-act=day-rest]')) && openStage() < 3 : openStage() < 3) mark('[data-tab=events]'); }
+      if (prepping()) { if (weekOn() ? !(S.players.some(needsRest) && mark('#todayhq [data-act=day-rest]')) && openStage() < 3 : openStage() < 3) mark('[data-tab=events]'); }
       else if (S.tour && S.tour.done) mark('[data-act=finish]');
       else mark('[data-tab=events]');
     } else if (tab === 'events') {
@@ -2915,6 +2937,7 @@
     const el = $('#fans'); if (!el) return;
     el.hidden = !S || !!match || !!S.ob; if (el.hidden) return;
     const d = S.fanD; el.innerHTML = fansOn() ? `<b>${(S.fans || 0).toLocaleString('en-US')}</b> fans${d == null ? '' : ` <span class="${d < 0 ? 'down' : 'up'}">${d < 0 ? '−' : '+'}${Math.abs(d).toLocaleString('en-US')}</span>`}` : '🔒 fans';
+    const v = $('#sidesave'); if (v) { v.hidden = !deskOn || !(canSignIn() || needsBackup()); v.innerHTML = v.hidden ? '' : `<b>${needsBackup() ? 'Back up your team. It is saved' : 'Saved'} on this computer only</b>${canSignIn() ? '<button class="btn small go" data-tab="acct">Sign in</button>' : ''}<button class="bylink" data-act="backup">Get a backup code</button>${needsBackup() ? '<button class="bylink" data-act="backup-later">Later</button>' : ''}${ui.bkMsg ? '<small>' + esc(ui.bkMsg) + '</small>' : ''}`; }
     const n = ACH.filter(a => S.ach && S.ach[a.k] != null).length, h = $('#achline'); if (h) { h.hidden = false; h.innerHTML = `Achievements<b>${n}/${ACH.length}</b>`; }
   }
   // A new version while the game is open: a ribbon, never a forced reload. Looks when he comes back to the page, at most every 10 minutes.
@@ -2928,7 +2951,7 @@
   const paintUpd = () => { const el = $('#upd'); if (el) el.hidden = !upd.on || !S || !!match || !!S.ob; };
   if (typeof fetch === 'function') { document.addEventListener('visibilitychange', updCheck); setInterval(updCheck, 6e5); setTimeout(updCheck, 4000); }
   function render() {
-    paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'); if (f) f.hidden = true; if (h) h.hidden = true; }
+    paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'), v = $('#sidesave'); if (f) f.hidden = true; if (h) h.hidden = true; if (v) v.hidden = true; }
     if (S && !match) arenaReturn();
     const view = $('#view');
     deskOn = deskWide() && !!S && !match && !S.ob && !!consent() && !ui.handed && !(ui.tour >= 0);
@@ -3007,7 +3030,7 @@
   }
   function go(t) {
     if (S && S.tour && S.tour.done && !match && t !== 'events') { closeTour(); save(); }
-    tab = t; ui.books = ''; ui.room = ''; ui.ideaAt = 0; ui.fanPick = false; ui.pickSlot = -1; ui.armed = ''; ui.giveMk = 0; ui.player = 0; ui.pickMk = false; ui.slotPick = ''; ui.marker = 0; ui.pick5 = -1; if (t !== 'team') ui.teamTab = 'players'; render(); $('#view').scrollTop = 0; }
+    tab = t; ui.books = ''; ui.room = ''; ui.ideaAt = 0; ui.pickSlot = -1; ui.armed = ''; ui.giveMk = 0; ui.player = 0; ui.pickMk = false; ui.slotPick = ''; ui.marker = 0; ui.pick5 = -1; if (t !== 'team') ui.teamTab = 'players'; render(); $('#view').scrollTop = 0; }
 
   /* ---------- Actions ---------- */
   function enter(i, n) {
@@ -3408,7 +3431,8 @@
       case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
       case 'day-rest': S.players.filter(needsRest).forEach(p => setJob(p, 'rest')); break;
-      case 'fan-pick': ui.fanPick = !ui.fanPick; render(); return;
+      case 'day-go': dayGo(d.k); return;
+      case 'day-mini': dayGo('train', d.go); return;
       case 'ach-open': ui.achOpen = true; go('acct'); return;
       case 'upd-go': save(); location.reload(); return;
       case 'board-toggle': board.open = !board.open; if (board.open) boardLoad(); else render(); return;

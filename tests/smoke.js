@@ -10,10 +10,10 @@ let matches=0,tours=0,log=[],adv=0,stuck=0;const useCoach=false;
 const S=()=>JSON.parse(w.localStorage.getItem('paintball-manager-v1'));
 const fee=()=>w.PB.TIERS[S().unlocked].fee;
 for(let n=0;n<400&&tours<200;n++){
-  click('[data-tab=hq]');
+  click('[data-tab=hq]');{const o=d.querySelector('[data-act=room][data-k=office]');if(o)o.click()}
   for(let q=0;q<8;q++){const ab=[...d.querySelectorAll('[data-act=advice]')].filter(b=>!/See|Pick|Hire/.test(b.textContent));if(!ab.length)break;const before=w.localStorage.getItem('paintball-manager-v1');ab[0].click();adv++;if(w.localStorage.getItem('paintball-manager-v1')===before){stuck++;break}}
   click('[data-tab=hq]');
-  if(d.querySelector('[data-act=runday]')&&!useCoach){
+  if(d.querySelector('[data-act=runweek]')&&!useCoach){
     if(!d.querySelector('[data-act=job]'))click('[data-tab=team]');
     const st=S();st.players.forEach(p=>{const starter=st.lineup.includes(p.id);const low=['spd','acc','nrv'].sort((a,b)=>p[a]-p[b])[0];click(`[data-act=job][data-id="${p.id}"][data-j=${starter?low:'work'}]`);if(p.health<55)click(`[data-act=job][data-id="${p.id}"][data-j=rest]`)});
     if(!d.querySelector('[data-act=runweek]'))click('[data-tab=hq]');

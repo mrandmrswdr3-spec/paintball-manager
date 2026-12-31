@@ -19,12 +19,17 @@ const cells=label=>{const r=rowOf(label);return r?[...r.querySelectorAll('b')].m
 const base=o=>{const st=S();Object.assign(st,{week:5,day:2,tour:null,cash:50000,fans:900,fan0:900,trophies:[1,1,1,0,0,0],unlocked:2,wins:9,openSeen:3,moodSeen:1,hired:{coach:1,tech:1,scout:1,pit:0,mgr:1,trainer:0,field:0}},o||{});st.staff=Object.assign({},st.hired);st.players.forEach(p=>{p.health=100;p.inj=null});return st};
 const hq=()=>{tips();g.click('[data-tab=hq]');tips()};
 let st=base();st.players[0].health=25;st.players[1].health=30;reboot(st);hq();
-ok(/2 players need rest/.test(g.text())&&/to make/.test(g.text()),'two tired players are a call to make');
-g.click('.call [data-act=day-rest]');ok(st.players.slice(0,2).every(p=>S().jobs[p.id]==='rest')&&!g.has('[data-act=day-rest]'),'one tap rests both, without leaving HQ, and the call is gone');
+ok(/2 players need rest/.test(g.text())&&/Free, does not use the day/.test(g.text())&&/Spend Tuesday/.test(g.text()),'free things and ways to spend the day are told apart');
+g.click('#todayhq [data-act=day-rest]');ok(st.players.slice(0,2).every(p=>S().jobs[p.id]==='rest')&&!g.has('[data-act=day-rest]'),'one tap rests both, without leaving HQ, and the call is gone');
 ok(st.players.slice(2).every(p=>S().jobs[p.id]!=='rest'),'nobody else was changed');
-g.click('.call [data-act=day-all][data-k=work]');ok(S().players.every(p=>S().jobs[p.id]==='work'),'everyone to work from HQ');
-g.click('.call [data-act=day-all][data-k=train]');ok(S().players.every(p=>!['work','rest'].includes(S().jobs[p.id])),'everyone to train from HQ');
-g.click('.call [data-act=day-all][data-k=coach]');ok(g.has('#todayhq'),'the coach plans the day and he is still on HQ');
+// choosing is doing: one tap plays the day, and the ones he rested stay resting
+{const h0=S().players.map(p=>p.health),c0=S().cash;g.click('.call [data-act=day-go][data-k=work]');const a=S();ok(a.day===3&&a.cash>c0,'Work plays the day: day 3, +$'+(a.cash-c0));ok(a.players[0].health>h0[0]&&a.players[1].health>h0[1],'the two he rested got their rest');ok(/Earned/.test(g.d.querySelector('#todayhq').textContent),'and the result is on HQ');}
+{const x=base();x.focus={};x.players.forEach(p=>{x.focus[p.id]='sta';p.spd=p.acc=p.sta=40});reboot(x);hq();g.click('.call [data-act=day-go][data-k=train]');ok(S().players.every(p=>S().jobs[p.id]==='sta')&&S().day===3,'Train is the last stat he picked for each player');}
+{const x=base();x.players.forEach((p,i)=>x.jobs[p.id]=i?'work':'spd');reboot(x);hq();ok(/My picks/.test(g.text()),'picks made one by one on Team show as My picks');g.click('.call .picks');ok(S().day===3&&S().jobs[x.players[0].id]==='spd','and play as he set them');hq();}
+{reboot(base());hq();ok(g.d.querySelectorAll('[data-act=day-mini]').length===3,'three training mini-games on HQ');g.click('[data-act=day-mini][data-go=tg]');ok(S().day===3&&S().players.every(p=>!['work','rest'].includes(S().jobs[p.id])),'a mini-game is a training day');}
+{const x=base();x.prac={wk:5,pts:80,stat:'acc'};reboot(x);hq();ok(!g.has('[data-act=day-mini]'),'one mini-game bonus a week');}
+{reboot(base());hq();g.click('[data-act=runweek]');tips();ok(S().day===6&&/Game day/.test(g.text()),'Skip to Saturday lands on game day');}
+{reboot(base());hq();const u=[...g.d.querySelectorAll('.callgrid .callpic .tag')].map(x=>x.textContent);ok(u.length===3&&u.every(x=>/^Uses [1-3](–[1-3])? days?$/.test(x)),'every way to spend the day says how many days it uses: '+u.join(', '));g.click('.call[data-call=event] .fanbtn');ok(/Tournaments/.test(g.text()),'an event row goes to Events');}
 // the office
 reboot(base());hq();g.click('[data-act=room][data-k=office]');ok(g.has('.office img')&&g.d.querySelectorAll('.advice').length<=1,'the office shows one idea at a time');
 const n0=(g.d.querySelector('.advice .eyebrow')||{textContent:''}).textContent;if(g.has('[data-act=idea-next]')){g.click('[data-act=idea-next]');ok(g.d.querySelector('.advice .eyebrow').textContent!==n0,'Next idea moves on: '+n0+' to '+g.d.querySelector('.advice .eyebrow').textContent);}
@@ -32,11 +37,12 @@ let k=0;while(g.has('[data-act=advice-skip]')&&k++<15)g.click('[data-act=advice-
 hq();ok(!g.has('.office')&&g.has('#todayhq'),'the HQ tab leaves the office');
 // game day still has the coach
 reboot(base({day:6}));hq();ok(/Game day/.test(g.text())&&g.has('[data-act=room]')&&g.has('.call [data-tab=events]')&&!g.has('[data-act=runday]'),'Saturday: the match and the coach, nothing to run');
+ok(!g.has('.callweek'),'no day strip on HQ');
 // fans
-reboot(base());hq();g.click('[data-act=fan-pick]');const f0=S().fans;g.click('.fanpick [data-act=fanev]:not([disabled])');ok(S().fans>f0&&S().day===3,'a fan event from HQ: +'+(S().fans-f0)+' fans and a day used');tips();ok(/Done for this week/.test(g.text()),'and it is done for the week');
+reboot(base());hq();ok(g.d.querySelectorAll('.call [data-act=fanev]').length===3,'the three fan events are right there');const f0=S().fans;g.click('.call [data-act=fanev]:not([disabled])');ok(S().fans>f0&&S().day===3,'a fan event from HQ: +'+(S().fans-f0)+' fans and a day used');tips();ok(/Done for this week/.test(g.text()),'and it is done for the week');
 ok(/900|9\d\d|1,\d{3}/.test(g.d.querySelector('#fans').textContent)&&!g.d.querySelector('#fans').hidden,'fans sit beside the cash');
 {const x=base({fanD:-85});reboot(x);hq();ok(/−85/.test(g.d.querySelector('#fans .down').textContent),'a losing week shows a minus');}
-{const x=base({trophies:[0,0,0,0,0,0],unlocked:0,fans:0,merch:0,lad:null});delete x.fanD;x.hired={coach:0,tech:0,scout:0,pit:0,mgr:0,trainer:0,field:0};x.staff=Object.assign({},x.hired);reboot(x);hq();ok(g.d.querySelectorAll('.call.locked').length===2&&!g.has('[data-act=room]')&&!g.has('[data-act=fan-pick]'),'early on, staff and fans are locked with what opens them');}
+{const x=base({trophies:[0,0,0,0,0,0],unlocked:0,fans:0,merch:0,lad:null});delete x.fanD;x.hired={coach:0,tech:0,scout:0,pit:0,mgr:0,trainer:0,field:0};x.staff=Object.assign({},x.hired);reboot(x);hq();ok(g.d.querySelectorAll('.call.locked').length===2&&!g.has('[data-act=room]')&&!g.has('[data-act=fanev]'),'early on, staff and fans are locked with what opens them');}
 // finance
 reboot(base());hq();g.click('[data-tab=fin]');tips();ok(g.has('.bkrow')&&/The books/.test(g.text()),'Finance opens the books');g.click('[data-act=books][data-k=bs]');ok(g.d.querySelector('[data-tab=fin]').getAttribute('aria-current')==='true','and stays on Finance');
 {const x=base({week:1});reboot(x);tips();g.click('[data-tab=fin]');ok(/Week 2|week 2/.test(g.text())&&!g.has('.bkrow'),'week one: Finance is locked until week 2');}

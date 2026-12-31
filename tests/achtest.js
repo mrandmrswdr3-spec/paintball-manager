@@ -14,6 +14,6 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
  click('#me');click('[data-act=ach-toggle]');const rows=[...d.querySelectorAll('.ach')];console.log('list shows',rows.length,'| earned rows',rows.filter(r=>r.classList.contains('on')).length,'| sample locked:',rows.find(r=>!r.classList.contains('on')).textContent.replace(/\s+/g,' ').trim());
  // an older team gets credit quietly
  const old=JSON.parse(JSON.stringify(s));delete old.ach;old.cash=2000;const w2=mk(JSON.stringify(old));await sleep(40);const t2=w2.document.querySelector('#toast');
- w2.document.querySelector('[data-act=runday], [data-tab=hq]').click();const s2=JSON.parse(w2.localStorage.getItem(KEY));
+ w2.document.querySelector('[data-tab=team]').click();{const b=w2.document.querySelector('[data-act=runday]');if(b)b.click()}const s2=JSON.parse(w2.localStorage.getItem(KEY));
  console.log(JSON.stringify(s2.ach),'day',old.day,s2.day,'tour',!!s2.tour);console.log('older team: credited',Object.keys(s2.ach).length,'quietly | pop-up',t2.hidden?'(none)':'SHOWN','| cash unchanged by rewards:',s2.cash>=2000&&s2.cash<2200,s2.cash);
  console.log('errors',errs);process.exit(0)})().catch(e=>{console.log('FAIL',e.stack.split('\n').slice(0,3).join(' '),errs);process.exit(1)});
