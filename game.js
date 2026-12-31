@@ -482,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 80, t: 'Drills with no end', d: 'Team practice gets harder every level and never stops: go farther, earn more. Three misses end it, and the X keeps your points. Snap shots has real players, and a lady with a baby to leave alone. Coach\'s call has a new field.' },
     { v: 79, t: 'Players by spot', d: 'The Team list is grouped by main spot: Front, Mid and Back. A star means he starts, for the match size picked over the field. "try Mid" means his skill fits Mid better.' },
     { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Gear counts in full and can take a player past 100. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
@@ -1466,18 +1467,21 @@
       <span class="track"><span class="fill" style="width:${Math.round(have / cost * 100)}%"></span></span>
       <div class="muted">${itemBits(it)}. ${ok ? 'Buy it in the Gear room.' : 'Work days are how the team pays for it.'}</div></div>`;
   }
-  /* ---- Team practice: once a week the whole team trains together. Play a 20-second drill and how well you play sets
-     the points; or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
+  /* ---- Team practice: once a week the whole team trains together. Play a drill until three misses; the farther you
+     get the more points, with no top (12/30); or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
      costs more than the last, and much more once a stat is past what the team's division expects. ---- */
   const PRAC = { tg: { n: 'Snap shots', b: 'Shots', s: 'acc' }, call: { n: "Coach's call", b: 'Calls', s: 'spd' }, beat: { n: 'Rhythm run', b: 'Rhythm', s: 'sta' } };
-  const PRAC_CAP = [62, 68, 74, 80, 86, 92], PRAC_PLAY = [65, 110];
+  const PRAC_CAP = [62, 68, 74, 80, 86, 92];
+  // What a run is worth: 40 to start, 65 for clearing level 1, then the same again for every level after it.
+  const PRAC_LV = { tg: 10, call: 14, beat: 10 }, pracBase = (k, lv) => 40 + 25 * Math.min(1, lv) + PRAC_LV[k] * Math.max(0, lv - 1);
+  const pracCoach = base => Math.round(base * (1 + 0.1 * PB.eLv((S.staff && S.staff.coach) || 0)));
   const PRAC_WHEEL = [['acc', 40], ['sta', 55], ['spd', 45], ['acc', 70], ['sta', 35], ['spd', 60], ['acc', 50], ['spd', 80]];
   const STATN = { spd: 'SPD', acc: 'ACC', sta: 'STA' };
   const pracCap = () => PRAC_CAP[Math.min(PRAC_CAP.length - 1, lg() ? lg().div : S.unlocked)];
   const pracNeed = v => Math.round(30 * Math.pow(1.05, Math.max(0, v - 30))) * (v >= pracCap() ? 4 : 1);
   const pracReady = () => !!S && !S.ob && ui.tour < 0 && !S.tour && !(S.prac && S.prac.wk === (S.week || 1));
   function pracApply(stat, base) {
-    const pts = Math.round(base * (1 + 0.1 * PB.eLv((S.staff && S.staff.coach) || 0))), ups = []; let near = null;
+    const pts = pracCoach(base), ups = []; let near = null;
     S.players.forEach(p => {
       p.xp = p.xp || {}; const v0 = p[stat]; let x = (p.xp[stat] || 0) + pts;
       const need = () => Math.round(pracNeed(p[stat]) / potK(p, stat));          // near his limit, the same practice buys less
@@ -1494,7 +1498,7 @@
     if (!S || S.ob || ui.tour >= 0) return '';
     if (!pracReady()) return S.prac && S.prac.wk === (S.week || 1) ? `<div class="card soft"><div class="row"><div class="eyebrow">Team practice · done</div><span class="tag gold">+${S.prac.pts} ${STATN[S.prac.stat]}</span></div></div>` : '';
     const b = k => `<button class="planbtn" data-act="prac" data-k="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>${STATN[PRAC[k].s]}</small></button>`;
-    return `<div class="card"><div class="row"><div class="eyebrow">Team practice</div><span class="tag gold">Play · up to +${PRAC_PLAY[1]}</span></div>
+    return `<div class="card"><div class="row"><div class="eyebrow">Team practice</div><span class="tag gold">Go farther, earn more</span></div>
       <div class="planrow">${b('tg')}${b('call')}${b('beat')}</div>
       <button class="btn ghost wide" data-act="prac" data-k="spin">Spin instead · +${Math.min.apply(null, PRAC_WHEEL.map(w => w[1]))} to +${Math.max.apply(null, PRAC_WHEEL.map(w => w[1]))}</button></div>`;
   }
@@ -1513,14 +1517,14 @@
     const el = document.createElement('div'); el.id = 'prac';
     el.innerHTML = `<div class="prachead"><b>${k === 'spin' ? 'Spin' : PRAC[k].n}</b><button class="btn ghost small" data-act="prac-quit" aria-label="Close">✕</button></div><div id="prac-stage"></div>`;
     $('#app').appendChild(el);
-    const st = $('#prac-stage'), o = { you: S.color, them: themColor() };
+    const st = $('#prac-stage'), o = { you: S.color, them: themColor(), pts: lv => pracCoach(pracBase(k, lv)) };
     if (k === 'spin') {
       const i = Math.floor(R() * PRAC_WHEEL.length), w = PRAC_WHEEL[i];
       pracRun = window.PBPractice.spin(st, PRAC_WHEEL.map(x => ({ label: STATN[x[0]] + ' ' + x[1] })), i, () => { pracRun = null; pracResult('Wheel', w[0], w[1]); }, S.color);
     } else {
-      pracRun = window.PBPractice.play(k, st, o, (score, info) => { pracRun = null;
-        const head = k === 'tg' ? `${info.hits} of ${info.foes} tagged${info.wrong ? ' · ' + info.wrong + ' own' : ''}` : k === 'call' ? `${info.got} of ${info.of} right` : `${Math.round(score * 100)}% on time`;
-        pracResult(head, PRAC[k].s, Math.round(PRAC_PLAY[0] + (PRAC_PLAY[1] - PRAC_PLAY[0]) * score)); });
+      pracRun = window.PBPractice.play(k, st, o, (lv, info) => { pracRun = null;
+        const n = k === 'tg' ? info.hits + ' tagged' : k === 'call' ? 'route of ' + info.best : info.got + ' on time';
+        pracResult('Level ' + info.level + ' · ' + n, PRAC[k].s, pracBase(k, lv)); });
     }
   }
   /* Team is where a day is spent (12/28, Tray: "the do is the plan"). One card: today, three picture buttons that are the
@@ -3726,7 +3730,7 @@
       case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; opens(); S.opens[fmtN()] = null; coachPanel(); draw(); } return;
       case 'open-who': if (match && match.phase === 'coach') { match.openWho = +d.i; coachPanel(); draw(); } return;
       case 'prac': pracOpen(d.k); return;
-      case 'prac-quit': pracClose(); return;
+      case 'prac-quit': if (pracRun && pracRun.bank && pracRun.bank()) return; pracClose(); return;      // mid-run the X keeps the points
       case 'prac-done': pracClose(); render(); return;
       case 'coach-go': coachGo(); return;
       case 'you-go': youGo(); return;
