@@ -294,6 +294,7 @@
           else if (p.balls === 0 && p.pods > 0 && !p.out && !p.moving) { p.pods--; p.reload = PB.YOU.reload; }
         }
       }
+      if (X.horn) hornTick(X, t, rT, kx);
       // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
       // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
       // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
@@ -308,7 +309,7 @@
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
-        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2) return;
+        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.job || p.settled < 2) return;
           ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
@@ -353,7 +354,7 @@
         // How many of the other side, besides the man he is after, could shoot at someone standing there: a spot half their team covers is a bad one.
         const eyes = (s, him) => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && (him || o !== fr) && PB.canSee(o, d, X.bk)) n++; }); return n; };
         let best = null, bs = 1e9;
-        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && q.mark == null && q.settled >= 2)).forEach(q => spots(q).forEach(s => {
+        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && !q.job && q.mark == null && q.settled >= 2)).forEach(q => spots(q).forEach(s => {
           const reach = FD(q.x, q.y, s.x, s.y); if (reach < 0.04 || reach > FL.far) return;         // he is there already, or it is the far end of the field
           if (!PB.canSee({ x: s.x, y: s.y, team, moving: false }, was, X.bk)) return;
           const n = eyes(s); if (n > FL.max) return;                                                // too many of them cover it: that is not a flank, it is a way to get shot
@@ -408,6 +409,7 @@
           if (g.moving) w += 1.5;
           if (lead && lead !== s && lead.team === s.team && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
           if (s.mark === gi) w += 4;                                   // the man he is running down
+          if (X.horn && (g.job === 'defuse' || gi === X.horn.who)) w += PB.HORN.focus;   // Horn Run: the man on the box, or with it, comes first
           if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
@@ -418,7 +420,7 @@
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
-          if (!s.moving && !s.dug && !s.you) { s.blind = (s.blind || 0) + 1;
+          if (!s.moving && !s.dug && !s.you && !s.job) { s.blind = (s.blind || 0) + 1;
             if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
               if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
@@ -436,6 +438,7 @@
         const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT * (kx > 1 ? clamp(1.5 - Math.abs(s.x - g.x) * kx * 0.75, 0.25, 1) : 1);   // on a wide field a shot right across it is a long one
         let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
         if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
+        if (X.horn && !near) pHit = Math.min(0.85, pHit * (g.job === 'defuse' ? PB.HORN.open : gi === X.horn.who ? PB.HORN.load : 1));   // Horn Run: the man on the box stands in the open, and the man with it has his hands full
         const hit = g.free ? false : rand() < pHit;
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
@@ -445,8 +448,8 @@
       }
       X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
       const a = count(0), b = count(1);
-      if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
-      else if (stop && stop(X)) return true;
+      if (X.winner < 0 && (a === 0 || b === 0) && !hornHolds(X, a > 0 ? 0 : 1)) X.winner = a > 0 ? 0 : 1;
+      else if (X.winner < 0 && stop && stop(X)) return true;
     }
     return false;
   };
@@ -457,7 +460,7 @@
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
     g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--;
     const a = X.ps.filter(p => p.alive && p.team === 0).length, b = X.ps.filter(p => p.alive && p.team === 1).length;
-    if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
+    if ((a === 0 || b === 0) && !hornHolds(X, a > 0 ? 0 : 1)) X.winner = a > 0 ? 0 : 1;
     return true;
   };
   PB.pointEnd = function (X, rand) {
@@ -465,7 +468,8 @@
     if (X.winner < 0) {
       X.reason = 'time';
       const a = count(0), b = count(1);
-      if (a !== b) X.winner = a > b ? 0 : 1;
+      if (X.horn) X.winner = X.horn.def;   // Horn Run: the clock is the defenders' friend
+      else if (a !== b) X.winner = a > b ? 0 : 1;
       else {
         const pow = t => ps.filter(p => p.alive && p.team === t).reduce((s, p) => s + p.st.acc + p.st.sta, 0);
         X.winner = pow(0) + rand() * 60 >= pow(1) + rand() * 60 ? 0 : 1;
@@ -473,6 +477,81 @@
     }
     X.done = true;
     return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
+  };
+
+  /* ---------- Horn Run ----------
+     A side game on any field. One team attacks: it carries the horn box to the target (a bunker in the defenders'
+     half), and standing there sets it. Once set, the horn sounds when the fuse runs out unless a defender stands on the
+     box long enough to shut it off. Attack wins by the horn or by tagging everyone out; defence wins by tagging everyone
+     out before the box is set, by shutting it off, or on the clock. A tagged carrier drops the box where he stood and
+     any teammate who walks over it takes it. Nobody presses anything: standing in the right place is the whole control.
+     PB.hornInit(X, att) switches it on for one point; without it a point is exactly as before. Times are in the
+     engine's own ticks and stretch in real time like everything else. */
+  PB.HORN = { plant: 1.2, fuse: 6, defuse: 2.2, clock: 36, zone: 0.1, pick: 0.055, touch: 0.07, wait: 4, rest: 1.5, hop: 0.42, rush: 0.55, focus: 5, open: 5, load: 2, size: 5, toWin: 3 };
+  PB.hornInit = function (X, att) {
+    att = att ? 1 : 0; const def = 1 - att, kx = X.kx || 1, dir = att === 0 ? 1 : -1, ty = def === 1 ? 0.3 : 0.7;
+    const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    let b = null, bd = 0.3; (X.bk || []).forEach(q => { const d = FD(q.x, q.y, 0.5, ty); if (d < bd) { bd = d; b = q; } });
+    const zone = b ? { x: b.x, y: b.y, r: Math.max(PB.HORN.zone, Math.hypot(b.hw * kx, b.hh * PB.GEO.asp) + 0.075) } : { x: 0.5, y: ty, r: PB.HORN.zone };
+    const spot = b ? { x: b.x, y: clamp(b.y + dir * (b.hh + 0.03), 0.03, 0.97) } : { x: zone.x, y: zone.y };
+    let who = X.ps.findIndex(p => p.team === att && !p.you && !p.free && p.role === 'M'); if (who < 0) who = X.ps.findIndex(p => p.team === att && !p.you && !p.free);
+    if (who < 0) who = X.ps.findIndex(p => p.team === att);
+    X.ticks = Math.round(PB.HORN.clock * ((X.rt && X.rt.T) || 1));
+    X.horn = { att, def, zone, spot, who, bx: X.ps[who].x, by: X.ps[who].y, plant: 0, armed: false, at: 0, defuse: 0, ev: [{ t: 0, k: 'pick', who }] };
+    return X.horn;
+  };
+  // Once the box is set, tagging out the last attacker does not end the point: the defenders still have to shut it off.
+  const hornHolds = (X, winner) => !!(X.horn && X.horn.armed && winner === X.horn.def);
+  // How the point stands, for whoever draws it: 0 to 1 each.
+  PB.hornState = function (X) {
+    const h = X.horn; if (!h) return null; const rT = (X.rt && X.rt.T) || 1, H = PB.HORN;
+    return { armed: h.armed, who: h.who, x: h.bx, y: h.by, plant: clamp(h.plant / Math.ceil(H.plant * rT), 0, 1), defuse: clamp(h.defuse / Math.ceil(H.defuse * rT), 0, 1),
+      fuse: h.armed ? clamp(1 - (X.t - h.at) / Math.ceil(H.fuse * rT), 0, 1) : 1, clock: h.armed ? 0 : clamp(1 - X.t / X.ticks, 0, 1) };
+  };
+  function hornTick(X, t, rT, kx) {
+    const h = X.horn, ps = X.ps, H = PB.HORN, FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    const go = (p, x, y) => { if (p.moving && p.gx === x && p.gy === y) return; p.gx = x; p.gy = y; p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; };
+    const nearest = (team, x, y) => { let q = null, bd = 9; ps.forEach(p => { if (!p.alive || p.team !== team || p.free || p.you || p.dug) return; const d = FD(p.x, p.y, x, y); if (d < bd) { bd = d; q = p; } }); return q; };
+    ps.forEach(p => { p.job = null; });
+    if (!h.armed) {
+      let c = h.who >= 0 ? ps[h.who] : null;
+      if (c && !c.alive) { h.bx = c.x; h.by = c.y; h.who = -1; h.plant = 0; h.ev.push({ t, k: 'drop', who: ps.indexOf(c) }); c = null; }
+      if (!c) {   // on the ground: the first attacker to reach it takes it, and one computer attacker goes for it
+        let bd = H.pick; ps.forEach((p, i) => { if (!p.alive || p.team !== h.att) return; const d = FD(p.x, p.y, h.bx, h.by); if (d < bd) { bd = d; h.who = i; } });
+        if (h.who >= 0) { c = ps[h.who]; h.ev.push({ t, k: 'pick', who: h.who }); }
+        else { const q = nearest(h.att, h.bx, h.by); if (q) { q.job = 'fetch'; go(q, h.bx, h.by); } }
+      }
+      if (c) {
+        h.bx = c.x; h.by = c.y;
+        const inZone = FD(c.x, c.y, h.zone.x, h.zone.y) <= h.zone.r;
+        h.plant = inZone ? h.plant + 1 : Math.max(0, h.plant - 1);
+        if (h.plant >= Math.ceil(H.plant * rT)) { h.armed = true; h.at = t; h.who = -1; X.ticks = Math.max(X.ticks, t + Math.ceil(H.fuse * rT) + 2); h.ev.push({ t, k: 'set', who: ps.indexOf(c) }); return; }
+        if (!c.free && !c.you) { c.job = 'carry';
+          // Bunker to bunker up the field, a run at a time, then the last run to the target. Late on he just goes.
+          if (!c.moving && !inZone && t >= H.wait * rT && (c.settled >= H.rest * rT || c.gx == null)) {
+            const dir = h.att === 0 ? 1 : -1, left = FD(c.x, c.y, h.spot.x, h.spot.y); let best = null, bs = 1e9;
+            if (left > H.hop && t < X.ticks * H.rush) (X.bk || []).forEach(b => { const x = b.x, y = clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97), r = FD(c.x, c.y, x, y), d = FD(x, y, h.spot.x, h.spot.y);
+              if (r < 0.04 || r > H.hop || d > left - 0.05) return;
+              if (X.bk.some(q => Math.abs(x - q.x) < q.hw + 0.006 && Math.abs(y - q.y) < q.hh + 0.006)) return;
+              if (ps.some(o => o.alive && o !== c && FD(o.x, o.y, x, y) < (o.team === h.att ? 0.05 : 0.12))) return;
+              let eyes = 0; const at = { x, y, team: h.att, moving: false }; ps.forEach(o => { if (o.alive && o.team === h.def && PB.canSee(o, at, X.bk)) eyes++; });
+              const sc = d + 0.12 * eyes; if (sc < bs) { bs = sc; best = { x, y }; } });
+            best = best || h.spot; go(c, best.x, best.y);
+          }
+        }
+      }
+    } else {
+      if (t - h.at >= Math.ceil(H.fuse * rT)) { X.winner = h.att; X.reason = 'horn'; h.ev.push({ t, k: 'horn' }); return; }
+      const on = ps.some(p => p.alive && p.team === h.def && FD(p.x, p.y, h.bx, h.by) <= H.touch);
+      h.defuse = on ? h.defuse + 1 : Math.max(0, h.defuse - 1);
+      if (h.defuse >= Math.ceil(H.defuse * rT)) { X.winner = h.def; X.reason = 'defuse'; h.ev.push({ t, k: 'off' }); return; }
+      const q = nearest(h.def, h.bx, h.by); if (q) { q.job = 'defuse'; if (FD(q.x, q.y, h.bx, h.by) > H.touch * 0.5) go(q, h.bx, h.by); }
+    }
+  }
+  // One whole point of Horn Run, start to finish (the manager's own kind of point; the 3D game drives it tick by tick instead).
+  PB.hornPoint = function (A, B, planA, planB, rand, field, att) {
+    const X = PB.pointInit(A, B, planA, planB, field); PB.hornInit(X, att);
+    PB.pointRun(X, rand); const r = PB.pointEnd(X, rand); r.horn = X.horn; return r;
   };
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
   PB.simulatePoint = function (A, B, planA, planB, rand, field) {

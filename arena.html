@@ -69,6 +69,12 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 @media (max-width:560px){#radar{top:calc(max(8px,env(safe-area-inset-top)) + 52px)}}
 #call{top:64px;left:50%;transform:translateX(-50%);background:var(--them);border:3px solid #fff;border-radius:10px;padding:6px 12px;font:400 14px/1 "Bungee","Arial Black",sans-serif;white-space:nowrap}
 #dead[hidden],#lockhint[hidden]{display:none}
+#horn{top:calc(max(8px,env(safe-area-inset-top)) + 46px);left:50%;transform:translateX(-50%);background:rgba(20,23,26,.78);border:3px solid var(--ink);border-radius:10px;padding:6px 12px 7px;font:400 13px/1 "Bungee","Arial Black",sans-serif;white-space:nowrap;text-align:center;color:#fff}
+#horn[hidden]{display:none}
+body.hornmode #dead,body.hornmode #call{top:112px}
+#horn div{height:7px;margin-top:5px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden}
+#horn i{display:block;height:100%;transform-origin:left;background:var(--gold)}
+#horn.you i{background:var(--you)}#horn.them i{background:var(--them)}
 #lockhint{white-space:normal;text-align:center;max-width:92vw;font-size:14px}
 #m-diag{font:700 13px/1.2 "Barlow Condensed",sans-serif;color:#7b7f84}
 #m-diag:empty{display:none}
@@ -91,6 +97,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <div class="hud" id="dead" hidden>OUT · WATCHING</div>
 <canvas class="hud" id="radar" hidden></canvas>
 <div class="hud" id="call" hidden></div>
+<div class="hud" id="horn" hidden><span></span><div><i></i></div></div>
 <div class="hud" id="lockhint" hidden>CLICK TO AIM</div>
 <div id="stick"><i></i></div>
 <div id="fire">FIRE</div>
@@ -99,6 +106,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <div class="sheet" id="menu">
   <div class="box">
     <div class="eye" id="m-team">IN THE GAME · 3D</div>
+    <div class="chips" id="m-mode"></div>
     <div class="chips" id="m-map"></div>
     <div class="chips" id="m-size"></div>
     <div class="chips" id="m-wx"></div>
