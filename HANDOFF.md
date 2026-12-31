@@ -39,7 +39,7 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 - **HQ is a dashboard.** No players, staff or team rating there.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
-- **Real limits.** One star skill a player, the other two lower. Nothing (camp, drills, gear) gets round a limit. Players are matched to spots, and learn a new one by playing it.
+- **Real limits.** One star skill a player, the other two lower. Camp and drills stop at a limit. Gear goes on top, past 100: that is the point of gear. Players are matched to spots, and learn a new one by playing it.
 - Matches need real line of sight. Players stay behind bunkers.
 - Computer version uses the whole screen with its own layout. Phone version is upright; the 3D match should play sideways.
 - Look: "Poster ink" (bold ink outlines, cream, gold).

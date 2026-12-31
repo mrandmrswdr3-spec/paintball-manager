@@ -200,7 +200,7 @@
     const F = C.field || PB.FIELD0, d = Math.abs(s.y - g.y) * F.len;
     // Accuracy: long shots lean on it hard, close shots much less.
     const mix = clamp(0.1 + 1.8 * d, 0.25, 1.3);
-    let p = 0.0226 + 0.08 * clamp(50 + (s.st.acc - 50) * mix, 1, 115) / 99;
+    let p = 0.0226 + 0.08 * clamp(50 + (s.st.acc - 50) * mix, 1, PB.TOP) / 99;
     p *= clamp(1.35 - 0.9 * d, 0.5, 1.3);
     const angle = !s.moving && Math.abs(s.x - g.x) > 0.15 && d < 0.3;
     const T = PB.TUNE, tw = C.tw, com = C.com;
@@ -507,7 +507,7 @@
     const score = [0, 0];
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     // Stamina decides how much of that a player actually feels, and the Front feels the most.
-    const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
+    const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     while (score[0] < 2 && score[1] < 2) {
       const k = points.length;
       const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field);
@@ -519,13 +519,13 @@
   // plan between points.
   PB.simPointK = function (A, B, planA, planB, rand, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
-    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
+    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field);
   };
   // The same k-th point, but opened for a coach: returns the paused-able state instead of a finished point.
   PB.pointInitK = function (A, B, planA, planB, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
-    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, 99), acc: clamp(x.acc - f, 1, 99) }); }) : T;
+    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
     if (opts && opts.openA) PB.setOpens(X, 0, opts.openA);
     return X;
@@ -695,6 +695,7 @@
     return out;
   };
   PB.ROLE_BONUS = 4;
+  PB.TOP = 150;
   /* Learning a spot (12/30): every match played somewhere new makes him more at home there. After LEARN matches it is his
      spot, worth the full bonus. An old spot is half remembered, so going back is quicker. */
   PB.LEARN = 8;
@@ -716,9 +717,8 @@
   PB.sizePay = n => n === 10 ? 2.75 : n === 7 ? 2 : n === 5 ? PB.FIVE_PRIZE : 1;   // bigger events cost more to enter and pay more
   PB.oddsRuns = n => n === 10 ? 14 : n === 7 ? 30 : 120;                            // big teams take longer to play out, so fewer trial matches behind each win chance
 
-  // Gear helps a developing player in full and a top one a little: it can close part of the gap to 99, never all of it,
-  // so a weak skill still shows (12/30; before this the best gear put every stat of every player at 99).
-  PB.withGear = (v, add) => add <= 0 ? v + add : v + Math.min(add, Math.max(0, 99 - v) * add / (add + 25));
+  // A player tops out at 97, but gear, his spot and his mood go on top of that and past 100. That is the point of gear
+  // (his call 12/30). This only stops a runaway number.
   // mk: the team marker this player is carrying, or nothing for a rental.
   // on: which later stats are unlocked for this team ({ str, tw, com }). A stat that is off is left out, which the
   // match engine reads as neutral.
@@ -730,9 +730,9 @@
     on = on || {};
     if (on.str && m.spd < 0) m.spd = Math.round(m.spd * clamp(1 - 1.6 * rel(p.str), 0.2, 1.8));   // Strength: heavy gear slows a strong player less
     const out = {
-      spd: clamp(PB.withGear(p.spd + c - hurt('spd'), gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd) + b, 1, 99),
-      acc: clamp(PB.withGear(p.acc + c - hurt('acc'), PB.labLv(gear, 'mark') + m.acc) + b, 1, 99),
-      sta: clamp(PB.withGear(p.sta + c - hurt('sta'), gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta) + b, 1, 99),
+      spd: clamp(p.spd + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd + b, 1, PB.TOP),
+      acc: clamp(p.acc + c - hurt('acc') + PB.labLv(gear, 'mark') + m.acc + b, 1, PB.TOP),
+      sta: clamp(p.sta + c - hurt('sta') + gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta + b, 1, PB.TOP),
       rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
     };
     ['spd', 'acc', 'sta'].forEach(k => { out[k] = Math.round(out[k]); });

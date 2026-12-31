@@ -902,7 +902,7 @@ function human(dt) {
     const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
     // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on: it lands
     // there at two metres or at thirty. Past that, each ball wanders (less with Accuracy, more on the run) and drops.
-    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 99) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1) * (1 + 2.2 * Math.pow(1 - air, 1.5)), dist = aimDist(dir);
+    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 150) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1) * (1 + 2.2 * Math.pow(1 - air, 1.5)), dist = aimDist(dir);
     const far = 1 + Math.max(0, dist - 15) / 25;                             // past 15 m a paintball starts to wander: at 40 m it is twice as wild
     const wob = () => (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) * sd * far * dist;   // roughly bell-shaped: most balls near the middle, a few well wide
     const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, dist); aim.x += wob(); aim.y += wob(); aim.z += wob();

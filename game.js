@@ -482,7 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Scouts show a recruit\'s limits and say what they saw.' },
+    { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Gear counts in full and can take a player past 100. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
@@ -863,9 +863,9 @@
   function statRows(p, eff, opts) {
     opts = opts || {};
     return '<div class="stats">' + ['spd', 'acc', 'sta'].map(k => {
-      const base = p[k], total = eff ? eff[k] : base, bonus = Math.max(0, total - base);
+      const base = p[k], total = eff ? eff[k] : base, bonus = Math.max(0, total - base), sc = 100 / Math.max(100, total);   // gear can take him past 100: the bar still fits
       const train = '<span></span>';
-      return `<div class="stat ${opts.them ? 'them' : ''}">${opts.them ? `<span title="${STAT_LONG[k]}">${STAT[k]}</span>` : `<button class="statk" data-act="info" data-k="${k}" aria-label="${STAT_LONG[k]}: what it does">${STAT[k]}</button>`}<span class="track"><span class="fill" style="width:${Math.min(base, total)}%"></span><span class="bonus" style="width:${bonus}%"></span></span><span class="v">${total}</span>${train}</div>`;
+      return `<div class="stat ${opts.them ? 'them' : ''}">${opts.them ? `<span title="${STAT_LONG[k]}">${STAT[k]}</span>` : `<button class="statk" data-act="info" data-k="${k}" aria-label="${STAT_LONG[k]}: what it does">${STAT[k]}</button>`}<span class="track"><span class="fill" style="width:${Math.min(base, total) * sc}%"></span><span class="bonus" style="width:${bonus * sc}%"></span></span><span class="v">${total}</span>${train}</div>`;
     }).join('') + '</div>';
   }
   const lb = w => w.toFixed(1) + ' lb';
