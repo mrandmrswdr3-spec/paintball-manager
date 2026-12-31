@@ -35,9 +35,11 @@ async def main():
                         if el and await el.is_visible(): await el.click()
             await clr()
             await pg.click('[data-tab=team]'); await pg.wait_for_timeout(300); await clr(); await clr()
-            await pg.evaluate("document.querySelector('.rtab').scrollIntoView()"); await pg.wait_for_timeout(300); await pg.screenshot(path='/home/claude/game3d/r-roster.png')
-            await pg.evaluate("document.querySelector('.rtab .rrow:nth-child(3)').click()"); await pg.wait_for_timeout(300); await pg.screenshot(path='/home/claude/game3d/r-roster2.png')
+            await pg.screenshot(path='/home/claude/game3d/r-team.png')
+            await pg.evaluate("document.querySelector('.tallrow').scrollIntoView()"); await pg.wait_for_timeout(200); await pg.screenshot(path='/home/claude/game3d/r-day.png')
+            small=await pg.evaluate("[...document.querySelectorAll('.tname b,.tcell')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)"); print('cut off',small)
             over=await pg.evaluate("document.querySelector('#view').scrollWidth>document.querySelector('#view').clientWidth+2"); print('sideways overflow',over)
+            await pg.set_viewport_size({'width':1440,'height':900}); await pg.reload(); await pg.wait_for_timeout(700); await clr(); await pg.click('[data-tab=team]'); await pg.wait_for_timeout(300); await clr(); await pg.screenshot(path='/home/claude/game3d/r-desk.png')
             print('errors',errs)
             await b.close()
     finally:

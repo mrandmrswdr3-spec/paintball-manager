@@ -18,10 +18,25 @@ const KIND=['L','L','C','L','L','S','L','L','T','L','L','G'];
 const play=()=>{for(let i=0;i<60&&S().tour&&!S().tour.done;i++){tips();g.click('[data-tab=events]');tips();const b=g.d.querySelector('[data-act=sim]');if(!b)break;b.click();if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();}};
 {let st=S();st.trophies=[1,1,1,0,0,0];st.unlocked=3;st.cash=40000;st.week=3;st.day=2;reboot(st);tips();st=S();st.lg.wk=1;st.day=2;st.week=3;reboot(st);tips();
  ok(!g.has('#weekstrip')&&g.has('#todayhq')&&/Today is Tuesday/.test(g.text())&&/Season standings/.test(g.text()),'HQ says what day it is and shows the league table; the week card is gone');
- g.click('[data-tab=team]');tips();ok(g.has('#teamday')&&g.d.querySelectorAll('#teamday [data-act=day-do]').length===3&&/Today is Tuesday/.test(g.text()),'Team says what day it is and offers Train, Work, Rest');
- {const c=S().cash,id=S().players[0].id;g.click('[data-act=sq-tap][data-id="'+id+'"]');tips();ok(g.has('.sqbar [data-act=focus]'),'tapping a player on the field opens his day');g.click('.sqbar [data-act=focus][data-id="'+id+'"][data-k="sta"]');tips();ok(S().focus[id]==='sta','his training focus is kept');g.click('.sqbar [data-act=pin][data-id="'+id+'"][data-j="rest"]');tips();ok(S().pin[id]==='rest','one player can be set differently for the day');ok(g.has('details.byhand [data-act=job]')&&g.has('details.byhand [data-act=runday]'),'the by-hand list is on the Team page');ok(g.has('.sqflag'),'every player on the field carries a flag');
-  g.click('#teamday [data-act=day-do][data-k=work]');tips();const z=S();ok(z.day===3&&z.cash>c&&!Object.keys(z.pin||{}).length&&/Today is Wednesday/.test(g.text()),'Work spends the day: money in, now Wednesday, the one-day setting is cleared');
-  let r=S();r.day=2;reboot(r);tips();}
+ g.click('[data-tab=team]');tips();ok(g.has('#teamday')&&['train','work','rest'].every(k=>g.has('#teamday [data-act=day-all][data-k='+k+']'))&&/Today is Tuesday/.test(g.text()),'Team says what day it is and can set everyone at once');
+ {const ps=S().players,a=ps[0].id,b=ps[1].id,c=ps[2].id,cell=(id,j)=>'#teamday [data-act=job][data-id="'+id+'"][data-j='+j+']',on=(id,j)=>g.d.querySelector(cell(id,j)).getAttribute('aria-pressed')==='true';
+  ok(g.d.querySelectorAll('#teamday .trow:not(.thead)').length===ps.length&&!g.has('.rtab')&&!g.has('details.byhand')&&!g.has('.sqday'),'one row a player, and the three older ways to set a day are gone');
+  ok(g.d.querySelectorAll('#teamday .tcell u').length===ps.length*4&&!/\bfull\b/i.test(g.d.querySelector('#teamday').textContent),'every stat and health has a number and a bar, never "full"');
+  ok(!g.has('.tcell.coach')&&!g.has('[data-act=day-all][data-k=coach]'),'no coach hired, no advice');
+  g.click('#teamday [data-act=day-all][data-k=work]');tips();g.click(cell(a,'sta'));tips();g.click(cell(b,'acc'));tips();g.click(cell(c,'acc'));tips();g.click(cell(c,'rest'));tips();
+  ok(on(a,'sta')&&on(b,'acc')&&on(c,'rest')&&S().day===2,'a tap picks what he does, and nothing has run yet');
+  const cash=S().cash,h=S().players[2].health;g.click('#teamday [data-act=runday]');tips();const z=S();
+  ok(z.day===3&&z.cash>cash&&/Today is Wednesday/.test(g.text()),'Run spends the day: workers are paid, now Wednesday');
+  ok(on(a,'sta')&&on(b,'acc'),'his picks are still there the next day');ok(on(c,'acc')&&z.players[2].health>=h,'a rest lasts one day, then he is back on what he was doing');
+  g.keep();g=boot();tips();g.click('[data-tab=team]');tips();ok(on(a,'sta')&&on(b,'acc'),'and after closing the game');
+  let q=S();q.hired=Object.assign({},q.hired,{coach:2});q.staff=Object.assign({},q.staff,{coach:2});q.players[0].health=40;q.players[1].spd=97;q.players[1].health=90;q.jobs[b]='spd';const cash2=q.cash;reboot(q);tips();g.click('[data-tab=team]');tips();
+  ok(g.d.querySelectorAll('#teamday .tcell.coach').length===ps.length,'a coach marks one thing for every player, bench too');ok(g.d.querySelector(cell(a,'rest')).classList.contains('coach'),'and rests a tired one');
+  ok(g.d.querySelector(cell(b,'spd')).disabled&&/97/.test(g.d.querySelector(cell(b,'spd')).textContent),'a stat at the top shows its number and cannot be picked');
+  g.click('#teamday [data-act=day-all][data-k=coach]');tips();ok([...g.d.querySelectorAll('#teamday .tcell.coach')].every(x=>x.getAttribute('aria-pressed')==='true')&&S().day===3,'Coach sets the whole team to his picks without spending the day');
+  g.click(cell(a,'work'));tips();ok(on(a,'work'),'and one can still be changed');
+  q=S();q.jobs[b]='spd';reboot(q);tips();g.click('[data-tab=team]');tips();g.click('#teamday [data-act=runday]');tips();ok(S().jobs[b]==='work'&&S().players[1].spd===97,'nobody spends a day training a stat that is at the top');
+  if(g.has('[data-act=drill-open]')){g.click('[data-act=drill-open]');ok(g.d.querySelectorAll('[data-act=day-drill]').length===3,'a drill can still be played for the bonus')}else throw new Error('FAIL: no drill offered');
+  }{let r=S();r.day=2;reboot(r);tips();}
  g.click('[data-tab=events]');tips();ok(g.has('#daybar'),'the week runs along the top of Events');
  g.click('[data-tab=events]');tips();
  {const x=g.text();ok(x.indexOf('Enter which division?')>=0&&x.indexOf('Enter which division?')<x.toLowerCase().indexOf('size for league'),'the division is picked on the tournament; no size row at the top');}

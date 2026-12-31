@@ -554,6 +554,27 @@ body.desk #teamday .dayrow{max-width:600px}
 body.desk #teamday .seg{max-width:560px}
 .daybtn{min-height:88px;padding:8px 4px}
 .daybtn .pic{font-size:28px}
+/* Team page: one row a player, tap what he does today */
+.tallrow{display:flex;gap:6px;align-items:center}.tallrow>span{font:700 15px/1 var(--cond)}
+.tall{flex:1;min-width:0;min-height:44px;padding:0 2px;border:3px solid var(--ink);border-radius:10px;background:#fff;font:400 13px/1 var(--display);text-transform:uppercase}
+.tall.gold{background:var(--gold)}.tall:disabled{opacity:.5}
+#teamday{padding-left:10px;padding-right:10px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,48px);gap:4px;align-items:center;padding:5px 0;border-top:1.5px solid rgba(20,23,26,.14)}
+.trow.on{background:rgba(242,183,5,.22);border-radius:8px}
+.trow.thead{border-top:0;padding:0 0 5px;font:700 14px/1 var(--cond);color:var(--ink2);text-align:center}.trow.thead span:first-child{text-align:left}
+.tname{min-width:0;min-height:44px;padding:0;border:0;background:none;text-align:left;display:grid;align-content:center;gap:2px}
+.tname b{font:700 16px/1.1 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tname small{font:500 12.5px/1.2 var(--body);color:var(--ink2);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.tcell{height:46px;min-width:0;padding:0 5px;border:2.5px solid #cfc7b2;border-radius:9px;background:#fff;color:var(--ink);font:700 18px/1 var(--cond);font-variant-numeric:tabular-nums;display:grid;gap:5px;align-content:center;justify-items:center}
+.tcell:disabled{color:var(--ink);cursor:default}
+.tcell i{display:block;width:100%;height:8px;border:1.5px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.tcell u{display:block;height:100%;background:var(--gold)}.tcell.hp u{background:#6fb53a}.tcell.low u{background:var(--bad)}
+.tcell.low{color:var(--bad);border-color:var(--bad)}
+.tcell[aria-pressed="true"]{background:var(--you);border-color:var(--ink);color:#fff}
+.tcell.coach{box-shadow:0 0 0 3px var(--gold)}
+.tkey{display:flex;align-items:center;gap:10px;font:600 14px/1.2 var(--body)}.tkey i{width:18px;height:14px;border-radius:5px;box-shadow:0 0 0 3px var(--gold);margin-left:4px}
+.trun{display:grid;gap:4px;justify-items:center}.trun small{font:700 15px/1 var(--cond);letter-spacing:.02em;text-transform:none}
+body.desk .trow{grid-template-columns:minmax(0,1fr) repeat(5,68px);gap:7px}
 </style>
 </head>
 <body>
