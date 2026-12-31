@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 124.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 127.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -63,15 +63,15 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 
 Roll back by releasing the earlier commit again. A roll-back does not undo a changed save.
 
-## Decided 12/30, not built
-- **Staff:** you recruit better people. Nobody is trained into a new title: a volunteer parent stays one. Still to work out: courses today do change the title, and State level in season one only offers level 1 people.
-- **State League:** winning the County Open also gets you in, as well as a top-two finish in the season.
-- **New charges:** paint and travel first. Training, upkeep, medical and merchandise stock come later, not all at once.
-  - **Travel style:** economy or first class. First class lets players rest; it can move mood.
-  - **Paint quality:** low-quality paint can break in the marker, fly less true, or bounce off without breaking. Good paint costs more.
+## Decided 12/30
+- **Staff (not built):** you recruit better people. Nobody is trained into a new title: a volunteer parent stays one. Still to work out: courses today do change the title, and State level in season one only offers level 1 people.
+- **State League (built, 127):** winning the County Open gets you in at the end of that week, as well as a top-two finish. The old season stops and a State one starts.
+- **Travel (built, 127):** State Cup and up. Economy is 5% of the top prize and changes nothing. First class is three times that and is exactly one rest day for everyone. No travel for league matches, challenges or hosting.
+- **Paint (built, 127):** opens with the Gateway Open win; before that, play and cost are unchanged. It is stock in the Gear room, bought by the case and used up by shots, never a charge per tournament. Practice paint is free and unlimited so a broke team can play. Standard bounces now and then. Optional rebuy. Numbers are in `PB.PAINT`.
+- **Other charges** (training, upkeep, medical, merchandise stock) come later, not all at once.
 
 ## Open: waiting on the owner
-- **Paint and travel:** his yes on prices and on how the choice is made (see Decided, not built).
+- **How hard computer players shoot** (saves or burns paint): one team setting, or one per player. Pick given: one team setting.
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
 
 ## Not checked by a person

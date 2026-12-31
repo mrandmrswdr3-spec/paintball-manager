@@ -482,6 +482,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 81, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Set Rebuy and it restocks itself.' },
+    { v: 80, t: 'Travel', d: 'The State Cup and up now cost travel. Economy gets you there. First class is a rest day for the whole team. Pick it at the top of Events.' },
+    { v: 79, t: 'A new way into the State League', d: 'Win the County Open and you are in the next week. A top two finish still works too.' },
     { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Gear counts in full and can take a player past 100. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
@@ -665,6 +668,7 @@
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
     { k: 't3', n: 'Staff and sponsors', when: 'Win the State Cup', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(2) || won(3) || inDiv(3) },
+    { k: 'paint', n: 'Paint', when: 'Win the Gateway Open', gives: 'Pick the paint your team shoots and keep it in stock.', ok: () => stepPast(stepBy('gate')) },
     { k: 't4', n: 'The big build', when: 'Win the Champions Series', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => stepWon('champs') || won(5) },
     { k: 't5', n: 'Seasons', when: 'Win the World Cup', gives: 'A cup for the trophy case and a new, tougher season with bigger prizes.', ok: () => won(5) }
   ];
@@ -721,7 +725,7 @@
     if (!S || S.ob) return;
     if (!S.ach) baselineAch();
     ACH.forEach(a => { if (S.ach[a.k] == null && a.ok()) { S.ach[a.k] = S.week || 1; S.cash += a.r; tally('ach', a.r); book('in', 'Achievements', a.n, a.r); ui.toasts.push(a.k); } });
-    checkLad();
+    checkLad(); paintGift();
   }
   function achCard() {
     const got = ACH.filter(a => S.ach && S.ach[a.k] != null).length;
@@ -748,7 +752,8 @@
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
     pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
     books: { t: 'The books', d: ['Profit and loss: revenue, less what it cost to earn it (cost of goods sold: the food, entry fees, putting on your own event), less what it cost to run the team (expenses), is net profit.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
-    league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
+    paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.'] },
+    league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
     food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
     complex: { t: 'Your complex', d: ['Buildings take real time to finish. Each builder does one job at a time.', 'This is the home field you play on in 3D.', 'Seating brings more fans for every win and sets the crowd when you host.', 'The field, the food stand, the gym and the pro shop each pay their own way.'] }
@@ -834,7 +839,46 @@
   const stepOpen = st => (((S.trophies || [])[st.after] > 0) || stepPast(st)) && (!st.needs || stepPast(stepBy(st.needs)));
   const stepFee = st => Math.round(st.fee * PB.sizePay(st.n) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
   const stepPrize = st => Math.round(st.prize * PB.sizePay(st.n));
-  const stepWhy = st => !stepOpen(st) ? 'Win the ' + (st.needs && !stepPast(stepBy(st.needs)) ? stepBy(st.needs).name : PB.TIERS[st.after].name) + ' first' : S.players.length < st.n ? 'Needs ' + st.n + ' players' : !prepping() ? 'On a free day' : st.days > daysLeft() ? 'Needs ' + st.days + ' free day' + (st.days === 1 ? '' : 's') : S.cash < stepFee(st) ? 'Need ' + money(stepFee(st)) : '';
+  const stepWhy = st => !stepOpen(st) ? 'Win the ' + (st.needs && !stepPast(stepBy(st.needs)) ? stepBy(st.needs).name : PB.TIERS[st.after].name) + ' first' : S.players.length < st.n ? 'Needs ' + st.n + ' players' : !prepping() ? 'On a free day' : st.days > daysLeft() ? 'Needs ' + st.days + ' free day' + (st.days === 1 ? '' : 's') : S.cash < stepFee(st) ? 'Need ' + money(stepFee(st)) : S.cash < stepFee(st) + tripCost(tripStep(st)) ? 'Need ' + money(stepFee(st) + tripCost(tripStep(st))) : '';
+  /* Travel (12/30). From the State Cup up you have to get there. Economy is 5% of the top prize and changes nothing; first
+     class is three times that and is a rest day for everyone. Picked once, kept until changed. Short of money, you fly economy. */
+  const TRIP_FROM = 2;
+  const tripFor = (prize, fee) => { const eco = Math.round(prize * 0.05 / 5) * 5, first = S.travel === 'first' && S.cash >= fee + eco * 3; return { c: first ? eco * 3 : eco, first }; };
+  const tripMajor = (i, n) => i < TRIP_FROM ? null : tripFor(PB.TIERS[i].prize, feeFor(i, n)), tripStep = st => st.after < TRIP_FROM ? null : tripFor(st.prize, stepFee(st)), tripCost = t => t ? t.c : 0;
+  function payTrip(t, trip, name) {
+    if (!trip) return;
+    S.cash -= trip.c; tally('fee', trip.c); book('out', 'Travel', name + (trip.first ? ' · first class' : ' · economy'), trip.c); t.trip = trip;
+    if (trip.first) { trip.was = {}; S.players.forEach(p => { trip.was[p.id] = [p.health, p.rested || 0, p.inj ? p.inj.r || 0 : null]; p.health = Math.min(100, p.health + PB.ENERGY.rest); p.rested = (p.rested || 0) + 1; if (p.inj) p.inj.r = (p.inj.r || 0) + 1; }); }
+  }
+  // Backing out: the tickets are refunded, so the rest they bought goes back too.
+  function undoTrip(t) {
+    const r = t.trip; if (!r) return; S.cash += r.c; tally('fee', -r.c); book('in', 'Travel', tierOf(t).name + ' (backed out)', r.c);
+    if (r.was) S.players.forEach(p => { const w = r.was[p.id]; if (!w) return; p.health = w[0]; p.rested = w[1]; if (p.inj && w[2] != null) p.inj.r = w[2]; });
+  }
+  function travelCard() {
+    const open = S.unlocked >= TRIP_FROM; if (!open) return lockBox('Travel', 'Reach the State League');
+    const eco = Math.round(PB.TIERS[TRIP_FROM].prize * 0.05 / 5) * 5, b = (k, n, c, d) => `<button data-act="travel" data-k="${k}" aria-pressed="${(S.travel === 'first' ? 'first' : 'eco') === k}"><b>${n}</b><small>from ${money(c)}<br>${d}</small></button>`;
+    return `<div class="hostrow" id="travelcard"><span class="eyebrow">Travel · State Cup and up</span><div class="hostopts" style="grid-template-columns:1fr 1fr">${b('eco', 'Economy', eco, 'gets you there')}${b('first', 'First class', eco * 3, 'a rest day for all')}</div></div>`;
+  }
+  /* Paint in stock (12/30). S.paint = { std, trn: balls left, use: grade, keep: cases to keep }. Until it opens there is none
+     of this and the match plays as it always has. Out of the paint he picked, the team shoots practice paint. */
+  const paintOn = () => !!S && !!S.paint && rung('paint');
+  const paintNow = () => !paintOn() ? null : S.paint.use !== 'prac' && S.paint[S.paint.use] > 0 ? S.paint.use : 'prac';
+  const paintHit = g => PB.PAINT[g] ? PB.PAINT[g].hit : 0;
+  function paintGift() { if (S.paint || !rung('paint')) return; S.paint = { std: 2 * PB.PAINT_CASE, trn: 0, use: 'std', keep: 0 }; }
+  function buyPaint(g, n) { const P = PB.PAINT[g]; if (!paintOn() || !P || !P.price || !(n > 0) || S.cash < P.price * n) return false; S.cash -= P.price * n; S.paint[g] += n * PB.PAINT_CASE; book('out', 'Paint', P.n + ' paint', P.price * n); return true; }
+  // Rebuy: when the paint in use drops under the cases he wants to keep, buy back up to it, as far as the cash goes.
+  function rebuyPaint() { if (!paintOn()) return; const q = S.paint, P = PB.PAINT[q.use]; if (!q.keep || !P || !P.price) return; const need = Math.ceil((q.keep * PB.PAINT_CASE - q[q.use]) / PB.PAINT_CASE), can = Math.floor(S.cash / P.price); buyPaint(q.use, Math.min(need, can)); }
+  function usePaint(g, balls) { if (!paintOn() || (g !== 'std' && g !== 'trn') || !(balls > 0)) return; S.paint[g] = Math.max(0, S.paint[g] - Math.round(balls)); }
+  const ballsTxt = n => n.toLocaleString('en-US') + ' balls';
+  function paintLine() { if (!paintOn()) return ''; const q = S.paint, g = paintNow(), out = g !== q.use; return `<div class="muted">Paint: <b>${PB.PAINT[g].n}</b>${g === 'prac' ? '' : ' · ' + ballsTxt(q[g]) + ' left'}${out ? ' · <b class="over">out of ' + PB.PAINT[q.use].n.toLowerCase() + '</b>' : ''} <button class="linkbtn" data-act="paint-go">Change</button></div>`; }
+  function shopPaint() {
+    if (!paintOn()) return lockBox('Paint', LADDER.find(r => r.k === 'paint').when);
+    const q = S.paint, row = g => { const P = PB.PAINT[g], on = q.use === g, left = g === 'prac' ? 'Never runs out' : ballsTxt(q[g]);
+      return `<div class="bayrow${on ? ' on' : ''}" data-paint="${g}"><div><b>${P.n}</b> <span class="muted">${left}</span><div class="muted">${P.says}</div></div><div style="display:grid;gap:6px">${on ? '<span class="tag you">In use</span>' : `<button class="btn small ghost" data-act="paint-use" data-k="${g}">Use</button>`}${P.price ? `<button class="btn small" data-act="paint-buy" data-k="${g}" ${S.cash < P.price ? 'disabled' : ''}>Buy · ${money(P.price)}</button>` : ''}</div></div>`; };
+    return `<div class="row"><div class="muted">A case is ${ballsTxt(PB.PAINT_CASE)}.</div>${info('paint')}</div>${['prac', 'std', 'trn'].map(row).join('')}
+      <div class="eyebrow">Rebuy by itself</div><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[0, 1, 3, 5].map(n => `<button data-act="paint-keep" data-n="${n}" aria-pressed="${(q.keep || 0) === n}">${n ? 'Keep ' + n : 'Off'}<small>${n ? (n === 1 ? 'case' : 'cases') : 'buy it yourself'}</small></button>`).join('')}</div>`;
+  }
   const daysLeft = () => (S && !S.tour && S.day <= PB.PREP_DAYS ? PB.PREP_DAYS + 1 - S.day : 0);
   const dayPay = () => S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0);
   const sideOpen = i => i < DAY_COST.length && i <= S.unlocked;
@@ -907,7 +951,7 @@
     'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
     'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
-  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); return o; };
+  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); const pg = paintNow(); if (pg) o.paintA = paintHit(pg); return o; };
   // Innate limits. Off in the early game (until staff open), so first recruits are alike. Each player's ceilings are worked
   // out once from his id (no dice used, so nothing else changes) and stored; nobody already on a team starts above his.
   const potOn = () => !!S && staffOpen();
@@ -1918,7 +1962,7 @@
      Money you spend on things you keep (gear, buildings, partner versions) is not an expense: it leaves the profit
      alone and shows up on the balance sheet. That is the difference between this and the weekly card below. ---- */
   const BK_REV = ['Day jobs', 'Prize money', 'Sponsors', 'Merchandise', 'Complex', 'Hosting', 'Achievements'];
-  const BK_COGS = ['Food cost', 'Entry fees', 'Hosting'];                                   // cost of goods sold: what it cost to earn that revenue (the food, getting into events, putting your own event on)
+  const BK_COGS = ['Food cost', 'Entry fees', 'Travel', 'Paint', 'Hosting'];                                   // cost of goods sold: what it cost to earn that revenue (the food, getting into events, putting your own event on)
   const BK_EXP = ['Staff wages', 'Player signings', 'Player careers', 'Hiring and upgrades', 'Advertising'];   // what it cost to run the team whether or not anything was earned
   const BK_NAME = { 'in:Complex': 'Food stands', 'out:Complex': 'Buildings', 'out:Food cost': 'Food', 'out:Hosting': 'Hosting costs', 'out:Hiring and upgrades': 'Hiring & upgrades' };
   const bkName = (d, c) => BK_NAME[d + ':' + c] || c;
@@ -1975,7 +2019,7 @@
       const P = ['a', 'b', 'y'].includes(ui.lobP) ? ui.lobP : ((S.wk || {}).items || []).length ? 'a' : 'b', now = (S.wk || {}).items || [], lastW = (S.pnl || {}).items || [], ytd = (S.books && S.books.ytd) || {};
       const amt = (d, c) => P === 'a' ? bkSum(now, d, c) : P === 'b' ? bkSum(lastW, d, c) : bkYtd(d, c) + bkSum(now, d, c);
       const cats = d => { const o = []; (P === 'b' ? lastW : now).forEach(x => { if (x.d === d && !o.includes(x.c)) o.push(x.c); }); if (P === 'y') Object.keys(ytd).forEach(k => { const [dd, c] = k.split(':'); if (dd === d && !o.includes(c)) o.push(c); }); return o; };
-      const LOB = [{ n: 'Tournaments', r: ['Prize money'], c: ['Entry fees'] }, { n: 'Day jobs', r: ['Day jobs'], c: ['Player careers'] }, { n: 'Sponsors', r: ['Sponsors'], c: [] },
+      const LOB = [{ n: 'Tournaments', r: ['Prize money'], c: ['Entry fees', 'Travel', 'Paint'], how: 'less entry, travel, paint' }, { n: 'Day jobs', r: ['Day jobs'], c: ['Player careers'] }, { n: 'Sponsors', r: ['Sponsors'], c: [] },
         { n: 'Merchandise', r: ['Merchandise'], c: ['Advertising'], how: 'less adverts' }, { n: 'Food stands', r: ['Complex'], c: ['Food cost'] }, { n: 'Hosting', r: ['Hosting', 'Entry fees'], c: ['Hosting'] }];
       const usedR = [].concat(...LOB.map(l => l.r)), usedC = [].concat(...LOB.map(l => l.c)), sum = (d, list) => list.reduce((a, c) => a + amt(d, c), 0);
       const lines = LOB.map(l => ({ n: l.n, how: l.how, rev: sum('in', l.r), cost: sum('out', l.c) })).filter(l => l.rev || l.cost);
@@ -2169,9 +2213,10 @@
       <div class="cardots">${S.markers.map((x, k) => `<button ${stop(k)} aria-pressed="${k === at}" aria-label="${esc(mkName(x))}"></button>`).join('')}<button ${stop(N)} class="plus" aria-pressed="${at === N}" aria-label="New marker">+</button></div></div>
       <button class="carnav" id="car-next" ${at < N ? stop(at + 1) : 'disabled'} aria-label="Next marker">›</button></div>`;
     // Two pages: the markers, and what the whole team wears. The second needs no marker, so a new team can dress itself.
-    const pages = on => `<div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="bay-seg" data-k="${N ? '' : 'new'}" aria-pressed="${!on}">Markers<small>${N} on the rack</small></button><button data-act="bay-seg" data-k="gear" aria-pressed="${on}">Team gear<small>uniform, shoes, masks</small></button></div>`;
+    const pages = on => `<div class="seg" style="grid-template-columns:repeat(3,1fr)"><button data-act="bay-seg" data-k="${N ? '' : 'new'}" aria-pressed="${!on}">Markers<small>${N} on the rack</small></button><button data-act="bay-seg" data-k="paint" aria-pressed="${on === 'paint'}">Paint<small>${paintOn() ? PB.PAINT[paintNow()].n.toLowerCase() : 'locked'}</small></button><button data-act="bay-seg" data-k="gear" aria-pressed="${on === true}">Team gear<small>uniform, shoes, masks</small></button></div>`;
     const head = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>`;
     if (ui.baySeg === 'gear') return `<div class="bay">${head}${pages(true)}${rung('tg') ? shopGear() : lockBox('Team gear', LADDER.find(r => r.k === 'tg').when)}</div>`;
+    if (ui.baySeg === 'paint') return `<div class="bay">${head}${pages('paint')}${shopPaint()}</div>`;
     const top = head + pages(false) + rack;
     if (seg === 'new') {
       const full = S.markers.length >= PB.MAX_MARKERS;
@@ -2400,6 +2445,12 @@
   function lgAdvance() {
     if (!S.lg) { if (!CLASSIC && (S.trophies[0] || 0) > 0) { lgStart(1); ui.lgNew = 1; } return; }
     const L = S.lg; if (lgKind() === 'L' && L.res[lgMatchNo() - 1] == null) return;      // a league match still to play (a tournament from before the league was finishing)
+    // Winning the County Open is a way into the State League, any week of the season. The old season stops there and a
+    // State one starts; in the last week the season wraps as usual first.
+    if ((S.trophies[1] || 0) > 0 && L.div < 2) {
+      S.unlocked = Math.max(S.unlocked, 2); if (!L.told) cheer('State League!', ['Winning the County Open gets you in.'], '⬆️');
+      if (L.wk < CAL.length) { S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos: lgPos(), w: L.w, l: L.l }).slice(-12); lgStart(L.yr); return; }
+    }
     L.wk++; L.sp = null; L.try = null;
     if (L.wk === CAL.length) L.invite = lgPos() <= 2 || L.wild ? lgGrand() : null;   // top two, or the wild card: the biggest open tournament won this season
     if (L.wk > CAL.length) lgWrap();
@@ -2519,6 +2570,7 @@
   function withdraw() {
     const t = S.tour; if (!canBack(t)) return;
     if (!t.friendly) { const f = t.step ? stepFee(stepBy(t.step)) : feeFor(t.tier, t.n); if (f) { S.cash += f; tally('fee', -f); book('in', 'Entry fees', tierOf(t).name + ' (backed out)', f); } }
+    undoTrip(t);
     S.tour = null; S.last = null;
   }
   // Thirteen in a row: each major, then the steps that follow it.
@@ -2527,14 +2579,15 @@
     const why = stepWhy(st), shut = !stepOpen(st), w = (S.steps || {})[st.id] || 0;
     return `<div class="card ${shut ? 'soft' : ''}" data-step="${st.id}">
       <div class="row"><h3><span class="tnum">${ORDER.indexOf(st.id) + 1}</span>${esc(st.name)}</h3>${shut ? '' : `<span class="tag you">${st.days} day${st.days === 1 ? '' : 's'}</span>`}${w ? `<span class="tag gold">Won ×${w}</span>` : ''}</div>
-      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span></div>`}
+      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span>${tripStep(st) ? ` <span class="tag line">Travel ${money(tripStep(st).c)}</span>` : ''}</div>`}
       <button class="btn ${why ? '' : 'go'} wide" data-act="step" data-id="${st.id}" ${why ? 'disabled' : ''}>${why || 'Enter · ' + money(stepFee(st)) + ' · win ' + money(stepPrize(st))}</button></div>`;
   }
   function enterStep(id) {
     const st = stepBy(id); if (!st || S.tour || stepWhy(st) || !lineupFor(st.n)) return;
-    const fee = stepFee(st); S.cash -= fee; tally('fee', fee); book('out', 'Entry fees', st.name, fee);
+    const trip = tripStep(st), fee = stepFee(st); S.cash -= fee; tally('fee', fee); book('out', 'Entry fees', st.name, fee);
     const tier = Object.assign({}, PB.TIERS[st.after], { rating: st.rating, size: st.size }), f = fieldOf(st.after); f.map = st.map; if (st.map === 'warehouse' || st.map === 'arena') f.wx = 'clear';
     S.tour = { tier: st.after, step: id, n: st.n, field: f, round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, st.size - 1, st.n)), rounds: [], done: false, result: null, champ: '', side: st.days, d0: S.day, sp: stepPrize(st) };
+    payTrip(S.tour, trip, st.name);
     S.last = null; S.dayLog = null; rollRound();
   }
   function chalGo(k) {
@@ -2593,23 +2646,23 @@
     // One team size for the week, picked once. Every entry button below is for that size.
     const sizes = `<div class="hostrow sizepick"><span class="eyebrow">Size for league, hosting, challenges</span><div class="hostopts n4">${PB.SIZES.map(k => { const why = sizeWhy(k); return `<button data-act="ev-n" data-n="${k}" aria-pressed="${nSel === k}" ${why ? 'disabled' : ''}><b>${k} v ${k}</b>${why ? `<small>${why}</small>` : ''}</button>`; }).join('')}</div></div>`;
     const cap = (L ? '' : 'Win one to unlock the next. ') + (prep ? '<b>' + left + ' day' + (left === 1 ? '' : 's') + ' free this week.</b> A tournament uses days.' : '');
-    return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + PB.TIERS.map((t, i) => {
+    return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + (S.unlocked >= TRIP_FROM ? travelCard() : '') + PB.TIERS.map((t, i) => {
 
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, side = prep && sideOpen(i), cost = DAY_COST[i] || 0, shut = !side && (prep || (L && (kind === 'L' || (grand && !invited))));
       const gated = i > 0 && i < GRAND && !majorOpen(i), locked = gated || (L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked);
       const few = side && cost > left, win = n => (side ? sidePrize(i, n) : prizeOf(i, n));
-      const btn = n => { const poor = S.cash < feeFor(i, n), no = sizeWhy(n);
-        return `<button class="btn ${locked || no ? '' : 'go'}" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || shut || few || no ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(feeFor(i, n)) : 'win ' + money(win(n))}</small></button>`; };
+      const btn = n => { const need = feeFor(i, n) + tripCost(tripMajor(i, n)), poor = S.cash < need, no = sizeWhy(n);
+        return `<button class="btn ${locked || no ? '' : 'go'}" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || shut || few || no ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(need) : 'win ' + money(win(n))}</small></button>`; };
       const door = shut ? `<button class="btn wide" disabled>${prep ? (grand ? 'Finals week only' : 'Not open to you yet') : 'Not this week'}</button>` : few ? `<button class="btn wide" disabled>Needs ${cost} free days</button>` : `<div class="eyebrow">Enter which division?</div><div class="doors">${PB.SIZES.map(btn).join('')}</div>`;
       return `<div class="card ${locked ? 'soft' : ''}">
         <div class="row"><h3><span class="tnum">${ORDER.indexOf(i) + 1}</span>${esc(t.name)}</h3>${!locked && cost && prep ? `<span class="tag you">${cost} day${cost === 1 ? '' : 's'}</span>` : ''}${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
-        <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}</div>
+        <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}${tripMajor(i, nSel) ? ' · Travel ' + money(tripMajor(i, nSel).c) : ''}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
         ${L && i === GRAND - 1 && lgGrand() != null ? (L.wild ? '<div><span class="tag gold">Wild card won this season</span></div>' : '<div><span class="tag gold">Wild card</span> Win it this season and you are invited to the ' + esc(PB.TIERS[lgGrand()].name) + '.</div>') : ''}
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
         ${locked ? `<button class="btn wide" disabled>${gated ? 'Win the ' + esc(TSTEPS.filter(x => x.after === i - 1 && !stepPast(x))[0].name) + ' first' : grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : door}</div>`
     + TSTEPS.filter(x => x.after === i).map(stepCard).join('');
-    }).join('') + sizes + hostCard() + chalCard();
+    }).join('') + (S.unlocked >= TRIP_FROM ? '' : travelCard()) + sizes + hostCard() + chalCard();
   }
 
   function lastCard() {
@@ -2674,6 +2727,7 @@
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
         ${fld ? '<div class="muted">Field: ' + fieldLine(fld) + '</div>' : ''}
+        ${paintLine()}
         <div style="text-align:center">${habit}</div>
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
         <div class="planrow">${plans}</div>
@@ -2681,7 +2735,7 @@
           ? `${fmtN() <= 5 ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button>` : `<div class="muted" style="text-align:center">${t.live.sa}–${t.live.sb} so far</div>`}<button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
           : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button>${fmtN() <= 5 ? '<button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>' : ''}`}
         ${!S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
-        ${canBack(t) ? `<button class="btn ghost wide" data-act="withdraw">Back out · ${t.friendly ? 'nothing lost' : 'entry fee back'}, day${t.side === 1 ? '' : 's'} kept</button>` : ''}
+        ${canBack(t) ? `<button class="btn ghost wide" data-act="withdraw">Back out · ${t.friendly ? 'nothing lost' : (t.trip ? 'entry and travel back' : 'entry fee back')}, day${t.side === 1 ? '' : 's'} kept</button>` : ''}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -3020,11 +3074,13 @@
     if (i > 0 && i < GRAND && !majorOpen(i)) return;
     if (!side) { if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
       else if (i > S.unlocked) return; }
-    if (S.cash < feeFor(i, n) || S.tour || sizeWhy(n) || !lineupFor(n)) return;
+    const trip = tripMajor(i, n);
+    if (S.cash < feeFor(i, n) + tripCost(trip) || S.tour || sizeWhy(n) || !lineupFor(n)) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     if (TIER_MAP[i]) S.tour.field.map = TIER_MAP[i];
     if (side) { S.tour.side = side; S.tour.sp = sidePrize(i, n); S.tour.d0 = S.day; }
+    payTrip(S.tour, trip, tier.name);
     S.last = null; S.dayLog = null; S.lastTier = i;
     rollRound();
   }
@@ -3075,6 +3131,7 @@
       label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
+      paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0 } : null,
       opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
     try { localStorage.removeItem(A_RESULT); localStorage.setItem(A_MATCH, JSON.stringify(pack)); } catch (e) { return; }
     save();
@@ -3091,6 +3148,7 @@
       if (decided(m) || !p) return;
       const w = p.w ? 0 : 1;
       m.points.push({ winner: w, frames: [], shots: [], outs: (Array.isArray(p.outs) ? p.outs : []).filter(o => o && ok(o.who) && ok(o.by)).map(o => ({ t: 0, who: o.who, by: o.by })) });
+      usePaint(p.pg, Math.min(50000, p.used | 0));
       m.score[w]++; lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; if (PB.PLANS[p.opp]) lv.lastOpp = p.opp;
     });
     delete lv.mid;
@@ -3129,11 +3187,11 @@
     const t = S.tour, lv = t.live;
     if (!lv.cur) {
       const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
-      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice(), you: auto || you == null ? null : you };
+      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice(), you: auto || you == null ? null : you, pg: paintNow() };
       save();
     }
     const cur = lv.cur; if (auto) cur.auto = true;
-    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null }), lv.k);
+    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null, paintA: paintHit(cur.pg) }), lv.k);
     const pt = { X, rng, planA: cur.plan, planB: cur.opp, frames: X.frames, shots: X.shots, outs: X.outs, winner: -1, said: [], asks: 0, seen: 0 };
     m.points.push(pt);
     runLive(m, opp, pt);
@@ -3158,7 +3216,7 @@
     const lv = S.tour.live, cur = lv.cur, X = pt.X;
     const res = PB.pointEnd(X, pt.rng);
     pt.winner = res.winner; pt.reason = res.reason; pt.left = res.left; pt.waiting = false; pt.X = null; indexPt(pt);
-    m.score[pt.winner]++;
+    m.score[pt.winner]++; usePaint(cur.pg, pt.shots.filter(x => x.from < X.n).length * PB.PAINT_BURST);
     lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = cur.opp; lv.cur = null;
     if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); } else save();
   }
@@ -3316,6 +3374,7 @@
         else if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
         if (t.host || t.friendly || t.step) { /* nothing */ }
+        else if (lg() && t.tier === 1 && lg().div < 2) { lg().told = 1; cheer('State League!', ['Winning the County Open gets you in.', 'You start there next week.'], '⬆️'); }
         else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; else if (t.tier === GRAND - 1 && lgGrand() != null && !lg().wild) { lg().wild = 1; t.wild = lgGrand(); cheer('Wild card!', ['You are invited to the ' + esc(PB.TIERS[t.wild].name), 'in finals week, wherever you finish in the league.'], '🎟️'); } }      // with the league on, divisions move you up, and a grand title makes it certain
         else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
@@ -3351,6 +3410,7 @@
       if (moodOn()) p.mood = PB.clamp(p.mood + (m.won ? 2 : -1), 0, 100);
       if (R() < (m.won ? 0.6 : 0.35) + 0.1 * PB.eLv(S.staff.coach)) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97 && R() < potK(p, k)) { p[k]++; growth.push({ name: p.name, stat: k }); } }
     });
+    rebuyPaint();
     S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn, hurt };
     save();
   }
@@ -3694,6 +3754,11 @@
       case 'single': singleGo(); break;
       case 'step': enterStep(d.id); break;
       case 'withdraw': withdraw(); break;
+      case 'travel': S.travel = d.k === 'first' ? 'first' : 'eco'; break;
+      case 'paint-go': go('shop'); ui.baySeg = 'paint'; break;
+      case 'paint-use': if (!paintOn() || !PB.PAINT[d.k]) return; S.paint.use = d.k; rebuyPaint(); break;
+      case 'paint-buy': if (!buyPaint(d.k, 1)) return; break;
+      case 'paint-keep': if (!paintOn()) return; S.paint.keep = [0, 1, 3, 5].includes(+d.n) ? +d.n : 0; rebuyPaint(); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;

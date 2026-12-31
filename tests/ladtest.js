@@ -17,7 +17,7 @@ const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 g.click('[data-tab=hq]');
 ok(/Next unlock/.test(g.text())&&/Time outs/.test(g.text())&&/Win your first match/.test(g.text()),'HQ shows the next rung: Time outs, win your first match');
 g.click('[data-act=lad-toggle]');
-ok(g.d.querySelectorAll('.rung').length===10&&g.d.querySelectorAll('.rung.ok').length===1&&g.d.querySelectorAll('.rung.nx').length===1,'See all lists 10 rungs: one done, one next');
+ok(g.d.querySelectorAll('.rung').length===11&&g.d.querySelectorAll('.rung.ok').length===1&&g.d.querySelectorAll('.rung.nx').length===1,'See all lists 11 rungs: one done, one next');
 g.click('[data-act=runweek]');g.click('[data-tab=events]');
 ok(/Home turf/.test(g.text())&&!/rain|wind|Hot day|Cold/i.test(g.d.querySelector('#view .card').textContent),'before the County Open every event is on the home field in clear weather');
 ok(g.d.querySelector('[data-act=ev-n][data-n="5"]').disabled&&/needs 5 players|win the State Cup/.test(g.d.querySelector('[data-act=ev-n][data-n="5"]').textContent),'the 5 v 5 size says what unlocks it');

@@ -1102,3 +1102,10 @@ RULES HE SET 12/29:
   - Spots: Front = Speed, Mid = Stamina, Back = Accuracy (PB.fitBonus, up to 5 either way). Eight matches at a new spot make it his main one (PB.playSpot, p.sp); the old one stays half learned.
   - Scouts: a recruit shows today / a range for his limit and a line from the scout. Level 1 wide and small talk, level 2 names the skill, level 3 up narrow, with the weak skill and the best spot. No scout: "?".
   - Checked by simulation (1,500 matches a line at 3 v 3, 400 at 5 v 5), all-97 team with top gear at the World Cup: 3 v 3 56% before, 65% after; 5 v 5 about 57% before, 73% after. Easier at the top, because gear now counts. Rivals have no stat gear of their own: he chose to leave them alone for now and see how it feels.
+
+## 12/30: State League door, travel, paint in stock (v127)
+- State League: County Open win, applied in lgAdvance (also for teams that had already won it). Week 12 wraps the season first.
+- Travel: tripMajor / tripStep / payTrip / undoTrip. S.travel is 'first' or economy; short of money falls back to economy.
+- Paint: PB.PAINT, S.paint = { std, trn, use, keep }. Opens with two free cases of standard. Even teams, 8,100 matches a grade: no paint rule 51.0% wins, practice 42.0, standard 48.8, tournament 53.7.
+- Use: a 3 v 3 sim match is about 380 balls at five balls a shot (10 v 10 about 1,800). In 3D a teammate's shot is one ball and yours count one by one: a scripted point with the trigger held used 431.
+- Prices $120 and $240 a case are first guesses. Tests: painttest.js; pictures: paint1.py. los5.js fails without /tmp/engine.prelos.js, an old file that is not in the repo.
