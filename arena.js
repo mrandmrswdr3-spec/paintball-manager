@@ -29,6 +29,10 @@ const SKILL = [
   { aim: 5.0, react: 2, out: [4, 6], in: [3, 5], supp: 4, duck: 0.55, flank: 3 },
   { aim: 7.0, react: 1, out: [3, 5], in: [2, 4], supp: 3, duck: 0.45, flank: 2 }];
 const MATES = { aim: 1, react: 3, out: [5, 8], in: [4, 6], supp: 6 };   // your two teammates snap shoot too
+/* Two people on one field (pvp.js, opened by pvp.html). Off unless the address says so. It never reads or writes the
+   manager's save. SIDE is -1 for the friend who joins: he starts at the far end, looking back up the same field. */
+const PVP_ON = /[?&]pvp=1/.test(window.location.search), SIDE = PVP_ON && /[?&]s=b/.test(window.location.search) ? -1 : 1;
+let PVP = null;
 const wx = x => (x - 0.5) * W, wz = y => (y - 0.5) * L, fx = x => x / W + 0.5, fy = z => z / L + 0.5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -36,7 +40,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math
 let SAVE = null;
 const team = { name: 'Your team', color: '#e0245e', them: '#1b7fd4', plan: 'hold', mute: false, level: 0,
   pl: ['Front', 'Mid', 'Back'].map(n => ({ n, st: { spd: 50, acc: 50, sta: 50 } })) };
-try {
+if (!PVP_ON) try {
   const slot = localStorage.getItem('paintball-manager-slot') || '1', key = 'paintball-manager-v1' + (slot === '1' ? '' : '-s' + slot);
   const S = JSON.parse(localStorage.getItem(key) || 'null');
   if (S && S.players && S.lineup) {
@@ -71,7 +75,7 @@ function roster(n) {
 const A_MATCH = 'paintball-arena-match', A_RESULT = 'paintball-arena-result';
 let MATCH = null, RES = null;
 try {
-  if (/[?&]m=1/.test(window.location.search)) {
+  if (!PVP_ON && /[?&]m=1/.test(window.location.search)) {
     const p = JSON.parse(localStorage.getItem(A_MATCH) || 'null');
     if (p && p.v === 1 && p.mid && Array.isArray(p.mine) && PB.SIZES.indexOf(p.mine.length) >= 0 && p.opp && Array.isArray(p.opp.players) && p.opp.players.length === p.mine.length) MATCH = p;
   }
@@ -410,7 +414,7 @@ function buildField(MAP, FIELD, n) {
   const lineM = K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
   [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => flat(a[0], a[1], a[2], a[3], lineM));
   if (look === 'turf' && !turfed) { const sm = MAT.mow || (MAT.mow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false })); for (let z = -L / 2; z < L / 2 - 1; z += 9.6) flat(W, 4.8, 0, z + 2.4, sm, 0.006); }
-  [[L / 2 - 0.5, team.color], [-L / 2 + 0.5, team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z)); });
+  [[SIDE * (L / 2 - 0.5), team.color], [SIDE * (-L / 2 + 0.5), team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z)); });
   // cover: the very same layout and footprints the match engine uses for line of sight
   const solid = (mesh, col) => { mesh.castShadow = mesh.receiveShadow = true; FG.add(mesh); col.src = mesh; COL.push(col); };
   PB.bunkers(FIELD, n).forEach((q, i) => {
@@ -715,8 +719,8 @@ function sound(kind, dist, pitch) {
 
 /* ---- The match ---- */
 const G = { state: 'menu', slot: 1, level: team.level, map: 0, field: PB.FIELD0, rv: 1, score: [0, 0], now: 0, last: 0, acc: 0, until: 0, tags: 0, count: 0, wx: 'clear', wxPick: 'clear', wind: null };
-if (!MATCH) try { const v = localStorage.getItem('paintball-arena-wx'); if (WX[v]) G.wxPick = v; } catch (e) { /* clear skies */ }
-if (!MATCH) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
+if (!MATCH && !PVP_ON) try { const v = localStorage.getItem('paintball-arena-wx'); if (WX[v]) G.wxPick = v; } catch (e) { /* clear skies */ }
+if (!MATCH && !PVP_ON) try { const v = localStorage.getItem('paintball-arena-level'); if (v != null && v !== '') G.level = clamp(+v | 0, 0, 5); } catch (e) { /* start at your division */ }
 const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1 };
 let F_NAME = [];
 const OPP = ['Ace', 'Blitz', 'Cruz', 'Dax', 'Echo', 'Finn', 'Gage', 'Hawk', 'Ivy', 'Jett'];
@@ -734,7 +738,7 @@ function setup(mapI, n) {
     const wx = LOOK[MAPS[mapI].look].indoor || !WX[G.wxPick] ? 'clear' : G.wxPick;                                          // practice: the weather you picked, unless there is a roof
     if (wx !== 'clear') G.field = Object.assign({}, G.field, { wx, home: G.field === PB.FIELD0 ? 1 : 0 });
     team.pl = roster(n);
-    try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
+    if (!PVP_ON) try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
   }
   N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null; radarFit();
   G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
@@ -774,19 +778,19 @@ function newPoint() {
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
   } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
     X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field); }
-  X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
+  X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; if (PVP) PVP.point(X); X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
   X.ps.forEach(p => { if (!p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall);
-  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
+  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + 0.8; show('3', WX[G.wx] ? WX[G.wx].tip : '', 700); hud(true); grab(false);
 }
 function setLevel(l) {
-  G.level = clamp(l | 0, 0, 5); if (!MATCH) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
+  G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
 function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
@@ -816,6 +820,7 @@ function onShot(s) {
 }
 // One engine tick: tell it where you are, let everyone else think, then turn its shots into paintballs.
 function tick() {
+  if (PVP && PVP.tick(X)) { spot(); return; }   // the friend who joined: the other device runs the field
   const me = X.ps[G.slot];
   if (H.alive) { me.x = clamp(fx(H.x), 0.02, 0.98); me.y = clamp(fy(H.z), 0.02, 0.98); me.moving = Math.hypot(H.vx, H.vz) > 1.2; }
   const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true);
@@ -838,6 +843,7 @@ function youOut(by) {
 }
 function endPoint() {
   if (G.state !== 'play') return;
+  if (PVP) { PVP.over(); return; }
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
   if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
@@ -900,7 +906,7 @@ function human(dt) {
      a held trigger: the pressure sags, and a ball fired on low pressure leaves slower (so it drops) and wanders more.
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
   const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
-  if (H.cool <= 0 && H.paint > 0 && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
+  if (H.cool <= 0 && H.paint > 0 && !PVP_ON && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
     H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
@@ -922,7 +928,7 @@ const lerpA = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d
 function figs(dt) {
   const a = clamp(G.acc / TICK, 0, 1);
   F.forEach((f, i) => {
-    if (i === G.slot || f.dead) return;
+    if (i === G.slot || f.dead || (PVP && PVP.fig(i, f))) return;
     if (f.dieAt && G.now >= f.dieAt) {   // out: he drops his marker and goes grey, then leaves the field
       f.fall += dt; f.jersey.color.lerp(GREY, Math.min(1, dt * 6)); f.g.scale.y = Math.max(0.4, 1 - f.fall * 0.9); if (f.fall > 1.1) { f.dead = true; f.g.visible = false; } return; }
     let x = f.px + (f.cx - f.px) * a; const z = f.pz + (f.cz - f.pz) * a;
@@ -990,11 +996,11 @@ function spot() {
   if (G.runner != null) { const p = X.ps[G.runner], f = F[G.runner];
     if (!p.alive || !p.moving) G.runner = null;
     else if (f.spot && H.alive && G.now >= RAD.callAt) { G.runner = null; RAD.callAt = G.now + 4; RAD.callEnd = G.now + 1.8;
-      CALL.textContent = 'RUNNER ' + (f.x < -W / 6 ? 'LEFT' : f.x > W / 6 ? 'RIGHT' : 'MIDDLE'); CALL.hidden = false; sound('call', 0); } }
+      CALL.textContent = 'RUNNER ' + (f.x * SIDE < -W / 6 ? 'LEFT' : f.x * SIDE > W / 6 ? 'RIGHT' : 'MIDDLE'); CALL.hidden = false; sound('call', 0); } }
 }
 function radar() {
   const g = RAD.g; if (!g || !X) return;
-  const w = RAD.w, h = RAD.h, pad = 5, sx = x => pad + (x + W / 2) / W * (w - 2 * pad), sz = z => pad + (z + L / 2) / L * (h - 2 * pad), kx = (w - 2 * pad) / W, kz = (h - 2 * pad) / L;
+  const w = RAD.w, h = RAD.h, pad = 5, sx = x => pad + (x * SIDE + W / 2) / W * (w - 2 * pad), sz = z => pad + (z * SIDE + L / 2) / L * (h - 2 * pad), kx = (w - 2 * pad) / W, kz = (h - 2 * pad) / L;
   g.clearRect(0, 0, w, h);
   g.fillStyle = 'rgba(20,23,26,.66)'; g.beginPath(); if (g.roundRect) g.roundRect(0, 0, w, h, 9); else g.rect(0, 0, w, h); g.fill();
   g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.strokeRect(pad + 0.5, pad + 0.5, w - 2 * pad - 1, h - 2 * pad - 1);
@@ -1002,7 +1008,7 @@ function radar() {
   g.fillStyle = 'rgba(255,255,255,.3)';
   for (const c of COL) { if (c.h < 0.6) continue;
     if (c.kind === 'cyl') { g.beginPath(); g.arc(sx(c.x), sz(c.z), Math.max(1.2, c.hx * kx), 0, 6.3); g.fill(); }
-    else g.fillRect(sx(c.x - c.hx), sz(c.z - c.hz), Math.max(1.5, 2 * c.hx * kx), Math.max(1.5, 2 * c.hz * kz)); }
+    else g.fillRect(sx(c.x - SIDE * c.hx), sz(c.z - SIDE * c.hz), Math.max(1.5, 2 * c.hx * kx), Math.max(1.5, 2 * c.hz * kz)); }
   if (G.wind) {   // which way the wind is blowing, bottom left, under the dots
     const m = Math.hypot(G.wind.x, G.wind.z) || 1, ux = G.wind.x / m, uz = G.wind.z / m, cx0 = 15, cz0 = h - 15, px = -uz, pz = ux;
     g.strokeStyle = '#ffe9a8'; g.fillStyle = '#ffe9a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx0 - ux * 8, cz0 - uz * 8); g.lineTo(cx0 + ux * 5, cz0 + uz * 5); g.stroke();
@@ -1014,7 +1020,7 @@ function radar() {
     if (i < N) dot(f.x, f.z, '#ff5c8a', 1, false);
     else { const al = f.spot ? 1 : clamp(1 - (G.now - (f.spotAt == null ? -9 : f.spotAt)) / 1.5, 0, 1); if (al > 0.02) dot(f.x, f.z, '#59b4ff', al, f.spot && p.moving); } }
   if (H.alive) {   // you: an arrow pointing where you look, and how wide you can see
-    const x = sx(H.x), z = sz(H.z), dx = -Math.sin(H.yaw), dz = -Math.cos(H.yaw), nx = -dz, nz = dx;
+    const x = sx(H.x), z = sz(H.z), dx = -Math.sin(H.yaw) * SIDE, dz = -Math.cos(H.yaw) * SIDE, nx = -dz, nz = dx;
     g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x, z); g.arc(x, z, 26, Math.atan2(dz, dx) - 0.62, Math.atan2(dz, dx) + 0.62); g.closePath(); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + dx * 6.5, z + dz * 6.5); g.lineTo(x - dx * 3.5 + nx * 4, z - dz * 3.5 + nz * 4); g.lineTo(x - dx * 3.5 - nx * 4, z - dz * 3.5 - nz * 4); g.closePath(); g.fill();
   }
@@ -1101,6 +1107,7 @@ function frame(ts) {
   if (G.state === 'play' && real < 0.3) { G.pw = (G.pw || 0) + real; G.pf = (G.pf || 0) + 1; if (G.pw >= 2) { if (G.pf / G.pw < 24 && Q > 0) setQ(Q - 1); G.pw = G.pf = 0; } }   // too slow for two seconds: less detail
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
+  if (PVP) PVP.frame();
   if (!G.hold) weather(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive);
@@ -1118,7 +1125,7 @@ function advance(dt) {
     if (H.alive) human(dt);
     G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
-  } else if (G.state === 'over' && G.now >= G.until) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
+  } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= TO_WIN) endMatch(); else newPoint(); }
   balls(dt); figs(dt); hud();
   if (G.now >= RAD.at) { RAD.at = G.now + 0.06; radar(); }
   if (!CALL.hidden && (G.now >= RAD.callEnd || !H.alive)) CALL.hidden = true;
@@ -1133,7 +1140,7 @@ function advance(dt) {
 (function menu() {
   $('#m-team').textContent = MATCH ? String(MATCH.label || 'Match').toUpperCase() + ' · VS ' + String(MATCH.opp.name || 'them').toUpperCase() : team.name.toUpperCase() + ' · 3D';
   if (MATCH) { $('#m-lvrow').hidden = true; $('#m-lv').hidden = true; $('#m-note').hidden = false; $('#m-note').textContent = 'First to ' + TO_WIN + (RES.sa || RES.sb ? ' · ' + RES.sa + ' – ' + RES.sb + ' so far' : '') + ' · it counts'; }
-  let m0 = 0, n0 = 3; if (!MATCH) try { m0 = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('paintball-arena-map'))); n0 = +localStorage.getItem('paintball-arena-size') || 3; } catch (e) { /* home field, three a side */ }
+  let m0 = 0, n0 = 3; if (!MATCH && !PVP_ON) try { m0 = Math.max(0, MAPS.findIndex(m => m.id === localStorage.getItem('paintball-arena-map'))); n0 = +localStorage.getItem('paintball-arena-size') || 3; } catch (e) { /* home field, three a side */ }
   $('#m-map').innerHTML = MAPS.map((m, i) => `<button data-m="${i}">${m.name}</button>`).join(''); $('#m-size').innerHTML = [3, 5, 7, 10].map(n => `<button data-n="${n}">${n} v ${n}</button>`).join('');
   $('#m-map').hidden = $('#m-size').hidden = !!MATCH;
   $('#m-wx').innerHTML = WX_KEYS.map(k => `<button data-w="${k}">${PB.WX[k].name}</button>`).join('');
@@ -1158,4 +1165,5 @@ function advance(dt) {
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ };   // for the automated checks
+window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ };   // for the automated checks
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1').then(m => { PVP = m.start(window.__arena); }); }
