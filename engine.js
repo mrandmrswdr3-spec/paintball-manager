@@ -227,6 +227,7 @@
     if (C.hot[C.gi]) p *= 1 + T.focus * rel(tw[s.team]);              // Teamwork: two players on one target
     if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * (wx === 'hot' ? 1.6 : 1) * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
     p *= (s.st.rof || 1);
+    if (C.paint) p *= C.paint[s.team];                               // what is in the hopper: PB.PAINT. Not set means today's paint
     // Coach's calls. None of these flags exist unless a call was made, so an uncoached point is untouched.
     if (g.dug) p *= PB.CALL_TUNE.dug;
     if (s.dug) p *= PB.CALL_TUNE.dugAim;
@@ -475,8 +476,8 @@
     return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
   };
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
-  PB.simulatePoint = function (A, B, planA, planB, rand, field) {
-    const X = PB.pointInit(A, B, planA, planB, field);
+  PB.simulatePoint = function (A, B, planA, planB, rand, field, paintA) {
+    const X = PB.pointInit(A, B, planA, planB, field); if (paintA) X.C.paint = [paintA, 1];
     PB.pointRun(X, rand);
     return PB.pointEnd(X, rand);
   };
@@ -498,6 +499,19 @@
     return { ok: true };
   };
 
+  /* Paint. Three grades, bought by the case and used up ball by ball. Practice paint is free and never runs out, so a
+     broke team can always play. hit = how often a shot counts in the sim; the rest is the 3D game: how far a ball
+     wanders, how often one breaks in the marker (chop) and how often one hits and does not break (bounce). */
+  PB.PAINT_CASE = 2000; PB.PAINT_BURST = 5;      // a computer player's shot is a short burst of this many balls
+  PB.PAINT = {
+    prac: { n: 'Practice', price: 0, hit: 0.86, wob: 1.35, chop: 0.05, bounce: 0.15, says: 'Flies wide, bounces, breaks in the marker' },
+    std: { n: 'Standard', price: 120, hit: 0.98, wob: 1, chop: 0.01, bounce: 0.05, says: 'Flies true, bounces now and then' },
+    trn: { n: 'Tournament', price: 240, hit: 1.08, wob: 0.85, chop: 0.003, bounce: 0.01, says: 'Flies straightest, nearly always breaks on a hit' }
+  };
+
+  // How hard the computer players shoot: one setting for the team. use = balls burned, hit = how often a shot counts.
+  PB.FIRE = { save: { n: 'Save paint', use: 0.6, hit: 0.94 }, norm: { n: 'Normal', use: 1, hit: 1 }, spray: { n: 'Spray', use: 1.6, hit: 1.06 } };
+
   // First to 2 points.
   // opts.dropA / opts.dropB: stat points a team loses for every point already played (tired, low on paint, dirty
   // markers). A pit crew brings that down.
@@ -510,7 +524,7 @@
     const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     while (score[0] < 2 && score[1] < 2) {
       const k = points.length;
-      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field);
+      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field, opts && opts.paintA);
       points.push(pt); score[pt.winner]++;
     }
     return { points, score, won: score[0] > score[1] };
@@ -520,7 +534,7 @@
   PB.simPointK = function (A, B, planA, planB, rand, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
-    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field);
+    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field, opts && opts.paintA);
   };
   // The same k-th point, but opened for a coach: returns the paused-able state instead of a finished point.
   PB.pointInitK = function (A, B, planA, planB, opts, k) {
@@ -528,6 +542,7 @@
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
     if (opts && opts.openA) PB.setOpens(X, 0, opts.openA);
+    if (opts && opts.paintA) X.C.paint = [opts.paintA, 1];
     return X;
   };
 
