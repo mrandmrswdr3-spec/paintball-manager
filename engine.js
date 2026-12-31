@@ -784,8 +784,8 @@
   PB.workPay = tierIdx => Math.round(PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].prize * 0.04);
   // Training gets harder as a stat climbs. A coach lifts every chance; a home field lifts the floor for high stats.
   /* Innate limits (built 12/28, held): every player has his own hidden ceiling for Speed, Accuracy and Stamina.
-     It is never shown. Training pays less and less as he nears it, and never quite stops. Good staff lift it a little:
-     the trainer lifts Speed and Stamina, the coach lifts Accuracy, up to 10% and never more. A scout can only guess it. */
+     It shows on the Team page as 66/70 once staff open (12/30). Training pays less and less as he nears it, and never quite stops. Good staff lift it a little:
+     the trainer lifts Speed and Stamina, the coach lifts Accuracy, up to 10% and never more. On a recruit you only get the scout's guess. */
   PB.POT = { lift: 0.10, step: 0.8, near: 12, floor: 0.05, lo: 58, hi: 99, room: 3 };
   PB.POT_STAFF = { spd: 'trainer', sta: 'trainer', acc: 'coach' };
   // u: a number from 0 to 1 that belongs to this player and stat. Most people sit in the middle; a few are gifted.

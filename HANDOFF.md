@@ -34,8 +34,8 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 - **Everything is visible from day one**, greyed with a padlock that says what opens it.
 - **One unlock at a time**, from winning tournaments. A slow trickle, no gaps. Nothing pops between rounds.
 - **The gold dot** shows only when there is something worth doing. Never on skipping a day.
-- **"The do is the plan."** No planning step: training is a day, an event is its days, match on Saturday.
-- **Every stat easy to see** on the Team page without opening a card.
+- **"The do is the plan."** On Team, tap what each player does, then Run the day; picks carry over. Training is a day, an event is its days, match on Saturday.
+- **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. Never the word "full".
 - **HQ is a dashboard.** No players, staff or team rating there.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
@@ -67,7 +67,6 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - **State League.** Promotion only at the end of the 12-week season, or also by winning the County Open?
 - **New charges in the books** (paint, training, travel, field upkeep, medical, merchandise stock). Waiting on prices.
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
-- **Team page.** The by-hand list and tap-a-player are both live; he will keep one.
 
 ## Not checked by a person
 - Career pay from version 122 (five top doctors earn about $50,000 a week) and whether staff wages now sink a top-league team.

@@ -482,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
     { v: 74, t: 'Careers pay', d: 'Each career step now pays about double the last, up to about $2,000 a day for a top doctor, and promotions cost less for what they bring. The Team page lists every player with his numbers. Bigger adverts: TV and streaming. In 3D you can play any player at 7 v 7 and 10 v 10.' },
@@ -1499,8 +1500,11 @@
     const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : '', k = open.includes(key) ? key : open[0];
     return { j: k, w: 'Train ' + STAT_LONG[k].toLowerCase() };
   }
-  // How close he is to his own best, in tenths. The best itself is never shown, so the bar must not give it away.
-  const bestBar = (p, k) => { const top = potOn() ? (pot(p), Math.min(97, PB.potCeil(p, k, S.staff))) : 97; return p[k] >= top ? 100 : Math.max(10, Math.min(90, Math.floor((p[k] - 20) / Math.max(1, top - 20) * 10) * 10)); };
+  // His own cap for a stat (his call 12/30: "we need to see the ratio"). Staff lift it a little, and a player who has
+  // crept past it carries it with him. Before staff open there are no caps, so there is nothing to show.
+  const capOf = (p, k) => potOn() ? (pot(p), Math.max(Math.round(p[k]), Math.min(97, Math.round(PB.potCeil(p, k, S.staff))))) : null;
+  const bestBar = (p, k) => { const top = capOf(p, k) || 97; return p[k] >= top ? 100 : Math.max(6, Math.min(95, Math.round((p[k] - 20) / Math.max(1, top - 20) * 100))); };
+  const statOf = (p, k) => { const c = capOf(p, k), n = Math.round(p[k]); return c ? `<span class="rat">${n}<em>/${c}</em></span>` : n; };
   const setJob = (p, j) => { const was = S.jobs[p.id] || 'work'; if (j === 'rest' && was !== 'rest') S.jobBack[p.id] = was; S.jobs[p.id] = j; };
   const needsRest = p => dayFlag(p).c === 'down' && S.jobs[p.id] !== 'rest';
   const flagChip = (p, cls, word) => { const f = dayFlag(p); return `<button class="chip ${cls != null ? cls : f.c === 'down' ? 'down' : ''} flagbtn" data-act="day-pick" data-id="${p.id}">${esc(first(p.name))} · ${word || f.pic + ' ' + f.t}</button>`; };
@@ -1521,7 +1525,7 @@
     const ord = S.lineup.map(byId).filter(Boolean).concat(S.players.filter(p => slotOf(p.id) < 0)), job = p => S.jobs[p.id] || 'work';
     const row = p => { const i = slotOf(p.id), f = dayFlag(p), cw = coachWord(p), j = job(p);
       const cell = (k, v, say, bar, cls, off) => `<button class="tcell${cw && cw.j === k ? ' coach' : ''}${cls ? ' ' + cls : ''}" data-act="job" data-id="${p.id}" data-j="${k}" aria-pressed="${j === k}" aria-label="${esc(first(p.name))}: ${say}"${off ? ' disabled' : ''}>${v}${bar == null ? '' : `<i><u style="width:${bar}%"></u></i>`}</button>`;
-      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${esc(first(p.name))}</b><small>${p.inj ? '🩹 hurt' : i >= 0 ? PB.SLOT_NAME[roles[i]] : 'Bench'}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small></button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, Math.round(p[k]), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
+      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${esc(first(p.name))}</b><small>${p.inj ? '🩹 hurt' : i >= 0 ? PB.SLOT_NAME[roles[i]] : 'Bench'}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small></button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
     const all = (k, name, off) => `<button class="tall${k === 'coach' ? ' gold' : ''}" data-act="day-all" data-k="${k}"${off ? ' disabled' : ''}>${off ? '🔒 ' : ''}${name}</button>`;
     const pay = S.players.filter(p => job(p) === 'work').reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), nr = S.players.filter(p => job(p) === 'rest').length, nt = S.players.filter(p => job(p) !== 'rest' && job(p) !== 'work').length;
     const sum = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · ');

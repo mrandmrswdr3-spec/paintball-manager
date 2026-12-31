@@ -19,7 +19,8 @@ let st=S();st.trophies=[1,1,0,0,0,0];st.unlocked=2;st.week=5;st.day=2;st.tut=tru
 st.players.forEach(p=>{p.spd=70;p.acc=40;p.sta=40;p.pot={spd:70,acc:95,sta:95};p.health=100});st.jobs={};st.players.forEach(p=>st.jobs[p.id]='spd');reboot(st);tips();
 g.click('[data-tab=team]');tips();const t=g.text();
 {const sl=g.d.querySelector('.scoutline');const tx=sl?sl.textContent:'';ok(/Scout\\s*SPD \\d+–\\d+\\s*ACC \\d+–\\d+\\s*STA \\d+–\\d+/.test(tx),'with a scout, a recruit card carries his guess: '+tx);}
-ok(!/9[0-9]\\b.*ceiling|ceiling|potential/i.test(t),'no true number and no new meter anywhere');
+ok(!/9[0-9]\\b.*ceiling|ceiling|potential/i.test(t),'no jargon words for it anywhere');
+ok([...g.d.querySelectorAll('#teamday .tcell[data-j=spd]')].every(x=>/^70\\/7\\d$/.test(x.textContent))&&[...g.d.querySelectorAll('#teamday .tcell[data-j=acc]')].every(x=>/^40\\/9\\d$/.test(x.textContent)),'each stat shows today over his own limit: '+[...g.d.querySelectorAll('#teamday .trow:nth-child(2) .tcell')].map(x=>x.textContent).join(' '));
 g.click('[data-tab=hq]');tips();let gains=0,n=0;for(let i=0;i<4;i++){const b=g.d.querySelector('[data-act=runday]');if(!b)break;const before=S().players.reduce((a,p)=>a+p.spd,0);b.click();tips();gains+=S().players.reduce((a,p)=>a+p.spd,0)-before;n++;const s2=S();s2.players.forEach(p=>{p.health=100});s2.jobs={};s2.players.forEach(p=>s2.jobs[p.id]='spd');if(i<3){s2.day=2;reboot(s2);tips()}}
 ok(n>0&&gains<=2,'players at their Speed limit hardly gain from Speed training: '+gains+' points over '+n+' days for the whole team');
 ok(/Coach: near his limit/.test(g.text()),'and the day results say so in the coach\\'s words');
