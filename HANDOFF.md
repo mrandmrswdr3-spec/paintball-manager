@@ -63,10 +63,15 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 
 Roll back by releasing the earlier commit again. A roll-back does not undo a changed save.
 
+## Decided 12/30, not built
+- **Staff:** you recruit better people. Nobody is trained into a new title: a volunteer parent stays one. Still to work out: courses today do change the title, and State level in season one only offers level 1 people.
+- **State League:** winning the County Open also gets you in, as well as a top-two finish in the season.
+- **New charges:** paint and travel first. Training, upkeep, medical and merchandise stock come later, not all at once.
+  - **Travel style:** economy or first class. First class lets players rest; it can move mood.
+  - **Paint quality:** low-quality paint can break in the marker, fly less true, or bounce off without breaking. Good paint costs more.
+
 ## Open: waiting on the owner
-- **Staff.** Recruit better people (a volunteer parent stays one), or train one person all the way up? Today: a course changes the person's title, and at State level in season one everyone looking for work is level 1.
-- **State League.** Promotion only at the end of the 12-week season, or also by winning the County Open?
-- **New charges in the books** (paint, training, travel, field upkeep, medical, merchandise stock). Waiting on prices.
+- **Paint and travel:** his yes on prices and on how the choice is made (see Decided, not built).
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
 
 ## Not checked by a person
