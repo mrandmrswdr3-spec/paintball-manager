@@ -19,7 +19,7 @@ const cells=label=>{const r=rowOf(label);return r?[...r.querySelectorAll('b')].m
 const base=o=>{const st=S();Object.assign(st,{week:5,day:2,tour:null,cash:50000,fans:900,fan0:900,trophies:[1,1,1,0,0,0],unlocked:2,wins:9,openSeen:3,moodSeen:1,hired:{coach:1,tech:1,scout:1,pit:0,mgr:1,trainer:0,field:0}},o||{});st.staff=Object.assign({},st.hired);st.players.forEach(p=>{p.health=100;p.inj=null});return st};
 const hq=()=>{tips();g.click('[data-tab=hq]');tips()};
 let st=base();st.players[0].health=25;st.players[1].health=30;reboot(st);hq();
-ok(/2 players need rest/.test(g.text())&&/Free, does not use the day/.test(g.text())&&/Spend Tuesday/.test(g.text()),'free things and ways to spend the day are told apart');
+ok(/2 players need rest/.test(g.text())&&/Free\. They rest/.test(g.text())&&/Or your way/.test(g.text())&&/uses 1 day/.test(g.text()),'free things and ways to spend the day are told apart');
 g.click('#todayhq [data-act=day-rest]');ok(st.players.slice(0,2).every(p=>S().jobs[p.id]==='rest')&&!g.has('[data-act=day-rest]'),'one tap rests both, without leaving HQ, and the call is gone');
 ok(st.players.slice(2).every(p=>S().jobs[p.id]!=='rest'),'nobody else was changed');
 // choosing is doing: one tap plays the day, and the ones he rested stay resting
@@ -42,8 +42,18 @@ ok(!g.has('.callweek'),'no day strip on HQ');
 reboot(base());hq();ok(g.d.querySelectorAll('.call [data-act=fanev]').length===3,'the three fan events are right there');const f0=S().fans;g.click('.call [data-act=fanev]:not([disabled])');ok(S().fans>f0&&S().day===3,'a fan event from HQ: +'+(S().fans-f0)+' fans and a day used');tips();ok(/Done for this week/.test(g.text()),'and it is done for the week');
 ok(/900|9\d\d|1,\d{3}/.test(g.d.querySelector('#fans').textContent)&&!g.d.querySelector('#fans').hidden,'fans sit beside the cash');
 {const x=base({fanD:-85});reboot(x);hq();ok(/−85/.test(g.d.querySelector('#fans .down').textContent),'a losing week shows a minus');}
-{const x=base({trophies:[0,0,0,0,0,0],unlocked:0,fans:0,merch:0,lad:null});delete x.fanD;x.hired={coach:0,tech:0,scout:0,pit:0,mgr:0,trainer:0,field:0};x.staff=Object.assign({},x.hired);reboot(x);hq();ok(g.d.querySelectorAll('.call.locked').length===2&&!g.has('[data-act=room]')&&!g.has('[data-act=fanev]'),'early on, staff and fans are locked with what opens them');}
+{const x=base({trophies:[0,0,0,0,0,0],unlocked:0,fans:0,merch:0,lad:null});delete x.fanD;x.hired={coach:0,tech:0,scout:0,pit:0,mgr:0,trainer:0,field:0};x.staff=Object.assign({},x.hired);reboot(x);hq();ok(g.d.querySelectorAll('.call.locked,.coachcard.locked').length===2&&!g.has('[data-act=room]')&&!g.has('[data-act=fanev]'),'early on, staff and fans are locked with what opens them');}
 // finance
 reboot(base());hq();g.click('[data-tab=fin]');tips();ok(g.has('.bkrow')&&/The books/.test(g.text()),'Finance opens the books');g.click('[data-act=books][data-k=bs]');ok(g.d.querySelector('[data-tab=fin]').getAttribute('aria-current')==='true','and stays on Finance');
 {const x=base({week:1});reboot(x);tips();g.click('[data-tab=fin]');ok(/Week 2|week 2/.test(g.text())&&!g.has('.bkrow'),'week one: Finance is locked until week 2');}
+// one coach: his plan and his ideas are one card, and Team day has no second Coach button
+{const x=base();x.players[0].health=25;reboot(x);hq();const c=g.d.querySelector('.coachcard');ok(/Rest /.test(c.textContent)&&/uses 1 day/.test(c.textContent)&&/free/.test(c.textContent)&&!g.has('.call [data-k=coach]'),'the coach says: '+c.querySelector('.csay').textContent);g.click('.coachcard [data-act=day-go]');ok(S().day===3&&S().players[0].health>25,'Follow his plan plays the day and rests the tired one');}
+// the three highest events, best prize first
+{reboot(base());hq();const w=[...g.d.querySelectorAll('.call[data-call=event] .fanbtn span')].map(e=>+(e.textContent.match(/\$([\d,]+)/)||[0,'0'])[1].replace(/,/g,''));ok(w.length===3&&w.every((v,k)=>!k||w[k-1]>=v),'three events, biggest prize first: '+w.join(', '));}
+// the newspaper prints what happened
+{const x=base({paper:null});reboot(x);hq();ok(/Coming soon/.test(g.d.querySelector('#paper').textContent),'before the first event the paper waits for him');
+ g.click('[data-tab=events]');tips();const b=[...g.d.querySelectorAll('[data-act=enter]')].find(e=>!e.disabled);b.click();tips();let q=0;while(g.has('[data-act=sim]')&&q++<6){g.click('[data-act=sim]');g.click('[data-act=match-close]')}
+ const P=S().paper,l=S().last;ok(P&&P.r.length>=1&&P.r[P.r.length-1].o===l.opp&&P.r[P.r.length-1].a===l.score[0]&&P.r[P.r.length-1].b===l.score[1]&&!!P.won===!!l.won,'the last round in the paper is the match just played: '+JSON.stringify(P.r[P.r.length-1]));
+ ok(!P.star||S().players.some(p=>p.name.startsWith(P.star.n)),'the star is one of his players: '+JSON.stringify(P.star));
+ if(g.has('[data-act=finish]'))g.click('[data-act=finish]');hq();const h=g.d.querySelector('#paper').textContent;ok(h.includes(l.opp)&&h.includes(l.score[0]+'–'+l.score[1]),'and it is on HQ: '+g.d.querySelector('#paper h2').textContent);}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));

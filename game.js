@@ -491,7 +491,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 78, t: 'A new HQ', d: 'Every choice waiting on you is in one place. Tap Coach, Train, Work or Rest and the day is played. Training mini-games and fan events are right there, the coach has an office, and the books have a Finance tab.' },
+    { v: 78, t: 'A new HQ', d: 'Every way to spend the day is in one place: follow the coach, or tap Train, Work or Rest and the day is played. Mini-games, fan events and the biggest events are right there. The Sunday Splat reports your last event, and the books have a Finance tab.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
@@ -1316,11 +1316,12 @@
       prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t || weekOn() ? '' : dayLogCard()}`,
+      paper: `${S.ob || ui.tour >= 0 || (S.week || 1) < 2 ? '' : paperCard()}`,
       rank: `${S.ob || ui.tour >= 0 ? '' : rankCard()}`,
       save: `${S.ob || ui.tour >= 0 || lostCard() || deskOn ? '' : deviceCard()}`,
     };
     P.three = '';
-    const order = ['review', 'lost', 'main', 'prac', 'daylog', 'opened', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
+    const order = ['review', 'lost', 'opened', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
     return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
@@ -1516,7 +1517,7 @@
     const fanFree = fansOn() && FANEV.some(e => !fanEvWhy(e)), fanDone = S.fanEvWk === (S.week || 0);
     const end = L ? (lgKind() === 'L' ? 'vs ' + esc(lgRival().name) : esc(CAL_NAME[lgKind()])) : 'Tournament day';
     // Two groups (12/30: "make it clear of the options you have to spend the day"): what is free, then what uses the day. Every card that uses days says how many.
-    const card = (k, pic, name, say, btn, lock, uses) => `<div class="call${lock ? ' locked' : ''}" data-call="${k}"><div class="callpic"><img src="img/hq-${pic}.jpg" alt="">${uses && !lock ? `<span class="tag gold">${uses}</span>` : ''}</div><div class="callin"><div><h3>${name}</h3><div>${say}</div></div>${lock ? `<div class="calllock">${LOCK_SVG}</div>` : btn}</div></div>`;
+    const card = (k, pic, name, say, btn, lock, uses) => !deskOn && !lock && (k === 'fans' || k === 'event') && ui.fold !== k ? `<button class="callbar" data-act="fold" data-k="${k}" aria-expanded="false"><img src="img/hq-${pic}.jpg" alt=""><span><b>${name}</b><span>${say}${uses ? ' · ' + uses.toLowerCase() : ''}</span></span><i aria-hidden="true">+</i></button>` : `<div class="call${lock ? ' locked' : ''}" data-call="${k}"><div class="callpic"><img src="img/hq-${pic}.jpg" alt="">${uses && !lock ? `<span class="tag gold">${uses}</span>` : ''}</div><div class="callin"><div><h3>${name}</h3><div>${say}</div></div>${lock ? `<div class="calllock">${LOCK_SVG}</div>` : btn}</div></div>`;
     const staff = staffOpen(), fans = fansOn(), rung = k => { const w = LADDER.find(r => r.k === k).when; return w; };
     const fanDo = `<div class="dayquick">${FANEV.map(e => { const why = fanEvWhy(e); return `<button class="fanbtn" data-act="fanev" data-k="${e.k}" ${why ? 'disabled' : ''}><b>${e.n}</b><span>${why || '+' + fanEvFans(e) + ' fans' + (fanEvCost(e) ? ' · ' + money(fanEvCost(e)) : '')}</span></button>`; }).join('')}</div>`;
     // Choosing is doing (12/30): a tap on Coach, Train, Work or Rest plays the day. Tired players he has rested stay resting.
@@ -1525,23 +1526,29 @@
     const payAll = S.players.reduce((a, p) => a + (job(p) === 'rest' && dayFlag(p).c === 'down' ? 0 : PB.payFor(p, S.unlocked)), 0);
     const pay = S.players.filter(p => job(p) === 'work').reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), nr = S.players.filter(p => job(p) === 'rest').length, nt = S.players.filter(p => job(p) !== 'rest' && job(p) !== 'work').length;
     const plan = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · '), mixed = !every(j => j === 'work') && !every(j => j === 'rest') && !every(j => j !== 'work' && j !== 'rest');
-    const quick = [['coach', 'Coach', 'his advice'], ['train', 'Train', 'your last picks'], ['work', 'Work', '+' + money(payAll)], ['rest', 'Rest', '+' + PB.ENERGY.rest + ' health']].filter(x => x[0] !== 'coach' || S.staff.coach > 0);
+    const quick = [['train', 'Train', 'last picks'], ['work', 'Work', '+' + money(payAll)], ['rest', 'Rest', '+' + PB.ENERGY.rest + ' health']];
     const mini = !lock && pracReady() ? `<div class="mini"><span>Train with a mini-game · bonus</span><div class="quickrow">${['tg', 'call', 'beat'].map(k => `<button class="tall" data-act="day-mini" data-go="${k}">${PRAC[k].b}<small>${STAT_LONG[PRAC[k].s]}</small></button>`).join('')}</div></div>` : '';
-    const dayDo = `<div class="dayquick"><div class="quickgrid${quick.length === 3 ? ' three' : ''}">${quick.map(([k, l, sub]) => `<button class="tall" data-act="day-go" data-k="${k}"${lock && (k === 'coach' || k === 'train') ? ' disabled' : ''}>${l}<small>${sub}</small></button>`).join('')}</div>${mixed ? `<button class="tall picks" data-act="runday">My picks<small>${plan}</small></button>` : ''}${mini}<button class="bylink" data-tab="team">Player by player ›</button></div>`;
+    const dayDo = `<div class="dayquick"><div class="quickgrid">${quick.map(([k, l, sub]) => `<button class="tall" data-act="day-go" data-k="${k}"${lock && (k === 'coach' || k === 'train') ? ' disabled' : ''}>${l}<small>${sub}</small></button>`).join('')}</div>${mixed ? `<button class="tall picks" data-act="runday">My picks<small>${plan}</small></button>` : ''}${mini}<button class="bylink" data-tab="team">Player by player ›</button></div>`;
     // What there is to play in the days left, the biggest prize first. Entering is done on Events, where the division is picked.
     const evs = sat ? [] : TSTEPS.filter(x => !stepWhy(x)).map(x => ({ n: x.name, d: x.days, w: stepPrize(x) }))
-      .concat(PB.TIERS.map((x, i) => sideOpen(i) && (i === 0 || majorOpen(i)) && DAY_COST[i] <= daysLeft() ? { n: x.name, d: DAY_COST[i], w: sidePrize(i, evN()) } : null).filter(Boolean)).sort((a, b) => b.w - a.w).slice(0, 2)
-      .concat(openStage() < 3 ? [] : !hostWhy() ? [{ n: 'Host your own', d: HOST_DAYS }] : [{ n: 'Challenge a team', d: CHAL_DAYS }]);
+      .concat(PB.TIERS.map((x, i) => sideOpen(i) && (i === 0 || majorOpen(i)) && DAY_COST[i] <= daysLeft() ? { n: x.name, d: DAY_COST[i], w: sidePrize(i, evN()) } : null).filter(Boolean)).sort((a, b) => b.w - a.w)
+      .concat(openStage() < 3 ? [] : !hostWhy() ? [{ n: 'Host your own', d: HOST_DAYS }] : [{ n: 'Challenge a team', d: CHAL_DAYS }]).slice(0, 3);   // the three highest he can enter (12/30)
     const dn = n => n + ' day' + (n === 1 ? '' : 's');
     const evDo = `<div class="dayquick">${evs.map(x => `<button class="fanbtn" data-tab="events"><b>${esc(x.n)}</b><span>${dn(x.d)}${x.w ? ' · win ' + money(x.w) : ''}</span></button>`).join('')}<button class="bylink" data-tab="events">All events ›</button></div>`;
     const line = (pic, name, say, btn) => `<div class="freeline">${pic ? `<img src="img/hq-${pic}.jpg" alt="">` : ''}<div><b>${name}</b><span>${say}</span></div>${btn}</div>`;
-    const free = `<div class="callsec"><h3>${sat ? 'Before you play' : 'First'}</h3><span>Free, does not use the day</span></div><div class="freelist">${staff ? line('coach', 'Staff meeting', ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today', `<button class="btn ${ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in</button>`) : `<div class="call locked" data-call="staff">${line('coach', 'Staff meeting', rung('t3'), `<span class="calllock">${LOCK_SVG}</span>`)}</div>`}
-      ${rest ? line('', `${rest} player${rest === 1 ? ' needs' : 's need'} rest`, 'They rest while the others go on', `<button class="btn go" data-act="day-rest">Rest ${rest === 1 ? 'him' : 'them'}</button>`) : ''}</div>`;
+    // One coach (12/30): his plan for the day and the staff's ideas are the same card.
+    const coached = S.staff.coach > 0 && !sat && !lock, cw = coached ? S.players.map(p => ({ p, c: coachWord(p) })) : [], who = f => cw.filter(x => x.c && f(x.c.j)).map(x => esc(first(x.p.name)));
+    const say = [['rest', who(j => j === 'rest')], ['train', who(j => j !== 'rest' && j !== 'work')], ['work', who(j => j === 'work')]].filter(x => x[1].length)
+      .map(([k, n], i) => `${k === 'rest' ? 'Rest' : k === 'train' ? 'Train' : 'Send'} ${n.length === S.players.length ? 'everyone' : n.length <= 2 ? n.join(' and ') : (i ? 'the other ' : '') + n.length}${k === 'work' ? ' to work' : ''}`).join(', ').replace(/, (\w)/g, (m, c) => ', ' + c.toLowerCase());
+    const walk = `<button class="btn ${coached ? 'ghost' : ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in<small>${ideas ? ideas + ' idea' + (ideas === 1 ? '' : 's') : 'nothing new'} · free</small></button>`;
+    const free = `<div class="coachcard${staff ? '' : ' locked'}" data-call="staff"><img src="img/hq-coach.jpg" alt=""><div><h3>${coached ? 'Coach' : 'Staff meeting'}</h3><div class="csay">${!staff ? rung('t3') : coached ? `“${say}.”` : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today'}</div>
+      ${staff ? `<div class="cbtns">${coached ? '<button class="btn go" data-act="day-go" data-k="coach">Follow his plan<small>uses 1 day</small></button>' : ''}${walk}</div>` : ''}</div>${staff ? '' : `<span class="calllock">${LOCK_SVG}</span>`}</div>
+      ${rest ? line('', `${rest} player${rest === 1 ? ' needs' : 's need'} rest`, 'Free. They rest while the others go on', `<button class="btn go" data-act="day-rest">Rest ${rest === 1 ? 'him' : 'them'}</button>`) : ''}`;
     const day = DAYLONG[S.day - 1];
     return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div></div>
       ${weekTags()}${dayLogCard()}${sat ? '' : free}
       ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>')}</div>${free}`
-        : `<div class="callsec"><h3>Spend ${day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
+        : `<div class="callsec"><h3>${coached ? 'Or your way' : 'Spend ' + day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
         ${card('fans', 'fans', 'Fan event', !fans ? rung('fans') : fanDone ? 'Done for this week' : fanFree ? 'Once a week' : 'Not today', fanFree ? fanDo : '<button class="btn ghost" disabled>' + (fanDone ? 'Done' : 'Not today') + '</button>', !fans, 'Uses 1 day')}
         ${card('event', 'cup', 'Play an event', 'Win prize money', evDo, false, 'Uses ' + ([...new Set(evs.map(x => x.d))].sort().filter((x, i, a) => i === 0 || i === a.length - 1).join('–') || '1') + (evs.some(x => x.d > 1) || !evs.length ? ' days' : ' day'))}</div>
       <button class="btn ghost wide" data-act="runweek">Skip to Saturday<small>Plays the ${left === 1 ? 'last day' : left + ' days left'} as they are set</small></button>`}</div>`;
@@ -2855,7 +2862,7 @@
   // HQ: one small card naming what has opened and not been visited, each with a button that goes there.
   function openedCard() {
     const L = openedNew().filter(x => !x.here()); if (!L.length || match || prepLesson()) return '';
-    return `<div class="card" id="openedcard" style="border-color:var(--gold)"><div class="eyebrow">New for you</div>${L.slice(0, 3).map(x => `<div class="row"><b>${x.name}</b><button class="btn small go" ${x.go}>See it</button></div>`).join('')}</div>`;
+    return `<div id="openedcard"><h2>New for you</h2><div>${L.slice(0, 3).map(x => `<button class="btn small" ${x.go}>${x.name}<span aria-hidden="true"> ›</span></button>`).join('')}</div></div>`;
   }
   const prepLesson = () => ui.tour >= 0;
   function tipFor() {
@@ -2928,8 +2935,8 @@
   const lockBox = (name, when) => `<div class="lockbox" role="group" aria-label="${esc(name)}, locked">${LOCK_SVG}<b>${esc(name)}</b><span>Opens: ${esc(when.charAt(0).toLowerCase() + when.slice(1))}</span></div>`;
   function deskHQ(P, next) {
     const prep = !S.tour && (prepping() || weekOn());
-    return `${P.review}${P.lost}${prep ? P.main : `<div class="card hero">${next}</div>`}
-      <div class="drow"><div class="dcol">${P.prac}${P.daylog}${P.books}${P.pnl}${P.money}${P.opened}</div><div class="dcol">${P.rank}${P.save}</div></div>${P.news}`;
+    return `${P.review}${P.lost}${P.opened}${prep ? P.main : `<div class="card hero">${next}</div>`}
+      <div class="drow"><div class="dcol">${P.prac}${P.daylog}${P.paper}${P.money}</div><div class="dcol">${P.books}${P.pnl}${P.rank}${P.save}</div></div>${P.news}`;
   }
 
   // Fans sit beside the cash on every page, with what last week did to them.
@@ -3309,6 +3316,33 @@
     if (last && last.X && S.tour && S.tour.live && S.tour.live.cur) { S.tour.live.cur.auto = true; last.waiting = false; runLive(M.m, M.opp, last); }
     while (!decided(M.m)) livePoint(M.m, M.opp, true);
   }
+  /* The Sunday Splat (12/30): the front page is the last event he finished. Every fact on it happened: the rounds, the
+     scores, and the star, who is the player with the most tags across the event. Kept small, one edition at a time. */
+  function paperNote(t, ids, m, lv, opp, rn, tier) {
+    const g = t.pn || (t.pn = { r: [], tg: {} });
+    g.r.push({ n: rn, o: opp.name, a: m.score[0], b: m.score[1], w: m.won ? 1 : 0 });
+    ids.forEach((id, i) => { const k = (lv.p3 || []).concat(m.points).reduce((x, pt) => x + pt.outs.filter(o => o.by === i).length, 0); if (k) g.tg[id] = (g.tg[id] || 0) + k; });
+    if (!t.done) return;
+    const best = Object.keys(g.tg).sort((x, y) => g.tg[y] - g.tg[x])[0], p = best && byId(+best);
+    S.paper = { wk: S.week || 1, k: t.league ? 'league' : t.single ? 'single' : t.friendly ? 'friendly' : t.host ? 'host' : t.step ? 'step' : 'major', ev: t.league ? DIV_NAME[t.tier] + ' League' : t.single ? 'Single match' : t.friendly ? 'Challenge' : tier.name, ti: t.tier, won: m.won ? 1 : 0, fin: rn, r: g.r.slice(-4), star: p ? { n: first(p.name), k: g.tg[best] } : null, champ: m.won ? '' : t.champ || '' };
+  }
+  function paperHead(P) {
+    const L = P.r[P.r.length - 1], one = Math.abs(L.a - L.b) === 1;
+    if (P.k === 'major' && P.won) return ['Backyard Kings!', 'County Champs!', 'Best in the State!', 'Rulers of the Region!', 'National Champs!', 'Champions of the World!'][P.ti] || 'Champions!';
+    if (P.won && (P.k === 'step' || P.k === 'host')) return 'Champions!';
+    if (P.won) return L.b === 0 ? 'Shutout!' : one ? 'Won It by One' : 'A Big Win';
+    if (P.k === 'major' || P.k === 'step' || P.k === 'host') return /^final$/i.test(P.fin) ? 'So Close' : 'Out in the ' + P.fin;
+    return one ? 'Lost by One' : 'A Rough Day';
+  }
+  function paperCard() {
+    const P = S.paper, big = P && P.won && (P.k === 'major' || P.k === 'step' || P.k === 'host');
+    const pic = !P ? 'field' : big ? 'cup' : P.won ? 'fans' : 'coach', L = P && P.r[P.r.length - 1];
+    const line = g => `${g.w ? 'Beat' : 'Lost to'} ${esc(g.o)} ${g.a}–${g.b}`;
+    const cap = !P ? '' : big ? 'The trophy comes home.' : P.won ? 'The crowd got its money\'s worth.' : P.champ ? esc(P.champ) + ' won it.' : 'Back to work on Monday.';
+    return `<section class="paper" id="paper" aria-label="The Sunday Splat, your last event"><div class="pmast">The Sunday Splat</div><div class="pline"><span>${P ? 'Week ' + P.wk : 'First edition'}</span><span>${P ? esc(P.ev) : 'Coming soon'}</span></div>
+      <h2>${P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><figure><img src="img/hq-${pic}.jpg" alt="">${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>
+      <div>${P ? P.r.slice(deskOn ? -3 : -1).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') + (P.star ? `<p><b>Star of the day</b><br>${esc(P.star.n)}, ${P.star.k} tag${P.star.k === 1 ? '' : 's'}</p>` : '') : '<p>Play an event and make the front page.</p>'}</div></div></section>`;
+  }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
     const tier = tierOf(t), E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
@@ -3352,6 +3386,7 @@
       t.champ = F[0].name;
     }
     if (t.host && t.done) hostSettle(t, t.result === 'champ');
+    paperNote(t, ids, m, lv, opp, rn, tier);
     S.cash += cash; tally('prize', cash); book('in', 'Prize money', t.league ? 'League match' : tier.name, cash);
     ids.forEach((id, i) => {
       const c = byId(id).car || (byId(id).car = {});
@@ -3431,6 +3466,7 @@
       case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
       case 'day-rest': S.players.filter(needsRest).forEach(p => setJob(p, 'rest')); break;
+      case 'fold': ui.fold = d.k; render(); return;
       case 'day-go': dayGo(d.k); return;
       case 'day-mini': dayGo('train', d.go); return;
       case 'ach-open': ui.achOpen = true; go('acct'); return;
