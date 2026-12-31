@@ -1,8 +1,9 @@
-/* Team practice: three short drills and a wheel. Each drill hands back a score from 0 to 1.
+/* Team practice: three short drills and a wheel. Each drill runs until three misses and hands back how
+   many levels were cleared.
    Nothing here touches the save; game.js turns the score into training points. */
 (function () {
   'use strict';
-  const INK = '#14171a', GOLD = '#f2b705', TURF = '#2e7a4d', TURF2 = '#2a7046', PAPER = '#f4efe2';
+  const INK = '#14171a', GOLD = '#f2b705', PAPER = '#f4efe2';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now();
 
@@ -10,157 +11,262 @@
   function stage(host) {
     const c = document.createElement('canvas'); c.className = 'pracv'; c.style.cssText = 'width:100%;height:100%;display:block;touch-action:none';
     host.appendChild(c);
-    const ctx = c.getContext('2d'); let W = 0, H = 0, raf = 0, dead = false;
+    const ctx = c.getContext('2d'); let W = 0, H = 0, raf = 0, dead = false, acc = 0, last = now();
     const fit = () => { const r = c.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio || 1); W = Math.max(60, r.width); H = Math.max(60, r.height); c.width = Math.round(W * d); c.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
     // A phone that has just been turned reports its old size for a moment: measure again once it has settled.
     const refit = () => { fit(); setTimeout(fit, 150); setTimeout(fit, 500); };
     fit(); window.addEventListener('resize', refit); window.addEventListener('orientationchange', refit);
+    // A long hold must stay a hold: no text picking, no magnifier, no menu.
+    ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart'].forEach(k => c.addEventListener(k, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
     const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const S = { c, ctx, get W() { return W; }, get H() { return H; }, at,
-      loop(fn) { const tick = () => { if (dead) return; fn(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); },
+    const S = { c, ctx, get W() { return W; }, get H() { return H; }, at, get dead() { return dead; },
+      clock() { return acc + Math.min(100, now() - last); },      // stands still while the page is hidden, so a phone call does not cost the run
+      loop(fn) { const tick = () => { if (dead) return; const n = now(); acc += Math.min(100, n - last); last = n; fn(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); },
       stop() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('resize', refit); window.removeEventListener('orientationchange', refit); if (c.parentNode) c.parentNode.removeChild(c); } };
     return S;
   }
   const font = (ctx, px, disp) => { ctx.font = (disp ? '400 ' : '700 ') + px + 'px ' + (disp ? 'Bungee, "Arial Black", sans-serif' : '"Barlow Condensed", "Arial Narrow", sans-serif'); };
-  function turf(ctx, W, H) { for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? TURF : TURF2; ctx.fillRect(0, i * H / 8, W, H / 8 + 1); } }
-  function bar(ctx, W, f) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, 8); ctx.fillStyle = GOLD; ctx.fillRect(0, 0, W * clamp(f, 0, 1), 8); }
   function title(ctx, W, H, big, small) {
-    ctx.fillStyle = 'rgba(20,23,26,.82)'; ctx.fillRect(0, H * 0.32, W, H * 0.3);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; font(ctx, Math.min(30, W / 11), true); ctx.fillText(big, W / 2, H * 0.42);
-    ctx.fillStyle = GOLD; font(ctx, 20); ctx.fillText(small, W / 2, H * 0.53);
+    ctx.fillStyle = 'rgba(20,23,26,.86)'; ctx.fillRect(0, H * 0.2, W, H * 0.2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; font(ctx, Math.min(34, W / 11), true); ctx.fillText(big, W / 2, H * 0.27);
+    ctx.fillStyle = GOLD; font(ctx, 20); ctx.fillText(small, W / 2, H * 0.345);
   }
-  function bunker(ctx, x, y, s, kind, lit) {
-    ctx.fillStyle = lit || GOLD; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath();
-    if (kind === 0) ctx.arc(x, y, s * 0.5, 0, 7);
-    else if (kind === 1) ctx.rect(x - s * 0.5, y - s * 0.5, s, s);
-    else if (kind === 2) { ctx.moveTo(x, y - s * 0.56); ctx.lineTo(x + s * 0.56, y + s * 0.46); ctx.lineTo(x - s * 0.56, y + s * 0.46); ctx.closePath(); }
-    else ctx.rect(x - s * 0.72, y - s * 0.28, s * 1.44, s * 0.56);
-    ctx.fill(); ctx.stroke();
-  }
-  function head(ctx, x, y, r, col) {
-    ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x, y - r * 0.05, r * 0.62, r * 0.3, 0, 0, 7); ctx.fill();   // the mask lens
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.2, y - r * 0.12, r * 0.18, r * 0.08, 0, 0, 7); ctx.fill();
-  }
+  const startHint = (ctx, W, H, extra) => { ctx.fillStyle = 'rgba(20,23,26,.86)'; ctx.fillRect(0, H * 0.87, W, H * 0.1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; font(ctx, 20); ctx.fillText('Tap to start' + (extra || ''), W / 2, H * 0.92); };
+  // a colour pushed toward white (k above 0) or black (below)
+  const tint = (hex, k) => { const n = parseInt(String(hex).slice(1), 16), to = k > 0 ? 255 : 0, f = Math.abs(k); return 'rgb(' + [16, 8, 0].map(b => Math.round(((n >> b) & 255) * (1 - f) + to * f)).join(',') + ')'; };
   function splat(ctx, x, y, r, col) { const S = PB.splatShape(1 + Math.abs(Math.round(x + y)) % 16); ctx.fillStyle = col; ctx.beginPath(); S.out.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](x + p[0] * r * 1.4, y + p[1] * r * 1.4)); ctx.closePath(); S.drops.forEach(d => { ctx.moveTo(x + (d[0] + d[2]) * r * 1.4, y + d[1] * r * 1.4); ctx.arc(x + d[0] * r * 1.4, y + d[1] * r * 1.4, d[2] * r * 1.4, 0, 7); }); ctx.fill(); }
 
-  /* ---- 1. Snap shots: opponents pop out from bunkers. Tap them. Leave your own players alone. ---- */
+  /* ---- A run: every drill goes on until three misses, and gets harder with each level. o.pts(level) is what the run is
+     worth so far, shown live. bank() ends it early and keeps the points: that is the X. ---- */
+  function runOf(T, o, done, info) {
+    const r = { st: 'ready', lv: 0, part: 0, left: 3, hurt: -9999, upAt: -9999,
+      prog() { return r.lv + clamp(r.part, 0, 1); },
+      up(heal) { r.lv++; r.part = 0; r.upAt = T.clock(); if (heal) r.left = Math.min(3, r.left + 1); },
+      miss() { if (r.st !== 'play') return; r.left--; r.hurt = T.clock(); if (r.left <= 0) { r.st = 'done'; setTimeout(end, 800); } },
+      bank() { if (r.st === 'ready') return false; r.st = 'done'; end(); return true; },
+      hud() {
+        const ctx = T.ctx, W = T.W, t = T.clock(), g = t - r.hurt;
+        if (g < 260) { ctx.fillStyle = 'rgba(194,55,42,' + 0.35 * (1 - g / 260) + ')'; ctx.fillRect(0, 0, W, T.H); }
+        ctx.fillStyle = 'rgba(20,23,26,.82)'; ctx.fillRect(0, 0, W, 46); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(0, 46, W, 5); ctx.fillStyle = GOLD; ctx.fillRect(0, 46, W * clamp(r.part, 0, 1), 5);
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; font(ctx, 17, true); ctx.fillText('LEVEL ' + (r.lv + 1), 14, 24);
+        ctx.textAlign = 'right'; ctx.fillStyle = GOLD; ctx.fillText('+' + o.pts(r.prog()), W - 14, 24);
+        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - 1) * 24, 23, 8, 0, 7); ctx.fillStyle = i < r.left ? o.you : 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = i < r.left ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); }
+        const a = 1 - (t - r.upAt) / 900; if (a > 0 && r.st === 'play') { ctx.globalAlpha = Math.min(1, a * 2); ctx.textAlign = 'center'; font(ctx, Math.min(40, W / 9), true); ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText('LEVEL ' + (r.lv + 1), W / 2, 92); ctx.fillStyle = GOLD; ctx.fillText('LEVEL ' + (r.lv + 1), W / 2, 92); ctx.globalAlpha = 1; }
+      } };
+    let over = false; function end() { if (over || T.dead) return; over = true; T.stop(); done(r.prog(), Object.assign({ level: r.lv + 1 }, info())); }
+    T.bank = r.bank; return r;
+  }
+
+  /* ---- Art. People are drawn in a box 80 wide and 100 tall with the feet at 40,98; bunkers stand on their base. ---- */
+  const P2 = {}; const path = d => P2[d] || (P2[d] = new Path2D(d));
+  function art(ctx, x, y, h, flip, lean, parts) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(lean || 0); ctx.scale((flip ? -1 : 1) * h / 100, h / 100); ctx.translate(-40, -98); ctx.lineJoin = ctx.lineCap = 'round';
+    parts.forEach(p => { const q = path(p[0]); if (p[1]) { ctx.fillStyle = p[1]; ctx.fill(q); } if (p[2]) { ctx.strokeStyle = p[2]; ctx.lineWidth = p[3] || 2; ctx.stroke(q); } });
+    ctx.restore();
+  }
+  const SKIN = ['#f6d3b3', '#d29c6c', '#8a5a36', '#eabf95'], HAIR = ['#3a2718', '#1b1b1b', '#a4672b', '#b23a2e'], DRESS = ['#cdb6ea', '#f6e7c4', '#b7e3d2', '#ead0c2'];
+  // A tournament player: mask, jersey in the team colour, marker up with its loader and tank.
+  function player(ctx, x, y, h, col, flip, lean) {
+    const dk = tint(col, -0.3), lt = tint(col, 0.35);
+    art(ctx, x, y, h, flip, lean, [
+      ['M29 62L27 93H37L40 70L43 93H53L51 62Z', '#343b42', INK, 2.4], ['M28 76h9v8h-9zM43 76h9v8h-9z', '#1d2126'], ['M24 92h14v6H22zM42 92h14l2 6H42z', INK],
+      ['M24 34Q40 27 56 34L58 48L54 66H26L22 48Z', col, INK, 2.6], ['M48 31.500Q53 32 56 34L58 48L54 66H47Z', dk], ['M27 37L46 64H37L25.500 48Z', lt], ['M26 61h28v5H26z', INK],
+      ['M26 37Q16 44 22 54L34 55', null, INK, 12], ['M26 37Q16 44 22 54L34 55', null, col, 7.5],
+      ['M30 7Q40 0 50 7Q55 14 53 22L48 31H32L27 22Q25 14 30 7Z', '#20252a', INK, 2.4], ['M30 8Q40 2 50 8L52 13H28Z', col, INK, 1.8],
+      ['M28 14H52V20Q46 23 40 21Q34 23 28 20Z', '#f2a93b', INK, 2], ['M31 15.500h8l-3 3.500h-5z', 'rgba(255,255,255,.75)'], ['M35 26h10M36 28.500h8', null, '#6f7780', 1.4],
+      ['M20 50h12l-2 5H18q-6 0-6-3t8-2z', '#14171a', INK, 1.5],                                                            // tank under the elbow
+      ['M30 43H54V51H30Z', '#5b646d', INK, 2.2], ['M34 51h6l-2 10h-6z', '#14171a', INK, 1.5], ['M54 44.500H78V48.500H54Z', '#c9ced3', INK, 1.8], ['M74 43.500h5v6h-5z', INK],
+      ['M36 40Q35 31 45 31Q55 31 53 40Z', '#2b3036', INK, 2.2], ['M42 40h5v4h-5z', INK], ['M39 36q1-3 5-3', null, 'rgba(255,255,255,.6)', 1.6],
+      ['M55 38Q62 44 59 52L52 53', null, INK, 11], ['M55 38Q62 44 59 52L52 53', null, dk, 6.5], ['M32 55a4 4 0 1 0 8 0a4 4 0 1 0-8 0M49 53a4 4 0 1 0 8 0a4 4 0 1 0-8 0', '#14171a', '#4a5158', 1.2]]);
+  }
+  // The one to leave alone: a lady carrying her baby.
+  function lady(ctx, x, y, h, v, flip, lean) {
+    const sk = SKIN[v % 4], hr = HAIR[(v >> 2) % 4], dr = DRESS[(v >> 1) % 4], dk = tint(dr, -0.16);
+    art(ctx, x, y, h, flip, lean, [
+      ['M27 12Q22 30 25 42H55Q58 30 53 12Z', hr, INK, 2.4],
+      ['M33 88h6v8h-6zM43 88h6v8h-6z', sk, INK, 1.6], ['M30 94h10v4H29zM42 94h9l2 4H42z', '#7a4a3a', INK, 1.4],
+      ['M30 35Q40 31 50 35L52 52L62 89Q40 95 18 89L28 52Z', dr, INK, 2.6], ['M46 56L52 90Q58 89.500 61 88.500L52 54Z', dk], ['M28 53Q40 57 52 53', null, INK, 1.8],
+      ['M36 28h8v8q-4 3-8 0z', sk, INK, 1.6], ['M30 14Q40 5 50 14V22Q48 32 40 32Q32 32 30 22Z', sk, INK, 2.2], ['M28 20Q28 5 40 4Q52 5 52 20Q49 12 41 11Q33 13 28 20Z', hr, INK, 2],
+      ['M35.500 20.500v1M44.500 20.500v1', null, INK, 2.8], ['M36 26q4 3.500 8 0', null, '#b0483e', 1.8],
+      ['M31 38Q22 46 26 55L36 58', null, INK, 9.5], ['M31 38Q22 46 26 55L36 58', null, sk, 5.5],
+      ['M26 47Q31 39 41 43L59 50Q63 57 55 60L36 60Q25 57 26 47Z', '#fff', INK, 2.2], ['M40 45Q38 53 45 60M48 48Q46 54 51 60', null, '#a9cbe8', 2.4],
+      ['M26 47a7 7 0 1 0 14 0a7 7 0 1 0-14 0', sk, INK, 2], ['M27 44Q32 37 39 44Q33 42 27 44Z', '#a9cbe8', INK, 1.4], ['M30.500 47.500h2M34.500 47.500h2', null, INK, 1.5], ['M32 50.500q1.500 1.200 3 0', null, INK, 1.2],
+      ['M50 38Q60 46 55 56L42 59', null, INK, 9.5], ['M50 38Q60 46 55 56L42 59', null, sk, 5.5]]);
+  }
+  // An inflatable bunker, s tall, standing on x, y. Shaded like air-filled vinyl, with seams and a shine.
+  const BUNK = {
+    can: ['M-40-88Q0-104 40-88V-6Q0 10-40-6Z', ['M-40-62Q0-50 40-62', 'M-40-32Q0-20 40-32'], 'M-40-88Q0-104 40-88Q0-72-40-88Z'],
+    dorito: ['M-7-100Q0-105 7-100L52-6Q0 12-52-6Z', ['M-20-70Q0-62 20-70', 'M-36-38Q0-26 36-38', 'M2-100L10 1'], ''],
+    temple: ['M-28-88Q0-94 28-88L50-4Q0 6-50-4Z', ['M-39-46Q0-38 39-46', 'M-13-90L-20 0M13-90L20 0'], ''],
+    brick: ['M-54-66Q-54-72-48-72H48Q54-72 54-66V-4Q54 2 48 2H-48Q-54 2-54-4Z', ['M-54-36H54', 'M-18-72V2M18-72V2'], ''],
+    wing: ['M-56-30Q-52-60-22-62Q-16-94 10-92Q32-90 32-62Q56-56 56-28V-3Q0 8-56-3Z', ['M-22-62Q4-54 32-62', 'M-56-29Q0-18 56-29'], '']
+  }, KINDS = ['can', 'dorito', 'temple', 'brick', 'wing'], VINYL = ['#f2b705', '#e4572e', '#2f7fd1', '#8a56c2', '#f4efe2'];
+  function bunker(ctx, x, y, s, kind, col, glow) {
+    const B = BUNK[kind], p = path(B[0]); ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(s * 0.1, 0, s * 0.62, s * 0.13, 0, 0, 7); ctx.fill();
+    if (glow) { const g = ctx.createRadialGradient(0, -s * 0.45, s * 0.2, 0, -s * 0.45, s * 1.15); g.addColorStop(0, glow); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -s * 0.45, s * 1.15, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.scale(s / 100, s / 100); ctx.lineJoin = ctx.lineCap = 'round';
+    const g = ctx.createLinearGradient(-54, 0, 54, 0); g.addColorStop(0, tint(col, -0.12)); g.addColorStop(0.28, tint(col, 0.38)); g.addColorStop(0.55, tint(col, 0)); g.addColorStop(1, tint(col, -0.42));
+    ctx.fillStyle = g; ctx.fill(p); ctx.save(); ctx.clip(p);
+    const f = ctx.createLinearGradient(0, -40, 0, 8); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,.3)'); ctx.fillStyle = f; ctx.fillRect(-60, -40, 120, 60);
+    ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(20,23,26,.4)'; B[1].forEach(d => ctx.stroke(path(d))); ctx.translate(0, 2.4); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,255,255,.35)'; B[1].forEach(d => ctx.stroke(path(d))); ctx.restore();
+    if (B[2]) { ctx.fillStyle = tint(col, 0.45); ctx.fill(path(B[2])); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(20,23,26,.45)'; ctx.stroke(path(B[2])); }
+    if (glow) { ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fill(p); }
+    ctx.lineWidth = 4; ctx.strokeStyle = glow ? '#fff' : INK; ctx.stroke(p); ctx.restore();
+  }
+  // The field behind it all: sky, tree line, net, mown stripes running away from you. Drawn once for each size.
+  function field(T, hz, dusk) {
+    let c = null, key = '';
+    return () => { const W = T.W, H = T.H, d = Math.min(2.5, window.devicePixelRatio || 1), k = W + 'x' + H + 'x' + d; if (k !== key) { key = k; c = document.createElement('canvas'); c.width = Math.round(W * d); c.height = Math.round(H * d); const g = c.getContext('2d'); g.scale(d, d); const y0 = H * hz;
+      let q = g.createLinearGradient(0, 0, 0, y0); (dusk ? ['#141b3a', '#5b3f78', '#e58a5a'] : ['#4f9ed6', '#a9d6ee', '#eaf4ee']).forEach((v, i) => q.addColorStop(i / 2, v)); g.fillStyle = q; g.fillRect(0, 0, W, y0 + 2);
+      for (let r = 0; r < 2; r++) { g.fillStyle = dusk ? ['#2a2f4a', '#1a2434'][r] : ['#5f9a7c', '#2f6b4a'][r]; g.beginPath(); g.moveTo(0, y0 + 2); for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, y0 - (r ? 14 : 30) - Math.abs(Math.sin(x * 0.031 + r * 2) * 14 + Math.sin(x * 0.083) * 7)); g.lineTo(W, y0 + 2); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; for (let x = 0; x < W; x += 9) { g.beginPath(); g.moveTo(x, y0 - 34); g.lineTo(x, y0); g.stroke(); } for (let y = y0 - 34; y < y0; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      g.fillStyle = INK; for (let x = 8; x < W; x += Math.max(90, W / 9)) g.fillRect(x, y0 - 40, 4, 42);
+      const A = dusk ? ['#23684a', '#1d5a40'] : ['#4a9a55', '#3f8b4b'], n = 12; g.save(); g.beginPath(); g.rect(0, y0, W, H - y0); g.clip(); for (let i = -n; i < n; i++) { g.fillStyle = A[(i + n) % 2]; g.beginPath(); g.moveTo(W / 2 + i * W / 9, y0); g.lineTo(W / 2 + (i + 1) * W / 9 + 1, y0); g.lineTo(W / 2 + (i + 1) * W / 4 + 1, H); g.lineTo(W / 2 + i * W / 4, H); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 4; g.beginPath(); g.moveTo(W * 0.1, y0 + 6); g.lineTo(W * 0.9, y0 + 6); g.moveTo(W * 0.1, y0 + 6); g.lineTo(-W * 0.1, H); g.moveTo(W * 0.9, y0 + 6); g.lineTo(W * 1.1, H); g.stroke(); g.restore();
+      if (dusk) { [0.12, 0.88].forEach(f => { const x = W * f, y = 74; g.fillStyle = INK; g.fillRect(x - 2, y, 4, y0 - y); q = g.createRadialGradient(x, y, 2, x, y, Math.min(W * 0.24, H * 0.26)); q.addColorStop(0, 'rgba(255,244,200,.6)'); q.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); g.fillStyle = '#fff8dc'; g.fillRect(x - 17, y - 7, 34, 13); });
+        q = g.createRadialGradient(W / 2, H * 0.6, Math.min(W, H) * 0.3, W / 2, H * 0.6, Math.max(W, H) * 0.75); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = q; g.fillRect(0, 0, W, H); } }
+      T.ctx.drawImage(c, 0, 0, W, H); };
+  }
+
+  /* ---- 1. Snap shots: players lean out with their markers up. Tap them. Leave the lady with the baby alone. ---- */
   function targets(host, o, done) {
-    const T = stage(host), ctx = T.ctx, DUR = 20000;
-    let st = 'ready', t0 = 0, next = 0, hits = 0, wrong = 0, foes = 0, slow = 1; const live = [], fx = [];   // slow: extra time for a mouse or trackpad, which is far slower than a thumb
-    const spots = () => { const W = T.W, H = T.H, out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) out.push({ x: W * (0.28 + c * 0.44 + (r % 2 ? 0.04 : -0.04)), y: H * (0.24 + r * 0.25), k: (r * 2 + c) % 4 }); return out; };
-    const size = () => Math.min(T.W * 0.2, T.H * 0.11);
+    const T = stage(host), ctx = T.ctx, PER = 8;      // tags to a level
+    let next = 0, hits = 0, wrong = 0, last = -1, sinceFoe = 0, slow = 1; const live = [], fx = [], bg = field(T, 0.2);   // slow: extra time for a mouse or trackpad, which is far slower than a thumb
+    const R = runOf(T, o, done, () => ({ hits, wrong }));
+    // Three rows going back. A wide screen gets more bunkers: 6 on a phone, up to 15 on a computer.
+    const spots = () => { const W = T.W, H = T.H, cols = W < 600 ? 2 : clamp(Math.round(W / 300), 3, 5), out = []; for (let r = 0; r < 3; r++) { const z = [0.7, 0.85, 1][r], s = Math.min(W / cols * 0.42, H * 0.17) * z, wide = cols === 2 ? 0.46 : (0.84 + r * 0.03) * (cols - 1) / cols; for (let c = 0; c < cols; c++) out.push({ x: W * (0.5 + (c / (cols - 1) - 0.5) * wide + (r % 2 ? 0.02 : -0.02)), y: H * [0.42, 0.67, 0.95][r], s, k: KINDS[(r * 2 + c) % 5], col: VINYL[(r + c * 2) % 5] }); } return out; };
+    const at = (m, S, t) => { const p = S[m.i], q = m.gone ? Math.min(1, (m.goneAt + 420 - t) / 160) : Math.min(t - m.t, m.end - t) / 120, f = clamp(q, 0, 1), h = p.s * 1.42; return { x: p.x + m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h, f }; };
+    T.c.style.cursor = 'crosshair';
     T.c.addEventListener('pointerdown', e => {
-      const [x, y] = T.at(e);
-      if (st === 'ready') { slow = e.pointerType === 'mouse' ? 1.6 : 1; st = 'play'; t0 = now(); next = t0 + 500; return; }
-      if (st !== 'play') return;
-      let best = null, bd = size() * 1.2;
-      live.forEach(m => { const d = Math.hypot(m.hx - x, m.hy - y); if (!m.gone && d < bd) { bd = d; best = m; } });
-      if (!best) return;
-      best.gone = true;
-      if (best.foe) { hits++; fx.push({ x: best.hx, y: best.hy, t: now(), ok: 1 }); } else { wrong++; fx.push({ x: best.hx, y: best.hy, t: now(), ok: 0 }); }
+      const [x, y] = T.at(e), t = T.clock();
+      if (R.st === 'ready') { slow = e.pointerType === 'mouse' ? 1.5 : 1; R.st = 'play'; next = t + 500; return; }
+      if (R.st !== 'play') return;
+      const S = spots(); let best = null, bd = 1;
+      live.forEach(m => { if (m.gone || t > m.end) return; const a = at(m, S, t), pad = 14, d = Math.max(Math.abs(x - a.x) / (a.h * 0.34 + pad), Math.abs(y - (a.y - a.h * 0.5)) / (a.h * 0.52 + pad)); if (d < bd) { bd = d; best = m; } });
+      if (!best) { fx.push({ x, y, t, k: 'miss' }); return; }
+      best.gone = true; best.goneAt = t;
+      if (best.foe) { hits++; best.hit = 1; R.part += 1 / PER; if (R.part > 0.999) R.up(true); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
     });
     T.loop(() => {
-      const W = T.W, H = T.H, t = now(), S = spots(), s = size(), el = st === 'play' ? t - t0 : 0, k = clamp(el / DUR, 0, 1);
-      turf(ctx, W, H);
-      if (st === 'play') {
-        if (t >= next && el < DUR - 500) {
-          const free = S.map((_, i) => i).filter(i => !live.some(m => m.i === i && !m.gone && t < m.end));
-          if (free.length) { const i = free[Math.floor(Math.random() * free.length)], foe = Math.random() > 0.17; if (foe) foes++; live.push({ i, side: Math.random() < 0.5 ? -1 : 1, foe, t, end: t + (1350 - 330 * k) * slow }); }
-          next = t + (1000 - 260 * k) * (1 + (slow - 1) * 0.6);
+      const W = T.W, H = T.H, t = T.clock(), S = spots(), L = R.prog();
+      bg();
+      if (R.st === 'play') {
+        if (t >= next) {
+          const free = S.map((_, i) => i).filter(i => i !== last && !live.some(m => m.i === i));
+          if (free.length) { const i = free[Math.floor(Math.random() * free.length)], foe = sinceFoe >= 2 || Math.random() > Math.min(0.36, 0.2 + L * 0.02); sinceFoe = foe ? 0 : sinceFoe + 1; last = i;
+            live.push({ i, side: Math.random() < 0.5 ? -1 : 1, foe, v: Math.floor(Math.random() * 16), t, end: t + 1750 * Math.pow(0.92, L) * slow }); }
+          next = t + 1080 * Math.pow(0.93, L) * (1 + (slow - 1) * 0.6);
         }
-        if (el >= DUR) { st = 'done'; setTimeout(() => { T.stop(); done(clamp((hits - 2 * wrong) / Math.max(1, foes), 0, 1), { hits, foes, wrong }); }, 500); }
+        live.forEach(m => { if (m.foe && !m.gone && t >= m.end) { const p = S[m.i]; m.gone = true; m.goneAt = -9999; fx.push({ x: p.x + m.side * p.s * 0.7, y: p.y - p.s * 0.7, t, k: 'away' }); R.miss(); } });
       }
-      // heads first, bunkers on top, so they lean out from behind
-      live.forEach(m => { if (m.gone || t > m.end) return; const p = S[m.i], f = clamp(Math.min(t - m.t, m.end - t) / 110, 0, 1); m.hx = p.x + m.side * s * (0.35 + 0.5 * f); m.hy = p.y - s * 0.12; head(ctx, m.hx, m.hy, s * 0.36, m.foe ? o.them : o.you); });
-      if (st !== 'ready') S.forEach(p => bunker(ctx, p.x, p.y, s, p.k));
-      fx.forEach(f => { const a = 1 - (t - f.t) / 600; if (a <= 0) return; ctx.globalAlpha = a; if (f.ok) splat(ctx, f.x, f.y, s * 0.5, o.you); else { ctx.strokeStyle = '#c2372a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(f.x - s * 0.3, f.y - s * 0.3); ctx.lineTo(f.x + s * 0.3, f.y + s * 0.3); ctx.moveTo(f.x + s * 0.3, f.y - s * 0.3); ctx.lineTo(f.x - s * 0.3, f.y + s * 0.3); ctx.stroke(); } ctx.globalAlpha = 1; });
-      bar(ctx, W, 1 - k);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff'; font(ctx, 26, true); ctx.fillText(String(hits), 12, 16);
-      if (st === 'ready') { title(ctx, W, H, 'SNAP SHOTS', 'Tap them. Not your own.'); head(ctx, W * 0.36, H * 0.7, 22, o.them); head(ctx, W * 0.64, H * 0.7, 22, o.you); ctx.fillStyle = '#fff'; font(ctx, 18); ctx.textAlign = 'center'; ctx.fillText('TAP', W * 0.36, H * 0.7 + 30); ctx.fillText('LEAVE', W * 0.64, H * 0.7 + 30); ctx.fillText('Tap to start', W / 2, H * 0.86); }
+      for (let i = live.length - 1; i >= 0; i--) if (live[i].gone ? t > live[i].goneAt + 420 : t > live[i].end) live.splice(i, 1);
+      const cols = S.length / 3;
+      for (let r = 0; r < 3; r++) {      // back row first, and in each row the people before the bunkers they hide behind
+        live.forEach(m => { if (Math.floor(m.i / cols) !== r) return; const a = at(m, S, t), lean = m.side * 0.1 * a.f; if (m.foe) player(ctx, a.x, a.y, a.h, o.them, m.side < 0, lean); else lady(ctx, a.x, a.y, a.h, m.v, m.side < 0, lean * 0.5); if (m.hit) splat(ctx, a.x, a.y - a.h * 0.55, a.h * 0.17, o.you); });
+        if (R.st !== 'ready') for (let c = 0; c < cols; c++) { const p = S[r * cols + c]; bunker(ctx, p.x, p.y, p.s, p.k, p.col); }
+      }
+      fx.forEach(f => { const a = 1 - (t - f.t) / (f.k === 'miss' ? 350 : 800); if (a <= 0) return; ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (f.k === 'miss') splat(ctx, f.x, f.y, 9, o.you); else { font(ctx, 20, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = f.k === 'no' ? 'NOT HER!' : 'GOT AWAY', x = clamp(f.x, 70, W - 70), y = f.y - 34 * (1 - a) - 30; ctx.strokeText(w, x, y); ctx.fillStyle = f.k === 'no' ? '#ff6b5e' : '#fff'; ctx.fillText(w, x, y); } ctx.globalAlpha = 1; });
+      while (fx.length && t - fx[0].t > 900) fx.shift();
+      if (R.st === 'ready') { const h = Math.min(H * 0.3, W * 0.42), dx = Math.min(W * 0.25, 170); title(ctx, W, H, 'SNAP SHOTS', 'Three misses and it is over.'); player(ctx, W / 2 - dx, H * 0.76, h, o.them, true); lady(ctx, W / 2 + dx, H * 0.76, h, 0); font(ctx, 18, true); ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = INK; [['TAG HIM', -dx], ['NOT HER', dx]].forEach(q => { ctx.strokeText(q[0], W / 2 + q[1], H * 0.81); ctx.fillStyle = '#fff'; ctx.fillText(q[0], W / 2 + q[1], H * 0.81); }); startHint(ctx, W, H); }
+      else R.hud();
     });
     return T;
   }
 
-  /* ---- 2. Coach's call: he lights a string of bunkers. Tap them back in order. ---- */
+  /* ---- 2. Coach's call: your player runs a route from bunker to bunker. Tap the same route. One stop longer each level. ---- */
   function calls(host, o, done) {
-    const T = stage(host), ctx = T.ctx, LENS = [3, 4, 5, 6], MAX = 18;
-    let st = 'ready', round = 0, seq = [], shown = 0, tShow = 0, inp = 0, got = 0, flash = null, tIn = 0;
-    const pads = () => { const W = T.W, H = T.H, out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out.push({ x: W * (0.2 + c * 0.3), y: H * (0.3 + r * 0.2), k: (r + c * 2) % 4 }); return out; };
-    const size = () => Math.min(T.W * 0.17, T.H * 0.1);
-    const start = () => { seq = []; let last = -1; for (let i = 0; i < LENS[round]; i++) { let n; do { n = Math.floor(Math.random() * 9); } while (n === last); seq.push(n); last = n; } st = 'show'; shown = 0; tShow = now() + 500; inp = 0; };
-    const nextRound = () => { round++; if (round >= LENS.length) { st = 'done'; setTimeout(() => { T.stop(); done(clamp(got / MAX, 0, 1), { got, of: MAX }); }, 500); } else setTimeout(start, 550); };
+    const T = stage(host), ctx = T.ctx, bg = field(T, 0.2, true);
+    let seq = [], tShow = 0, inp = 0, flash = null, tIn = 0, phase = '', best = 0, trail = [], goAt = 0; const me = { a: 4, b: 4, t: -9999, d: 1 };
+    const R = runOf(T, o, done, () => ({ best }));
+    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * 1.5), out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const z = [0.76, 0.88, 1][r]; out.push({ x: W / 2 + (c - 1) * w * 0.33 * z, y: H * [0.43, 0.66, 0.91][r], s: Math.min(w * 0.19, H * 0.135) * z, k: ['dorito', 'can', 'brick', 'temple', 'wing', 'dorito', 'can', 'temple', 'can'][r * 3 + c], col: VINYL[[1, 0, 2, 4, 3, 0, 2, 1, 4][r * 3 + c]] }); } return out; };
+    const step = () => Math.max(260, 640 * Math.pow(0.94, R.lv));
+    const go = (i, t, d) => { me.a = me.b; me.b = i; me.t = t; me.d = d; };
+    const call = () => { seq = []; let last = me.b; for (let i = 0; i < 3 + R.lv; i++) { let n; do { n = Math.floor(Math.random() * 9); } while (n === last); seq.push(n); last = n; } phase = 'show'; tShow = T.clock() + 700; inp = 0; trail = []; R.shown = -1; };
+    const again = ms => { phase = 'wait'; goAt = T.clock() + ms; };
+    const bad = i => { flash = { i, t: T.clock(), ok: 0 }; R.miss(); again(1100); };
     T.c.addEventListener('pointerdown', e => {
-      const [x, y] = T.at(e);
-      if (st === 'ready') { start(); return; }
-      if (st !== 'input') return;
-      const P = pads(); let best = -1, bd = size() * 1.1; P.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = i; } });
-      if (best < 0) return;
-      if (best === seq[inp]) { got++; inp++; flash = { i: best, t: now(), ok: 1 }; if (inp >= seq.length) { st = 'wait'; nextRound(); } }
-      else { flash = { i: best, t: now(), ok: 0 }; st = 'wait'; nextRound(); }
+      const [x, y] = T.at(e), t = T.clock();
+      if (R.st === 'ready') { R.st = 'play'; call(); return; }
+      if (R.st !== 'play' || phase !== 'in') return;
+      let hit = -1, bd = 1; pads().forEach((p, i) => { const d = Math.hypot((p.x - x) / (p.s * 0.95), (p.y - p.s * 0.45 - y) / (p.s * 0.95)); if (d < bd) { bd = d; hit = i; } });
+      if (hit < 0) return;
+      if (hit !== seq[inp]) return bad(hit);
+      inp++; tIn = t; flash = { i: hit, t, ok: 1 }; go(hit, t, 170); trail.push(hit); R.part = inp / seq.length;
+      if (inp >= seq.length) { best = seq.length; R.up(false); again(1000); }
     });
     T.loop(() => {
-      const W = T.W, H = T.H, t = now(), P = pads(), s = size();
-      turf(ctx, W, H);
-      let lit = -1;
-      if (st === 'show') { const step = 560, i = Math.floor((t - tShow) / step); if (t >= tShow) { if (i >= seq.length) { st = 'input'; tIn = t; } else if ((t - tShow) % step < 400) lit = seq[i]; } }
-      if (st === 'input' && t - tIn > seq.length * 1700 + 1500) { st = 'wait'; nextRound(); }
-      P.forEach((p, i) => { const fl = flash && flash.i === i && t - flash.t < 260 ? (flash.ok ? '#7CFC8A' : '#ff6b5e') : null; bunker(ctx, p.x, p.y, s * (i === lit ? 1.18 : 1), p.k, i === lit ? '#fff' : fl || GOLD); });
-      bar(ctx, W, (round + (st === 'input' || st === 'wait' ? inp / Math.max(1, seq.length) : 0)) / LENS.length);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; font(ctx, 24, true);
-      if (st === 'show') ctx.fillText('WATCH', W / 2, H * 0.13);
-      else if (st === 'input') { ctx.fillStyle = GOLD; ctx.fillText('YOUR TURN', W / 2, H * 0.13); for (let i = 0; i < seq.length; i++) { ctx.fillStyle = i < inp ? '#fff' : 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(W / 2 + (i - (seq.length - 1) / 2) * 18, H * 0.19, 5, 0, 7); ctx.fill(); } }
-      if (st === 'ready') { title(ctx, W, H, "COACH'S CALL", 'Watch. Tap them back in order.'); ctx.fillStyle = '#fff'; font(ctx, 18); ctx.fillText('Tap to start', W / 2, H * 0.86); }
+      const W = T.W, H = T.H, t = T.clock(), P = pads(); let lit = -1;
+      bg();
+      if (R.st === 'play') {
+        if (phase === 'show' && t >= tShow) { const i = Math.floor((t - tShow) / step()); if (i >= seq.length) { phase = 'in'; tIn = t; } else { if (i !== R.shown) { R.shown = i; go(seq[i], t, step() * 0.4); } if ((t - tShow) % step() < step() * 0.76) lit = seq[i]; } }
+        else if (phase === 'in' && t - tIn > 6000) bad(seq[inp]);
+        else if (phase === 'wait' && t >= goAt) { R.part = 0; call(); }
+      }
+      if (trail.length > 1) { ctx.lineCap = ctx.lineJoin = 'round'; [[11, 'rgba(20,23,26,.5)'], [6, o.you]].forEach(q => { ctx.lineWidth = q[0]; ctx.strokeStyle = q[1]; ctx.beginPath(); trail.forEach((i, n) => ctx[n ? 'lineTo' : 'moveTo'](P[i].x, P[i].y + 3)); ctx.stroke(); }); }
+      const f = clamp((t - me.t) / me.d, 0, 1), A = P[me.a], B = P[me.b], my = A.y + (B.y - A.y) * f + 6, mx = A.x + A.s * 0.6 + (B.x + B.s * 0.6 - A.x - A.s * 0.6) * f, ms = (A.s + (B.s - A.s) * f) * 1.02, run = f < 1; let drawn = R.st === 'ready';
+      const mine = () => { drawn = true; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(mx, my, ms * 0.26, ms * 0.07, 0, 0, 7); ctx.fill(); player(ctx, mx, my - (run ? Math.abs(Math.sin(f * 9)) * 7 : 0), ms, o.you, B.x < A.x && run, run ? (B.x < A.x ? -0.16 : 0.16) : 0); };
+      if (R.st !== 'ready') P.forEach((p, i) => { if (!drawn && my < p.y) mine(); const fl = flash && flash.i === i && t - flash.t < 420 ? (flash.ok ? '#7CFC8A' : '#ff3b2e') : null, on = i === lit; bunker(ctx, p.x, p.y, p.s * (on || fl ? 1.12 : 1), p.k, p.col, on ? '#fff2b0' : fl); });
+      if (!drawn) mine();
+      if (R.st === 'ready') { const h = Math.min(H * 0.28, W * 0.4); bunker(ctx, W / 2 - h * 0.45, H * 0.76, h * 0.7, 'dorito', VINYL[1], '#fff2b0'); player(ctx, W / 2 + h * 0.3, H * 0.77, h, o.you); title(ctx, W, H, "COACH'S CALL", 'Watch his route. Tap it back.'); startHint(ctx, W, H); return; }
+      const y = Math.max(76, H * 0.13); if (t - R.upAt > 900 && R.st === 'play') { const w = phase === 'show' ? 'WATCH' : phase === 'in' ? 'YOUR TURN' : ''; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 24, true); ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(w, W / 2, y); ctx.fillStyle = phase === 'show' ? '#fff' : GOLD; ctx.fillText(w, W / 2, y);
+        if (phase === 'in') { const gap = Math.min(20, (W - 40) / seq.length); for (let i = 0; i < seq.length; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - (seq.length - 1) / 2) * gap, y + 26, Math.min(6, gap * 0.36), 0, 7); ctx.fillStyle = i < inp ? GOLD : 'rgba(255,255,255,.35)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); } } }
+      R.hud();
     });
     return T;
   }
 
-  /* ---- 3. Rhythm run: paint comes down three lanes. Tap as it crosses the line; hold the long ones. ---- */
+  /* ---- 3. Rhythm run: paint comes down three lanes. Tap as it crosses the line; hold the long ones. Faster each level. ---- */
   function rhythm(host, o, done) {
-    const T = stage(host), ctx = T.ctx, DUR = 20000, LEAD = 1350, OK = 210, GOOD = 115;
-    let st = 'ready', t0 = 0, score = 0; const notes = [], held = {}, pop = [];
-    (function chart() { let t = 1600, lane = 1; while (t < DUR - 900) { const k = t / DUR, gap = 560 - 190 * k; let l; do { l = Math.floor(Math.random() * 3); } while (l === lane && Math.random() < 0.6); lane = l;
-      if (Math.random() < 0.22 && t < DUR - 2200) { const len = 650 + Math.random() * 350; notes.push({ t, l, len, s: 0 }); t += len + gap * 0.7; } else { notes.push({ t, l, len: 0, s: 0 }); t += gap; } } })();
-    const laneX = l => T.W * (0.2 + l * 0.3), lineY = () => T.H * 0.8, rad = () => Math.min(T.W * 0.085, 34);
-    const laneAt = x => clamp(Math.floor(x / (T.W / 3)), 0, 2);
+    const T = stage(host), ctx = T.ctx, OK = 210, GOOD = 115, PER = 14;      // notes to a level
+    let t0 = 0, got = 0, nt = 1600, lane = 1, lead = 1450; const notes = [], held = {}, pop = [], shut = [0, 0, 0];
+    const R = runOf(T, o, done, () => ({ got }));
+    // The next stretch is written as you go, at the pace of the level you are on.
+    const write = t => { while (nt < t + 2200) { const L = R.prog(), gap = 580 * Math.pow(0.92, L); let l; do { l = Math.floor(Math.random() * 3); } while (l === lane && Math.random() < 0.6); lane = l;
+      if (Math.random() < 0.22) { const len = (650 + Math.random() * 400) * Math.pow(0.97, L); notes.push({ t: nt, l, len }); nt += len + Math.max(170, gap * 0.8); } else { notes.push({ t: nt, l, len: 0 }); nt += gap; } } };
+    const laneX = l => T.W / 2 + (l - 1) * Math.min(T.W * 0.3, 190), lineY = () => T.H * 0.8, rad = () => Math.min(T.W * 0.085, 34);
+    const laneAt = x => clamp(Math.round((x - T.W / 2) / Math.min(T.W * 0.3, 190)) + 1, 0, 2);
+    const time = () => T.clock() - t0, good = () => { got++; R.part += 1 / PER; if (R.part > 0.999) R.up(true); };
     const press = (l, id) => {
-      if (st === 'ready') { st = 'play'; t0 = now(); return; }
-      if (st !== 'play' || held[id]) return;
-      const t = now() - t0; let best = null, bd = OK;
-      notes.forEach(n => { if (n.l !== l || n.j) return; const d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } });
-      if (!best) { pop.push({ l, t: now(), k: 0 }); return; }
-      const q = bd <= GOOD ? 1 : 0.6; best.j = 1;
-      if (best.len) { best.h = t; best.q = q; held[id] = best; } else { best.s = q; score += q; }
-      pop.push({ l, t: now(), k: q });
+      if (R.st === 'ready') { R.st = 'play'; t0 = T.clock(); return; }
+      if (R.st !== 'play' || held[id]) return;
+      const t = time(); if (t < shut[l]) return;
+      let best = null, bd = OK; notes.forEach(n => { if (n.l !== l || n.j) return; const d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } });
+      if (!best) { pop.push({ l, t, k: 0 }); shut[l] = t + 300; return; }      // a wild tap shuts the lane for a moment, so mashing does not work
+      best.j = 1; if (best.len) held[id] = best; else good();
+      pop.push({ l, t, k: bd <= GOOD ? 1 : 0.6 });
     };
-    T.c.addEventListener('pointerdown', e => press(laneAt(T.at(e)[0]), e.pointerId));
+    const lift = id => { const n = held[id]; if (!n) return; delete held[id]; if (R.st !== 'play') return; const t = time(), f = (Math.min(t, n.t + n.len) - n.t) / n.len; n.endAt = t; if (f >= 0.7) good(); else { pop.push({ l: n.l, t, k: 0 }); R.miss(); } };
+    T.c.addEventListener('pointerdown', e => { try { T.c.setPointerCapture(e.pointerId); } catch (x) { /* not needed */ } press(laneAt(T.at(e)[0]), e.pointerId); });
+    ['pointerup', 'pointercancel'].forEach(k => T.c.addEventListener(k, e => lift(e.pointerId)));
     const KEYS = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, arrowleft: 0, arrowdown: 1, arrowright: 2, '1': 0, '2': 1, '3': 2 };
     const kd = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l == null || e.repeat) return; e.preventDefault(); press(l, 'k' + l); };
-    const ku = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l != null) lift({ pointerId: 'k' + l }); };
+    const ku = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l != null) lift('k' + l); };
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     const stop0 = T.stop; T.stop = () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); stop0(); };
-    const lift = e => { const n = held[e.pointerId]; if (!n) return; delete held[e.pointerId]; const t = now() - t0, f = clamp((Math.min(t, n.t + n.len) - n.t) / n.len, 0, 1); n.s = 0.4 * n.q + 0.6 * f; n.endAt = t; score += n.s; };
-    T.c.addEventListener('pointerup', lift); T.c.addEventListener('pointercancel', lift); T.c.addEventListener('pointerleave', lift);
     T.loop(() => {
-      const W = T.W, H = T.H, t = st === 'play' || st === 'done' ? now() - t0 : 0, ly = lineY(), r = rad(), px = (ly - 20) / LEAD;
+      const W = T.W, H = T.H, on = R.st === 'play', t = R.st === 'ready' ? 0 : time(), ly = lineY(), r = rad(), lw = laneX(1) - laneX(0);
+      lead += (1450 * Math.pow(0.95, R.lv) - lead) * 0.02; const px = (ly - 20) / lead;
       ctx.fillStyle = '#1b2026'; ctx.fillRect(0, 0, W, H);
-      for (let l = 0; l < 3; l++) { ctx.fillStyle = l % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)'; ctx.fillRect(l * W / 3, 0, W / 3, H); }
-      ctx.fillStyle = 'rgba(242,183,5,.9)'; ctx.fillRect(0, ly - 3, W, 6);
+      for (let l = 0; l < 3; l++) { ctx.fillStyle = l % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)'; ctx.fillRect(laneX(l) - lw / 2, 0, lw, H); }
+      ctx.fillStyle = 'rgba(242,183,5,.9)'; ctx.fillRect(laneX(0) - lw / 2, ly - 3, lw * 2 + laneX(2) - laneX(1), 6);
       for (let l = 0; l < 3; l++) { const down = Object.keys(held).some(id => held[id].l === l); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.fillStyle = down ? o.you : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(laneX(l), ly, r * 1.15, 0, 7); ctx.fill(); ctx.stroke(); }
-      if (st === 'play') {
-        Object.keys(held).forEach(id => { const n = held[id]; if (t >= n.t + n.len) { n.s = 0.4 * n.q + 0.6; n.endAt = n.t + n.len; score += n.s; delete held[id]; } });
-        if (t >= DUR) { st = 'done'; Object.keys(held).forEach(id => lift({ pointerId: id })); setTimeout(() => { T.stop(); done(clamp(score / Math.max(1, notes.length), 0, 1), { notes: notes.length }); }, 500); }
+      if (on) {
+        write(t);
+        Object.keys(held).forEach(id => { const n = held[id]; if (t >= n.t + n.len) { n.endAt = t; delete held[id]; good(); } });
+        notes.forEach(n => { if (!n.j && t > n.t + OK) { n.j = 1; n.lost = 1; if (n.len) n.endAt = t; pop.push({ l: n.l, t, k: 0 }); R.miss(); } });
+        while (notes.length && notes[0].j && notes[0].t + notes[0].len < t - 900) notes.shift();
+        while (pop.length && t - pop[0].t > 500) pop.shift();
       }
       notes.forEach(n => {
         const y = ly - (n.t - t) * px, x = laneX(n.l);
-        if (n.len) { const y2 = ly - (n.t + n.len - t) * px, top = Math.min(y2, ly), bot = n.j && n.endAt == null ? ly : y; if (bot > -20 && top < H && bot > top && (n.endAt == null)) { ctx.fillStyle = n.j ? o.you : 'rgba(255,255,255,.55)'; ctx.fillRect(x - r * 0.42, top, r * 0.84, bot - top); ctx.beginPath(); ctx.arc(x, top, r * 0.42, 0, 7); ctx.fill(); } }
-        if (n.j && !n.len) return; if (n.j && n.len) return;
-        if (y < -r || y > H + r) return;
-        ctx.fillStyle = y > ly + r * 1.4 ? 'rgba(255,255,255,.25)' : o.you; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+        if (n.len && n.endAt == null) { const y2 = ly - (n.t + n.len - t) * px, top = Math.min(y2, ly), bot = n.j ? ly : y; if (bot > -20 && top < H && bot > top) { ctx.fillStyle = n.j ? o.you : 'rgba(255,255,255,.55)'; ctx.fillRect(x - r * 0.42, top, r * 0.84, bot - top); ctx.beginPath(); ctx.arc(x, top, r * 0.42, 0, 7); ctx.fill(); } }
+        if ((n.j && !n.lost) || y < -r || y > H + r) return;
+        ctx.fillStyle = n.lost ? 'rgba(255,255,255,.25)' : o.you; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
       });
-      pop.forEach(p => { const a = 1 - (now() - p.t) / 350; if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = p.k === 1 ? '#7CFC8A' : p.k ? GOLD : '#ff6b5e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(laneX(p.l), ly, r * (1.2 + (1 - a) * 0.9), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; });
-      bar(ctx, W, 1 - clamp(t / DUR, 0, 1));
-      if (st === 'ready') { title(ctx, W, H, 'RHYTHM RUN', 'Tap on the line. Hold the long ones.'); ctx.fillStyle = '#fff'; font(ctx, 18); ctx.textAlign = 'center'; ctx.fillText('Tap to start  ·  keys A S D', W / 2, H * 0.92); }
+      pop.forEach(p => { const a = 1 - (t - p.t) / 350; if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = p.k === 1 ? '#7CFC8A' : p.k ? GOLD : '#ff6b5e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(laneX(p.l), ly, r * (1.2 + (1 - a) * 0.9), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; });
+      if (R.st === 'ready') { title(ctx, W, H, 'RHYTHM RUN', 'Tap on the line. Hold the long ones.'); startHint(ctx, W, H, '  ·  keys A S D'); } else R.hud();
     });
     return T;
   }

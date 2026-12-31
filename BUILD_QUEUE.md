@@ -1112,6 +1112,8 @@ RULES HE SET 12/29:
 - Prices $120 and $240 a case are first guesses. Tests: painttest.js; pictures: paint1.py. los5.js fails without /tmp/engine.prelos.js, an old file that is not in the repo.
 - How hard they shoot (PB.FIRE, S.paint.fire): burns 0.6 / 1 / 1.6 times the paint. On standard, even teams: Save 45.1% wins, Normal 48.8, Spray 52.3. In 3D it changes team-mates only, and the balls drawn are the same; it moves their hits and the paint count.
 
-## 12/30: free agents (v129 when released)
+- v129 (12/30): DRILLS WITH NO END. All three run until three misses and get harder each level; a cleared level wins a miss back in Snap shots and Rhythm run. Worth 40 to start, 65 after level 1, then +10 a level (+14 in Coach's call), no top; the coach's bonus is on top. The X keeps the points once a run has started. Snap shots: real players, a lady with a baby to leave alone, 9 to 15 bunkers on a computer. Coach's call: redrawn, your player runs the route. Long holds no longer pick text (needs a check on a real iPhone). Bot: `tests/pictures/drillbot.py`.
+
+## 12/30: free agents (v130 when released)
 - FREE AGENTS: the whole list is new every day (first built as one a day; his answer: "You would not know you had the perfect recruit without the scout"). A free helper stays. With a full roster, "Pick who makes room" releases one and signs the other in one go.
 - WHAT A RECRUIT WANTS, from the scout: one thing at level 1, two at level 2, all of it at level 3 with a verdict (easy or hard to keep happy). Two new wants, recruits only: improve (train 2 days a week; learns 25% faster, PB.IMPROVE) and lux (first class on weeks you travel). His words: "We want players that want to improve. Not players that want 1st-class travel and rest each week." The coach now trains or rests a player who asked for it.
