@@ -19,7 +19,9 @@ const cells=label=>{const r=rowOf(label);return r?[...r.querySelectorAll('b')].m
 const base=o=>{const st=S();Object.assign(st,{week:5,day:2,tour:null,cash:50000,fans:900,fan0:900,trophies:[1,1,1,0,0,0],unlocked:2,wins:9,openSeen:3,moodSeen:1,hired:{coach:1,tech:1,scout:1,pit:0,mgr:1,trainer:0,field:0}},o||{});st.staff=Object.assign({},st.hired);st.players.forEach(p=>{p.health=100;p.inj=null});return st};
 const hq=()=>{tips();g.click('[data-tab=hq]');tips()};
 let st=base();st.players[0].health=25;st.players[1].health=30;reboot(st);hq();
-ok(/2 players need rest/.test(g.text())&&/Free\. They rest/.test(g.text())&&/Or your way/.test(g.text())&&/uses 1 day/.test(g.text()),'free things and ways to spend the day are told apart');
+ok(!g.has('[data-act=day-rest]')&&/Rest /.test(g.d.querySelector('.csay').textContent)&&!!g.d.querySelector('.coachcard .hot'),'with a coach, resting the tired is part of his plan, and the dot is on it');
+st=base();st.hired.coach=st.staff.coach=0;st.players[0].health=25;st.players[1].health=30;reboot(st);hq();
+ok(/2 players need rest/.test(g.text())&&g.has('.call [data-act=day-rest]'),'without one, a small button in Team day');
 g.click('#todayhq [data-act=day-rest]');ok(st.players.slice(0,2).every(p=>S().jobs[p.id]==='rest')&&!g.has('[data-act=day-rest]'),'one tap rests both, without leaving HQ, and the call is gone');
 ok(st.players.slice(2).every(p=>S().jobs[p.id]!=='rest'),'nobody else was changed');
 // choosing is doing: one tap plays the day, and the ones he rested stay resting
