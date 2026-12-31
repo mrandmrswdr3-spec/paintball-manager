@@ -19,7 +19,7 @@
     // A long hold must stay a hold: no text picking, no magnifier, no menu.
     ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart'].forEach(k => c.addEventListener(k, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
     const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const S = { c, ctx, get W() { return W; }, get H() { return H; }, at, get dead() { return dead; },
+    const S = { c, ctx, get W() { return W; }, get H() { return H; }, at, get dead() { return dead; }, get dpr() { return c.width / W; },
       clock() { return acc + Math.min(100, now() - last); },      // stands still while the page is hidden, so a phone call does not cost the run
       loop(fn) { const tick = () => { if (dead) return; const n = now(); acc += Math.min(100, n - last); last = n; fn(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); },
       stop() { dead = true; cancelAnimationFrame(raf); window.removeEventListener('resize', refit); window.removeEventListener('orientationchange', refit); if (c.parentNode) c.parentNode.removeChild(c); } };
@@ -58,10 +58,13 @@
   }
 
   /* ---- Art. People are drawn in a box 80 wide and 100 tall with the feet at 40,98; bunkers stand on their base. ---- */
+  // PROBE: while it is set, art() and bunker() draw nothing and only say whether that point is on them. So a hit is the drawing itself.
+  let PROBE = null; const probed = (ctx, q) => { if (!PROBE.on && ctx.isPointInPath(q, PROBE.x, PROBE.y)) PROBE.on = true; };
+  const touches = (ctx, x, y, d, fn) => { PROBE = { x: x * d, y: y * d, on: false }; try { fn(); return PROBE.on; } finally { PROBE = null; } };
   const P2 = {}; const path = d => P2[d] || (P2[d] = new Path2D(d));
   function art(ctx, x, y, h, flip, lean, parts) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(lean || 0); ctx.scale((flip ? -1 : 1) * h / 100, h / 100); ctx.translate(-40, -98); ctx.lineJoin = ctx.lineCap = 'round';
-    parts.forEach(p => { const q = path(p[0]); if (p[1]) { ctx.fillStyle = p[1]; ctx.fill(q); } if (p[2]) { ctx.strokeStyle = p[2]; ctx.lineWidth = p[3] || 2; ctx.stroke(q); } });
+    parts.forEach(p => { const q = path(p[0]); if (PROBE) { if (p[1]) probed(ctx, q); else { ctx.lineWidth = p[3] || 2; if (ctx.isPointInStroke(q, PROBE.x, PROBE.y)) PROBE.on = true; } return; } if (p[1]) { ctx.fillStyle = p[1]; ctx.fill(q); } if (p[2]) { ctx.strokeStyle = p[2]; ctx.lineWidth = p[3] || 2; ctx.stroke(q); } });
     ctx.restore();
   }
   const SKIN = ['#f6d3b3', '#d29c6c', '#8a5a36', '#eabf95'], HAIR = ['#3a2718', '#1b1b1b', '#a4672b', '#b23a2e'], DRESS = ['#cdb6ea', '#f6e7c4', '#b7e3d2', '#ead0c2'];
@@ -103,6 +106,7 @@
   }, KINDS = ['can', 'dorito', 'temple', 'brick', 'wing'], VINYL = ['#f2b705', '#e4572e', '#2f7fd1', '#8a56c2', '#f4efe2'];
   function bunker(ctx, x, y, s, kind, col, glow) {
     const B = BUNK[kind], p = path(B[0]); ctx.save(); ctx.translate(x, y);
+    if (PROBE) { ctx.scale(s / 100, s / 100); probed(ctx, p); ctx.restore(); return; }
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(s * 0.1, 0, s * 0.62, s * 0.13, 0, 0, 7); ctx.fill();
     if (glow) { const g = ctx.createRadialGradient(0, -s * 0.45, s * 0.2, 0, -s * 0.45, s * 1.15); g.addColorStop(0, glow); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -s * 0.45, s * 1.15, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     ctx.scale(s / 100, s / 100); ctx.lineJoin = ctx.lineCap = 'round';
@@ -137,16 +141,20 @@
     // Three rows going back. A wide screen gets more bunkers: 6 on a phone, up to 15 on a computer.
     const spots = () => { const W = T.W, H = T.H, cols = W < 600 ? 2 : clamp(Math.round(W / 300), 3, 5), out = []; for (let r = 0; r < 3; r++) { const z = [0.7, 0.85, 1][r], s = Math.min(W / cols * 0.42, H * 0.17) * z, wide = cols === 2 ? 0.46 : (0.84 + r * 0.03) * (cols - 1) / cols; for (let c = 0; c < cols; c++) out.push({ x: W * (0.5 + (c / (cols - 1) - 0.5) * wide + (r % 2 ? 0.02 : -0.02)), y: H * [0.42, 0.67, 0.95][r], s, k: KINDS[(r * 2 + c) % 5], col: VINYL[(r + c * 2) % 5] }); } return out; };
     const at = (m, S, t) => { const p = S[m.i], q = m.gone ? Math.min(1, (m.goneAt + 420 - t) / 160) : Math.min(t - m.t, m.end - t) / 120, f = clamp(q, 0, 1), h = p.s * 1.42; return { x: p.x + m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h, f }; };
+    const person = (m, S, t) => { const a = at(m, S, t), lean = m.side * 0.1 * a.f; if (m.foe) player(ctx, a.x, a.y, a.h, o.them, m.side < 0, lean); else lady(ctx, a.x, a.y, a.h, m.v, m.side < 0, lean * 0.5); return a; };
     T.c.style.cursor = 'crosshair';
     T.c.addEventListener('pointerdown', e => {
       const [x, y] = T.at(e), t = T.clock();
       if (R.st === 'ready') { slow = e.pointerType === 'mouse' ? 1.5 : 1; R.st = 'play'; next = t + 500; return; }
       if (R.st !== 'play') return;
-      const S = spots(); let best = null, bd = 1;
-      live.forEach(m => { if (m.gone || t > m.end) return; const a = at(m, S, t), pad = 14, d = Math.max(Math.abs(x - a.x) / (a.h * 0.34 + pad), Math.abs(y - (a.y - a.h * 0.5)) / (a.h * 0.52 + pad)); if (d < bd) { bd = d; best = m; } });
+      // A hit is paint on the player you can see: the shape itself, not a box round it, and not through a bunker. The ring is the give for a fingertip or a mouse.
+      const S = spots(), cols = S.length / 3, give = e.pointerType === 'mouse' ? 2 : 5, near = [[0, 0]]; for (let i = 0; i < 8; i++) near.push([Math.cos(i * Math.PI / 4) * give, Math.sin(i * Math.PI / 4) * give]);
+      const seen = (m, px, py) => { const row = Math.floor(m.i / cols), on = fn => touches(ctx, px, py, T.dpr, fn); return on(() => person(m, S, t)) && !S.some((p, i) => Math.floor(i / cols) >= row && on(() => bunker(ctx, p.x, p.y, p.s, p.k, p.col))); };
+      const up = live.filter(m => !m.gone && t <= m.end).sort((a, b) => b.i - a.i);
+      let best = null; for (const n of near) { best = up.find(m => seen(m, x + n[0], y + n[1])); if (best) break; }
       if (!best) { fx.push({ x, y, t, k: 'miss' }); return; }
-      best.gone = true; best.goneAt = t;
-      if (best.foe) { hits++; best.hit = 1; R.part += 1 / PER; if (R.part > 0.999) R.up(true); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
+      { const a = at(best, S, t); best.hx = x - a.x; best.hy = y - a.y; } best.gone = true; best.goneAt = t;
+      if (best.foe) { hits++; best.hit = 1; R.part += 1 / PER; if (R.part > 0.999) R.up(false); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
     });
     T.loop(() => {
       const W = T.W, H = T.H, t = T.clock(), S = spots(), L = R.prog();
@@ -163,13 +171,13 @@
       for (let i = live.length - 1; i >= 0; i--) if (live[i].gone ? t > live[i].goneAt + 420 : t > live[i].end) live.splice(i, 1);
       const cols = S.length / 3;
       for (let r = 0; r < 3; r++) {      // back row first, and in each row the people before the bunkers they hide behind
-        live.forEach(m => { if (Math.floor(m.i / cols) !== r) return; const a = at(m, S, t), lean = m.side * 0.1 * a.f; if (m.foe) player(ctx, a.x, a.y, a.h, o.them, m.side < 0, lean); else lady(ctx, a.x, a.y, a.h, m.v, m.side < 0, lean * 0.5); if (m.hit) splat(ctx, a.x, a.y - a.h * 0.55, a.h * 0.17, o.you); });
+        live.forEach(m => { if (Math.floor(m.i / cols) !== r) return; const a = person(m, S, t); if (m.hit) splat(ctx, a.x + m.hx, a.y + m.hy, a.h * 0.15, o.you); });
         if (R.st !== 'ready') for (let c = 0; c < cols; c++) { const p = S[r * cols + c]; bunker(ctx, p.x, p.y, p.s, p.k, p.col); }
       }
-      fx.forEach(f => { const a = 1 - (t - f.t) / (f.k === 'miss' ? 350 : 800); if (a <= 0) return; ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        if (f.k === 'miss') splat(ctx, f.x, f.y, 9, o.you); else { font(ctx, 20, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = f.k === 'no' ? 'NOT HER!' : 'GOT AWAY', x = clamp(f.x, 70, W - 70), y = f.y - 34 * (1 - a) - 30; ctx.strokeText(w, x, y); ctx.fillStyle = f.k === 'no' ? '#ff6b5e' : '#fff'; ctx.fillText(w, x, y); } ctx.globalAlpha = 1; });
-      while (fx.length && t - fx[0].t > 900) fx.shift();
-      if (R.st === 'ready') { const h = Math.min(H * 0.3, W * 0.42), dx = Math.min(W * 0.25, 170); title(ctx, W, H, 'SNAP SHOTS', 'Three misses and it is over.'); player(ctx, W / 2 - dx, H * 0.76, h, o.them, true); lady(ctx, W / 2 + dx, H * 0.76, h, 0); font(ctx, 18, true); ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = INK; [['TAG HIM', -dx], ['NOT HER', dx]].forEach(q => { ctx.strokeText(q[0], W / 2 + q[1], H * 0.81); ctx.fillStyle = '#fff'; ctx.fillText(q[0], W / 2 + q[1], H * 0.81); }); startHint(ctx, W, H); }
+      fx.forEach(f => { const a = 1 - (t - f.t) / (f.k === 'miss' ? 350 : 1200); if (a <= 0) return; ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (f.k === 'miss') splat(ctx, f.x, f.y, 9, o.you); else { font(ctx, 20, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = f.k === 'no' ? 'NOT HER! -1' : 'GOT AWAY! -1', x = clamp(f.x, 96, W - 96), y = f.y - 34 * (1 - a) - 30; ctx.strokeText(w, x, y); ctx.fillStyle = f.k === 'no' ? '#ff6b5e' : '#fff'; ctx.fillText(w, x, y); } ctx.globalAlpha = 1; });
+      while (fx.length && t - fx[0].t > 1300) fx.shift();
+      if (R.st === 'ready') { const h = Math.min(H * 0.3, W * 0.42), dx = Math.min(W * 0.25, 170); title(ctx, W, H, 'SNAP SHOTS', '3 lives. A getaway costs one.'); player(ctx, W / 2 - dx, H * 0.76, h, o.them, true); lady(ctx, W / 2 + dx, H * 0.76, h, 0); font(ctx, 18, true); ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = INK; [['TAG HIM', -dx], ['NOT HER', dx]].forEach(q => { ctx.strokeText(q[0], W / 2 + q[1], H * 0.81); ctx.fillStyle = '#fff'; ctx.fillText(q[0], W / 2 + q[1], H * 0.81); }); startHint(ctx, W, H); }
       else R.hud();
     });
     return T;

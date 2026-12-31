@@ -140,3 +140,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 132 | Dec 31 00:12 | New free agents every day; the scout says what a recruit wants; sign and release in one step; roster of 12 |
 | 133 | Dec 31 00:22 | The team shoe: 3D page, spikes and support, partner deal, research, sold to fans |
 | 134 | Dec 31 00:30 | The complex rebuilt: step inside the lockers, gym, office and trophy room; food price sliders; new building costs; turf as an upgrade |
+| 135 | Dec 31 00:34 | Snap shots: hits follow the drawn player, strict 3 lives |

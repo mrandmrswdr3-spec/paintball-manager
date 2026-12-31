@@ -496,6 +496,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 88, t: 'Snap shots: true hits', d: 'Paint has to land on the player, not near him. You have 3 lives and do not win them back: a getaway costs one, and so does the lady.' },
     { v: 87, t: 'A complex to be proud of', d: 'Step inside: a locker room, a gym, the coach\'s office over your field, and a trophy room with a lit case for every season. Slide your food prices and find what sells. Buildings cost more now, and turf is an upgrade. What you already built is yours.' },
     { v: 86, t: 'Your team shoe', d: 'In the Gear room, under Team gear: the shoe is in 3D now, with its own sole, spikes and support. Win your way to the shoe partner, sign, and research your own. Then put a player\'s name on it and sell it to fans.' },
     { v: 85, t: 'New free agents every day', d: 'The list is new every day. A scout finds up to three more and tells you what a player wants, so you know if you can keep him happy. Some want to get better and learn faster. Some want first class. The roster now holds 12. Full? Pick who makes room and sign in one go.' },
@@ -1275,7 +1276,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798698633'), import('./shoe3d.js?v=1798698633')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798698844'), import('./shoe3d.js?v=1798698844')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1355,7 +1356,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798698633'), import('./stadium.js?v=1798698633'), import('./rooms.js?v=1798698633')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798698844'), import('./stadium.js?v=1798698844'), import('./rooms.js?v=1798698844')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
