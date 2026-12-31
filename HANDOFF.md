@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 128.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 136.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -14,7 +14,8 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `engine.js` | `PB`: all rules and numbers. Players, jobs, prizes, gear, staff, fields, the match itself |
 | `game.js` | Every manager screen and button. `S` is the saved team, `ui` is what is open, `render()` redraws. Buttons use `data-act` and one big switch |
 | `arena.html`, `arena.js` | The 3D match (three.js in `vendor/`) |
-| `kit3d.js`, `marker3d.js`, `stadium.js` | 3D uniforms, markers, the complex |
+| `kit3d.js`, `marker3d.js`, `shoe3d.js`, `stadium.js` | 3D uniforms, markers, the shoe, the complex |
+| `pvp.html`, `pvp.js`, `net.js` | Play a friend, step 1. Read `PVP.md` |
 | `rooms.js` | The rooms inside the complex: lockers, gym, office, trophies |
 | `practice.js` | Training drills |
 | `advice.js` | What the staff suggest |
@@ -58,7 +59,7 @@ Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `vi
 1. Clone to `/home/claude/paintball-manager`. The tests expect that path.
 2. Branch from an up-to-date `main`. If a save's shape changes, handle old saves in `migrate`.
 3. Run `tests/setup.sh`, then only the suites that touch your change: `cd /home/claude/game && node bookstest.js`. Re-run `tests/setup.sh` after every edit; it copies the game over.
-4. Before a release run everything once: `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `cd /home/claude/game_open && node opentest.js` (new teams).
+4. Before a release run everything once: `/home/claude/game/runall.sh` (59 suites, about 6 minutes; `los5.js` needs `git show babd7ab^:engine.js > /tmp/engine.prelos.js` from a full clone) and `cd /home/claude/game_open && node opentest.js` (new teams).
 5. For anything you can see, take a screenshot and look at it. `tests/pictures/` has scripts: `roster.py` and `ph1.py` (phone), `wide1.py` (computer), `splat.py` and `next3d.py` (3D).
 6. Add a line to `NEWS` in `game.js` (what players see) and a short note to `BUILD_QUEUE.md`.
 7. **Ask him first, every time.** Once he says yes: `git pull` on `main` (another chat may have pushed), merge your branch, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
@@ -77,6 +78,8 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
 
 ## Not checked by a person
+- A whole career at the complex prices from version 134 (all 15 levels cost about four times what they did).
+- Play a friend (136) on two real phones.
 - Career pay from version 122 (five top doctors earn about $50,000 a week) and whether staff wages now sink a top-league team.
 - Phone turned sideways: a blind fix in 119. The 3D match may still not turn.
 - 3D speed on a real phone in 10 v 10 with splats.

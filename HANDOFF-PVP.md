@@ -14,7 +14,9 @@ Read `HANDOFF.md` first (how the project works, the rules, the tests), then this
 - **Main chat:** owns `main` and everything about the manager.
 - Pull before you start. **Only release from an up-to-date `main`** and only when the owner says so: `./release.sh "message"` numbers the version, commits and pushes. Rolling back means releasing an earlier commit again.
 
-## What is NOT built
+**Update 12/31: step 1 below is built and released (136), friends only. `PVP.md` says where it stands. Start new work from `main`, not the old `pvp` branch. Step 2 (shots and tags) is next.**
+
+## What was NOT built when this was written
 No two people can play each other. "PvP" so far has meant playing as one of your own men against the computer. There is no networking code. Nothing has been started for step one or step two below.
 
 ## What the owner has decided
