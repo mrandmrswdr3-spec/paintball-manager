@@ -14,8 +14,18 @@ Read `HANDOFF.md` first (how the project works, the rules, the tests), then this
 - **Main chat:** owns `main` and everything about the manager.
 - Pull before you start. **Only release from an up-to-date `main`** and only when the owner says so: `./release.sh "message"` numbers the version, commits and pushes. Rolling back means releasing an earlier commit again.
 
-## What is NOT built
-No two people can play each other. "PvP" so far has meant playing as one of your own men against the computer. There is no networking code. Nothing has been started for step one or step two below.
+## What is built (branch `pvp`, not released)
+- **Step 1:** two people on one field, 3 v 3, seeing each other move (`pvp.html` > "Just run around"). No paint.
+- **Protect the President** (`pvp.html` > button of that name; address gets `vip=1`). One person is the President, fully armed, with two computer bodyguards. He wins the point by reaching the gold zone at the far end or when the ambush is wiped out. The other person leads the ambush and wins by tagging him or when time runs out (about 2:25). They swap every point; first to two.
+- How paint works: a ball is judged on the screen of whoever fired it; a computer player's ball at a person is judged on that person's screen. The first device has the last word and sends both the list of who is out. Engine shots, each person's own balls and the friend's "I saw a hit" all ride in the ten-a-second message, repeated for 0.45 s in case one is lost.
+- Hooks in `arena.js` are one line each and do nothing without `pvp=1`: `PVP.hit`, `PVP.shot`, `PVP.done`, `PVP.fired`, `PVP.radar`, `PVP.armed`, `netBall`.
+
+## Not built, and known weak spots
+- No manager link, no "Play a friend" card, nothing pays or counts. Not on `main`.
+- Bodyguards and ambushers play ordinary paintball. They do not escort the President or guard the zone on purpose: that is engine work.
+- The friend's paint does not make the first device's computer players duck.
+- A dropped connection mid-point: the computer does not take over (step 3 below).
+- Never played by two real people on two real phones. Only the automated two-device test and one-computer screenshots.
 
 ## What the owner has decided
 - Live PvP against another real person is wanted. Every player on both sides who is not a person is run by the computer.
@@ -42,7 +52,7 @@ How it could work:
 
 ## Tests
 - Clone to `/home/claude/paintball-manager`, run `tests/setup.sh`, then `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `node opentest.js` in `/home/claude/game_open`. Re-run `tests/setup.sh` after every code change; it copies the game over.
-- **To save usage:** while building PvP run only `flanktest.js`, `youtest.js`, `m5.js` and `los5.js`. Run all 55 once, before a release.
+- **To save usage:** while building PvP run only `pvptest.js` (`ONLY=vip` for just the President game), `flanktest.js`, `youtest.js` and `m5.js`. `los5.js` needs `/tmp/engine.prelos.js`, which `setup.sh` does not make: it fails on a fresh machine. Run all 55 once, before a release.
 - `tests/pictures/*.py` take screenshots with Chrome and Playwright. `next3d.py` and `splat.py` show how to drive the 3D match.
 - For PvP, open two browser pages in one script and check both agree on the score.
 
