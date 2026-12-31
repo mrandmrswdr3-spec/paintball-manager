@@ -491,7 +491,13 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 78, t: 'A new HQ', d: 'Every way to spend the day is in one place: follow the coach, or tap Train, Work or Rest and the day is played. Mini-games, fan events and the biggest events are right there. The Sunday Splat reports your last event, and the books have a Finance tab.' },
+    { v: 84, t: 'A new HQ', d: 'Every way to spend the day is in one place: follow the coach, or tap Train, Work or Rest and the day is played. Mini-games, fan events and the biggest events are right there. The Sunday Splat reports your last event, and the books have a Finance tab.' },
+    { v: 83, t: 'Drills with no end', d: 'Team practice gets harder every level and never stops: go farther, earn more. Three misses end it, and the X keeps your points. Snap shots has real players, and a lady with a baby to leave alone. Coach\'s call has a new field.' },
+    { v: 82, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Tell your players to save paint or spray. Set Rebuy and it restocks itself.' },
+    { v: 81, t: 'Travel', d: 'The State Cup and up now cost travel. Economy gets you there. First class is a rest day for the whole team. Pick it at the top of Events.' },
+    { v: 80, t: 'A new way into the State League', d: 'Win the County Open and you are in the next week. A top two finish still works too.' },
+    { v: 79, t: 'Players by spot', d: 'The Team list is grouped by main spot: Front, Mid and Back. A star means he starts, for the match size picked over the field. "try Mid" means his skill fits Mid better.' },
+    { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Gear counts in full and can take a player past 100. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
@@ -674,6 +680,7 @@
     { k: 't1', n: 'New fields', when: 'Win the County Open', gives: 'Every event moves to a different field. Size, cover and gaps change each week.', ok: () => won(1) },
     { k: 't2', n: 'Weather, 5-player events, bigger buildings', when: 'Win the State Cup', gives: 'Rain, wind, heat and cold. 5-player events with a bigger prize. Level 2 buildings at the complex.', ok: () => won(2) },
     { k: 't3', n: 'Staff and sponsors', when: 'Win the State Cup', gives: 'Hire a coach, gear specialist, scout, pit crew and manager, and sign sponsors.', ok: () => won(2) || won(3) || inDiv(3) },
+    { k: 'paint', n: 'Paint', when: 'Win the Gateway Open', gives: 'Pick the paint your team shoots and keep it in stock.', ok: () => stepPast(stepBy('gate')) },
     { k: 't4', n: 'The big build', when: 'Win the Champions Series', gives: 'Level 3 buildings at the complex, up to a full stadium.', ok: () => stepWon('champs') || won(5) },
     { k: 't5', n: 'Seasons', when: 'Win the World Cup', gives: 'A cup for the trophy case and a new, tougher season with bigger prizes.', ok: () => won(5) }
   ];
@@ -721,7 +728,7 @@
     if (!S || S.ob) return;
     if (!S.ach) baselineAch();
     ACH.forEach(a => { if (S.ach[a.k] == null && a.ok()) { S.ach[a.k] = S.week || 1; S.cash += a.r; tally('ach', a.r); book('in', 'Achievements', a.n, a.r); ui.toasts.push(a.k); } });
-    checkLad();
+    checkLad(); paintGift();
   }
   function achCard() {
     const got = ACH.filter(a => S.ach && S.ach[a.k] != null).length;
@@ -746,9 +753,10 @@
     labs: { t: 'Gear partners', d: ['Companies that build gear with your team.', 'One project at a time. It costs money and takes a week or more.', 'Every version is a little better than the last, and there is no last one.'] },
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
-    pcard: { t: 'Reading a player', d: ['The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
+    pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
     books: { t: 'The books', d: ['Profit and loss: revenue, less what it cost to earn it (cost of goods sold: the food, entry fees, putting on your own event), less what it cost to run the team (expenses), is net profit.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
-    league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
+    paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.', 'Spray burns more paint for more hits. Save paint does the opposite. In 3D it sets your teammates; your own trigger is yours.'] },
+    league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
     food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
     complex: { t: 'Your complex', d: ['Buildings take real time to finish. Each builder does one job at a time.', 'This is the home field you play on in 3D.', 'Seating brings more fans for every win and sets the crowd when you host.', 'The field, the food stand, the gym and the pro shop each pay their own way.'] }
@@ -834,7 +842,48 @@
   const stepOpen = st => (((S.trophies || [])[st.after] > 0) || stepPast(st)) && (!st.needs || stepPast(stepBy(st.needs)));
   const stepFee = st => Math.round(st.fee * PB.sizePay(st.n) * (1 - 0.1 * PB.eLv(S.staff.mgr)) / 10) * 10;
   const stepPrize = st => Math.round(st.prize * PB.sizePay(st.n));
-  const stepWhy = st => !stepOpen(st) ? 'Win the ' + (st.needs && !stepPast(stepBy(st.needs)) ? stepBy(st.needs).name : PB.TIERS[st.after].name) + ' first' : S.players.length < st.n ? 'Needs ' + st.n + ' players' : !prepping() ? 'On a free day' : st.days > daysLeft() ? 'Needs ' + st.days + ' free day' + (st.days === 1 ? '' : 's') : S.cash < stepFee(st) ? 'Need ' + money(stepFee(st)) : '';
+  const stepWhy = st => !stepOpen(st) ? 'Win the ' + (st.needs && !stepPast(stepBy(st.needs)) ? stepBy(st.needs).name : PB.TIERS[st.after].name) + ' first' : S.players.length < st.n ? 'Needs ' + st.n + ' players' : !prepping() ? 'On a free day' : st.days > daysLeft() ? 'Needs ' + st.days + ' free day' + (st.days === 1 ? '' : 's') : S.cash < stepFee(st) ? 'Need ' + money(stepFee(st)) : S.cash < stepFee(st) + tripCost(tripStep(st)) ? 'Need ' + money(stepFee(st) + tripCost(tripStep(st))) : '';
+  /* Travel (12/30). From the State Cup up you have to get there. Economy is 5% of the top prize and changes nothing; first
+     class is three times that and is a rest day for everyone. Picked once, kept until changed. Short of money, you fly economy. */
+  const TRIP_FROM = 2;
+  const tripFor = (prize, fee) => { const eco = Math.round(prize * 0.05 / 5) * 5, first = S.travel === 'first' && S.cash >= fee + eco * 3; return { c: first ? eco * 3 : eco, first }; };
+  const tripMajor = (i, n) => i < TRIP_FROM ? null : tripFor(PB.TIERS[i].prize, feeFor(i, n)), tripStep = st => st.after < TRIP_FROM ? null : tripFor(st.prize, stepFee(st)), tripCost = t => t ? t.c : 0;
+  function payTrip(t, trip, name) {
+    if (!trip) return;
+    S.cash -= trip.c; tally('fee', trip.c); book('out', 'Travel', name + (trip.first ? ' · first class' : ' · economy'), trip.c); t.trip = trip;
+    if (trip.first) { trip.was = {}; S.players.forEach(p => { trip.was[p.id] = [p.health, p.rested || 0, p.inj ? p.inj.r || 0 : null]; p.health = Math.min(100, p.health + PB.ENERGY.rest); p.rested = (p.rested || 0) + 1; if (p.inj) p.inj.r = (p.inj.r || 0) + 1; }); }
+  }
+  // Backing out: the tickets are refunded, so the rest they bought goes back too.
+  function undoTrip(t) {
+    const r = t.trip; if (!r) return; S.cash += r.c; tally('fee', -r.c); book('in', 'Travel', tierOf(t).name + ' (backed out)', r.c);
+    if (r.was) S.players.forEach(p => { const w = r.was[p.id]; if (!w) return; p.health = w[0]; p.rested = w[1]; if (p.inj && w[2] != null) p.inj.r = w[2]; });
+  }
+  function travelCard() {
+    const open = S.unlocked >= TRIP_FROM; if (!open) return lockBox('Travel', 'Reach the State League');
+    const eco = Math.round(PB.TIERS[TRIP_FROM].prize * 0.05 / 5) * 5, b = (k, n, c, d) => `<button data-act="travel" data-k="${k}" aria-pressed="${(S.travel === 'first' ? 'first' : 'eco') === k}"><b>${n}</b><small>from ${money(c)}<br>${d}</small></button>`;
+    return `<div class="hostrow" id="travelcard"><span class="eyebrow">Travel · State Cup and up</span><div class="hostopts" style="grid-template-columns:1fr 1fr">${b('eco', 'Economy', eco, 'gets you there')}${b('first', 'First class', eco * 3, 'a rest day for all')}</div></div>`;
+  }
+  /* Paint in stock (12/30). S.paint = { std, trn: balls left, use: grade, keep: cases to keep }. Until it opens there is none
+     of this and the match plays as it always has. Out of the paint he picked, the team shoots practice paint. */
+  const paintOn = () => !!S && !!S.paint && rung('paint');
+  const paintNow = () => !paintOn() ? null : S.paint.use !== 'prac' && S.paint[S.paint.use] > 0 ? S.paint.use : 'prac';
+  const fireNow = () => !paintOn() ? null : PB.FIRE[S.paint.fire] ? S.paint.fire : 'norm';
+  const paintHit = (g, f) => PB.PAINT[g] ? PB.PAINT[g].hit * (PB.FIRE[f] || PB.FIRE.norm).hit : 0;
+  function paintGift() { if (S.paint || !rung('paint')) return; S.paint = { std: 2 * PB.PAINT_CASE, trn: 0, use: 'std', keep: 0 }; }
+  function buyPaint(g, n) { const P = PB.PAINT[g]; if (!paintOn() || !P || !P.price || !(n > 0) || S.cash < P.price * n) return false; S.cash -= P.price * n; S.paint[g] += n * PB.PAINT_CASE; book('out', 'Paint', P.n + ' paint', P.price * n); return true; }
+  // Rebuy: when the paint in use drops under the cases he wants to keep, buy back up to it, as far as the cash goes.
+  function rebuyPaint() { if (!paintOn()) return; const q = S.paint, P = PB.PAINT[q.use]; if (!q.keep || !P || !P.price) return; const need = Math.ceil((q.keep * PB.PAINT_CASE - q[q.use]) / PB.PAINT_CASE), can = Math.floor(S.cash / P.price); buyPaint(q.use, Math.min(need, can)); }
+  function usePaint(g, balls) { if (!paintOn() || (g !== 'std' && g !== 'trn') || !(balls > 0)) return; S.paint[g] = Math.max(0, S.paint[g] - Math.round(balls)); }
+  const ballsTxt = n => n.toLocaleString('en-US') + ' balls';
+  function paintLine() { if (!paintOn()) return ''; const q = S.paint, g = paintNow(), out = g !== q.use; return `<div class="muted">Paint: <b>${PB.PAINT[g].n}</b> · ${PB.FIRE[fireNow()].n}${g === 'prac' ? '' : ' · ' + ballsTxt(q[g]) + ' left'}${out ? ' · <b class="over">out of ' + PB.PAINT[q.use].n.toLowerCase() + '</b>' : ''} <button class="linkbtn" data-act="paint-go">Change</button></div>`; }
+  function shopPaint() {
+    if (!paintOn()) return lockBox('Paint', LADDER.find(r => r.k === 'paint').when);
+    const q = S.paint, row = g => { const P = PB.PAINT[g], on = q.use === g, left = g === 'prac' ? 'Never runs out' : ballsTxt(q[g]);
+      return `<div class="bayrow${on ? ' on' : ''}" data-paint="${g}"><div><b>${P.n}</b> <span class="muted">${left}</span><div class="muted">${P.says}</div></div><div style="display:grid;gap:6px">${on ? '<span class="tag you">In use</span>' : `<button class="btn small ghost" data-act="paint-use" data-k="${g}">Use</button>`}${P.price ? `<button class="btn small" data-act="paint-buy" data-k="${g}" ${S.cash < P.price ? 'disabled' : ''}>Buy · ${money(P.price)}</button>` : ''}</div></div>`; };
+    return `<div class="row"><div class="muted">A case is ${ballsTxt(PB.PAINT_CASE)}.</div>${info('paint')}</div>${['prac', 'std', 'trn'].map(row).join('')}
+      <div class="eyebrow">How hard your players shoot</div><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['save', 'less paint, fewer hits'], ['norm', 'as they do now'], ['spray', 'more paint, more hits']].map(([k, d]) => `<button data-act="paint-fire" data-k="${k}" aria-pressed="${fireNow() === k}">${PB.FIRE[k].n}<small>${d}</small></button>`).join('')}</div>
+      <div class="eyebrow">Rebuy by itself</div><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[0, 1, 3, 5].map(n => `<button data-act="paint-keep" data-n="${n}" aria-pressed="${(q.keep || 0) === n}">${n ? 'Keep ' + n : 'Off'}<small>${n ? (n === 1 ? 'case' : 'cases') : 'buy it yourself'}</small></button>`).join('')}</div>`;
+  }
   const daysLeft = () => (S && !S.tour && S.day <= PB.PREP_DAYS ? PB.PREP_DAYS + 1 - S.day : 0);
   const dayPay = () => S.players.reduce((a, p) => a + PB.payFor(p, S.unlocked), 0);
   const sideOpen = i => i < DAY_COST.length && i <= S.unlocked;
@@ -863,9 +912,9 @@
   function statRows(p, eff, opts) {
     opts = opts || {};
     return '<div class="stats">' + ['spd', 'acc', 'sta'].map(k => {
-      const base = p[k], total = eff ? eff[k] : base, bonus = Math.max(0, total - base);
+      const base = p[k], total = eff ? eff[k] : base, bonus = Math.max(0, total - base), sc = 100 / Math.max(100, total);   // gear can take him past 100: the bar still fits
       const train = '<span></span>';
-      return `<div class="stat ${opts.them ? 'them' : ''}">${opts.them ? `<span title="${STAT_LONG[k]}">${STAT[k]}</span>` : `<button class="statk" data-act="info" data-k="${k}" aria-label="${STAT_LONG[k]}: what it does">${STAT[k]}</button>`}<span class="track"><span class="fill" style="width:${Math.min(base, total)}%"></span><span class="bonus" style="width:${bonus}%"></span></span><span class="v">${total}</span>${train}</div>`;
+      return `<div class="stat ${opts.them ? 'them' : ''}">${opts.them ? `<span title="${STAT_LONG[k]}">${STAT[k]}</span>` : `<button class="statk" data-act="info" data-k="${k}" aria-label="${STAT_LONG[k]}: what it does">${STAT[k]}</button>`}<span class="track"><span class="fill" style="width:${Math.min(base, total) * sc}%"></span><span class="bonus" style="width:${bonus * sc}%"></span></span><span class="v">${total}</span>${train}</div>`;
     }).join('') + '</div>';
   }
   const lb = w => w.toFixed(1) + ' lb';
@@ -907,16 +956,43 @@
     'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
     'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
-  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); return o; };
+  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); const pg = paintNow(); if (pg) o.paintA = paintHit(pg, fireNow()); return o; };
   // Innate limits. Off in the early game (until staff open), so first recruits are alike. Each player's ceilings are worked
   // out once from his id (no dice used, so nothing else changes) and stored; nobody already on a team starts above his.
   const potOn = () => !!S && staffOpen();
   const u01 = str => (hashStr(str) % 100000) / 100000;
-  function pot(p) { if (!p.pot) { p.pot = {}; ['spd', 'acc', 'sta'].forEach(k => { p.pot[k] = PB.potFrom(u01('pot:' + (S.gid || '') + ':' + p.id + ':' + k), p[k]); }); } return p.pot; }
+  const limU = p => k => u01('lim2:' + (S.gid || '') + ':' + p.id + ':' + k);
+  // A player of his own who has no limits yet always has a little room left, so a new team loses nothing when limits begin.
+  function pot(p) { if (!p.pot) { const L = PB.limitsFor(p, limU(p)); p.pot = {}; ['spd', 'acc', 'sta'].forEach(k => { p.pot[k] = Math.max(L[k], Math.min(PB.POT.hi, p[k] + PB.POT.room)); }); } return p.pot; }
+  // Real limits: one star skill stays, and nothing else stands above its limit. For recruits, and once for teams from before 12/30.
+  function limitPlayer(p) { if (!potOn() || !p) return p; p.pot = PB.limitsFor(p, limU(p)); ['spd', 'acc', 'sta'].forEach(k => { p[k] = Math.min(97, p[k], p.pot[k]); }); return p; }
+  function realLimits() {
+    if (!S || S.lim) return;
+    S.lim = 1; if (!potOn()) return;
+    S.preLim = {}; S.players.forEach(p => { S.preLim[p.id] = [p.spd, p.acc, p.sta]; });      // what they were, in case this has to be undone
+    S.players.concat(S.market || [], (S.lg && S.lg.try) || []).forEach(limitPlayer);
+    cheer('Real limits are on', ['Each player keeps his best skill. The other two now have a limit.', 'Front runs on Speed, Mid on Stamina, Back on Accuracy.'], '📏'); save();
+  }
   const potK = (p, k) => potOn() ? (pot(p), PB.potK(p, k, S.staff)) : 1;
-  const potGuess = (p, k) => potOn() ? (pot(p), PB.potGuess(p, k, S.staff.scout, u01('guess:' + (S.gid || '') + ':' + p.id + ':' + k))) : null;
-  // On a recruit's card: the scout's guess at how far he can go, as a range for each stat. No scout, no line.
-  const scoutLine = p => { const g = ['spd', 'acc', 'sta'].map(k => [k, potGuess(p, k)]); return g[0][1] ? `<div class="scoutline"><span class="tag line">Scout</span>${g.map(([k, r]) => '<span class="chip">' + STAT[k] + ' ' + r[0] + '–' + r[1] + '</span>').join('')}</div>` : ''; };
+  const potGuess = (p, k) => { if (!potOn()) return null; const q = { spd: p.spd, acc: p.acc, sta: p.sta, pot: { spd: capOf(p, 'spd'), acc: capOf(p, 'acc'), sta: capOf(p, 'sta') } }, g = PB.potGuess(q, k, S.staff.scout, u01('guess:' + (S.gid || '') + ':' + p.id + ':' + k)); return g && [Math.min(97, g[0]), Math.min(97, g[1])]; };
+  /* The scout on a recruit (12/30). A new scout gives a wide range and small talk; a better one narrows the range, names
+     the skill, and says where to play him. He is vague when he is not sure. He is never wrong. */
+  function scoutSays(p) {
+    const lv = S.staff.scout; if (!(lv > 0)) return 'No scout, so nobody knows his limits.';
+    const say = a => a[Math.floor(u01('say:' + (S.gid || '') + ':' + p.id) * a.length)], star = PB.starOf(p), SPOT = { spd: 'F', sta: 'M', acc: 'B' }[star], spot = PB.SLOT_NAME[SPOT], S1 = STAT_LONG[star];
+    if (lv < 2) return say(['Good kid. Could go either way.', 'Plays hard. How far he goes, I could not tell you.', 'Looked fine to me. I would want another look.', 'Shows up on time. Hard to say more from one game.']);
+    if (lv < 3) return S1 + ' is his best skill. The other two, I am less sure about.';
+    const g = potGuess(p, star), low = ['spd', 'acc', 'sta'].filter(k => k !== star).sort((a, b) => capOf(p, a) - capOf(p, b))[0], room = capOf(p, star) - p[star], lr = capOf(p, low) - p[low];
+    return [room <= 3 ? 'His ' + S1 + ' is about as good as it will get.' : 'His ' + S1 + ' ' + (g[0] > p[star] + 1 ? 'can reach ' + g[0] + ' or better.' : 'is still climbing.'),
+      lr <= 5 ? 'Do not expect much more from his ' + STAT_LONG[low] + '.' : 'His ' + STAT_LONG[low] + ' has room, but it stops well short.',
+      p.pref === SPOT ? 'A natural ' + spot + '.' : 'He plays ' + PB.SLOT_NAME[p.pref] + ', but I would teach him ' + spot + '.'].join(' ');
+  }
+  // A recruit's three skills: where he is today, and the scout's range for his limit drawn on the same bar.
+  function recruitRows(p) {
+    if (!potOn()) return statRows(p, null);
+    const who = S.crew && S.crew.scout && S.staff.scout > 0 ? first(S.crew.scout.n) + ', scout' : '';
+    return `<div class="scoutline">${['spd', 'acc', 'sta'].map(k => { const g = potGuess(p, k); return `<div class="rlim"><span>${STAT_LONG[k]}</span><span class="rbar"><i style="width:${p[k]}%"></i>${g ? `<u style="left:${g[0]}%;width:${Math.max(2, g[1] - g[0])}%"></u>` : ''}</span><b>${Math.round(p[k])}<em>/${g ? (g[0] === g[1] ? g[0] : g[0] + '–' + g[1]) : '?'}</em></b></div>`; }).join('')}<div class="rsay">${who ? '<b>' + esc(who) + ':</b> ' : ''}${esc(scoutSays(p))}</div></div>`;
+  }
   const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
@@ -1018,7 +1094,19 @@
     return `<div class="seg" style="grid-template-columns:1.25fr 1fr 1fr 1fr 1fr">${b('work', 'Work', '+' + money(PB.payFor(p, S.unlocked)))}${tr('spd')}${tr('acc')}${tr('sta')}${b('rest', 'Rest', '1 day')}</div>`;
   }
   const prepping = () => !S.tour && S.day <= PB.PREP_DAYS;
-  const prefTag = p => `<span class="tag line">Best at ${PB.SLOT_NAME[p.pref]}</span>`;
+  const prefTag = p => `<span class="tag line">Main: ${PB.SLOT_NAME[p.pref]}</span>`;
+  // The spot he rates highest at today, skill and learning together. A tie goes to his main spot.
+  const bestSpot = p => { const v = r => PB.spotBonus(p, r) + PB.fitBonus(p, r); return PB.SLOTS.slice().sort((a, b) => v(b) - v(a) || (b === p.pref) - (a === p.pref))[0]; };
+  // The list grouped by main spot (12/30: "It should never say bench. It should show their primary spot"). Starters first, with a star.
+  // Under the spot: what he is learning if he plays somewhere else, or a nudge when his skill belongs somewhere else.
+  // Who starts follows the size picked over the field: 3 v 3, 5 v 5, 7 v 7 or 10 v 10.
+  const startAt = p => { const i = sqIds().indexOf(p.id); return i >= 0 ? PB.rolesFor(sqN())[i] : null; };
+  const bySpot = row => { const eff = (p, r) => PB.ovr(PB.effective(p, r, S.gear, mkOf(p), S.staff.tech));
+    return PB.SLOTS.map(r => { const l = S.players.filter(p => p.pref === r).sort((a, b) => !!startAt(b) - !!startAt(a) || eff(b, r) - eff(a, r)); return `<div class="tgroup"><b>${PB.SLOT_NAME[r]}</b><span>${{ F: 'Speed', M: 'Stamina', B: 'Accuracy' }[r]}</span><em>${l.length || 'nobody'}</em></div>${l.map(row).join('')}`; }).join(''); };
+  const starName = p => `${startAt(p) ? '<i class="st" title="Starts">★</i>' : ''}${esc(first(p.name))}`;
+  const spotNote = p => { const at = startAt(p), b = bestSpot(p);
+    return at && at !== p.pref ? `<small class="nt">at ${PB.SLOT_NAME[at]} ${PB.spotPlayed(p, at)}/${PB.LEARN}</small>` : b !== p.pref ? `<small class="nt">try ${PB.SLOT_NAME[b]}</small>` : ''; };
+  const learnTag = p => PB.SLOTS.filter(r => r !== p.pref && p.sp && p.sp[r] > 0).map(r => `<span class="tag line">Learning ${PB.SLOT_NAME[r]} ${p.sp[r]}/${PB.LEARN}</span>`).join(' ');
 
   /* ---------- Screens ---------- */
   function viewSetup() {
@@ -1154,7 +1242,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798685409')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798694428')])
         .then(m => { mk3.mod = { T: m[0], build: m[1].buildMarker, studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1204,7 +1292,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798685409'), import('./stadium.js?v=1798685409')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798694428'), import('./stadium.js?v=1798694428')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1391,7 +1479,7 @@
   const KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
   function weekPlans() {
     const daily = S.players.reduce((s, p) => s + PB.payFor(p, S.unlocked), 0), all = j => { const o = {}; S.players.forEach(p => { o[p.id] = typeof j === 'function' ? j(p) : j; }); return o; };
-    const stat = p => { const open = ['spd', 'acc', 'sta'].filter(k => p[k] < 97).sort((a, b) => p[a] - p[b]); if (!open.length) return 'work'; const f = S.focus && S.focus[p.id]; if (f && open.includes(f)) return f; const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : ''; return open.includes(key) ? key : open[0]; };   // never train a maxed stat
+    const stat = p => { const open = ['spd', 'acc', 'sta'].filter(k => p[k] < (capOf(p, k) || 97)).sort((a, b) => p[a] - p[b]); if (!open.length) return 'work'; const f = S.focus && S.focus[p.id]; if (f && open.includes(f)) return f; const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : ''; return open.includes(key) ? key : open[0]; };   // never train a maxed stat
     const benchPay = S.players.filter(p => slotOf(p.id) < 0).reduce((s, p) => s + PB.payFor(p, S.unlocked), 0);
     const pool = [
       { k: 'work', name: 'Earn', big: '+' + moneyK(daily), small: 'a day, all work', plan: all('work') },
@@ -1427,25 +1515,29 @@
       <span class="track"><span class="fill" style="width:${Math.round(have / cost * 100)}%"></span></span>
       <div class="muted">${itemBits(it)}. ${ok ? 'Buy it in the Gear room.' : 'Work days are how the team pays for it.'}</div></div>`;
   }
-  /* ---- Team practice: once a week the whole team trains together. Play a 20-second drill and how well you play sets
-     the points; or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
+  /* ---- Team practice: once a week the whole team trains together. Play a drill until three misses; the farther you
+     get the more points, with no top (12/30); or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
      costs more than the last, and much more once a stat is past what the team's division expects. ---- */
   const PRAC = { tg: { n: 'Snap shots', b: 'Shots', s: 'acc' }, call: { n: "Coach's call", b: 'Calls', s: 'spd' }, beat: { n: 'Rhythm run', b: 'Rhythm', s: 'sta' } };
-  const PRAC_CAP = [62, 68, 74, 80, 86, 92], PRAC_PLAY = [65, 110];
+  const PRAC_CAP = [62, 68, 74, 80, 86, 92];
+  // What a run is worth: 40 to start, 65 for clearing level 1, then the same again for every level after it.
+  const PRAC_LV = { tg: 10, call: 14, beat: 10 }, pracBase = (k, lv) => 40 + 25 * Math.min(1, lv) + PRAC_LV[k] * Math.max(0, lv - 1);
+  const pracCoach = base => Math.round(base * (1 + 0.1 * PB.eLv((S.staff && S.staff.coach) || 0)));
   const PRAC_WHEEL = [['acc', 40], ['sta', 55], ['spd', 45], ['acc', 70], ['sta', 35], ['spd', 60], ['acc', 50], ['spd', 80]];
   const STATN = { spd: 'SPD', acc: 'ACC', sta: 'STA' };
   const pracCap = () => PRAC_CAP[Math.min(PRAC_CAP.length - 1, lg() ? lg().div : S.unlocked)];
   const pracNeed = v => Math.round(30 * Math.pow(1.05, Math.max(0, v - 30))) * (v >= pracCap() ? 4 : 1);
   const pracReady = () => !!S && !S.ob && ui.tour < 0 && !S.tour && !(S.prac && S.prac.wk === (S.week || 1));
   function pracApply(stat, base) {
-    const pts = Math.round(base * (1 + 0.1 * PB.eLv((S.staff && S.staff.coach) || 0))), ups = []; let near = null;
+    const pts = pracCoach(base), ups = []; let near = null;
     S.players.forEach(p => {
       p.xp = p.xp || {}; const v0 = p[stat]; let x = (p.xp[stat] || 0) + pts;
       const need = () => Math.round(pracNeed(p[stat]) / potK(p, stat));          // near his limit, the same practice buys less
-      while (p[stat] < 99 && x >= need()) { x -= need(); p[stat]++; }
-      p.xp[stat] = p[stat] >= 99 ? 0 : x;
+      const top = Math.min(97, capOf(p, stat) || 97);          // a drill stops at his limit, like everything else
+      while (p[stat] < top && x >= need()) { x -= need(); p[stat]++; }
+      p.xp[stat] = p[stat] >= top ? 0 : x;
       if (p[stat] > v0) ups.push({ n: first(p.name), a: v0, b: p[stat] });
-      else if (p[stat] < 99) { const left = pracNeed(p[stat]) - x; if (!near || left < near.left) near = { n: first(p.name), left }; }
+      else if (p[stat] < top) { const left = pracNeed(p[stat]) - x; if (!near || left < near.left) near = { n: first(p.name), left }; }
     });
     S.prac = { wk: S.week || 1, stat, pts };
     return { pts, ups, near };
@@ -1454,7 +1546,7 @@
     if (!S || S.ob || ui.tour >= 0) return '';
     if (!pracReady()) return S.prac && S.prac.wk === (S.week || 1) ? `<div class="card soft"><div class="row"><div class="eyebrow">Team practice · done</div><span class="tag gold">+${S.prac.pts} ${STATN[S.prac.stat]}</span></div></div>` : '';
     const b = k => `<button class="planbtn" data-act="prac" data-k="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>${STATN[PRAC[k].s]}</small></button>`;
-    return `<div class="card"><div class="row"><div class="eyebrow">Team practice</div><span class="tag gold">Play · up to +${PRAC_PLAY[1]}</span></div>
+    return `<div class="card"><div class="row"><div class="eyebrow">Team practice</div><span class="tag gold">Go farther, earn more</span></div>
       <div class="planrow">${b('tg')}${b('call')}${b('beat')}</div>
       <button class="btn ghost wide" data-act="prac" data-k="spin">Spin instead · +${Math.min.apply(null, PRAC_WHEEL.map(w => w[1]))} to +${Math.max.apply(null, PRAC_WHEEL.map(w => w[1]))}</button></div>`;
   }
@@ -1473,14 +1565,14 @@
     const el = document.createElement('div'); el.id = 'prac';
     el.innerHTML = `<div class="prachead"><b>${k === 'spin' ? 'Spin' : PRAC[k].n}</b><button class="btn ghost small" data-act="prac-quit" aria-label="Close">✕</button></div><div id="prac-stage"></div>`;
     $('#app').appendChild(el);
-    const st = $('#prac-stage'), o = { you: S.color, them: themColor() };
+    const st = $('#prac-stage'), o = { you: S.color, them: themColor(), pts: lv => pracCoach(pracBase(k, lv)) };
     if (k === 'spin') {
       const i = Math.floor(R() * PRAC_WHEEL.length), w = PRAC_WHEEL[i];
       pracRun = window.PBPractice.spin(st, PRAC_WHEEL.map(x => ({ label: STATN[x[0]] + ' ' + x[1] })), i, () => { pracRun = null; pracResult('Wheel', w[0], w[1]); }, S.color);
     } else {
-      pracRun = window.PBPractice.play(k, st, o, (score, info) => { pracRun = null;
-        const head = k === 'tg' ? `${info.hits} of ${info.foes} tagged${info.wrong ? ' · ' + info.wrong + ' own' : ''}` : k === 'call' ? `${info.got} of ${info.of} right` : `${Math.round(score * 100)}% on time`;
-        pracResult(head, PRAC[k].s, Math.round(PRAC_PLAY[0] + (PRAC_PLAY[1] - PRAC_PLAY[0]) * score)); });
+      pracRun = window.PBPractice.play(k, st, o, (lv, info) => { pracRun = null;
+        const n = k === 'tg' ? info.hits + ' tagged' : k === 'call' ? 'route of ' + info.best : info.got + ' on time';
+        pracResult('Level ' + info.level + ' · ' + n, PRAC[k].s, pracBase(k, lv)); });
     }
   }
   /* Team is where a day is spent (12/28, Tray: "the do is the plan"). One card: today, three picture buttons that are the
@@ -1489,7 +1581,7 @@
   const DAYLONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const JOBWORD = { work: 'Work', rest: 'Rest', train: 'Train', spd: 'Speed', acc: 'Accuracy', sta: 'Stamina' };
   // What a player needs today, at a glance: on the field, on the by-hand list and at the top of the Team page.
-  const dayFlag = p => p.inj ? { c: 'down', t: p.inj.n + ' (' + wks(p.inj.w) + ')', pic: '🩹' } : p.health < 60 ? { c: 'down', t: 'Needs rest', pic: '😴' } : ['spd', 'acc', 'sta'].every(k => p[k] >= 97) ? { c: 'full', t: 'At his best', pic: '★' } : { c: 'up', t: 'Fine', pic: '✓' };
+  const dayFlag = p => p.inj ? { c: 'down', t: p.inj.n + ' (' + wks(p.inj.w) + ')', pic: '🩹' } : p.health < 60 ? { c: 'down', t: 'Needs rest', pic: '😴' } : ['spd', 'acc', 'sta'].every(k => p[k] >= (capOf(p, k) || 97)) ? { c: 'full', t: 'At his best', pic: '★' } : { c: 'up', t: 'Fine', pic: '✓' };
   const weekTags = () => `${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
@@ -1555,29 +1647,31 @@
     if (!weekOn() || S.tour) return '';
     const L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]) : 'Tournament day';
     if (!prepping()) return `<div class="card" id="teamday"><div class="eyebrow">Week ${wk}</div><h2>Today is Saturday</h2><button class="btn go wide" data-tab="events">${end}</button></div>`;
-    const left = PB.PREP_DAYS + 1 - S.day, lock = openStage() < 1, hasCoach = S.staff.coach > 0, roles = PB.rolesFor(fmtN());
-    const ord = S.lineup.map(byId).filter(Boolean).concat(S.players.filter(p => slotOf(p.id) < 0)), job = p => S.jobs[p.id] || 'work';
+    const left = PB.PREP_DAYS + 1 - S.day, lock = openStage() < 1, hasCoach = S.staff.coach > 0;
+    const job = p => S.jobs[p.id] || 'work';
     const row = p => { const i = slotOf(p.id), f = dayFlag(p), cw = coachWord(p), j = job(p);
       const cell = (k, v, say, bar, cls, off) => `<button class="tcell${cw && cw.j === k ? ' coach' : ''}${cls ? ' ' + cls : ''}" data-act="job" data-id="${p.id}" data-j="${k}" aria-pressed="${j === k}" aria-label="${esc(first(p.name))}: ${say}"${off ? ' disabled' : ''}>${v}${bar == null ? '' : `<i><u style="width:${bar}%"></u></i>`}</button>`;
-      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${esc(first(p.name))}</b><small>${p.inj ? '🩹 hurt' : i >= 0 ? PB.SLOT_NAME[roles[i]] : 'Bench'}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small></button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
+      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${starName(p)}</b><small>${p.inj ? '🩹 hurt' : PB.SLOT_NAME[p.pref]}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small>${spotNote(p)}</button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
     const all = (k, name, off) => `<button class="tall${k === 'coach' ? ' gold' : ''}" data-act="day-all" data-k="${k}"${off ? ' disabled' : ''}>${off ? '🔒 ' : ''}${name}</button>`;
     const pay = S.players.filter(p => job(p) === 'work').reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), nr = S.players.filter(p => job(p) === 'rest').length, nt = S.players.filter(p => job(p) !== 'rest' && job(p) !== 'work').length;
     const sum = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · ');
     const drill = nt && pracReady() ? (ui.dayTrain ? `<div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-drill" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play the drill</small></button>`).join('')}</div>` : `<button class="btn ghost wide" data-act="drill-open">Run it with a drill · bonus</button>`) : '';
     return `<div class="card" id="teamday"><div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>
       <div class="tallrow"><span>Everyone:</span>${hasCoach ? all('coach', 'Coach', lock) : ''}${all('train', 'Train', lock)}${all('work', 'Work')}${all('rest', 'Rest')}</div>
-      <div class="tgrid"><div class="trow thead"><span>Player</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${ord.map(row).join('')}</div>
+      ${sizeSeg('onlist')}
+      <div class="tgrid"><div class="trow thead"><span>Player</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${bySpot(row)}</div>
+      <div class="tkey"><b class="st">★</b>Starts in ${sqN()} v ${sqN()}</div>
       ${lock ? '<div class="muted">🔒 Win your first match to open training.</div>' : hasCoach ? '<div class="tkey"><i></i>What the coach would do</div>' : ''}
       <button class="btn go wide trun" data-act="runday">Run ${DAYLONG[S.day - 1]}<small>${sum}</small></button>${drill}</div>${dayLogCard()}`;
   }
   // Everyone and his numbers in one glance, no tapping in (Tray 12/30: "I cannot easily see the players or their skill levels"). Tap a row to pick him on the field.
   function rosterTable() {
     if (S.ob) return '';
-    const roles = PB.rolesFor(fmtN()), ord = S.lineup.map(byId).filter(Boolean).concat(S.players.filter(p => slotOf(p.id) < 0));
+    const roles = PB.rolesFor(fmtN());
     const num = (p, k) => `<b class="${p[k] >= 97 ? 'full' : ''}">${Math.round(p[k])}</b>`, hc = h => h < 40 ? 'down' : h < 60 ? 'warn' : '';
     const row = p => { const i = slotOf(p.id), f = dayFlag(p), role = i >= 0 ? roles[i] : null;
-      return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${esc(first(p.name))}<small>${role ? PB.SLOT_NAME[role] : 'Bench'}${role && p.pref !== role ? ' · best ' + PB.SLOT_NAME[p.pref] : ''}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
-    return `<div class="card rtab"><div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${ord.map(row).join('')}</div>`;
+      return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${starName(p)}<small>${PB.SLOT_NAME[p.pref]}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
+    return `<div class="card rtab">${sizeSeg('onlist')}<div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${bySpot(row)}</div>`;
   }
   // Set everyone at once. Nothing runs until he taps Run, so a mistake costs nothing.
   function dayAll(k) {
@@ -1737,15 +1831,17 @@
   const sqSizes = () => PB.SIZES.filter(n => S.players.length >= n);
   const sqN = () => { const ok = sqSizes(); return ok.indexOf(ui.sqN) >= 0 ? ui.sqN : ok.indexOf(fmtN()) >= 0 ? fmtN() : 3; };
   const sqIds = () => lineupFor(sqN());
+  // The match-size buttons. On a phone they sit over the list and over the field, so the change is always in view.
+  const sizeSeg = cls => { const n = sqN(), sizes = sqSizes(); return sizes.length > 1 ? `<div class="seg sqseg ${cls}" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : ''; };
   function squadField() {
     const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
     const spot = n === 10 ? [[14, 2], [50, 2], [86, 2], [20, 24], [50, 24], [80, 24], [10, 48], [37, 48], [63, 48], [90, 48]]
       : n === 7 ? [[25, 2], [75, 2], [16, 26], [50, 26], [84, 26], [30, 50], [70, 50]]
       : n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
     const badge = dayFlag;
-    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
-      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
-    const sizes = sqSizes(), pickN = sizes.length > 1 ? `<div class="seg sqseg" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
+    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[bestSpot(p)];
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : role && !S.ob ? 'Learning ' + PB.spotPlayed(p, role) + '/' + PB.LEARN : 'Best: ' + best}</span></button>`; };
+    const pickN = sizeSeg('');
     const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
@@ -1782,7 +1878,8 @@
     return `${pickN}<div class="squad"><div class="sqfield${n >= 7 ? ' many' : ''}">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
       <div class="sqnote">${fnote}</div><div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div class="row"><div><b>${esc(first(sp.name))}</b> <span class="chip ${dayFlag(sp).c === 'down' ? 'down' : dayFlag(sp).c === 'up' ? 'up' : ''}">${dayFlag(sp).pic} ${dayFlag(sp).t}</span></div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">✕</button></div></div>
-        <div class="muted">Tap another player to swap their spots.</div></div>` : '<p class="muted" style="margin:0">Tap two players to swap their spots.</p>'}`;
+        <div class="spots">${PB.SLOTS.map(r => { const v = PB.ovr(PB.effective(sp, r, S.gear, mkOf(sp), S.staff.tech)), n = PB.spotPlayed(sp, r); return `<span><b>${v}</b>${PB.SLOT_NAME[r]}<small>${r === sp.pref ? 'his spot' : n + '/' + PB.LEARN + ' learned'}</small></span>`; }).join('')}</div>
+        <div class="muted">Tap another player to swap their spots. ${PB.LEARN} matches at a new spot make it his own.</div></div>` : '<p class="muted" style="margin:0">Tap two players to swap their spots.</p>'}`;
   }
   function viewTeam() {
     const h = viewTeamPhone();
@@ -1871,7 +1968,7 @@
       <div class="card pcard ${tier.c}"><div class="pc-art" style="background:linear-gradient(165deg,${S.color} 0%,${S.color} 38%,#14171a 100%)"><span class="pc-team">${esc(S.name)}</span><span class="pc-tier">${tier.n}</span><span class="big pc-ovr">${PB.rating([eff])}</span>${figure(p, 150)}<button class="pc-edit" data-act="look-open" data-id="${ui.lookId === p.id ? 0 : p.id}">✎ Name and look</button></div>
         <div class="row"><div><span class="slot">${role ? PB.SLOT_NAME[role] : 'Bench'}</span><br><span class="pname" style="font-size:21px">${esc(p.name)}</span> <button class="numbtn" data-act="num-open" aria-label="Change his number">#${p.num || ''}</button>${info('pcard')}</div></div>
         ${ui.numOpen ? `<div class="numrow"><label for="num-in">His number, 1 to 99<input type="number" id="num-in" min="1" max="99" inputmode="numeric" value="${p.num || ''}"></label><button class="btn small go" data-act="num-save">Save</button></div><div class="muted">If a teammate already wears it, they swap.</div>` : ''}
-        <div>${prefTag(p)} ${role && p.pref === role ? '<span class="tag you">+' + PB.ROLE_BONUS + ' in position</span>' : ''} ${jobTag(p)}</div>
+        <div>${prefTag(p)} ${learnTag(p)} ${jobTag(p)}</div>
         ${statRows(p, eff)}
 
         ${meters(p)}
@@ -1929,7 +2026,7 @@
      Money you spend on things you keep (gear, buildings, partner versions) is not an expense: it leaves the profit
      alone and shows up on the balance sheet. That is the difference between this and the weekly card below. ---- */
   const BK_REV = ['Day jobs', 'Prize money', 'Sponsors', 'Merchandise', 'Complex', 'Hosting', 'Achievements'];
-  const BK_COGS = ['Food cost', 'Entry fees', 'Hosting'];                                   // cost of goods sold: what it cost to earn that revenue (the food, getting into events, putting your own event on)
+  const BK_COGS = ['Food cost', 'Entry fees', 'Travel', 'Paint', 'Hosting'];                                   // cost of goods sold: what it cost to earn that revenue (the food, getting into events, putting your own event on)
   const BK_EXP = ['Staff wages', 'Player signings', 'Player careers', 'Hiring and upgrades', 'Advertising'];   // what it cost to run the team whether or not anything was earned
   const BK_NAME = { 'in:Complex': 'Food stands', 'out:Complex': 'Buildings', 'out:Food cost': 'Food', 'out:Hosting': 'Hosting costs', 'out:Hiring and upgrades': 'Hiring & upgrades' };
   const bkName = (d, c) => BK_NAME[d + ':' + c] || c;
@@ -1991,7 +2088,7 @@
       const P = ['a', 'b', 'y'].includes(ui.lobP) ? ui.lobP : ((S.wk || {}).items || []).length ? 'a' : 'b', now = (S.wk || {}).items || [], lastW = (S.pnl || {}).items || [], ytd = (S.books && S.books.ytd) || {};
       const amt = (d, c) => P === 'a' ? bkSum(now, d, c) : P === 'b' ? bkSum(lastW, d, c) : bkYtd(d, c) + bkSum(now, d, c);
       const cats = d => { const o = []; (P === 'b' ? lastW : now).forEach(x => { if (x.d === d && !o.includes(x.c)) o.push(x.c); }); if (P === 'y') Object.keys(ytd).forEach(k => { const [dd, c] = k.split(':'); if (dd === d && !o.includes(c)) o.push(c); }); return o; };
-      const LOB = [{ n: 'Tournaments', r: ['Prize money'], c: ['Entry fees'] }, { n: 'Day jobs', r: ['Day jobs'], c: ['Player careers'] }, { n: 'Sponsors', r: ['Sponsors'], c: [] },
+      const LOB = [{ n: 'Tournaments', r: ['Prize money'], c: ['Entry fees', 'Travel', 'Paint'], how: 'less entry, travel, paint' }, { n: 'Day jobs', r: ['Day jobs'], c: ['Player careers'] }, { n: 'Sponsors', r: ['Sponsors'], c: [] },
         { n: 'Merchandise', r: ['Merchandise'], c: ['Advertising'], how: 'less adverts' }, { n: 'Food stands', r: ['Complex'], c: ['Food cost'] }, { n: 'Hosting', r: ['Hosting', 'Entry fees'], c: ['Hosting'] }];
       const usedR = [].concat(...LOB.map(l => l.r)), usedC = [].concat(...LOB.map(l => l.c)), sum = (d, list) => list.reduce((a, c) => a + amt(d, c), 0);
       const lines = LOB.map(l => ({ n: l.n, how: l.how, rev: sum('in', l.r), cost: sum('out', l.c) })).filter(l => l.rev || l.cost);
@@ -2185,9 +2282,10 @@
       <div class="cardots">${S.markers.map((x, k) => `<button ${stop(k)} aria-pressed="${k === at}" aria-label="${esc(mkName(x))}"></button>`).join('')}<button ${stop(N)} class="plus" aria-pressed="${at === N}" aria-label="New marker">+</button></div></div>
       <button class="carnav" id="car-next" ${at < N ? stop(at + 1) : 'disabled'} aria-label="Next marker">›</button></div>`;
     // Two pages: the markers, and what the whole team wears. The second needs no marker, so a new team can dress itself.
-    const pages = on => `<div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="bay-seg" data-k="${N ? '' : 'new'}" aria-pressed="${!on}">Markers<small>${N} on the rack</small></button><button data-act="bay-seg" data-k="gear" aria-pressed="${on}">Team gear<small>uniform, shoes, masks</small></button></div>`;
+    const pages = on => `<div class="seg" style="grid-template-columns:repeat(3,1fr)"><button data-act="bay-seg" data-k="${N ? '' : 'new'}" aria-pressed="${!on}">Markers<small>${N} on the rack</small></button><button data-act="bay-seg" data-k="paint" aria-pressed="${on === 'paint'}">Paint<small>${paintOn() ? PB.PAINT[paintNow()].n.toLowerCase() : 'locked'}</small></button><button data-act="bay-seg" data-k="gear" aria-pressed="${on === true}">Team gear<small>uniform, shoes, masks</small></button></div>`;
     const head = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>`;
     if (ui.baySeg === 'gear') return `<div class="bay">${head}${pages(true)}${rung('tg') ? shopGear() : lockBox('Team gear', LADDER.find(r => r.k === 'tg').when)}</div>`;
+    if (ui.baySeg === 'paint') return `<div class="bay">${head}${pages('paint')}${shopPaint()}</div>`;
     const top = head + pages(false) + rack;
     if (seg === 'new') {
       const full = S.markers.length >= PB.MAX_MARKERS;
@@ -2341,7 +2439,7 @@
     const market = S.market.length ? S.market.map(p => {
       const cost = p.free ? 0 : PB.recruitCost(p);
       return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : prefTag(p)}<span class="ovr">${PB.ovr(p)}</span></summary>
-        <div>${jobTag(p)}</div>${statRows(p, null)}${scoutLine(p)}
+        <div>${jobTag(p)}</div>${recruitRows(p)}
         <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button></details>`;
     }) : null;
     if (!market) return `<h2>Free agents${info('agents')}</h2><p class="muted" style="margin:0">Everyone has been signed.</p>`;
@@ -2416,6 +2514,12 @@
   function lgAdvance() {
     if (!S.lg) { if (!CLASSIC && (S.trophies[0] || 0) > 0) { lgStart(1); ui.lgNew = 1; } return; }
     const L = S.lg; if (lgKind() === 'L' && L.res[lgMatchNo() - 1] == null) return;      // a league match still to play (a tournament from before the league was finishing)
+    // Winning the County Open is a way into the State League, any week of the season. The old season stops there and a
+    // State one starts; in the last week the season wraps as usual first.
+    if ((S.trophies[1] || 0) > 0 && L.div < 2) {
+      S.unlocked = Math.max(S.unlocked, 2); if (!L.told) cheer('State League!', ['Winning the County Open gets you in.'], '⬆️');
+      if (L.wk < CAL.length) { S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos: lgPos(), w: L.w, l: L.l }).slice(-12); lgStart(L.yr); return; }
+    }
     L.wk++; L.sp = null; L.try = null;
     if (L.wk === CAL.length) L.invite = lgPos() <= 2 || L.wild ? lgGrand() : null;   // top two, or the wild card: the biggest open tournament won this season
     if (L.wk > CAL.length) lgWrap();
@@ -2435,12 +2539,12 @@
   // week instead is always allowed, and the offer is gone once a day has been run.
   const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp; };   // open all week, until it is picked
   const campGain = () => 4 + (cxLv('gym') > 0 ? 1 : 0);   // camp comes once a season, so it is worth several ordinary weeks
-  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; uniqueNames(L.try, S.players.concat(S.market || [])); } return L.try; }
+  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return limitPlayer(p); }); S.nextId += 3; uniqueNames(L.try, S.players.concat(S.market || [])); } return L.try; }
   function lgSpecial(pick) {
     const L = lg(), k = lgKind(); if (!lgSpecialOpen()) return;
     if (k === 'C') {
       if (pick === 'rest') { S.players.forEach(p => { p.health = 100; if (moodOn()) p.mood = PB.clamp(p.mood + 6, 0, 100); }); L.sp = { k, pick, note: 'Everyone is back to full health.' }; }
-      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { ['spd', 'acc', 'sta'].forEach(s => { p[s] = Math.min(97, p[s] + (s === pick ? g : 1)); }); }); L.sp = { k, pick, note: 'Every player gained +' + g + ' ' + STAT_LONG[pick] + ' and +1 in the other two.' }; }
+      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { ['spd', 'acc', 'sta'].forEach(s => { p[s] = Math.max(p[s], Math.min(97, capOf(p, s) || 97, p[s] + (s === pick ? g : 1))); }); }); L.sp = { k, pick, note: 'Up to +' + g + ' ' + STAT_LONG[pick] + ' and +1 in the other two. Nobody goes past his limit.' }; }
       else return;
     } else if (k === 'S') {
       if (pick === 'fans') { const n = Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)); addFans(n); L.sp = { k, pick, note: n.toLocaleString('en-US') + ' new fans.' }; }
@@ -2467,7 +2571,7 @@
     const g = campGain(), body = k === 'C'
       ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed, +1 the rest') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy, +1 the rest') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina, +1 the rest') + opt('rest', 'Rest week', 'Everyone back to full health')
       : k === 'S' ? opt('fans', 'Autograph day', 'About ' + Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)).toLocaleString('en-US') + ' new fans') + opt('cash', 'Product shoot', money(Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10) + ' today')
-      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span></span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
+      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span>${potOn() ? '<br><span class="muted">' + esc(scoutSays(p)) + '</span>' : ''}</span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
     const why = k === 'C' ? 'The team goes to camp.' + (cxLv('gym') > 0 ? ' Your gym adds +1.' : '') : k === 'S' ? 'Your sponsors want the team for a day.' : 'Three players showed up to try out. Sign one for free.';
     return `<div class="card" style="border-color:var(--gold)"><div class="row"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><span class="tag gold">Pick one</span></div><div>${why}</div>${body}</div>`;
   }
@@ -2534,6 +2638,7 @@
   function withdraw() {
     const t = S.tour; if (!canBack(t)) return;
     if (!t.friendly) { const f = t.step ? stepFee(stepBy(t.step)) : feeFor(t.tier, t.n); if (f) { S.cash += f; tally('fee', -f); book('in', 'Entry fees', tierOf(t).name + ' (backed out)', f); } }
+    undoTrip(t);
     S.tour = null; S.last = null;
   }
   // Thirteen in a row: each major, then the steps that follow it.
@@ -2542,14 +2647,15 @@
     const why = stepWhy(st), shut = !stepOpen(st), w = (S.steps || {})[st.id] || 0;
     return `<div class="card ${shut ? 'soft' : ''}" data-step="${st.id}">
       <div class="row"><h3><span class="tnum">${ORDER.indexOf(st.id) + 1}</span>${esc(st.name)}</h3>${shut ? '' : `<span class="tag you">${st.days} day${st.days === 1 ? '' : 's'}</span>`}${w ? `<span class="tag gold">Won ×${w}</span>` : ''}</div>
-      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span></div>`}
+      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span>${tripStep(st) ? ` <span class="tag line">Travel ${money(tripStep(st).c)}</span>` : ''}</div>`}
       <button class="btn ${why ? '' : 'go'} wide" data-act="step" data-id="${st.id}" ${why ? 'disabled' : ''}>${why || 'Enter · ' + money(stepFee(st)) + ' · win ' + money(stepPrize(st))}</button></div>`;
   }
   function enterStep(id) {
     const st = stepBy(id); if (!st || S.tour || stepWhy(st) || !lineupFor(st.n)) return;
-    const fee = stepFee(st); S.cash -= fee; tally('fee', fee); book('out', 'Entry fees', st.name, fee);
+    const trip = tripStep(st), fee = stepFee(st); S.cash -= fee; tally('fee', fee); book('out', 'Entry fees', st.name, fee);
     const tier = Object.assign({}, PB.TIERS[st.after], { rating: st.rating, size: st.size }), f = fieldOf(st.after); f.map = st.map; if (st.map === 'warehouse' || st.map === 'arena') f.wx = 'clear';
     S.tour = { tier: st.after, step: id, n: st.n, field: f, round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, st.size - 1, st.n)), rounds: [], done: false, result: null, champ: '', side: st.days, d0: S.day, sp: stepPrize(st) };
+    payTrip(S.tour, trip, st.name);
     S.last = null; S.dayLog = null; rollRound();
   }
   function chalGo(k) {
@@ -2608,23 +2714,23 @@
     // One team size for the week, picked once. Every entry button below is for that size.
     const sizes = `<div class="hostrow sizepick"><span class="eyebrow">Size for league, hosting, challenges</span><div class="hostopts n4">${PB.SIZES.map(k => { const why = sizeWhy(k); return `<button data-act="ev-n" data-n="${k}" aria-pressed="${nSel === k}" ${why ? 'disabled' : ''}><b>${k} v ${k}</b>${why ? `<small>${why}</small>` : ''}</button>`; }).join('')}</div></div>`;
     const cap = (L ? '' : 'Win one to unlock the next. ') + (prep ? '<b>' + left + ' day' + (left === 1 ? '' : 's') + ' free this week.</b> A tournament uses days.' : '');
-    return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + PB.TIERS.map((t, i) => {
+    return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + (S.unlocked >= TRIP_FROM ? travelCard() : '') + PB.TIERS.map((t, i) => {
 
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, side = prep && sideOpen(i), cost = DAY_COST[i] || 0, shut = !side && (prep || (L && (kind === 'L' || (grand && !invited))));
       const gated = i > 0 && i < GRAND && !majorOpen(i), locked = gated || (L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked);
       const few = side && cost > left, win = n => (side ? sidePrize(i, n) : prizeOf(i, n));
-      const btn = n => { const poor = S.cash < feeFor(i, n), no = sizeWhy(n);
-        return `<button class="btn ${locked || no ? '' : 'go'}" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || shut || few || no ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(feeFor(i, n)) : 'win ' + money(win(n))}</small></button>`; };
+      const btn = n => { const need = feeFor(i, n) + tripCost(tripMajor(i, n)), poor = S.cash < need, no = sizeWhy(n);
+        return `<button class="btn ${locked || no ? '' : 'go'}" data-act="enter" data-i="${i}" data-n="${n}" ${locked || poor || shut || few || no ? 'disabled' : ''}><b>${n} v ${n}</b><small>${no ? no : poor ? 'need ' + money(need) : 'win ' + money(win(n))}</small></button>`; };
       const door = shut ? `<button class="btn wide" disabled>${prep ? (grand ? 'Finals week only' : 'Not open to you yet') : 'Not this week'}</button>` : few ? `<button class="btn wide" disabled>Needs ${cost} free days</button>` : `<div class="eyebrow">Enter which division?</div><div class="doors">${PB.SIZES.map(btn).join('')}</div>`;
       return `<div class="card ${locked ? 'soft' : ''}">
         <div class="row"><h3><span class="tnum">${ORDER.indexOf(i) + 1}</span>${esc(t.name)}</h3>${!locked && cost && prep ? `<span class="tag you">${cost} day${cost === 1 ? '' : 's'}</span>` : ''}${invited ? '<span class="tag gold">Invited</span>' : grand ? '<span class="tag line">Invite only</span>' : S.trophies[i] ? `<span class="tag gold">Won ×${S.trophies[i]}</span>` : locked ? '<span class="tag line">Locked</span>' : ''}</div>
-        <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}</div>
+        <div class="muted">${t.size} teams · Strength ${t.rating} · ${feeFor(i, nSel) ? 'Entry ' + money(feeFor(i, nSel)) : 'Free entry'}${tripMajor(i, nSel) ? ' · Travel ' + money(tripMajor(i, nSel).c) : ''}</div>
         ${locked ? '' : '<div class="muted">This week at ' + fieldLine(fieldOf(i)) + '</div>'}
         ${L && i === GRAND - 1 && lgGrand() != null ? (L.wild ? '<div><span class="tag gold">Wild card won this season</span></div>' : '<div><span class="tag gold">Wild card</span> Win it this season and you are invited to the ' + esc(PB.TIERS[lgGrand()].name) + '.</div>') : ''}
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
         ${locked ? `<button class="btn wide" disabled>${gated ? 'Win the ' + esc(TSTEPS.filter(x => x.after === i - 1 && !stepPast(x))[0].name) + ' first' : grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : door}</div>`
     + TSTEPS.filter(x => x.after === i).map(stepCard).join('');
-    }).join('') + sizes + hostCard() + chalCard();
+    }).join('') + (S.unlocked >= TRIP_FROM ? '' : travelCard()) + sizes + hostCard() + chalCard();
   }
 
   function lastCard() {
@@ -2689,6 +2795,7 @@
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
         ${fld ? '<div class="muted">Field: ' + fieldLine(fld) + '</div>' : ''}
+        ${paintLine()}
         <div style="text-align:center">${habit}</div>
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
         <div class="planrow">${plans}</div>
@@ -2696,7 +2803,7 @@
           ? `${fmtN() <= 5 ? `<button class="btn go wide" data-act="coach">Continue the match · ${t.live.sa}–${t.live.sb}</button>` : `<div class="muted" style="text-align:center">${t.live.sa}–${t.live.sb} so far</div>`}<button class="btn wide" data-act="sim">Sim the rest on ${PB.PLAN_INFO[S.plan].name}</button>`
           : `<button class="btn go wide" data-act="sim">Sim it · ${pct(odds[S.plan])} to win</button>${fmtN() <= 5 ? '<button class="btn wide" data-act="coach">Coach it or play it · set the break, take over a player</button>' : ''}`}
         ${!S.ob ? '<button class="btn wide" data-act="play3d">Play it in 3D · first person</button>' : ''}
-        ${canBack(t) ? `<button class="btn ghost wide" data-act="withdraw">Back out · ${t.friendly ? 'nothing lost' : 'entry fee back'}, day${t.side === 1 ? '' : 's'} kept</button>` : ''}
+        ${canBack(t) ? `<button class="btn ghost wide" data-act="withdraw">Back out · ${t.friendly ? 'nothing lost' : (t.trip ? 'entry and travel back' : 'entry fee back')}, day${t.side === 1 ? '' : 's'} kept</button>` : ''}
       </div>
       <button class="btn ghost small" data-act="tour-more" style="align-self:center">${ui.tourMore ? 'Hide details' : 'Scouting, rankings and bracket'}</button>${more}`;
   }
@@ -2956,6 +3063,7 @@
   const paintUpd = () => { const el = $('#upd'); if (el) el.hidden = !upd.on || !S || !!match || !!S.ob; };
   if (typeof fetch === 'function') { document.addEventListener('visibilitychange', updCheck); setInterval(updCheck, 6e5); setTimeout(updCheck, 4000); }
   function render() {
+    realLimits();
     paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'), v = $('#sidesave'); if (f) f.hidden = true; if (h) h.hidden = true; if (v) v.hidden = true; }
     if (S && !match) arenaReturn();
     const view = $('#view');
@@ -3046,11 +3154,13 @@
     if (i > 0 && i < GRAND && !majorOpen(i)) return;
     if (!side) { if (lg()) { const k = lgKind(); if (k === 'L' || (i >= GRAND ? !(k === 'G' && lg().invite === i) : i > S.unlocked)) return; }
       else if (i > S.unlocked) return; }
-    if (S.cash < feeFor(i, n) || S.tour || sizeWhy(n) || !lineupFor(n)) return;
+    const trip = tripMajor(i, n);
+    if (S.cash < feeFor(i, n) + tripCost(trip) || S.tour || sizeWhy(n) || !lineupFor(n)) return;
     S.cash -= feeFor(i, n); tally('fee', feeFor(i, n)); book('out', 'Entry fees', tier.name, feeFor(i, n));
     S.tour = { tier: i, n, field: fieldOf(i), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, tier.size - 1, n)), rounds: [], done: false, result: null, champ: '' };
     if (TIER_MAP[i]) S.tour.field.map = TIER_MAP[i];
     if (side) { S.tour.side = side; S.tour.sp = sidePrize(i, n); S.tour.d0 = S.day; }
+    payTrip(S.tour, trip, tier.name);
     S.last = null; S.dayLog = null; S.lastTier = i;
     rollRound();
   }
@@ -3101,6 +3211,7 @@
       label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
+      paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0, fire: fireNow() } : null,
       opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
     try { localStorage.removeItem(A_RESULT); localStorage.setItem(A_MATCH, JSON.stringify(pack)); } catch (e) { return; }
     save();
@@ -3117,6 +3228,7 @@
       if (decided(m) || !p) return;
       const w = p.w ? 0 : 1;
       m.points.push({ winner: w, frames: [], shots: [], outs: (Array.isArray(p.outs) ? p.outs : []).filter(o => o && ok(o.who) && ok(o.by)).map(o => ({ t: 0, who: o.who, by: o.by })) });
+      usePaint(p.pg, Math.min(50000, p.used | 0));
       m.score[w]++; lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; if (PB.PLANS[p.opp]) lv.lastOpp = p.opp;
     });
     delete lv.mid;
@@ -3155,11 +3267,11 @@
     const t = S.tour, lv = t.live;
     if (!lv.cur) {
       const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
-      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice(), you: auto || you == null ? null : you };
+      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice(), you: auto || you == null ? null : you, pg: paintNow(), pf: fireNow() };
       save();
     }
     const cur = lv.cur; if (auto) cur.auto = true;
-    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null }), lv.k);
+    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null, paintA: paintHit(cur.pg, cur.pf) }), lv.k);
     const pt = { X, rng, planA: cur.plan, planB: cur.opp, frames: X.frames, shots: X.shots, outs: X.outs, winner: -1, said: [], asks: 0, seen: 0 };
     m.points.push(pt);
     runLive(m, opp, pt);
@@ -3184,7 +3296,7 @@
     const lv = S.tour.live, cur = lv.cur, X = pt.X;
     const res = PB.pointEnd(X, pt.rng);
     pt.winner = res.winner; pt.reason = res.reason; pt.left = res.left; pt.waiting = false; pt.X = null; indexPt(pt);
-    m.score[pt.winner]++;
+    m.score[pt.winner]++; usePaint(cur.pg, pt.shots.filter(x => x.from < X.n).length * PB.PAINT_BURST * (PB.FIRE[cur.pf] || PB.FIRE.norm).use);
     lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = cur.opp; lv.cur = null;
     if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); } else save();
   }
@@ -3369,6 +3481,7 @@
         else if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
         if (t.host || t.friendly || t.step) { /* nothing */ }
+        else if (lg() && t.tier === 1 && lg().div < 2) { lg().told = 1; cheer('State League!', ['Winning the County Open gets you in.', 'You start there next week.'], '⬆️'); }
         else if (lg()) { if (t.tier >= GRAND) lg().champ = 1; else if (t.tier === GRAND - 1 && lgGrand() != null && !lg().wild) { lg().wild = 1; t.wild = lgGrand(); cheer('Wild card!', ['You are invited to the ' + esc(PB.TIERS[t.wild].name), 'in finals week, wherever you finish in the league.'], '🎟️'); } }      // with the league on, divisions move you up, and a grand title makes it certain
         else S.unlocked = Math.min(PB.TIERS.length - 1, Math.max(S.unlocked, t.tier + 1));
       } else { t.entrants = [E[0]].concat(rest); t.round++; rollRound(); }
@@ -3376,7 +3489,7 @@
       S.losses++; addFans(-Math.ceil((S.fans || 0) * 0.02)); t.done = true; t.result = rn;
       S.lostTo = { name: opp.name, rating: opp.rating, mine: teamRating(), tier: t.tier }; S.lossRun = (S.lossRun || 0) + 1;
       if (!t.host && !(t.friendly && !t.single)) { const key = t.single ? 'single' : t.step || 'T' + t.tier; S.stuck = S.stuck && S.stuck.k === key ? { k: key, n: S.stuck.n + 1 } : { k: key, n: 1 };
-        if (S.stuck.n >= 3 && !(S.helped || {})[key]) { const hp = PB.genPlayer(R, Math.max(opp.rating, t.step ? stepBy(t.step).rating : tier.rating) + 6, S.nextId++); hp.free = 1; hp.health = 100; S.market.unshift(hp); uniqueNames(S.market, S.players); (S.helped = S.helped || {})[key] = 1;
+        if (S.stuck.n >= 3 && !(S.helped || {})[key]) { const hp = PB.genPlayer(R, Math.max(opp.rating, t.step ? stepBy(t.step).rating : tier.rating) + 6, S.nextId++); hp.free = 1; hp.health = 100; limitPlayer(hp); S.market.unshift(hp); uniqueNames(S.market, S.players); (S.helped = S.helped || {})[key] = 1;
           cheer('A helper', [esc(hp.name) + ' saw you play and wants to join.', 'He is free. Find him under Free agents on the Team page.'], '🤝'); } }
       if (E.length === 2) cash += Math.round(prize * PB.RUNNER_UP);
       let F = [opp].concat(rest), r = t.round + 1;
@@ -3396,7 +3509,7 @@
     S.form = (S.form || []).concat(m.won ? 1 : 0).slice(-6);
     const growth = [], hurt = [], rolesN = PB.rolesFor(t.n);
     ids.forEach((id, slot) => {
-      const p = byId(id); p.pw = S.week || 1; p.pr = rolesN[slot];          // he played this week, in this spot: that is what playing time means
+      const p = byId(id); p.pw = S.week || 1; p.pr = rolesN[slot]; if (PB.playSpot(p, rolesN[slot])) cheer(first(p.name) + ' plays ' + PB.SLOT_NAME[p.pref] + ' now', ['He is at home there. It is his main spot.'], '🎯');          // he played this week, in this spot: that is what playing time means
       if (injOn()) {                             // rolled on the energy he went in with
         if (p.inj) { if (p.inj.w < PB.INJ.max && R() < PB.INJ.worse) { p.inj.w++; hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, worse: 1 }); } }
         else if (R() < PB.injuryRisk(p, injCare())) { p.inj = PB.injure(R); hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, k: p.inj.k }); }
@@ -3405,6 +3518,7 @@
       if (moodOn()) p.mood = PB.clamp(p.mood + (m.won ? 2 : -1), 0, 100);
       if (R() < (m.won ? 0.6 : 0.35) + 0.1 * PB.eLv(S.staff.coach)) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97 && R() < potK(p, k)) { p[k]++; growth.push({ name: p.name, stat: k }); } }
     });
+    rebuyPaint();
     S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn, hurt };
     save();
   }
@@ -3439,7 +3553,7 @@
     booksAdd(S.pnl.items);
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     lgAdvance();
-    S.market = (S.market || []).filter(q => q.free).concat(PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout)); S.nextId += 6; uniqueNames(S.market, S.players);
+    S.market = (S.market || []).filter(q => q.free).concat(PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout).map(limitPlayer)); S.nextId += 6; uniqueNames(S.market, S.players);
   }
 
   function finishTour() { closeTour(); go('hq'); }
@@ -3757,6 +3871,12 @@
       case 'single': singleGo(); break;
       case 'step': enterStep(d.id); break;
       case 'withdraw': withdraw(); break;
+      case 'travel': S.travel = d.k === 'first' ? 'first' : 'eco'; break;
+      case 'paint-go': go('shop'); ui.baySeg = 'paint'; break;
+      case 'paint-use': if (!paintOn() || !PB.PAINT[d.k]) return; S.paint.use = d.k; rebuyPaint(); break;
+      case 'paint-buy': if (!buyPaint(d.k, 1)) return; break;
+      case 'paint-fire': if (!paintOn() || !PB.FIRE[d.k]) return; S.paint.fire = d.k; break;
+      case 'paint-keep': if (!paintOn()) return; S.paint.keep = [0, 1, 3, 5].includes(+d.n) ? +d.n : 0; rebuyPaint(); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;
@@ -3773,7 +3893,7 @@
       case 'coach-plan': if (match && match.phase === 'coach') { S.plan = d.k; opens(); S.opens[fmtN()] = null; coachPanel(); draw(); } return;
       case 'open-who': if (match && match.phase === 'coach') { match.openWho = +d.i; coachPanel(); draw(); } return;
       case 'prac': pracOpen(d.k); return;
-      case 'prac-quit': pracClose(); return;
+      case 'prac-quit': if (pracRun && pracRun.bank && pracRun.bank()) return; pracClose(); return;      // mid-run the X keeps the points
       case 'prac-done': pracClose(); render(); return;
       case 'coach-go': coachGo(); return;
       case 'you-go': youGo(); return;

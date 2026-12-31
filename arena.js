@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798685409';
-import { buildComplex } from './stadium.js?v=1798685409';
+import { makeKit } from './kit3d.js?v=1798694428';
+import { buildComplex } from './stadium.js?v=1798694428';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -83,6 +83,10 @@ if (MATCH) {
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
 }
+// The paint in the hopper (PB.PAINT). Only a real match says; practice, and a team that has not opened paint yet, plays as before.
+const paintLeft = () => MATCH.paint.left - RES.points.reduce((t, p) => t + (p.pg === MATCH.paint.use ? p.used | 0 : 0), 0);
+const paintGrade = () => !MATCH || !MATCH.paint || !PB.PAINT[MATCH.paint.use] ? null : MATCH.paint.use !== 'prac' && paintLeft() > 0 ? MATCH.paint.use : 'prac';
+const paintFire = () => PB.FIRE[MATCH && MATCH.paint && MATCH.paint.fire] || PB.FIRE.norm;
 const saveRes = () => { try { localStorage.setItem(A_RESULT, JSON.stringify(RES)); } catch (e) { /* the manager will see what was saved last */ } };
 document.documentElement.style.setProperty('--you', team.color);
 document.documentElement.style.setProperty('--them', team.them);
@@ -672,7 +676,7 @@ function balls(dt) {
         if (p.y < 2.4) scare(p, 1.3);
         for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
           if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) {
-            if (G.wx === 'cold' && Math.random() < BOUNCE) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint does not always break
+            if (Math.random() < (G.wx === 'cold' ? BOUNCE : 0) + (G.pg ? PB.PAINT[G.pg].bounce : 0)) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint, and cheap paint, does not always break
             if (PB.tagOut(X, k, G.slot)) { burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
     }
@@ -766,7 +770,7 @@ function newPoint() {
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
     const k = (MATCH.k | 0) + RES.points.length, last = RES.points.length ? RES.points[RES.points.length - 1].opp : MATCH.opp.last, style = PB.PLANS[MATCH.opp.style] ? MATCH.opp.style : 'hold';
     G.oppPlan = k === 0 || !PB.PLANS[last] ? (PB.PLANS[MATCH.opp.plan] ? MATCH.opp.plan : PB.oppPlan(Math.random, style)) : (Math.random() < 0.7 ? last : PB.oppPlan(Math.random, style));
-    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field;
+    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field; G.pg = paintGrade(); G.used = 0; if (G.pg) o.paintA = PB.PAINT[G.pg].hit * paintFire().hit;
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
   } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
     X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field); }
@@ -789,6 +793,7 @@ function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
+  if (s.from < N) G.used = (G.used || 0) + (MATCH && MATCH.paint ? paintFire().use : 1);   // in real time each shot is one ball, more or less by the team's setting
   const f = F[s.from], sp = X.ps[s.from], tp = X.ps[s.to], toMe = s.to === G.slot && H.alive;
   const ox = wx(sp.x) + (s.o || 0) * W, oz = wz(sp.y);
   let ax = toMe ? H.x : wx(tp.x) + (s.p || 0) * W, az = toMe ? H.z : wz(tp.y), ay = 1.15, kind = 'fx';
@@ -835,7 +840,7 @@ function endPoint() {
   if (G.state !== 'play') return;
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
-  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
+  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   show(won ? 'POINT' : 'THEIR POINT', G.score[0] + ' – ' + G.score[1], 2400); hud(true);
 }
 function endMatch() {
@@ -896,18 +901,18 @@ function human(dt) {
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
   const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
   if (H.cool <= 0 && H.paint > 0 && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
-    H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; H.kick = 0.05;   // cold paint feeds slowly
+    H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
     const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
     // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on: it lands
     // there at two metres or at thirty. Past that, each ball wanders (less with Accuracy, more on the run) and drops.
-    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 99) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1) * (1 + 2.2 * Math.pow(1 - air, 1.5)), dist = aimDist(dir);
+    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 150) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1) * (1 + 2.2 * Math.pow(1 - air, 1.5)) * (G.pg ? PB.PAINT[G.pg].wob : 1), dist = aimDist(dir);
     const far = 1 + Math.max(0, dist - 15) / 25;                             // past 15 m a paintball starts to wander: at 40 m it is twice as wild
     const wob = () => (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) * sd * far * dist;   // roughly bell-shaped: most balls near the middle, a few well wide
     const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, dist); aim.x += wob(); aim.y += wob(); aim.z += wob();
-    const chop = G.wx === 'hot' && Math.random() < CHOP;                       // heat: this one burst in the marker and never left it
-    if (chop) { G.chops = (G.chops || 0) + 1; sound('splat', 0); if (!G.chopTold) { G.chopTold = 1; show('BURST', 'Paint breaks in the heat', 1300); } }
+    const chop = Math.random() < (G.wx === 'hot' ? CHOP : 0) + (G.pg ? PB.PAINT[G.pg].chop : 0);                       // heat: this one burst in the marker and never left it
+    if (chop) { G.chops = (G.chops || 0) + 1; sound('splat', 0); if (!G.chopTold) { G.chopTold = 1; show('BURST', G.wx === 'hot' ? 'Paint breaks in the heat' : 'A ball broke in your marker', 1300); } }
     const b0 = chop ? null : BALLS.find(q => !q.on);
     if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / (MY_SPEED * (0.7 + 0.3 * air))); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
@@ -1136,6 +1141,7 @@ function advance(dt) {
   $('#m-map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(+b.dataset.m, N); });
   $('#m-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(G.map, +b.dataset.n); });
   setup(m0, n0);
+  if (paintGrade()) $('#m-note').textContent += ' · ' + PB.PAINT[paintGrade()].n.toUpperCase() + ' PAINT';
   if (MATCH && WX[G.wx]) $('#m-note').textContent += ' · ' + PB.WX[G.wx].name.toUpperCase();
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;

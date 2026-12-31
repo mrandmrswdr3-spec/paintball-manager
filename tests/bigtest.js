@@ -42,7 +42,7 @@ g.click('[data-tab=events]');tips();
  let n=0;while(S().tour&&!S().tour.done&&n++<5){g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips()}
  g.click('[data-act=finish]');tips();
  // the squad field at 10
- g.click('[data-tab=team]');tips();ok(g.d.querySelectorAll('[data-act=sq-n]').length===4,'the squad field offers 3, 5, 7 and 10');
+ g.click('[data-tab=team]');tips();ok(g.d.querySelectorAll('.sqseg:not(.onlist) [data-act=sq-n]').length===4,'the squad field offers 3, 5, 7 and 10');
  g.click('[data-act=sq-n][data-n="10"]');tips();ok(g.d.querySelectorAll('.sqfield .sqp').length===10&&g.d.querySelectorAll('.sqbench .sqp').length===0,'at 10 v 10 all ten stand on the field');
  g.click('[data-act=sq-n][data-n="7"]');tips();ok(g.d.querySelectorAll('.sqfield .sqp').length===7&&g.d.querySelectorAll('.sqbench .sqp').length===3&&S().lineup7.length===7,'at 7 v 7 seven are on the field and three on the bench');
  const before=S().lineup7.slice();g.d.querySelectorAll('.sqfield .sqp')[0].click();g.d.querySelector('.sqbench .sqp').click();tips();ok(JSON.stringify(S().lineup7)!==JSON.stringify(before)&&new Set(S().lineup7).size===7,'a starter and a bench player swap in the 7-player lineup');

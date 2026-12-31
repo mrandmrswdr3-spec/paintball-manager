@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 124.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 128.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -18,16 +18,17 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `practice.js` | Training drills |
 | `advice.js` | What the staff suggest |
 | `storage.js`, `cloud.js` | Saves on the device and the server |
+| `img/` | Pictures for HQ and the coach's office, rendered in Blender for this game |
 | `index.html` | Page and all manager CSS |
 
-Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
+Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `viewOffice` (coach's office), `paperNote` and `paperCard` (The Sunday Splat), `viewFin`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
 
 ## Working with the owner
 - He is the idea person; you are the developer. Be honest, push back, and say so when an idea would make the game clunky.
 - Give him two options when you need a decision, with your pick. Do not ask again once he has answered.
 - Never state a guess as fact. Say what you tested and what you did not.
 - He watches usage. Do what he asked, then stop. Keep replies short.
-- Small fixes he asks for go live once their tests pass. Ask before anything big, before database changes, and before new accounts.
+- **Nothing goes to `main` until he says so in that chat: not a small fix, not even notes.** Build and test on a branch, show him, then ask. A yes covers that one push only, and a yes he gave another chat does not count. Also ask before anything big, before database changes, and before new accounts.
 
 ## Design rules he has set
 - **Few words.** One plain line on a card, more behind a tap or a "?". Pictures over words.
@@ -36,9 +37,10 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 - **The gold dot** shows only when there is something worth doing. Never on skipping a day.
 - **"The do is the plan."** On Team, tap what each player does, then Run the day; picks carry over. Training is a day, an event is its days, match on Saturday.
 - **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. Never the word "full".
-- **HQ is a dashboard.** No players, staff or team rating there.
+- **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. New for you goes at the very top. League and World share a card, with a CPU teams switch. No Next unlock card.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
+- **Real limits.** One star skill a player, the other two lower. Camp and drills stop at a limit. Gear goes on top, past 100: that is the point of gear. Players are matched to spots, and learn a new one by playing it.
 - Matches need real line of sight. Players stay behind bunkers.
 - Computer version uses the whole screen with its own layout. Phone version is upright; the 3D match should play sideways.
 - Look: "Poster ink" (bold ink outlines, cream, gold).
@@ -58,14 +60,19 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 4. Before a release run everything once: `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `cd /home/claude/game_open && node opentest.js` (new teams).
 5. For anything you can see, take a screenshot and look at it. `tests/pictures/` has scripts: `roster.py` and `ph1.py` (phone), `wide1.py` (computer), `splat.py` and `next3d.py` (3D).
 6. Add a line to `NEWS` in `game.js` (what players see) and a short note to `BUILD_QUEUE.md`.
-7. Merge to `main`, `git pull`, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
+7. **Ask him first, every time.** Once he says yes: `git pull` on `main` (another chat may have pushed), merge your branch, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
 
 Roll back by releasing the earlier commit again. A roll-back does not undo a changed save.
 
+## Decided 12/30
+- **Staff (not built):** you recruit better people. Nobody is trained into a new title: a volunteer parent stays one. Still to work out: courses today do change the title, and State level in season one only offers level 1 people.
+- **State League (built, 128):** winning the County Open gets you in at the end of that week, as well as a top-two finish. The old season stops and a State one starts.
+- **Travel (built, 128):** State Cup and up. Economy is 5% of the top prize and changes nothing. First class is three times that and is exactly one rest day for everyone. No travel for league matches, challenges or hosting.
+- **Paint (built, 128):** opens with the Gateway Open win; before that, play and cost are unchanged. It is stock in the Gear room, bought by the case and used up by shots, never a charge per tournament. Practice paint is free and unlimited so a broke team can play. Standard bounces now and then. Optional rebuy. Numbers are in `PB.PAINT`.
+- **How hard computer players shoot (built, 128):** one team setting, not one per player: Save paint, Normal, Spray. On the Paint page. Numbers in `PB.FIRE`.
+- **Other charges** (training, upkeep, medical, merchandise stock) come later, not all at once.
+
 ## Open: waiting on the owner
-- **Staff.** Recruit better people (a volunteer parent stays one), or train one person all the way up? Today: a course changes the person's title, and at State level in season one everyone looking for work is level 1.
-- **State League.** Promotion only at the end of the 12-week season, or also by winning the County Open?
-- **New charges in the books** (paint, training, travel, field upkeep, medical, merchandise stock). Waiting on prices.
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
 
 ## Not checked by a person

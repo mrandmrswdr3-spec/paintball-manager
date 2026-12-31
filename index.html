@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="125">
+<meta name="build" content="129">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -415,7 +415,7 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
 #youtut{position:sticky;top:-16px;z-index:6;background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:16.5px;line-height:1.35}
 #youtut[hidden]{display:none}
 #youtut .tourskip{color:var(--ink);padding:2px 0}
-#prac{position:absolute;top:0;bottom:0;left:0;right:0;z-index:20;background:var(--ink);display:flex;flex-direction:column}
+#prac{position:absolute;top:0;bottom:0;left:0;right:0;z-index:20;background:var(--ink);display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .prachead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;color:var(--paper);font:400 16px/1 var(--display);border-bottom:5px solid var(--you)}
 .prachead .btn{color:var(--paper);border-color:var(--paper)}
 #prac-stage{flex:1;min-height:0;position:relative;background:var(--paper)}
@@ -489,7 +489,7 @@ body.desk .restrows>summary{grid-column:1 / -1}
 .mk3d{min-height:112px}
 .mk3d.on3d{border-radius:12px;background:radial-gradient(ellipse at 50% 30%,#232a31 0%,#0e1114 70%)}
 .mk3d canvas{display:block;width:100%}
-.scoutline{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.scoutline{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tnum{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);font:400 13px/1 var(--display);margin-right:8px;vertical-align:middle}
 .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
 .doors .btn{display:grid;gap:2px;padding:9px 2px;min-height:48px}
@@ -564,6 +564,9 @@ body.desk #teamday .seg{max-width:560px}
 .tall.gold{background:var(--gold)}.tall:disabled{opacity:.5}
 #teamday{padding-left:10px;padding-right:10px}
 .trow{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,48px);gap:4px;align-items:center;padding:5px 0;border-top:1.5px solid rgba(20,23,26,.14)}
+.tgroup{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--ink);color:var(--paper)}.tgroup b{font:400 14px/1 var(--display);text-transform:uppercase}.tgroup span{font:600 14.5px/1 var(--cond);opacity:.85}.tgroup em{margin-left:auto;font:700 15px/1 var(--cond);font-style:normal;color:var(--gold)}
+.st{font-style:normal;color:#b07d00;margin-right:3px}.tkey .st{width:22px;text-align:center;font-size:16px;margin:0 0 0 2px}.tname .nt{color:#8a5a00;font-weight:700}
+.onlist{margin:0}.onlist button{min-height:44px}body.desk .onlist{display:none}
 .trow.on{background:rgba(242,183,5,.22);border-radius:8px}
 .trow.thead{border-top:0;padding:0 0 5px;font:700 14px/1 var(--cond);color:var(--ink2);text-align:center}.trow.thead span:first-child{text-align:left}
 .tname{min-width:0;min-height:44px;padding:0;border:0;background:none;text-align:left;display:grid;align-content:center;gap:2px}
@@ -579,6 +582,12 @@ body.desk #teamday .seg{max-width:560px}
 .tcell.coach{box-shadow:0 0 0 3px var(--gold)}
 .tkey{display:flex;align-items:center;gap:10px;font:600 14px/1.2 var(--body)}.tkey i{width:18px;height:14px;border-radius:5px;box-shadow:0 0 0 3px var(--gold);margin-left:4px}
 .trun{display:grid;gap:4px;justify-items:center}.trun small{font:700 15px/1 var(--cond);letter-spacing:.02em;text-transform:none}
+.rlim{display:grid;grid-template-columns:66px minmax(0,1fr) 84px;gap:8px;align-items:center;width:100%;font:600 14.5px/1 var(--body)}
+.rlim b{font:700 18px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}.rlim em{font-style:normal;font-size:15px;font-weight:600}
+.rbar{position:relative;height:14px;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.rbar i{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}.rbar u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(115deg,var(--ink) 0 2px,#fff 2px 5px);border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
+.rsay{width:100%;padding:8px 10px;border-radius:9px;background:#efe7d3;font:500 15px/1.35 var(--body)}
+.spots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.spots span{display:grid;justify-items:center;gap:2px;padding:7px 2px;border:2px solid var(--ink);border-radius:9px;background:#fff;font:700 14px/1.1 var(--body)}.spots b{font:700 22px/1 var(--cond)}.spots small{font:500 12.5px/1.2 var(--body);color:var(--ink2)}
 body.desk .trow{grid-template-columns:minmax(0,1fr) repeat(5,68px);gap:7px}
 /* HQ, the command centre (12/30) */
 .paper{flex:none;background:#efe7d3;color:#1b1814;border:3px solid var(--ink);border-radius:3px;padding:10px 14px 14px;font:400 16.5px/1.25 "Old Standard TT",Georgia,serif}
@@ -670,11 +679,11 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798685409"></script>
-<script src="advice.js?v=1798685409"></script>
-<script src="storage.js?v=1798685409"></script>
-<script src="cloud.js?v=1798685409"></script>
-<script src="practice.js?v=1798685409"></script>
-<script src="game.js?v=1798685409"></script>
+<script src="engine.js?v=1798694428"></script>
+<script src="advice.js?v=1798694428"></script>
+<script src="storage.js?v=1798694428"></script>
+<script src="cloud.js?v=1798694428"></script>
+<script src="practice.js?v=1798694428"></script>
+<script src="game.js?v=1798694428"></script>
 </body>
 </html>

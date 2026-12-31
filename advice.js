@@ -66,7 +66,7 @@
       if (sl < 0) { plan[p.id] = h < 40 ? 'rest' : 'work'; back[p.id] = 'work'; return; }
       const key = KEY_STAT[PB.SLOTS[sl]];
       let pick = null;
-      ['spd', 'acc', 'sta'].forEach(k => { if (p[k] >= 97) return; const v = p[k] - (lv >= 2 && k === key ? 6 : 0); if (!pick || v < pick.v) pick = { k, v }; });
+      ['spd', 'acc', 'sta'].forEach(k => { if (p[k] >= 97 || PB.potK(p, k, S.staff) < 0.34) return; const v = p[k] - (lv >= 2 && k === key ? 6 : 0); if (!pick || v < pick.v) pick = { k, v }; });
       const train = pick ? pick.k : 'work';
       back[p.id] = train;
       const owed = lv >= 2 && S.staff.mgr > 0 && (p.wants || []).includes('rest') && !(p.rested > 0);   // a better coach remembers who asked for a day off
