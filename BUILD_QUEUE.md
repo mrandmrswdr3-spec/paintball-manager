@@ -1095,3 +1095,26 @@ RULES HE SET 12/29:
   OPEN: promotion to the State League only at the end of a 12-week season (asked 12/29, no answer yet).
 - v123 (12/30): PAINT SPLATS, his ask ("a splat effect instead of just a circle. Reduce the size of the paintballs."). One shape maker, PB.splatShape(seed, drip), used by the 3D game, the 2D match and the drills. 3D: flat splats laid on the drawn surface of the bunker (not its solid box), some run down walls, loose drops fly off a hit; when you are tagged your mask is splattered in their colour for 1.8 s (was a round tint). Balls: 3D 0.055 to 0.032, 2D 1.25 to 0.75 (about 40% smaller). Splats clear when the map changes. NOT checked: speed on a real phone.
 - v124 (12/30): THE GOLD DOT never points at Skip today, Skip to Friday or Run day ("that should never happen. If there is nothing to recommend it should just not have yellow dot"). On HQ on a prep day it marks a player who needs rest, or the next match for a new team still in its first three wins; otherwise nothing. The HQ tab's own dot follows the same rule. Tests in tests/opentest.js. HANDOFF.md written for a separate live PvP chat on branch pvp.
+
+## Protect the President (live PvP mode). Branch `mode-president`, Dec 30. Not released, not on `main`.
+Built on top of the `pvp` branch (step 1: two people on one field). Details in `HANDOFF-PVP.md`.
+
+**Works**
+- A "Protect the President" button on `pvp.html`, behind the parent check. The friend's device is told the mode; his link does not change.
+- 3 v 3. One person is the President, fully armed, with two computer bodyguards. The other person leads the ambush with two computer players.
+- President wins the point by reaching the gold zone at the far end, or when the ambush is wiped out. Ambush wins by tagging him, or when time runs out (about 2:25). Roles swap every point; first to two.
+- Live paint between two devices (new): each person's shots, computer players' shots, tags, who is out and the score agree on both. The first device has the last word.
+- Gold beam and ring for the zone, gold star over the President, zone and President ringed on the radar, role and clock at the top.
+
+**Not finished**
+- Bodyguards and ambushers play ordinary paintball. They do not escort the President or guard the zone on purpose (engine work).
+- The friend's paint does not make the first device's computer players duck.
+- A dropped connection mid-point: the computer does not take over.
+- 3 v 3 only. No link from the manager, nothing pays or counts.
+- PvP stays closed to the public until the lawyer answers the under-13 question.
+
+**Tested**
+- `tests/pvptest.js`: two copies of the real match, in one browser and over a stand-in connection. Shooting, a tag on the President, the zone win, the swap, first to two, both devices agreeing, no errors, nothing written. Passed several runs. The older step 1 checks still pass.
+- `flanktest.js`, `youtest.js`, `m5.js` pass. `los5.js` fails with and without this change (it needs `/tmp/engine.prelos.js`, which `setup.sh` does not make).
+- Screenshots of both views in Chrome on one computer (`tests/pictures/vip.py`).
+- **Not tested:** two real people on two real phones over the real connection. The full 55 suites were not run.
