@@ -491,6 +491,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 85, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. It starts as a plank in the garage and grows into a champions\' case.' },
     { v: 84, t: 'A new HQ', d: 'Every way to spend the day is in one place: follow the coach, or tap Train, Work or Rest and the day is played. Mini-games, fan events and the biggest events are right there. The Sunday Splat reports your last event, and the books have a Finance tab.' },
     { v: 83, t: 'Drills with no end', d: 'Team practice gets harder every level and never stops: go farther, earn more. Three misses end it, and the X keeps your points. Snap shots has real players, and a lady with a baby to leave alone. Coach\'s call has a new field.' },
     { v: 82, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Tell your players to save paint or spray. Set Rebuy and it restocks itself.' },
@@ -1328,6 +1329,56 @@
         cx3.cam.position.set(Math.sin(cx3.ang) * cx3.R, cx3.H, Math.cos(cx3.ang) * cx3.R); cx3.cam.lookAt(0, 3, 0); cx3.r.render(cx3.scene, cx3.cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
     } catch (e) { cx3.bad = true; }
   }
+  /* The trophy room (12/31). The three cases and the thirteen trophies are pictures made for this game in Blender; a
+     trophy is put on its shelf when he wins it, so the room is always his own. A garage shelf at first, an oak case from
+     the State Cup, and a dark case with a place kept for the World Cup once the big ones start to fall. */
+  const CUPS = [['t0', .553, .7], ['town', .358, .869], ['t1', .601, .735], ['tri', .454, .796], ['t2', .447, .824], ['gate', .422, .77], ['border', .403, .754], ['t3', .613, .997], ['coast', .431, .671], ['t4', .696, 1.019], ['conti', .454, .799], ['champs', .383, .751], ['t5', .837, 1.355]];   // career order; width and height in shelf units
+  const CASES = [
+    { name: 'garage shelf', y: [67.97], x: [24.21, 41.4, 58.6, 75.79], unit: 43.16, spots: { t0: 0, town: 1, t1: 2, tri: 3 } },
+    { name: 'oak case', y: [49.46, 83.06], x: [15.5, 29.3, 43.1, 56.9, 70.7, 84.5], unit: 29.57, spots: { t2: 0, gate: 1, border: 2, t3: 3, coast: 4, t4: 5, t0: 6, town: 7, t1: 8, tri: 9, conti: 10, champs: 11 } },
+    { name: 'champions\' case', y: [49.5, 80.16], x: [11.3, 22.9, 34.5, 65.5, 77.1, 88.7], unit: 26.97, mid: [50, 77.4], spots: { t2: 0, t3: 1, coast: 2, t4: 3, conti: 4, champs: 5, t0: 6, town: 7, t1: 8, tri: 9, gate: 10, border: 11 } }];
+  const cupCount = k => /^t\d$/.test(k) ? (S.trophies || [])[+k[1]] || 0 : (S.steps || {})[k] || 0;
+  const cupName = k => /^t\d$/.test(k) ? PB.TIERS[+k[1]].name : stepBy(k).name;
+  const cupsWon = () => CUPS.filter(c => cupCount(c[0]) > 0);
+  const caseOf = list => { const top = Math.max(-1, ...list.map(c => CUPS.indexOf(c))); return top >= 9 ? 2 : top >= 4 ? 1 : 0; };
+  const cupPic = (c, css, drop) => `<img class="cup${drop ? ' drop' : ''}" src="img/cups/${c[0]}.webp" alt="${esc(cupName(c[0]))} trophy" style="${css}">`;
+  // The whole room, for a wide screen: each trophy stands on its own place on the shelf.
+  function caseArt(k, drop) {
+    const c = CASES[k], put = q => { const i = c.spots[q[0]], at = q[0] === 't5' ? c.mid : i == null ? null : [c.x[i % c.x.length], c.y[Math.floor(i / c.x.length)]]; if (!at) return '';
+      return cupPic(q, `left:${at[0]}%;top:${(at[1] + 1).toFixed(2)}%;width:${(q[1] * c.unit / 2 * (q[0] === 't5' ? 1.4 : 1.06)).toFixed(2)}%`, drop === q[0]); };
+    return `<div class="caseart"><img class="casebg" src="img/case-${k}.jpg" alt="">${k ? `<div class="casesign" style="top:${k === 1 ? 8.5 : 12.15}%">${esc(S.name)}</div>` : `<div class="casecard">${esc(S.name)}</div>`}${cupsWon().map(put).join('')}</div>`;
+  }
+  // The same trophies as lit shelves one above the other, for a phone.
+  function shelfArt(k, list, drop, cls) {
+    const w = 100 / Math.max(list.length, 3);
+    return `<div class="shelfart ${cls || ''}" style="background-image:url(img/shelf-${k}.jpg)">${list.map(c => `<span style="width:${w}%">${cupPic(c, `height:${(c[2] * (cls !== 'tall' ? 76 : c[0] === 't5' ? 66 : 84)).toFixed(1)}%`, drop === c[0])}</span>`).join('')}</div>`;
+  }
+  function caseShelves(k, drop) {
+    const won = cupsWon().slice().reverse(), big = won.filter(c => c[0] === 't5'), rest = won.filter(c => c[0] !== 't5'), rows = [];
+    for (let i = 0; i < rest.length; i += 3) rows.push(rest.slice(i, i + 3));
+    return `<div class="casephone c${k}"><div class="casesign">${esc(S.name)}</div>${big.length ? shelfArt(k, big, drop, 'tall') : ''}${(rows.length ? rows : [[]]).map(r => shelfArt(k, r, drop)).join('')}</div>`;
+  }
+  const caseShow = (k, drop) => deskOn ? caseArt(k, drop) : caseShelves(k, drop);
+  function viewTrophies() {
+    const won = cupsWon(), n = won.length;
+    return `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Trophy room</h2><span class="tag gold">${n} of ${CUPS.length}</span></div>
+      <div class="caseframe">${caseShow(caseOf(won))}</div>
+      <div class="plates">${CUPS.map(c => { const q = cupCount(c[0]); return `<div class="plate${q ? ' won' : ''}"><b>${esc(cupName(c[0]))}</b><span>${q ? 'Won' + (q > 1 ? ' ×' + q : '') : 'Still to win'}</span></div>`; }).join('')}</div>
+      ${(S.cups || []).length ? `<div class="card soft"><div class="eyebrow">World Cup seasons</div>${S.cups.map(c => `<div class="row"><b>Season ${c.s}</b><span>${c.w != null ? c.w + '–' + c.l + ' · week ' + c.wk : 'World Cup'}</span></div>`).join('')}</div>` : ''}`;
+  }
+  // HQ: a lit shelf in the space beside the day. A tap walks into the room.
+  function hqShelf() {
+    const won = cupsWon(), k = caseOf(won), max = deskOn ? 9 : 5, show = won.slice(-max);
+    return `<button class="hqshelf" data-act="room" data-k="trophy" aria-label="Open the trophy room, ${won.length} of ${CUPS.length} won" style="background-image:url(img/shelf-${k}.jpg)">${show.length ? show.map(c => cupPic(c, `height:${Math.min(86, c[2] * 80).toFixed(1)}%`)).join('') : '<em>Your first trophy goes here</em>'}<i>Trophies ${won.length}/${CUPS.length} ›</i></button>`;
+  }
+  // The day he wins a new one: it drops onto its place, once, the next time he is at HQ. Never between rounds.
+  function newCupCard() {
+    const k = S.newCup, c = CUPS.find(x => x[0] === k); if (!c || S.tour || !cupCount(k)) return '';
+    const won = cupsWon(), now = caseOf(won), before = cupCount(k) === 1 ? caseOf(won.filter(x => x !== c)) : now;
+    return `<div class="cupnew" role="dialog" aria-label="New trophy"><div class="cupbox2"><div class="eyebrow">${cupCount(k) === 1 ? 'New for the case' : 'Won again · ×' + cupCount(k)}</div><h2>${esc(cupName(k))}</h2>
+      <div class="caseframe">${deskOn ? caseArt(now, k) : shelfArt(now, [c], k, 'tall')}</div>${now > before ? `<div><b>You moved up to ${now === 1 ? 'an oak case' : 'the champions\' case'}.</b>${now === 2 && !cupCount('t5') ? ' The big spot in the middle is for the World Cup.' : ''}</div>` : ''}
+      <button class="btn go wide" data-act="cup-ok">Done</button></div></div>`;
+  }
   function trophyCase() {
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('') + TSTEPS.map(x => stepWon(x.id) ? `<span class="tag gold">${esc(x.name)} ×${S.steps[x.id]}</span>` : '').join('');
     return `<div class="card soft"><div class="row"><div class="eyebrow">Trophy case</div><span class="tag line">Season ${S.season || 1}</span></div>
@@ -1381,6 +1432,7 @@
     return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
   }
   function viewHQ() {
+    if (ui.room === 'trophy' && !S.tour) return viewTrophies();
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
     const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
@@ -1404,12 +1456,13 @@
       prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t || weekOn() ? '' : dayLogCard()}`,
+      cup: `${S.ob || ui.tour >= 0 ? '' : newCupCard()}`,
       paper: `${S.ob || ui.tour >= 0 || (S.week || 1) < 2 ? '' : paperCard()}`,
       rank: `${S.ob || ui.tour >= 0 ? '' : rankCard()}`,
       save: `${S.ob || ui.tour >= 0 || lostCard() || deskOn ? '' : deviceCard()}`,
     };
     P.three = '';
-    const order = ['review', 'lost', 'opened', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
+    const order = ['cup', 'review', 'lost', 'opened', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
     return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
@@ -1639,7 +1692,7 @@
     const free = `<div class="toprow${side ? ' two' : ''}"><div class="coachcard${staff ? '' : ' locked'}" data-call="staff"><img src="img/hq-coach.jpg" alt=""><div><h3>${coached ? 'Coach' : 'Staff meeting'}</h3><div class="csay">${!staff ? rung('t3') : coached ? `“${say}.”` : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today'}</div>
       ${staff ? `<div class="cbtns">${coached ? '<button class="btn go" data-act="day-go" data-k="coach">Follow his plan<small>uses 1 day</small></button>' : ''}${walk}</div>` : ''}</div>${staff ? '' : `<span class="calllock">${LOCK_SVG}</span>`}</div>${side}</div>`;
     const day = DAYLONG[S.day - 1];
-    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><div class="headtags">${weekTags()}</div></div>
+    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><div class="headtags">${weekTags()}</div>${hqShelf()}</div>
       ${sat ? '' : free}
       ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>')}</div>${free}`
         : `<div class="callsec"><h3>${coached ? 'Or your way' : 'Spend ' + day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', rest ? `<b>${rest} player${rest === 1 ? ' needs' : 's need'} rest</b>` : 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
@@ -3046,7 +3099,7 @@
   const lockBox = (name, when) => `<div class="lockbox" role="group" aria-label="${esc(name)}, locked">${LOCK_SVG}<b>${esc(name)}</b><span>Opens: ${esc(when.charAt(0).toLowerCase() + when.slice(1))}</span></div>`;
   function deskHQ(P, next) {
     const prep = !S.tour && (prepping() || weekOn());
-    return `${P.review}${P.lost}${P.opened}${prep ? P.main : `<div class="card hero">${next}</div>`}
+    return `${P.cup}${P.review}${P.lost}${P.opened}${prep ? P.main : `<div class="card hero">${next}</div>`}
       <div class="drow"><div class="dcol">${P.prac}${P.daylog}${P.paper}${P.money}</div><div class="dcol">${P.books}${P.pnl}${P.rank}${P.save}</div></div>${P.news}`;
   }
 
@@ -3480,9 +3533,9 @@
     } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; S.stuck = null; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; S.stuck = null; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) { S.trophies[t.tier]++; S.newCup = 't' + t.tier; }
         cheer(t.friendly ? 'You won!' : 'Champions!', [t.single ? 'You beat ' + esc(opp.name) : t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.single ? money(prize) + ' for the win' : t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
-        if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1;
+        if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1; S.newCup = st.id;
           if (first1 && nx) cheer('Unlocked', [esc(nx.name), 'You can enter it now.'], '🔓'); }
         else if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
@@ -3582,6 +3635,7 @@
       case 'board-cpu': board.cpu = !board.cpu; try { localStorage.setItem('paintball-manager-cpu', board.cpu ? '1' : '0'); } catch (e) { /* only for now */ } render(); return;
       case 'rank': ui.rankTab = d.k; render(); return;
       case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
+      case 'cup-ok': S.newCup = null; break;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
       case 'day-rest': S.players.filter(needsRest).forEach(p => setJob(p, 'rest')); break;
       case 'fold': ui.fold = d.k; render(); return;
