@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 127.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 128.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -27,7 +27,7 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 - Give him two options when you need a decision, with your pick. Do not ask again once he has answered.
 - Never state a guess as fact. Say what you tested and what you did not.
 - He watches usage. Do what he asked, then stop. Keep replies short.
-- Small fixes he asks for go live once their tests pass. Ask before anything big, before database changes, and before new accounts.
+- **Nothing goes to `main` until he says so in that chat: not a small fix, not even notes.** Build and test on a branch, show him, then ask. A yes covers that one push only, and a yes he gave another chat does not count. Also ask before anything big, before database changes, and before new accounts.
 
 ## Design rules he has set
 - **Few words.** One plain line on a card, more behind a tap or a "?". Pictures over words.
@@ -59,15 +59,15 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 4. Before a release run everything once: `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `cd /home/claude/game_open && node opentest.js` (new teams).
 5. For anything you can see, take a screenshot and look at it. `tests/pictures/` has scripts: `roster.py` and `ph1.py` (phone), `wide1.py` (computer), `splat.py` and `next3d.py` (3D).
 6. Add a line to `NEWS` in `game.js` (what players see) and a short note to `BUILD_QUEUE.md`.
-7. Merge to `main`, `git pull`, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
+7. **Ask him first, every time.** Once he says yes: `git pull` on `main` (another chat may have pushed), merge your branch, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
 
 Roll back by releasing the earlier commit again. A roll-back does not undo a changed save.
 
 ## Decided 12/30
 - **Staff (not built):** you recruit better people. Nobody is trained into a new title: a volunteer parent stays one. Still to work out: courses today do change the title, and State level in season one only offers level 1 people.
-- **State League (built, 127):** winning the County Open gets you in at the end of that week, as well as a top-two finish. The old season stops and a State one starts.
-- **Travel (built, 127):** State Cup and up. Economy is 5% of the top prize and changes nothing. First class is three times that and is exactly one rest day for everyone. No travel for league matches, challenges or hosting.
-- **Paint (built, 127):** opens with the Gateway Open win; before that, play and cost are unchanged. It is stock in the Gear room, bought by the case and used up by shots, never a charge per tournament. Practice paint is free and unlimited so a broke team can play. Standard bounces now and then. Optional rebuy. Numbers are in `PB.PAINT`.
+- **State League (built, 128):** winning the County Open gets you in at the end of that week, as well as a top-two finish. The old season stops and a State one starts.
+- **Travel (built, 128):** State Cup and up. Economy is 5% of the top prize and changes nothing. First class is three times that and is exactly one rest day for everyone. No travel for league matches, challenges or hosting.
+- **Paint (built, 128):** opens with the Gateway Open win; before that, play and cost are unchanged. It is stock in the Gear room, bought by the case and used up by shots, never a charge per tournament. Practice paint is free and unlimited so a broke team can play. Standard bounces now and then. Optional rebuy. Numbers are in `PB.PAINT`.
 - **Other charges** (training, upkeep, medical, merchandise stock) come later, not all at once.
 
 ## Open: waiting on the owner

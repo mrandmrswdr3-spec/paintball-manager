@@ -482,9 +482,10 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 81, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Set Rebuy and it restocks itself.' },
-    { v: 80, t: 'Travel', d: 'The State Cup and up now cost travel. Economy gets you there. First class is a rest day for the whole team. Pick it at the top of Events.' },
-    { v: 79, t: 'A new way into the State League', d: 'Win the County Open and you are in the next week. A top two finish still works too.' },
+    { v: 82, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Set Rebuy and it restocks itself.' },
+    { v: 81, t: 'Travel', d: 'The State Cup and up now cost travel. Economy gets you there. First class is a rest day for the whole team. Pick it at the top of Events.' },
+    { v: 80, t: 'A new way into the State League', d: 'Win the County Open and you are in the next week. A top two finish still works too.' },
+    { v: 79, t: 'Players by spot', d: 'The Team list is grouped by main spot: Front, Mid and Back. A star means he starts, for the match size picked over the field. "try Mid" means his skill fits Mid better.' },
     { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Gear counts in full and can take a player past 100. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
@@ -1089,7 +1090,18 @@
     return `<div class="seg" style="grid-template-columns:1.25fr 1fr 1fr 1fr 1fr">${b('work', 'Work', '+' + money(PB.payFor(p, S.unlocked)))}${tr('spd')}${tr('acc')}${tr('sta')}${b('rest', 'Rest', '1 day')}</div>`;
   }
   const prepping = () => !S.tour && S.day <= PB.PREP_DAYS;
-  const prefTag = p => `<span class="tag line">Best at ${PB.SLOT_NAME[p.pref]}</span>`;
+  const prefTag = p => `<span class="tag line">Main: ${PB.SLOT_NAME[p.pref]}</span>`;
+  // The spot he rates highest at today, skill and learning together. A tie goes to his main spot.
+  const bestSpot = p => { const v = r => PB.spotBonus(p, r) + PB.fitBonus(p, r); return PB.SLOTS.slice().sort((a, b) => v(b) - v(a) || (b === p.pref) - (a === p.pref))[0]; };
+  // The list grouped by main spot (12/30: "It should never say bench. It should show their primary spot"). Starters first, with a star.
+  // Under the spot: what he is learning if he plays somewhere else, or a nudge when his skill belongs somewhere else.
+  // Who starts follows the size picked over the field: 3 v 3, 5 v 5, 7 v 7 or 10 v 10.
+  const startAt = p => { const i = sqIds().indexOf(p.id); return i >= 0 ? PB.rolesFor(sqN())[i] : null; };
+  const bySpot = row => { const eff = (p, r) => PB.ovr(PB.effective(p, r, S.gear, mkOf(p), S.staff.tech));
+    return PB.SLOTS.map(r => { const l = S.players.filter(p => p.pref === r).sort((a, b) => !!startAt(b) - !!startAt(a) || eff(b, r) - eff(a, r)); return `<div class="tgroup"><b>${PB.SLOT_NAME[r]}</b><span>${{ F: 'Speed', M: 'Stamina', B: 'Accuracy' }[r]}</span><em>${l.length || 'nobody'}</em></div>${l.map(row).join('')}`; }).join(''); };
+  const starName = p => `${startAt(p) ? '<i class="st" title="Starts">★</i>' : ''}${esc(first(p.name))}`;
+  const spotNote = p => { const at = startAt(p), b = bestSpot(p);
+    return at && at !== p.pref ? `<small class="nt">at ${PB.SLOT_NAME[at]} ${PB.spotPlayed(p, at)}/${PB.LEARN}</small>` : b !== p.pref ? `<small class="nt">try ${PB.SLOT_NAME[b]}</small>` : ''; };
   const learnTag = p => PB.SLOTS.filter(r => r !== p.pref && p.sp && p.sp[r] > 0).map(r => `<span class="tag line">Learning ${PB.SLOT_NAME[r]} ${p.sp[r]}/${PB.LEARN}</span>`).join(' ');
 
   /* ---------- Screens ---------- */
@@ -1226,7 +1238,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798688083')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798690606')])
         .then(m => { mk3.mod = { T: m[0], build: m[1].buildMarker, studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1276,7 +1288,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798688083'), import('./stadium.js?v=1798688083')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798690606'), import('./stadium.js?v=1798690606')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; });
       return;
@@ -1595,29 +1607,31 @@
     if (!weekOn() || S.tour) return '';
     const L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]) : 'Tournament day';
     if (!prepping()) return `<div class="card" id="teamday"><div class="eyebrow">Week ${wk}</div><h2>Today is Saturday</h2><button class="btn go wide" data-tab="events">${end}</button></div>`;
-    const left = PB.PREP_DAYS + 1 - S.day, lock = openStage() < 1, hasCoach = S.staff.coach > 0, roles = PB.rolesFor(fmtN());
-    const ord = S.lineup.map(byId).filter(Boolean).concat(S.players.filter(p => slotOf(p.id) < 0)), job = p => S.jobs[p.id] || 'work';
+    const left = PB.PREP_DAYS + 1 - S.day, lock = openStage() < 1, hasCoach = S.staff.coach > 0;
+    const job = p => S.jobs[p.id] || 'work';
     const row = p => { const i = slotOf(p.id), f = dayFlag(p), cw = coachWord(p), j = job(p);
       const cell = (k, v, say, bar, cls, off) => `<button class="tcell${cw && cw.j === k ? ' coach' : ''}${cls ? ' ' + cls : ''}" data-act="job" data-id="${p.id}" data-j="${k}" aria-pressed="${j === k}" aria-label="${esc(first(p.name))}: ${say}"${off ? ' disabled' : ''}>${v}${bar == null ? '' : `<i><u style="width:${bar}%"></u></i>`}</button>`;
-      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${esc(first(p.name))}</b><small>${p.inj ? '🩹 hurt' : i >= 0 ? PB.SLOT_NAME[roles[i]] : 'Bench'}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small></button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
+      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${starName(p)}</b><small>${p.inj ? '🩹 hurt' : PB.SLOT_NAME[p.pref]}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small>${spotNote(p)}</button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
     const all = (k, name, off) => `<button class="tall${k === 'coach' ? ' gold' : ''}" data-act="day-all" data-k="${k}"${off ? ' disabled' : ''}>${off ? '🔒 ' : ''}${name}</button>`;
     const pay = S.players.filter(p => job(p) === 'work').reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), nr = S.players.filter(p => job(p) === 'rest').length, nt = S.players.filter(p => job(p) !== 'rest' && job(p) !== 'work').length;
     const sum = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · ');
     const drill = nt && pracReady() ? (ui.dayTrain ? `<div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-drill" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play the drill</small></button>`).join('')}</div>` : `<button class="btn ghost wide" data-act="drill-open">Run it with a drill · bonus</button>`) : '';
     return `<div class="card" id="teamday"><div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>
       <div class="tallrow"><span>Everyone:</span>${hasCoach ? all('coach', 'Coach', lock) : ''}${all('train', 'Train', lock)}${all('work', 'Work')}${all('rest', 'Rest')}</div>
-      <div class="tgrid"><div class="trow thead"><span>Player</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${ord.map(row).join('')}</div>
+      ${sizeSeg('onlist')}
+      <div class="tgrid"><div class="trow thead"><span>Player</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${bySpot(row)}</div>
+      <div class="tkey"><b class="st">★</b>Starts in ${sqN()} v ${sqN()}</div>
       ${lock ? '<div class="muted">🔒 Win your first match to open training.</div>' : hasCoach ? '<div class="tkey"><i></i>What the coach would do</div>' : ''}
       <button class="btn go wide trun" data-act="runday">Run ${DAYLONG[S.day - 1]}<small>${sum}</small></button>${drill}</div>${dayLogCard()}`;
   }
   // Everyone and his numbers in one glance, no tapping in (Tray 12/30: "I cannot easily see the players or their skill levels"). Tap a row to pick him on the field.
   function rosterTable() {
     if (S.ob) return '';
-    const roles = PB.rolesFor(fmtN()), ord = S.lineup.map(byId).filter(Boolean).concat(S.players.filter(p => slotOf(p.id) < 0));
+    const roles = PB.rolesFor(fmtN());
     const num = (p, k) => `<b class="${p[k] >= 97 ? 'full' : ''}">${Math.round(p[k])}</b>`, hc = h => h < 40 ? 'down' : h < 60 ? 'warn' : '';
     const row = p => { const i = slotOf(p.id), f = dayFlag(p), role = i >= 0 ? roles[i] : null;
-      return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${esc(first(p.name))}<small>${role ? PB.SLOT_NAME[role] : 'Bench'}${role && p.pref !== role ? ' · best ' + PB.SLOT_NAME[p.pref] : ''}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
-    return `<div class="card rtab"><div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${ord.map(row).join('')}</div>`;
+      return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${starName(p)}<small>${PB.SLOT_NAME[p.pref]}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
+    return `<div class="card rtab">${sizeSeg('onlist')}<div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${bySpot(row)}</div>`;
   }
   // Set everyone at once. Nothing runs until he taps Run, so a mistake costs nothing.
   function dayAll(k) {
@@ -1769,15 +1783,17 @@
   const sqSizes = () => PB.SIZES.filter(n => S.players.length >= n);
   const sqN = () => { const ok = sqSizes(); return ok.indexOf(ui.sqN) >= 0 ? ui.sqN : ok.indexOf(fmtN()) >= 0 ? fmtN() : 3; };
   const sqIds = () => lineupFor(sqN());
+  // The match-size buttons. On a phone they sit over the list and over the field, so the change is always in view.
+  const sizeSeg = cls => { const n = sqN(), sizes = sqSizes(); return sizes.length > 1 ? `<div class="seg sqseg ${cls}" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : ''; };
   function squadField() {
     const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
     const spot = n === 10 ? [[14, 2], [50, 2], [86, 2], [20, 24], [50, 24], [80, 24], [10, 48], [37, 48], [63, 48], [90, 48]]
       : n === 7 ? [[25, 2], [75, 2], [16, 26], [50, 26], [84, 26], [30, 50], [70, 50]]
       : n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
     const badge = dayFlag;
-    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
+    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[bestSpot(p)];
       return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : role && !S.ob ? 'Learning ' + PB.spotPlayed(p, role) + '/' + PB.LEARN : 'Best: ' + best}</span></button>`; };
-    const sizes = sqSizes(), pickN = sizes.length > 1 ? `<div class="seg sqseg" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
+    const pickN = sizeSeg('');
     const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
