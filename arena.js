@@ -662,6 +662,7 @@ function fireBall(from, aim, speed, t, kind, by, hitWho) {
   b.vel.copy(aim).sub(from).divideScalar(fl); b.vel.y += 0.5 * GRAV * fl;
   b.pos.copy(from); b.on = true; b.m.visible = true; b.m.material = M.ball[t]; b.t = t; b.kind = kind; b.by = by; b.life = 0; b.hitWho = hitWho; b.max = hitWho >= 0 ? fl : 3; b.g = GRAV;
 }
+function netBall(p, v) { const b = BALLS.find(q => !q.on); if (!b) return; b.pos.set(p[0], p[1], p[2]); b.vel.set(v[0], v[1], v[2]); b.on = true; b.m.visible = true; b.m.material = M.ball[1]; b.t = 1; b.kind = 'fx'; b.by = -1; b.life = 0; b.hitWho = -1; b.max = 3; b.g = MY_GRAV; sound('far', dist2me(b.pos)); }
 function killBall(b) { b.on = false; b.m.visible = false; }
 function balls(dt) {
   drops(dt);
@@ -681,7 +682,7 @@ function balls(dt) {
         for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
           if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) {
             if (Math.random() < (G.wx === 'cold' ? BOUNCE : 0) + (G.pg ? PB.PAINT[G.pg].bounce : 0)) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint, and cheap paint, does not always break
-            if (PB.tagOut(X, k, G.slot)) { burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
+            if (PB.tagOut(X, k, G.slot)) { if (PVP) PVP.hit(k, G.slot); burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
     }
   }
@@ -821,7 +822,7 @@ function onShot(s) {
         ax += -uz * off; az += ux * off; ay = rnd(0.5, 2.2); } }
   } else if (s.hit) F[s.to].dieAt = G.now + d / AI_SPEED;
   else if (!s.blk) { const off = rnd(0.6, 1.7) * wide(); ax += -uz * off; az += ux * off; ay = rnd(0.6, 2.2); }
-  fireBall(from, tmpA.set(ax, ay, az), AI_SPEED, sp.team, kind, s.from, kind === 'fx' && s.hit ? s.to : -1);
+  fireBall(from, tmpA.set(ax, ay, az), AI_SPEED, s.from < N ? 0 : 1, kind, s.from, kind === 'fx' && s.hit ? s.to : -1);
   sound('far', Math.hypot(ox - H.x, oz - H.z));
 }
 // One engine tick: tell it where you are, let everyone else think, then turn its shots into paintballs.
@@ -832,16 +833,16 @@ function tick() {
   const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true);
   X.ps.forEach(p => { if (p.alive && p.moving && !p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx; f.pz = f.cz; f.cx = wx(p.x); f.cz = wz(p.y); f.moving = !!p.moving; if (!p.alive && !f.dead && !f.dieAt) f.dieAt = G.now; });
-  for (let k = n0; k < X.shots.length; k++) onShot(X.shots[k]);
+  for (let k = n0; k < X.shots.length; k++) { onShot(X.shots[k]); if (PVP) PVP.shot(X.shots[k]); }
   if (X.shots.length > 4000) X.shots.length = 0;   // nothing reads old shots; keep the list short
   if (X.frames.length > 4) X.frames.length = 1;
   spot(); if (X.horn) hornNews();
   if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); }
-  if (!paused) endPoint();
+  if (!paused || (PVP && PVP.done(X))) endPoint();
 }
 function youOut(by) {
   if (!H.alive) return;
-  H.alive = false; PB.tagOut(X, G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600);
+  H.alive = false; PB.tagOut(X, G.slot, by); if (PVP) PVP.hit(G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600);
   const fl = $('#flash'), pt = (S, x, y, r) => { const q = p => (x + p[0] * r).toFixed(1) + ' ' + (y - p[1] * r).toFixed(1), n = S.out.length, md = i => { const a = S.out[i % n], c = S.out[(i + 1) % n]; return q([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]); };
     let d = 'M' + md(0); for (let i = 1; i <= n; i++) d += 'Q' + q(S.out[i % n]) + ' ' + md(i); d += 'Z'; let h = '<path d="' + d + '"/>'; S.drops.forEach(o => { h += '<circle cx="' + (x + o[0] * r).toFixed(1) + '" cy="' + (y - o[1] * r).toFixed(1) + '" r="' + (o[2] * r).toFixed(1) + '"/>'; if (o[3]) h += '<rect x="' + (x + (o[0] - o[3]) * r).toFixed(1) + '" y="' + y + '" width="' + (o[3] * 2 * r).toFixed(1) + '" height="' + (-o[1] * r).toFixed(1) + '"/>'; }); return h; };
   const vw = innerWidth, vh = innerHeight, R = Math.min(vw, vh), sd = Math.floor(Math.random() * 40), sg = Math.random() < 0.5 ? -1 : 1;
@@ -914,7 +915,7 @@ function human(dt) {
      a held trigger: the pressure sags, and a ball fired on low pressure leaves slower (so it drops) and wanders more.
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
   const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
-  if (H.cool <= 0 && H.paint > 0 && !PVP_ON && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
+  if (H.cool <= 0 && H.paint > 0 && (!PVP_ON || (PVP && PVP.armed)) && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
     H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
@@ -928,7 +929,7 @@ function human(dt) {
     const chop = Math.random() < (G.wx === 'hot' ? CHOP : 0) + (G.pg ? PB.PAINT[G.pg].chop : 0);                       // heat: this one burst in the marker and never left it
     if (chop) { G.chops = (G.chops || 0) + 1; sound('splat', 0); if (!G.chopTold) { G.chopTold = 1; show('BURST', G.wx === 'hot' ? 'Paint breaks in the heat' : 'A ball broke in your marker', 1300); } }
     const b0 = chop ? null : BALLS.find(q => !q.on);
-    if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / (MY_SPEED * (0.7 + 0.3 * air))); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; }
+    if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / (MY_SPEED * (0.7 + 0.3 * air))); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; if (PVP) PVP.fired(b0); }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
 }
@@ -1077,6 +1078,7 @@ function radar() {
     X.fl.f.forEach(f => { const c = f.by < 0 ? null : f.by === G.slot ? H : F[f.by], x = sx(c ? c.x : wx(f.x)), z = sz(c ? c.z : wz(f.y));
       g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, z + 3); g.lineTo(x, z - 7); g.stroke(); g.fillStyle = rc(f.team); g.beginPath(); g.moveTo(x, z - 7); g.lineTo(x + 6, z - 4.5); g.lineTo(x, z - 2); g.closePath(); g.fill(); });
   }
+  if (PVP) PVP.radar(g, sx, sz, kx);
   if (H.alive) {   // you: an arrow pointing where you look, and how wide you can see
     const x = sx(H.x), z = sz(H.z), dx = -Math.sin(H.yaw) * SIDE, dz = -Math.cos(H.yaw) * SIDE, nx = -dz, nz = dx;
     g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x, z); g.arc(x, z, 26, Math.atan2(dz, dx) - 0.62, Math.atan2(dz, dx) + 0.62); g.closePath(); g.fill();
@@ -1181,7 +1183,7 @@ function advance(dt) {
   if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), WX[G.wx] ? WX[G.wx].tip : '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
   if (G.state === 'play') {
     if (H.alive) human(dt);
-    G.acc += dt * (H.alive ? 1 : 4);                       // once you are out the rest plays through fast
+    G.acc += dt * (H.alive || PVP ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= (G.horn ? PB.HORN.toWin : TO_WIN)) endMatch(); else newPoint(); }
   balls(dt); figs(dt); flags3d(); hud(); if (G.horn) hornDraw(dt);
@@ -1282,5 +1284,5 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
+window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
 if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798726110').then(m => { PVP = m.start(window.__arena); }); }

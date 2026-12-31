@@ -10,7 +10,7 @@ const CODE = 'abcdefgh2345', sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!isMainThread) page(workerData); else main().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });
 
 /* ---- One page: just enough of a browser for arena.js to run ---- */
-async function page({ side, via, host, code, id, gate }) {
+async function page({ side, via, host, code, id, gate, vip }) {
   const log = { errs: [], stored: [], read: [], went: null };
   const any = extra => { const f = function () { return p; }, own = Object.assign(Object.create(null), extra); const p = new Proxy(f, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : (own[k] = any()), set: (t, k, v) => { own[k] = v; return true; } }); return p; };
   const ctx = () => any({ measureText: () => ({ width: 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) });
@@ -19,7 +19,7 @@ async function page({ side, via, host, code, id, gate }) {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}, append() {}, appendChild() {}, querySelectorAll: () => [], querySelector: () => el(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 92, height: 92 }), getContext: () => ctx() }; e.firstElementChild = { style: {} }; return e; };
   const els = {}, w = globalThis; w.window = w; w.self = w; w.top = w;
   w.document = Object.assign(el('document'), { body: el('body'), documentElement: el('html'), querySelector: s => els[s] || (els[s] = el(s)), createElement: t => el(t), createElementNS: (n, t) => el(t), pointerLockElement: null });
-  const loc = { search: '?pvp=1&s=' + side + (via ? '&via=' + via : ''), hash: '#' + code, hostname: 'test', replace: u => { log.went = u; } }; w.location = loc;
+  const loc = { search: '?pvp=1' + (vip ? '&vip=1' : '') + '&s=' + side + (via ? '&via=' + via : ''), hash: '#' + code, hostname: 'test', replace: u => { log.went = u; } }; w.location = loc;
   Object.defineProperty(w, 'navigator', { value: { userAgent: 'test' }, configurable: true });
   const store = (init, watch) => { const m = new Map(Object.entries(init)); return { getItem: k => { if (watch) log.read.push(k); return m.has(k) ? m.get(k) : null; }, setItem: (k, v) => { if (watch) log.stored.push(k); m.set(k, String(v)); }, removeItem: k => { if (watch) log.stored.push(k); m.delete(k); } }; };
   Object.defineProperty(w, 'localStorage', { value: store({ 'paintball-manager-v1': JSON.stringify({ name: 'SAVED TEAM', color: '#00ff00', lineup: [], players: [] }) }, true), configurable: true });
@@ -38,8 +38,8 @@ async function page({ side, via, host, code, id, gate }) {
   const A = () => w.__arena;
   parentPort.on('message', m => {
     if (m.keys) { for (const k in A().IN.keys) delete A().IN.keys[k]; m.keys.forEach(k => { A().IN.keys[k] = true; }); }
-    if (m.yaw != null) A().H.yaw = m.yaw; if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
-      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, paint: a && a.H.paint }); }
+    if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
+      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
   });
   parentPort.postMessage({ ready: 1 });
 }
@@ -97,6 +97,28 @@ async function main() {
     const touched = A.stored.concat(B.stored, A.read, B.read).filter(k => /manager|match|result/.test(k)); ok(!touched.length && !A.stored.length && !B.stored.length && A.name === 'Your team', name + ': the saved team was not read and nothing was written');
     a.shut(); b.shut();
   }
+  /* Protect the President: paint is live. Point 1, the one who made the link is the President and his friend tags him.
+     Point 2 they swap, and the friend walks into the gold zone. */
+  async function president(name, o, srv) {
+    o = Object.assign({ vip: 1 }, o); const a = await open(Object.assign({ side: 'a' }, o)); await sleep(300); const b = await open(Object.assign({ side: 'b' }, o));
+    await until(a, q => q.state === 'play', 9000); await until(b, q => q.state === 'play', 9000); let A = await a.ask(), B = await b.ask();
+    // stand them 12 m apart by the side line, the friend looking straight at the President, and let him fire
+    const x = A.W / 2 - 0.8; a.go({ h: [x, 6] }); b.go({ h: [x, -6], yaw: Math.PI }); await sleep(500); b.go({ fire: 1 }); let fly = 0, cpu = 0;
+    for (let i = 0; i < 80; i++) { await sleep(50); [A, B] = await Promise.all([a.ask(), b.ask()]); a.go({ h: [x, 6] }); if (A.flying) fly++; cpu = Math.max(cpu, A.shots); if (A.state !== 'play' && B.state !== 'play') break; }
+    b.go({ fire: 0 }); ok(B.paint < 200, name + ': the friend can shoot (' + (200 - B.paint) + ' balls)'); ok(fly > 0, name + ': his paint is seen flying on the other device');
+    ok(!A.me && A.state === 'over' && B.state === 'over', name + ': he tags the President and the point ends on both'); ok(A.score.join() === '0,1' && B.score.join() === '1,0', name + ': the ambush scores, and both show it');
+    await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 9000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(A.me && B.me && A.alive.every(Boolean) && B.alive.every(Boolean), name + ': next point, everyone is back in');
+    let sawCpu = 0; for (let i = 0; i < 100 && !(cpu = (await a.ask()).shots); i++) await sleep(100); for (let i = 0; i < 30 && !sawCpu; i++) { await sleep(50); sawCpu = (await b.ask()).flying; }
+    ok(cpu > 0 && sawCpu > 0, name + ': the computer players shoot, and the friend sees their paint');
+    // whoever is the President walks into the gold zone at the far end (points go odd: the first device, even: the friend)
+    let zone = [0, 0], was = null; for (let i = 0; i < 400; i++) { [A, B] = await Promise.all([a.ask(), b.ask()]); const sum = A.score[0] + A.score[1];
+      if (was && sum > was[0] && A.score[was[1]] > was[2]) zone[was[1]]++; was = null; if (A.state === 'end' && B.state === 'end') break;
+      if (A.state === 'play' && B.state === 'play') { const k = sum % 2 ? 1 : 0; if (k ? B.me : A.me) { (k ? b : a).go({ h: [0, (k ? 1 : -1) * (A.L / 2 - 3)] }); was = [sum, k, A.score[k]]; } } await sleep(100); }
+    ok(A.state === 'end' && B.state === 'end' && Math.max(...A.score) === 2 && A.score[0] === B.score[1] && A.score[1] === B.score[0], name + ': first to two, and both devices agree (' + A.score.join('-') + ')');
+    ok(zone[0] + zone[1] > 0, name + ': a President who reaches the gold zone wins the point (first device ' + zone[0] + ', friend ' + zone[1] + ')');
+    ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(!A.stored.length && !B.stored.length, name + ': nothing was written'); a.shut(); b.shut();
+  }
+  if (process.env.ONLY !== 'old') { const s2 = await standIn(40); await president('president, one browser', { via: 'local', code: 'pppppppp2222' }); await president('president, over a connection', { host: s2.url, code: 'pppppppp3333' }, s2); s2.close(); if (process.env.ONLY === 'vip') { await Promise.all(all.map(w => w.terminate())); console.log('PASS'); process.exit(0); } }
   const srv = await standIn(40), t = Date.now();
   await Promise.all([match('one browser', { via: 'local' }), match('over a connection', { host: srv.url, code: 'mnpqrstu6789' }, srv)]);
   const g = await open({ side: 'b', via: 'local', gate: false, code: 'zzzzzzzz2222' }); await sleep(300); const G = await g.ask(); ok(G.went && G.went.startsWith('pvp.html') && G.state === 'menu', 'going straight to the field without the parent check sends you back to it');

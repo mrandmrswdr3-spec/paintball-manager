@@ -1171,3 +1171,27 @@ RULES HE SET 12/29:
 - Tests: new `ctftest.js` (in `runall.sh`). `los5.js` fails on a fresh machine because it needs `/tmp/engine.prelos.js`; that was so before this change.
 - NOT built: the PvP screen where players pick the mode (live PvP has no shots or scoring yet). A NEWS line (v 77) is written but the version number in `index.html` / `arena.html` was not bumped, because nothing was released.
 - Tested 12/30: `ctftest` plus `flanktest youtest m5 lostest calltest steptest smoke test fivetest plantest tut2test`, all passing. The full `runall.sh` was not run. By eye, by script: Sim it at 5 v 5 in both modes on a phone-size screen; 3D practice at 3 v 3 in both modes (take the flag, carry it to the base, win the point; a computer carrier).
+
+
+## Protect the President (live PvP mode). Branch `mode-president`, Dec 30. Not released, not on `main`.
+Built on top of the `pvp` branch (step 1: two people on one field). Details in `HANDOFF-PVP.md`.
+
+**Works**
+- A "Protect the President" button on `pvp.html`, behind the parent check. The friend's device is told the mode; his link does not change.
+- 3 v 3. One person is the President, fully armed, with two computer bodyguards. The other person leads the ambush with two computer players.
+- President wins the point by reaching the gold zone at the far end, or when the ambush is wiped out. Ambush wins by tagging him, or when time runs out (about 2:25). Roles swap every point; first to two.
+- Live paint between two devices (new): each person's shots, computer players' shots, tags, who is out and the score agree on both. The first device has the last word.
+- Gold beam and ring for the zone, gold star over the President, zone and President ringed on the radar, role and clock at the top.
+
+**Not finished**
+- Bodyguards and ambushers play ordinary paintball. They do not escort the President or guard the zone on purpose (engine work).
+- The friend's paint does not make the first device's computer players duck.
+- A dropped connection mid-point: the computer does not take over.
+- 3 v 3 only. No link from the manager, nothing pays or counts.
+- PvP stays closed to the public until the lawyer answers the under-13 question.
+
+**Tested**
+- `tests/pvptest.js`: two copies of the real match, in one browser and over a stand-in connection. Shooting, a tag on the President, the zone win, the swap, first to two, both devices agreeing, no errors, nothing written. Passed several runs. The older step 1 checks still pass.
+- `flanktest.js`, `youtest.js`, `m5.js` pass. `los5.js` fails with and without this change (it needs `/tmp/engine.prelos.js`, which `setup.sh` does not make).
+- Screenshots of both views in Chrome on one computer (`tests/pictures/vip.py`).
+- **Not tested:** two real people on two real phones over the real connection. The full 55 suites were not run.

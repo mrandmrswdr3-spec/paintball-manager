@@ -39,7 +39,9 @@ section{display:grid;gap:12px}
     <h1>Send the link to one friend</h1>
     <input id="link" readonly aria-label="Your private link">
     <button class="btn" id="copy" type="button">Copy link</button>
-    <a class="btn go" id="open">Open the field</a>
+    <a class="btn go" id="vip">Protect the President</a>
+    <div>One of you is the President. Reach the gold zone. Swap every point.</div>
+    <a class="btn" id="open">Just run around</a>
     <div>Only someone you know, whose parent said yes.</div>
   </section>
   <section id="join" hidden>
@@ -58,7 +60,7 @@ function door() {
   $('#gate').hidden = true; const c = location.hash.slice(1);
   if (goodCode(c)) { $('#join').hidden = false; $('#in').href = field('b', c); return; }
   const code = newCode(), link = location.href.split(/[?#]/)[0] + (via ? '?via=local' : '') + '#' + code;
-  $('#make').hidden = false; $('#link').value = link; $('#open').href = field('a', code);
+  $('#make').hidden = false; $('#link').value = link; $('#open').href = field('a', code); $('#vip').href = field('a', code).replace('&s=a', '&vip=1&s=a');
   if (navigator.share) $('#copy').textContent = 'Send link';
   $('#copy').onclick = async () => { try { if (navigator.share) await navigator.share({ url: link }); else { await navigator.clipboard.writeText(link); $('#copy').textContent = 'Copied'; } } catch (e) { $('#link').focus(); $('#link').select(); } };
 }

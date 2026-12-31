@@ -87,5 +87,8 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## Queued ideas, not ordered
 Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; budgets that buy something; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; invite codes (on hold).
 
-## Built, waiting for his word to release
-- **Flag games** (Center flag, Capture the flag) on branch `mode-capture-the-flag`. Do not merge or release until he says. Notes at the end of `BUILD_QUEUE.md`.
+## Game modes (released 12/31)
+- **Flag games** (`PB.MODES`, `PB.FLAG`): Center flag and Capture the flag. In Sim it, Coach it, 3D and 3D practice. Tri-County Classic, Border Clash and Coast Invitational play them (`mode` on `TSTEPS`).
+- **Horn Run** (`PB.HORN`), his bomb squad: 3D practice only, always 5 v 5. No tournament and no PvP yet.
+- **Protect the President**: PvP only (`pvp.html`), 3 v 3. No tournament and no practice against the computer yet.
+- **Agreed next, not built:** a PvP set-up screen with a drop-down each for map, team count (adds 1 v 1), mode, weather and best of 3, 5 or 7. Defaults: the home field, 3 v 3, Team Death Match, sunny. Computer players always fill the empty spots. 1 v 1 is greyed out for Protect the President. More tournaments should play a mode.
