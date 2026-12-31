@@ -1116,4 +1116,5 @@ RULES HE SET 12/29:
 
 ## 12/30: free agents (v130 when released)
 - FREE AGENTS: the whole list is new every day (first built as one a day; his answer: "You would not know you had the perfect recruit without the scout"). A free helper stays. With a full roster, "Pick who makes room" releases one and signs the other in one go.
+- ROSTER 12 (was 10), his ask: ten for 10 v 10 and two subs. Marker rack 14.
 - WHAT A RECRUIT WANTS, from the scout: one thing at level 1, two at level 2, all of it at level 3 with a verdict (easy or hard to keep happy). Two new wants, recruits only: improve (train 2 days a week; learns 25% faster, PB.IMPROVE) and lux (first class on weeks you travel). His words: "We want players that want to improve. Not players that want 1st-class travel and rest each week." The coach now trains or rests a player who asked for it.

@@ -691,7 +691,7 @@
   Object.keys(PB.CATALOG).forEach(slot => PB.CATALOG[slot].forEach(it => { it.slot = slot; PB.ITEM[it.id] = it; }));
   PB.STOCK_WT = 6.6;          // rental pump with all stock parts
   PB.SPEED_PER_LB = 4;        // each pound lighter than stock is +4 Speed, each pound heavier is -4
-  PB.MAX_MARKERS = 12;   // one for every player on a full roster of 10, and two spares
+  PB.MAX_MARKERS = 14;   // one for every player on a full roster of 12, and two spares
   // How well a marker holds its air when it is fired fast, from 0 (a rental body on a steel tank) to 1. The body does
   // most of it and the tank the rest. The 3D game uses it: a marker that cannot keep up sprays and drops its paint.
   const partNo = id => Math.max(0, parseInt(String(id || '').slice(1), 10) || 0);
@@ -726,7 +726,7 @@
      is about where he belongs, not how good he is. */
   PB.KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
   PB.fitBonus = (p, role) => { const k = PB.KEYSTAT[role]; return k ? clamp(Math.round((p[k] - (p.spd + p.acc + p.sta) / 3) / 2.5), -5, 5) : 0; };
-  PB.MAX_ROSTER = 10;   // a spare for every slot, even in 5-player events
+  PB.MAX_ROSTER = 12;   // ten for 10 v 10 and two subs (was 10 until 12/30)
   PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
   PB.SIZES = [3, 5, 7, 10];
   PB.sizePay = n => n === 10 ? 2.75 : n === 7 ? 2 : n === 5 ? PB.FIVE_PRIZE : 1;   // bigger events cost more to enter and pay more
