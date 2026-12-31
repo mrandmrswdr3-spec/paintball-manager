@@ -13,7 +13,7 @@ const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const PB=g.w.PB;
 // work a player for a long time: raises stop at two
 let st=S();const id=st.players[0].id;st.players.forEach(p=>{p.job.r=0;p.job.d=0});st.jobs=st.jobs||{};store[K]=JSON.stringify(st);g=boot();
-for(let wk=0;wk<8;wk++){g.click('[data-tab=hq]');if(g.has('[data-act=plan-work]'))g.click('[data-act=plan-work]');let n=0;while(g.has('[data-act=runday]')&&n++<6)g.click('[data-act=runday]');
+for(let wk=0;wk<8;wk++){g.click('[data-tab=hq]');if(g.has('[data-act=plan-work]'))g.click('[data-act=plan-work]');let n=0;while(g.has('[data-act=runday]')&&n++<6)g.click('[data-act=runday]');g.click('[data-tab=team]');while(g.has('[data-act=runday]')&&n++<12)g.click('[data-act=runday]');
   g.click('[data-tab=events]');const b=[...g.d.querySelectorAll('[data-act=enter]')].filter(x=>!x.disabled)[0];if(b){b.click();let q=0;while(g.has('[data-act=sim]')&&q++<6){g.click('[data-act=sim]');g.click('[data-act=match-close]')}if(g.has('[data-act=finish]'))g.click('[data-act=finish]')}}
 const worked=S().players.map(p=>[p.job.d,p.job.r]);
 ok(worked.some(x=>x[0]>=15)&&worked.every(x=>x[1]<=2),'after weeks of work nobody is past 2 raises: '+JSON.stringify(worked));

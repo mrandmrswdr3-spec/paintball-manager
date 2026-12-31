@@ -10,8 +10,8 @@ const week=(d)=>{const c=x=>{const b=d.querySelector(x);if(b&&!b.disabled){b.cli
  console.log('new team: staff meeting on HQ:',/Staff meeting/.test(V()),'| weekly money card:',/Last week/.test(V()));
  d.querySelector('[data-tab=team]').click();[...d.querySelectorAll('[data-act=team-tab]')].find(b=>b.dataset.k==='staff').click();console.log('staff tab:',V().slice(V().indexOf('Staff')+0,150),'| hire buttons:',d.querySelectorAll('[data-act=hire]').length);
  d.querySelector('[data-tab=shop]').click();console.log('gear room specialist card hidden:',!/gear specialist/i.test(V()));
- week(d);week(d);console.log('week 3 without backup: reminder shown:',/Back up your team/.test(V()));
- d.querySelector('[data-act=backup-later]').click();console.log('after Later:',/Back up your team/.test(V()));
+ week(d);week(d);console.log('week 3 without backup: reminder shown:',/Back up your team/.test(d.querySelector('#sidesave').textContent));
+ d.querySelector('[data-act=backup-later]').click();console.log('after Later:',/Back up your team/.test(d.querySelector('#sidesave').textContent));
  // unlock staff by winning the fourth tournament
  let s=S();s.trophies=[1,1,1,1,0,0];s.unlocked=4;s.cash=3000;s.bk=s.week;w=mk(JSON.stringify(s));d=w.document;await sleep(40);const V2=()=>d.querySelector('#view').textContent.replace(/\s+/g,' ');
  const tip=d.querySelector('#tour');console.log('after the 4th title: tip:',tip.hidden?'(none)':tip.querySelector('b').textContent,'| staff meeting back:',/Staff meeting/.test(V2()));
