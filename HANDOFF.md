@@ -1,58 +1,78 @@
-# Handoff: live PvP
+# Handoff: paintball team manager
 
-Read this first. It is written so a new Claude chat can build **live PvP** without reading the old one. This file is public: put no names, emails or keys in it.
-`BUILD_QUEUE.md` is the full history (190 KB). Do not read it whole; search it.
+Read this first, then work. It lets a new Claude chat pick up all the coding. This file is public: put no names, emails or keys in it.
+For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (190 KB): search it, do not read it whole. `VERSIONS.md` lists every release.
 
-## The game in five lines
-- Paintball team manager plus a first-person 3D match. Plain HTML and JavaScript, no build step, hosted on GitHub Pages: https://mrandmrswdr3-spec.github.io/paintball-manager/
-- `engine.js` (`PB`): the rules. `game.js`: every manager screen. `arena.html` + `arena.js`: the 3D match (three.js). `cloud.js`: sign-in and saves (Supabase). `practice.js`: drills.
-- The manager writes a match to `localStorage['paintball-arena-match']`, opens `arena.html?m=1`, and reads back `paintball-arena-result`.
-- Played mostly on a phone, by the owner and his son. Live version at handoff: 123.
-- Works today in 3D: 3, 5, 7 and 10 a side, 13 maps, computer teammates and opponents at six levels.
+## What it is
+A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 124.
+- Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
-## Two chats, one repo
-- **PvP chat:** work on branch `pvp`. Prefer new files (`net.js`, `pvp.html`) over editing `game.js`. Keep changes to `arena.js` and `engine.js` small and switched off unless a PvP match is on.
-- **Main chat:** owns `main` and everything about the manager.
-- Pull before you start. **Only release from an up-to-date `main`** and only when the owner says so: `./release.sh "message"` numbers the version, commits and pushes. Rolling back means releasing an earlier commit again.
+## Files
+| File | What it does |
+|---|---|
+| `engine.js` | `PB`: all rules and numbers. Players, jobs, prizes, gear, staff, fields, the match itself |
+| `game.js` | Every manager screen and button. `S` is the saved team, `ui` is what is open, `render()` redraws. Buttons use `data-act` and one big switch |
+| `arena.html`, `arena.js` | The 3D match (three.js in `vendor/`) |
+| `kit3d.js`, `marker3d.js`, `stadium.js` | 3D uniforms, markers, the complex |
+| `practice.js` | Training drills |
+| `advice.js` | What the staff suggest |
+| `storage.js`, `cloud.js` | Saves on the device and the server |
+| `index.html` | Page and all manager CSS |
 
-## What is NOT built
-No two people can play each other. "PvP" so far has meant playing as one of your own men against the computer. There is no networking code. Nothing has been started for step one or step two below.
+Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
 
-## What the owner has decided
-- Live PvP against another real person is wanted. Every player on both sides who is not a person is run by the computer.
-- **No chat of any kind.** No location, contacts or ad tracking.
-- Friends only. No matching with strangers.
-- **A parent gate stands on the PvP door from day one.** Test only with families where the parent has said yes directly.
-- Invite codes are **on hold**. The tables and functions exist in Supabase but nothing uses them (`invites`, `invite_uses`, `invite_check`, `invite_ok`, `invite_claim`). Ask before using them.
-- Every feature is visible from day one, greyed out with a padlock until it opens.
-- Few words. One plain line on a card, more behind a tap.
-- Nothing copied from real brands, games, people or logos.
-- Under-13s, and kids playing each other online, are open questions for his lawyer. Do not open PvP to the public before that is answered.
+## Working with the owner
+- He is the idea person; you are the developer. Be honest, push back, and say so when an idea would make the game clunky.
+- Give him two options when you need a decision, with your pick. Do not ask again once he has answered.
+- Never state a guess as fact. Say what you tested and what you did not.
+- He watches usage. Do what he asked, then stop. Keep replies short.
+- Small fixes he asks for go live once their tests pass. Ask before anything big, before database changes, and before new accounts.
 
-## Suggested build (a proposal; the owner has not approved it)
-1. **Two browsers, one field.** 3 v 3, one person a side, on a private link. Goal: see each other move. No score, no manager link.
-2. **Real points.** Shots, tags, first to two.
-3. **Lost connection.** The computer takes over a player who drops; rejoin within a few seconds.
-4. **Wire it in.** Parent gate, a "Play a friend" card in Events, result shown on both sides. Does it pay or count? Ask him.
+## Design rules he has set
+- **Few words.** One plain line on a card, more behind a tap or a "?". Pictures over words.
+- **Everything is visible from day one**, greyed with a padlock that says what opens it.
+- **One unlock at a time**, from winning tournaments. A slow trickle, no gaps. Nothing pops between rounds.
+- **The gold dot** shows only when there is something worth doing. Never on skipping a day.
+- **"The do is the plan."** No planning step: training is a day, an event is its days, match on Saturday.
+- **Every stat easy to see** on the Team page without opening a card.
+- **HQ is a dashboard.** No players, staff or team rating there.
+- **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
+- Never say "max". Mood is always on screen and green until it starts to count.
+- Matches need real line of sight. Players stay behind bunkers.
+- Computer version uses the whole screen with its own layout. Phone version is upright; the 3D match should play sideways.
+- Look: "Poster ink" (bold ink outlines, cream, gold).
+- Late game only, not at the start: ages, contracts, free will, taxes, gear research.
 
-How it could work:
-- **One side hosts.** `engine.js` uses random numbers and one free player per match, so two phones running it separately would drift apart. The host's device runs the match; the guest sends where he is, where he looks and his shots, and draws what the host sends back. Weakness: the host could cheat. Acceptable among friends, not in public.
-- **Supabase Realtime** broadcast could carry it (the project is already there). Check its current message limits and price before building; that has not been checked.
-- Aim for 10 to 15 updates a second and smooth between them. Judge hits on the shooter's screen, then have the host confirm.
-- Engine work needed: `free` is one player today (`G.slot`, always team 0). It must become one per side. Entry points: `PB.pointInit`, `PB.pointRun` (real-time when `X.rt` is set), `PB.tagOut`, `PB.pointEnd`. In `arena.js`: `advance`, `tick`, `human`, `balls`, `fireBall`, `youOut`. The guest needs his view turned round, because team 0 always starts at the near end.
-
-## Tests
-- Clone to `/home/claude/paintball-manager`, run `tests/setup.sh`, then `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `node opentest.js` in `/home/claude/game_open`. Re-run `tests/setup.sh` after every code change; it copies the game over.
-- **To save usage:** while building PvP run only `flanktest.js`, `youtest.js`, `m5.js` and `los5.js`. Run all 55 once, before a release.
-- `tests/pictures/*.py` take screenshots with Chrome and Playwright. `next3d.py` and `splat.py` show how to drive the 3D match.
-- For PvP, open two browser pages in one script and check both agree on the score.
-
-## Safety
-- Never type or ask for passwords or secret keys. The Supabase key in `cloud.js` is the public one, meant to be there. The owner does sign-ins himself. Ask before any database change or new account.
+## Legal and safety rules
+- Nothing copied from real brands, games, films, people or logos. Inspiration pictures are for the general idea only.
+- No chat, no location, no contacts, no ad tracking. Usage counting only after a yes, with two equal buttons.
+- The link goes to parents. Under-13s and children playing each other online are open questions for a lawyer.
+- Never type or ask for passwords or secret keys. The owner does sign-ins himself.
 - Do not open the game in the owner's own browser: it can overwrite his saved team.
 
-## Open on the main side (not for the PvP chat)
-- Staff: recruit better people, or train one person all the way up?
-- Promotion to the State League only at season's end, or also by winning the County Open?
-- New charges in the books (paint, training, travel, upkeep, medical, merchandise stock): waiting on prices.
-- Sign-in still drops on the Home Screen icon. Waiting on a picture of Account, "Sign-in details". **PvP needs steady sign-in or a private link that does not depend on it.**
+## Making a change
+1. Clone to `/home/claude/paintball-manager`. The tests expect that path.
+2. Branch from an up-to-date `main`. If a save's shape changes, handle old saves in `migrate`.
+3. Run `tests/setup.sh`, then only the suites that touch your change: `cd /home/claude/game && node bookstest.js`. Re-run `tests/setup.sh` after every edit; it copies the game over.
+4. Before a release run everything once: `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `cd /home/claude/game_open && node opentest.js` (new teams).
+5. For anything you can see, take a screenshot and look at it. `tests/pictures/` has scripts: `roster.py` and `ph1.py` (phone), `wide1.py` (computer), `splat.py` and `next3d.py` (3D).
+6. Add a line to `NEWS` in `game.js` (what players see) and a short note to `BUILD_QUEUE.md`.
+7. Merge to `main`, `git pull`, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
+
+Roll back by releasing the earlier commit again. A roll-back does not undo a changed save.
+
+## Open: waiting on the owner
+- **Staff.** Recruit better people (a volunteer parent stays one), or train one person all the way up? Today: a course changes the person's title, and at State level in season one everyone looking for work is level 1.
+- **State League.** Promotion only at the end of the 12-week season, or also by winning the County Open?
+- **New charges in the books** (paint, training, travel, field upkeep, medical, merchandise stock). Waiting on prices.
+- **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
+- **Team page.** The by-hand list and tap-a-player are both live; he will keep one.
+
+## Not checked by a person
+- Career pay from version 122 (five top doctors earn about $50,000 a week) and whether staff wages now sink a top-league team.
+- Phone turned sideways: a blind fix in 119. The 3D match may still not turn.
+- 3D speed on a real phone in 10 v 10 with splats.
+
+## Queued ideas, not ordered
+Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; budgets that buy something; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; capture the flag (told not to build yet); invite codes (on hold).
