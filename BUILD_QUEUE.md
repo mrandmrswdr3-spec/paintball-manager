@@ -1154,3 +1154,20 @@ RULES HE SET 12/29:
   NOT FINISHED: no PvP (the pvp branch has no shots or score yet; the rules are in engine.js ready for it). No card in the manager and no NEWS line. Computer teammates do not escort the carrier or guard the ring on purpose: they play their usual point around it. Only one computer defender goes to a set box. Timings are a first guess. Standing in the ring on the easiest level got the tester tagged within about two seconds, so setting it yourself may be too hard.
   TESTED: horntest.js, flanktest.js, youtest.js, m5.js, smoke.js, test.js, fivetest.js, lostest.js pass; tests/pictures/horn.py plays three matches on each screen size with no page errors. los5.js fails for a missing file (/tmp/engine.prelos.js), not checked against main. NOT run: the full 55 suites and opentest.js. Do that before any release. Nobody has played it by hand.
 
+
+
+## Built 12/30, NOT released (branch `mode-capture-the-flag`; Tray: "do not post it until I say so"): flag games
+- Two modes besides the plain game, both in the engine (`PB.MODES`, `PB.FLAG`, `flagInit / flagTick / flagDrop`), so Sim it, Coach it and 3D all play them. A plain point is bit-for-bit as before (600/600 matches against the old engine).
+  - **Center flag** (`ctf1`): one flag on the 50; take it and hang it at THEIR base.
+  - **Capture the flag** (`ctf2`): a flag at each base; take theirs and bring it home. Points run 1.5x longer.
+- Tagging everyone out still wins. A tagged carrier drops the flag. In ctf2 a dropped flag goes home when its own team touches it, or after 10 ticks. On time, a team holding the flag wins.
+- Computer players: one runner a team, bunker to bunker, choosing cover few opponents can see; everyone shoots the carrier first; in ctf2 the Backs stay home.
+- Tray's rulings: build both; a fixed few tournaments. Set on `TSTEPS` as `mode`: Tri-County Classic = Center flag, Border Clash and Coast Invitational = Capture the flag. The mode comes from the tournament, so the save did not change (no `migrate`).
+- Changed from what Tray wrote: he said you win ctf2 "while keeping yours safe". Built first as "only counts while your flag is home": one point in ten ended with both carriers waiting at their bases. Now the first team to bring a flag home wins.
+- 3D: flags and base rings on the field, a line under the score that says what to do, flags on the radar, and a Classic / Center flag / Capture the flag row on the practice screen. PvP (branch `pvp`) can pass the same `mode` to `PB.pointInit` once it has shots and scoring; nothing was changed on that branch.
+- Measured, even teams: about 10% of points end on the flag in both modes at 3 v 3 and 5 v 5 (23% in 7 v 7 Center flag); the rest by elimination. +10 on every stat wins 65% (ctf2) and 59% (ctf1); plain is 65%.
+- NOT tuned: Rush is weak against Hold in Center flag (31% at 3 v 3; plain 44%). In 7 v 7 ctf2 the same plan against itself favours your side 63-37.
+- NOT checked: the Coach it screen by eye (the script's screenshot was blank on `main` too); a person playing it; a real phone. A player you have taken over (in Coach it, or you in 3D) is never sent for the flag by the computer: he gets it only if you take him there.
+- Tests: new `ctftest.js` (in `runall.sh`). `los5.js` fails on a fresh machine because it needs `/tmp/engine.prelos.js`; that was so before this change.
+- NOT built: the PvP screen where players pick the mode (live PvP has no shots or scoring yet). A NEWS line (v 77) is written but the version number in `index.html` / `arena.html` was not bumped, because nothing was released.
+- Tested 12/30: `ctftest` plus `flanktest youtest m5 lostest calltest steptest smoke test fivetest plantest tut2test`, all passing. The full `runall.sh` was not run. By eye, by script: Sim it at 5 v 5 in both modes on a phone-size screen; 3D practice at 3 v 3 in both modes (take the flag, carry it to the base, win the point; a computer carrier).

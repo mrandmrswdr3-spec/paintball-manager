@@ -40,7 +40,7 @@ async def main():
                 await pg.evaluate("__arena.G.hold=false"); await pg.wait_for_timeout(200); await pg.evaluate("__arena.G.hold=true"); await pg.screenshot(path=f'/home/claude/game3d/horn-armed-{name}.png')
                 # back to the ordinary game: nothing of the mode left on screen
                 await pg.goto('http://127.0.0.1:8797/arena.html?horn=0'); await pg.wait_for_timeout(1500)
-                await pg.evaluate("document.querySelector('#m-mode [data-h=\"0\"]').click()"); await pg.evaluate("__arena.G.hold=true; __arena.start(1); for(let i=0;i<200;i++)__arena.advance(0.05)")
+                await pg.evaluate("document.querySelector('#m-mode [data-g=\"\"]').click()"); await pg.evaluate("__arena.G.hold=true; __arena.start(1); for(let i=0;i<200;i++)__arena.advance(0.05)")
                 print(name,'ordinary game: horn on X',await pg.evaluate("!!__arena.X.horn"),'| bar hidden',await pg.evaluate("document.querySelector('#horn').hidden"),'| ring shown',await pg.evaluate("__arena.HZ.g.visible"))
                 print(name,'page errors:',errs); await pg.close()
             await b.close()

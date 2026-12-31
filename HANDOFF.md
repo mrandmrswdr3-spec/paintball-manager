@@ -85,4 +85,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - 3D speed on a real phone in 10 v 10 with splats.
 
 ## Queued ideas, not ordered
-Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; budgets that buy something; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; capture the flag (told not to build yet); invite codes (on hold).
+Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; budgets that buy something; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; invite codes (on hold).
+
+## Built, waiting for his word to release
+- **Flag games** (Center flag, Capture the flag) on branch `mode-capture-the-flag`. Do not merge or release until he says. Notes at the end of `BUILD_QUEUE.md`.

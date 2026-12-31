@@ -496,6 +496,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 90, t: 'Flag games', d: 'Three tournaments are flag games now, marked with a flag: Center flag (grab it on the 50 and hang it at their base) and Capture the flag (take theirs and bring it home). Tagging everyone out still wins the point. Sim it, Coach it and 3D all play them.' },
     { v: 89, t: 'Horn Run', d: 'A new game in the 3D practice match: carry the box to the gold ring, set it, and keep them off it until the horn. Five a side, and the sides swap every point.' },
     { v: 88, t: 'Snap shots: true hits', d: 'Paint has to land on the player, not near him. You have 3 lives and do not win them back: a getaway costs one, and so does the lady.' },
     { v: 87, t: 'A complex to be proud of', d: 'Step inside: a locker room, a gym, the coach\'s office over your field, and a trophy room with a lit case for every season. Slide your food prices and find what sells. Buildings cost more now, and turf is an upgrade. What you already built is yours.' },
@@ -838,15 +839,19 @@
      days. Winning it is what lets him into the next major below the invite ones. `after` is the major it follows. */
   const TSTEPS = [
     { id: 'town', name: 'Town Showdown', after: 0, rating: 45, size: 4, n: 3, fee: 50, prize: 700, days: 1, map: 'tires' },
-    { id: 'tri', name: 'Tri-County Classic', after: 1, rating: 58, size: 8, n: 5, fee: 200, prize: 1800, days: 2, map: 'warehouse' },
+    { id: 'tri', name: 'Tri-County Classic', after: 1, rating: 58, size: 8, n: 5, fee: 200, prize: 1800, days: 2, map: 'warehouse', mode: 'ctf1' },
     { id: 'gate', name: 'Gateway Open', after: 2, rating: 68, size: 8, n: 5, fee: 450, prize: 3600, days: 2, map: 'pipes' },
-    { id: 'border', name: 'Border Clash', after: 2, needs: 'gate', rating: 72, size: 8, n: 5, fee: 600, prize: 4800, days: 2, map: 'boneyard' },
-    { id: 'coast', name: 'Coast Invitational', after: 3, rating: 81, size: 8, n: 7, fee: 1300, prize: 10000, days: 2, map: 'fort' },
+    { id: 'border', name: 'Border Clash', after: 2, needs: 'gate', rating: 72, size: 8, n: 5, fee: 600, prize: 4800, days: 2, map: 'boneyard', mode: 'ctf2' },
+    { id: 'coast', name: 'Coast Invitational', after: 3, rating: 81, size: 8, n: 7, fee: 1300, prize: 10000, days: 2, map: 'fort', mode: 'ctf2' },
     { id: 'conti', name: 'Continental Cup', after: 4, rating: 89, size: 8, n: 10, fee: 3000, prize: 22000, days: 2, map: 'apocalypse' },
     { id: 'champs', name: 'Champions Series', after: 4, needs: 'conti', rating: 92, size: 8, n: 10, fee: 4000, prize: 28000, days: 2, map: 'arena' }
   ];
   const TIER_MAP = ['', 'airlow', 'woods', 'army', 'west', 'worldair'], MAP_NAME = { tires: 'Tire Yard', warehouse: 'Warehouse', pipes: 'Pipe Works', boneyard: 'Boneyard', fort: 'Timber Fort', apocalypse: 'Apocalypse', arena: 'The Arena', airlow: 'Rec Ball', woods: 'Woods', army: 'Army', west: 'Old West', worldair: 'World Stage' };
   const stepBy = id => TSTEPS.find(x => x.id === id);
+  // Some tournaments are flag games. The mode belongs to the tournament, so nothing about it is kept in the save.
+  const tourMode = () => { const st = S && S.tour && S.tour.step ? stepBy(S.tour.step) : null; return st && PB.MODES[st.mode] ? st.mode : null; };
+  const FLAG_SVG = '<svg viewBox="0 0 12 12" width="11" height="11" style="vertical-align:-1px" aria-hidden="true"><path d="M2 1v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 1.5h7l-2 2.5 2 2.5H3z" fill="currentColor"/></svg>';
+  const modeTag = m => PB.MODES[m] ? `<span class="tag gold">${FLAG_SVG} ${PB.MODES[m].name}</span>` : '';
   const stepWon = id => !!S && ((S.steps || {})[id] || 0) > 0;
   // A team that was already past a step when the ladder grew keeps what it had: nothing it could enter is taken away.
   const stepPast = st => stepWon(st.id) || ((S.trophies || [])[st.after + 1] > 0) || S.unlocked > st.after + 1 || (!!S.lg && S.lg.div > st.after + 1);
@@ -968,7 +973,7 @@
     'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
     'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
-  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); const pg = paintNow(); if (pg) o.paintA = paintHit(pg, fireNow()); return o; };
+  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); if (tourMode()) o.mode = tourMode(); const pg = paintNow(); if (pg) o.paintA = paintHit(pg, fireNow()); return o; };
   // Innate limits. Off in the early game (until staff open), so first recruits are alike. Each player's ceilings are worked
   // out once from his id (no dice used, so nothing else changes) and stored; nobody already on a team starts above his.
   const potOn = () => !!S && staffOpen();
@@ -2839,7 +2844,7 @@
     const why = stepWhy(st), shut = !stepOpen(st), w = (S.steps || {})[st.id] || 0;
     return `<div class="card ${shut ? 'soft' : ''}" data-step="${st.id}">
       <div class="row"><h3><span class="tnum">${ORDER.indexOf(st.id) + 1}</span>${esc(st.name)}</h3>${shut ? '' : `<span class="tag you">${st.days} day${st.days === 1 ? '' : 's'}</span>`}${w ? `<span class="tag gold">Won ×${w}</span>` : ''}</div>
-      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span>${tripStep(st) ? ` <span class="tag line">Travel ${money(tripStep(st).c)}</span>` : ''}</div>`}
+      ${shut ? '' : `<div><span class="tag">${st.n} v ${st.n}</span> <span class="tag">Strength ${st.rating}</span> <span class="tag line">${MAP_NAME[st.map]}</span> ${modeTag(st.mode)}${tripStep(st) ? ` <span class="tag line">Travel ${money(tripStep(st).c)}</span>` : ''}</div>`}
       <button class="btn ${why ? '' : 'go'} wide" data-act="step" data-id="${st.id}" ${why ? 'disabled' : ''}>${why || 'Enter · ' + money(stepFee(st)) + ' · win ' + money(stepPrize(st))}</button></div>`;
   }
   function enterStep(id) {
@@ -2987,6 +2992,7 @@
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
         ${fld ? '<div class="muted">Field: ' + fieldLine(fld) + '</div>' : ''}
+        ${tourMode() ? '<div style="text-align:center">' + modeTag(tourMode()) + ' ' + PB.MODES[tourMode()].line + '</div>' : ''}
         ${paintLine()}
         <div style="text-align:center">${habit}</div>
         <div class="eyebrow" style="text-align:center">Pick your plan</div>
@@ -3452,6 +3458,8 @@
   const opensSet = () => opens().some(Boolean);
   // How many calls he gets in one point: one, and a second once the coach is a former division player or better.
   const callsPer = () => rung('win1') ? 1 + ((S.staff.coach || 0) >= 2 ? 1 : 0) : 0;
+  // The flag game a point is (or was), wherever it is in its life: still running, finished, or the set-up screen.
+  const flagOf = P => P && P.X && P.X.fl ? { mode: P.X.fl.mode, base: P.X.fl.base, log: P.X.fl.log } : P && P.mode ? { mode: P.mode, base: P.base, log: P.flags || [] } : null;
   const indexPt = pt => { pt.byTick = {}; pt.shots.forEach(x => (pt.byTick[x.t] = pt.byTick[x.t] || []).push(x)); pt.outsAt = {}; pt.outs.forEach(o => (pt.outsAt[o.t] = pt.outsAt[o.t] || []).push(o)); };
   // One live point. Its dice (seed), the opponent's plan and any calls already made are saved before it is played,
   // so reloading in the middle replays the very same point instead of dealing a new one.
@@ -3488,7 +3496,7 @@
   function endLive(m, opp, pt) {
     const lv = S.tour.live, cur = lv.cur, X = pt.X;
     const res = PB.pointEnd(X, pt.rng);
-    pt.winner = res.winner; pt.reason = res.reason; pt.left = res.left; pt.waiting = false; pt.X = null; indexPt(pt);
+    pt.winner = res.winner; pt.reason = res.reason; pt.left = res.left; pt.mode = res.mode; pt.flags = res.flags; pt.base = res.base; pt.waiting = false; pt.X = null; indexPt(pt);
     m.score[pt.winner]++; usePaint(cur.pg, pt.shots.filter(x => x.from < X.n).length * PB.PAINT_BURST * (PB.FIRE[cur.pf] || PB.FIRE.norm).use);
     lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = cur.opp; lv.cur = null;
     if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); } else save();
@@ -4184,6 +4192,8 @@
           M.splats.push({ x: pos[0], y: pos[1], c: o.by < M.n ? S.color : themColor(), seed: o.who * 7 + M.tick });
           setTicker(P.you === o.who ? `${M.names[o.by]} tags you! You are out. Watch your team finish it.` : P.you === o.by ? `You tag ${M.names[o.who]}!` : `${M.names[o.by]} tags ${M.names[o.who]}!`);
         });
+        flagOf(P) && flagOf(P).log.forEach(e => { if (e.t !== M.tick || e.k === 'hang') return; const mine = e.who >= 0 && e.who < M.n, nm = e.who >= 0 ? M.names[e.who] : '';
+          setTicker(e.k === 'take' ? (mine ? `${nm} has the flag!` : `Their ${nm} has ${flagOf(P).mode === 'ctf2' ? 'YOUR flag' : 'the flag'}!`) : e.k === 'drop' ? `${nm} is out. The flag is down!` : 'The flag is back at its base.'); });
         (P.said || []).forEach(x => { if (x.t === M.tick - 1 && !x.shown) { x.shown = true; setTicker(x.text); } });
       }
       if (stepYou()) { M.frac = 0; draw(); requestAnimationFrame(loop); return; }
@@ -4193,7 +4203,7 @@
         M.score[P.winner]++; setScore();
         const who = P.winner === 0 ? S.name : M.opp.name;
         M.banner = P.winner === 0 ? 'Your point' : 'Their point';
-        setTicker(P.reason === 'time' ? `Time! ${who} win it with more players left.` : `${who} take the point.`);
+        setTicker(P.reason === 'flag' ? `${who} ${flagOf(P).mode === 'ctf2' ? 'bring the flag home' : 'hang the flag'}!` : P.reason === 'held' ? `Time! ${who} win it holding the flag.` : P.reason === 'time' ? `Time! ${who} win it with more players left.` : `${who} take the point.`);
       }
     } else if (M.phase === 'pause') {
       M.timer -= dt * M.speed;
@@ -4210,7 +4220,7 @@
   // Between points the match waits for the coach: keep the plan or change it, then play the next point.
   function coachPre() {      // the line-up at the start box with the opening spots applied, for the set-up screen
     const M = match, X = PB.pointInitK(lineupStats(), M.opp.players, S.plan, 'hold', Object.assign(fatigue(M.opp), { openA: opens() }), 0);
-    M.pre = { frames: X.frames, shots: [], outs: [], byTick: {}, outsAt: {}, tgt: X.ps.slice(0, X.n).map(p => [p.tx, p.ty]), bk: X.bk };
+    M.pre = { mode: X.fl ? X.fl.mode : null, base: X.fl ? X.fl.base : null, flags: [], frames: X.frames, shots: [], outs: [], byTick: {}, outsAt: {}, tgt: X.ps.slice(0, X.n).map(p => [p.tx, p.ty]), bk: X.bk };
   }
   function coachPanel() {
     const M = match, ctl = $('#mctl'); if (!M || !ctl) return;
@@ -4368,6 +4378,10 @@
     const pos = i => [A.pos[i][0] + (B.pos[i][0] - A.pos[i][0]) * f, A.pos[i][1] + (B.pos[i][1] - A.pos[i][1]) * f];
 
     M.splats.forEach(s => blob(ctx, fx(s.x), fy(s.y), 5.5 * u, s.seed, s.c));
+    // A flag game: each base is a ring on the turf in its team's colour.
+    const FG = flagOf(P);
+    if (FG) FG.base.forEach((b, tm) => { const col = tm === 0 ? S.color : themColor(); ctx.strokeStyle = '#14171a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(fx(b.x), fy(b.y), 4.4 * u, 0, 7); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.arc(fx(b.x), fy(b.y), 4.4 * u, 0, 7); ctx.stroke(); ctx.setLineDash([]); });
     // Setting the break: rings on the bunkers he can take, and a line from each player to where he will run.
     if (setup) {
       P.bk.forEach(q => { if (!q.id || q.id === q.id.toUpperCase()) return; ctx.strokeStyle = 'rgba(255,225,77,.95)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(fx(q.x), fy(q.y), 5 * u, 0, 7); ctx.stroke(); ctx.setLineDash([]); });
@@ -4463,6 +4477,14 @@
       if (mv) { ctx.font = `400 ${3.1 * u}px Bungee, Arial Black, sans-serif`; ctx.textBaseline = mine ? 'bottom' : 'top'; ctx.lineWidth = 3; ctx.strokeStyle = '#14171a'; ctx.fillStyle = '#f2b705';
         const my = mine ? py - r - 4 : py + r + 4; ctx.strokeText('PUSH!', px, my); ctx.fillText('PUSH!', px, my); }
     }
+
+    // The flags: a pole and a pennant, standing at a base, lying where it fell, or over the shoulder of whoever has it.
+    if (FG && A.fl) A.fl.forEach((a, fi) => { const b = (B.fl || A.fl)[fi], held = b[2] >= 0 && a[2] === b[2], jump = Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.2 && !held;
+      const x = fx(jump ? (f < 0.5 ? a[0] : b[0]) : a[0] + (b[0] - a[0]) * f) + (held ? 2.2 * u : 0), y = fy(jump ? (f < 0.5 ? a[1] : b[1]) : a[1] + (b[1] - a[1]) * f);
+      const col = FG.mode === 'ctf2' ? (fi === 0 ? S.color : themColor()) : '#fff', h = 8.5 * u;   // the centre flag is white: gold would vanish among the bunkers
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14171a'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+      ctx.fillStyle = col; ctx.strokeStyle = '#14171a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + 5.6 * u, y - h + 1.9 * u); ctx.lineTo(x, y - h + 3.8 * u); ctx.closePath(); ctx.fill(); ctx.stroke(); });
 
     if (M.banner) {
       ctx.fillStyle = 'rgba(20,23,26,.72)'; ctx.fillRect(0, H / 2 - 9 * u, W, 18 * u);
