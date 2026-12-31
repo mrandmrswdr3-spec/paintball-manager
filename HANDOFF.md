@@ -27,7 +27,7 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 - Give him two options when you need a decision, with your pick. Do not ask again once he has answered.
 - Never state a guess as fact. Say what you tested and what you did not.
 - He watches usage. Do what he asked, then stop. Keep replies short.
-- Small fixes he asks for go live once their tests pass. Ask before anything big, before database changes, and before new accounts.
+- **Nothing goes to `main` until he says so in that chat: not a small fix, not even notes.** Build and test on a branch, show him, then ask. A yes covers that one push only, and a yes he gave another chat does not count. Also ask before anything big, before database changes, and before new accounts.
 
 ## Design rules he has set
 - **Few words.** One plain line on a card, more behind a tap or a "?". Pictures over words.
@@ -59,7 +59,7 @@ Useful places in `game.js`: `viewHQ`, `viewTeam`, `viewPlayer`, `viewStaff`, `vi
 4. Before a release run everything once: `/home/claude/game/runall.sh` (55 suites, about 6 minutes) and `cd /home/claude/game_open && node opentest.js` (new teams).
 5. For anything you can see, take a screenshot and look at it. `tests/pictures/` has scripts: `roster.py` and `ph1.py` (phone), `wide1.py` (computer), `splat.py` and `next3d.py` (3D).
 6. Add a line to `NEWS` in `game.js` (what players see) and a short note to `BUILD_QUEUE.md`.
-7. Merge to `main`, `git pull`, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
+7. **Ask him first, every time.** Once he says yes: `git pull` on `main` (another chat may have pushed), merge your branch, then `./release.sh "What changed"`. It numbers the version, commits and pushes. Pages takes a minute or two: check the `build` number on the live page.
 
 Roll back by releasing the earlier commit again. A roll-back does not undo a changed save.
 
