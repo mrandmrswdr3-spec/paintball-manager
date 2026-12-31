@@ -133,3 +133,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 125 | Dec 30 20:50 | Team page: tap a number to pick what each player trains; stats read today over his own limit |
 | 126 | Dec 30 21:34 | Real limits: one star skill each; scouts on recruits; learn a new spot by playing it; gear goes past 100 |
 | 127 | Dec 30 22:16 | Team list grouped by main spot; stars and size buttons follow the match size |
+| 128 | Dec 30 23:01 | Paint in stock, travel class, how hard players shoot, and the County Open as a way into the State League |

@@ -1103,4 +1103,14 @@ RULES HE SET 12/29:
   - Scouts: a recruit shows today / a range for his limit and a line from the scout. Level 1 wide and small talk, level 2 names the skill, level 3 up narrow, with the weak skill and the best spot. No scout: "?".
   - Checked by simulation (1,500 matches a line at 3 v 3, 400 at 5 v 5), all-97 team with top gear at the World Cup: 3 v 3 56% before, 65% after; 5 v 5 about 57% before, 73% after. Easier at the top, because gear now counts. Rivals have no stat gear of their own: he chose to leave them alone for now and see how it feels.
 - v127 (12/30): the Team list is grouped by MAIN SPOT (his words: "It should never say bench.. It should show their primary spot"). Starters first with a star; "at Mid 3/8" while learning, "try Mid" when his skill fits another spot better. The player card says "Main: Front".
+
+## 12/30: State League door, travel, paint in stock (v128)
+- State League: County Open win, applied in lgAdvance (also for teams that had already won it). Week 12 wraps the season first.
+- Travel: tripMajor / tripStep / payTrip / undoTrip. S.travel is 'first' or economy; short of money falls back to economy.
+- Paint: PB.PAINT, S.paint = { std, trn, use, keep }. Opens with two free cases of standard. Even teams, 8,100 matches a grade: no paint rule 51.0% wins, practice 42.0, standard 48.8, tournament 53.7.
+- Use: a 3 v 3 sim match is about 380 balls at five balls a shot (10 v 10 about 1,800). In 3D a teammate's shot is one ball and yours count one by one: a scripted point with the trigger held used 431.
+- Prices $120 and $240 a case are first guesses. Tests: painttest.js; pictures: paint1.py. los5.js fails without /tmp/engine.prelos.js, an old file that is not in the repo.
+- How hard they shoot (PB.FIRE, S.paint.fire): burns 0.6 / 1 / 1.6 times the paint. On standard, even teams: Save 45.1% wins, Normal 48.8, Spray 52.3. In 3D it changes team-mates only, and the balls drawn are the same; it moves their hits and the paint count.
+
+## 12/30: free agents (v129 when released)
 - (12/30, branch daily-recruits) FREE AGENTS: one new a day at the top, the longest-waiting one leaves and is marked Last day; a new week is still a whole new group. The list says a scout finds more, with a button to hire one, and shows Roster 9 of 10. With a full roster, "Pick who makes room" releases one and signs the other in one go. He asked for daily recruits; one a day and not a whole new list, so skipping days is not a slot machine.
