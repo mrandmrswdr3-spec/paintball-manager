@@ -24,7 +24,7 @@ async def main():
                 await pg.goto('http://127.0.0.1:8796/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
                 await pg.fill('#team-name','Splat Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
                 await shop("S.trophies=[1,1,0,0,0,0];S.steps={town:1,tri:1};S.unlocked=2;S.cash=9000;S.week=9;S.day=2;S.wins=20;S.gear={cleats:1,mask:0}"); await shot('shelf')
-                await shop("S.trophies=[1,1,1,1,0,0];S.steps={town:1,tri:1,gate:1}"); await pg.evaluate("document.querySelector('#shoedeal')&&document.querySelector('#shoedeal').scrollIntoView({block:'center'})"); await pg.screenshot(path=OUT+f'shoe-offer-{nm}.png')
+                await shop("S.trophies=[1,1,1,0,0,0];S.steps={town:1,tri:1,gate:1}"); await pg.evaluate("document.querySelector('#shoedeal')&&document.querySelector('#shoedeal').scrollIntoView({block:'center'})"); await pg.screenshot(path=OUT+f'shoe-offer-{nm}.png')
                 await click('[data-act=shoe-sign]'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+f'shoe-signed-{nm}.png'); await dismiss(pg)
                 await shop("S.fans=2400;S.merch=2;S.cash=30000;S.players.forEach((p,i)=>p.soc=i*900);S.gear={cleats:3,mask:0,grip:2,sup:2,deal:{shoe:1},lab:{shoe:1,grip:1}};S.kit={shoe:{name:'Splat One',st:1,c1:'#ffffff',c2:'#e2265b',lace:1,c3:'#14171a'}}"); await shot('sole')
                 await click('[data-act=shoe-slot][data-k=grip]'); await shot('grip'); await click('[data-act=shoe-slot][data-k=sup]'); await shot('sup'); await click('[data-act=shoe-slot][data-k=look]'); await shot('look')

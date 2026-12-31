@@ -2326,8 +2326,11 @@
 
   /* ---- How the team looks, and the four gear partners. The look is free and changes nothing in play. The partners are
      where money turns into better gear past the top of the shop: one project at a time, each version a little better. ---- */
-  const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? 2 : 0)), labOpen = k => won(labTier(k)) || inDiv(labTier(k) + 1) || labLv(k) > 0;
-  const labWhen = k => labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
+  const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? (k === 'shoe' ? 1 : 2) : 0));
+  // New teams: the uniform partner comes with the Tri-County Classic and the shoe partner with the State Cup (his call 12/30).
+  const labOpen = k => PB.labVer(S.gear, k) > 0 || (k === 'kit' && late() ? stepPast(stepBy('tri')) : won(labTier(k)) || inDiv(labTier(k) + 1));
+  const labWin = k => k === 'kit' && late() ? stepBy('tri').name : PB.TIERS[labTier(k)].name;
+  const labWhen = k => k === 'kit' || k === 'shoe' ? 'Opens when you win the ' + labWin(k) + '.' : labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
   const lastName = n => String(n).split(' ').slice(1).join(' ') || String(n);
   // Every player wears a number. Kept on the player; nobody on the team shares one.
   function ensureNums() {
@@ -2420,7 +2423,7 @@
   }
   function labCard() {
     const pj = S.gear.proj, any = PB.LAB_ORDER.some(labOpen), mineAll = PB.LAB_ORDER.filter(k => k !== 'shoe');   // the shoe partner lives on the Shoes page
-    if (!any && !pj) return lockBox('Gear partners · research', 'Win the ' + PB.TIERS[labTier('kit')].name);
+    if (!any && !pj) return lockBox('Gear partners · research', 'Win the ' + labWin('kit'));
     const rows = mineAll.map(k => {
       const d = PB.LABS[k], lv = labLv(k), open = labOpen(k), cost = PB.labCost(lv), wkN = PB.labWeeks(lv), mine = pj && pj.k === k;
       const why = !open ? 'Locked' : mine ? wks(pj.w) + ' left' : pj ? 'Lab is busy' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
@@ -2977,7 +2980,8 @@
     { k: 'cx', name: 'Complex', open: () => cxOpen(), here: () => tab === 'cx', go: 'data-tab="cx"', title: 'Your complex', text: 'Build your home ground here. Each building earns money or helps the team every week.' },
     { k: 'careers', name: 'Careers', open: () => (S.week || 1) >= 2 && rung('w5'), here: () => tab === 'team' && ui.teamTab === 'careers' && !ui.player, go: 'data-act="new-go" data-k="careers"', title: 'Careers', text: 'A better job pays more every work day. Promotions cost money once.' },
     { k: 'sponsors', name: 'Sponsors and fans', open: () => (S.trophies || []).some(n => n > 0), here: () => tab === 'team' && ui.teamTab === 'sponsors' && !ui.player, go: 'data-act="new-go" data-k="sponsors"', title: 'Sponsors and fans', text: 'Sponsors pay you every week. Fans buy merchandise and fill your stands.' },
-    { k: 'labs', name: 'Gear partners', open: () => PB.LAB_ORDER.some(labOpen), here: () => tab === 'shop' && ui.baySeg === 'gear', go: 'data-act="new-go" data-k="labs"', title: 'Gear partners', text: 'Companies that build gear with you. Pay for a project, wait, and the whole team gets better. The shoe partner is under Shoes, the others under Uniform and Masks.' },
+    { k: 'labs', name: 'Gear partners', open: () => PB.LAB_ORDER.some(k => k !== 'shoe' && labOpen(k)), here: () => tab === 'shop' && ui.baySeg === 'gear' && gearSeg() !== 'shoe', go: 'data-act="new-go" data-k="labs"', title: 'Gear partners', text: 'Companies that build gear with you. Pay for a project, wait, and the whole team gets better. They are at the bottom of this page.' },
+    { k: 'shoe', name: 'A shoe partner', open: () => labOpen('shoe') && !shoeSigned(), here: () => tab === 'shop' && ui.baySeg === 'gear' && gearSeg() === 'shoe', go: 'data-act="new-go" data-k="shoe"', title: 'A shoe partner', text: 'A company wants to build shoes for your team only. The offer is on this page.' },
     { k: 'books', name: 'The books', open: () => (S.week || 1) >= 2, here: () => tab === 'hq' && !!ui.books, go: 'data-act="books" data-k="pl"', title: 'The books', text: 'Where the money came from and where it went: this week, last week and the season.' },
     { k: 'league', name: 'The league', open: () => !!S.lg, here: () => tab === 'events', go: 'data-tab="events"', title: 'The league', text: 'A match every week on a set schedule. Finish in the top two to move up.' }
   ];
@@ -3589,7 +3593,7 @@
       case 'pop-ok': if (ui.pops && ui.pops.length) ui.pops.shift(); else ui.info = ''; render(); return;
       case 'tour-more': ui.tourMore = !ui.tourMore; render(); return;
       case 'tip-ok': S.seen[String(d.k).replace(/^new:/, '')] = 1; save(); render(); return;
-      case 'new-go': if (d.k === 'labs') { tab = 'shop'; ui.books = ''; ui.player = 0; ui.marker = 0; ui.baySeg = 'gear'; ui.gearSeg = labOpen('shoe') && !shoeSigned() ? 'shoe' : 'kit'; } else { tab = 'team'; ui.books = ''; ui.player = 0; ui.teamTab = d.k; } render(); $('#view').scrollTop = 0; return;
+      case 'new-go': if (d.k === 'labs' || d.k === 'shoe') { tab = 'shop'; ui.books = ''; ui.player = 0; ui.marker = 0; ui.baySeg = 'gear'; ui.gearSeg = d.k === 'shoe' ? 'shoe' : 'kit'; } else { tab = 'team'; ui.books = ''; ui.player = 0; ui.teamTab = d.k; } render(); $('#view').scrollTop = 0; return;
       case 'tour-next': tourTo(ui.tour + 1); return;
       case 'tour-back': tourTo(ui.tour - 1); return;
       case 'tour-skip': tourTo(-1); return;

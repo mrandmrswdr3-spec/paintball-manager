@@ -1117,6 +1117,6 @@ RULES HE SET 12/29:
 - Page: Gear room, Team gear, Shoes. `viewShoe` in game.js, `shoe3d.js` for the model (same turntable as the marker). Numbers in `PB.SHOE`, `PB.SHOE_RND`.
 - Sole IS the old cleats level (`S.gear.cleats`): same prices, same +4 Speed. New: `S.gear.grip` (mud), `S.gear.sup` (leg injuries), `S.gear.deal.shoe` (signed), `S.gear.sig.shoe` (whose name), `lab.grip` and `lab.sup`, `proj.f` (what is being researched). The third spikes and support parts are partner only.
 - Sales: 10% of merchandise, +1% a version (to 10), up to +15% for the player's followers. Needs one finished version and a merch table.
-- Partner timing is unchanged: new teams get the shoe offer at the Regional Major, older teams at the County Open.
+- Partner timing (his pick): new teams get the uniform partner at the Tri-County Classic (was the State Cup) and the shoe offer at the State Cup (was the Regional Major). Older teams unchanged. The Regional Major now opens nothing new: the mask partner (Nationals today) could move there when masks are built.
 - Planned next. Mask: lens (glare), anti-fog (cold, rain), airflow (heat), weight (Stamina); no protection level, every mask is safe. Uniform: jersey (heat, cold), pants (rain), padding (injuries).
 - Prices and percentages are first guesses. Test: shoetest.js; pictures: shoe1.py.
