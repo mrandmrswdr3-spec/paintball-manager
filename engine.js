@@ -695,28 +695,47 @@
     return out;
   };
   PB.ROLE_BONUS = 4;
+  /* Learning a spot (12/30): every match played somewhere new makes him more at home there. After LEARN matches it is his
+     spot, worth the full bonus. An old spot is half remembered, so going back is quicker. */
+  PB.LEARN = 8;
+  PB.spotPlayed = (p, role) => role === p.pref ? PB.LEARN : Math.min(PB.LEARN, (p.sp && p.sp[role]) || 0);
+  PB.spotBonus = (p, role) => role ? Math.round(PB.ROLE_BONUS * PB.spotPlayed(p, role) / PB.LEARN) : 0;
+  PB.playSpot = function (p, role) {          // one match there. True when it has just become his spot
+    if (!role || role === p.pref) return false;
+    p.sp = p.sp || {}; p.sp[role] = PB.spotPlayed(p, role) + 1;
+    if (p.sp[role] < PB.LEARN) return false;
+    p.sp[p.pref] = PB.LEARN / 2; delete p.sp[role]; p.pref = role; return true;
+  };
+  /* What a spot asks for: Front runs on Speed, Mid on Stamina, Back on Accuracy. Measured against his own average, so it
+     is about where he belongs, not how good he is. */
+  PB.KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
+  PB.fitBonus = (p, role) => { const k = PB.KEYSTAT[role]; return k ? clamp(Math.round((p[k] - (p.spd + p.acc + p.sta) / 3) / 2.5), -5, 5) : 0; };
   PB.MAX_ROSTER = 10;   // a spare for every slot, even in 5-player events
   PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
   PB.SIZES = [3, 5, 7, 10];
   PB.sizePay = n => n === 10 ? 2.75 : n === 7 ? 2 : n === 5 ? PB.FIVE_PRIZE : 1;   // bigger events cost more to enter and pay more
   PB.oddsRuns = n => n === 10 ? 14 : n === 7 ? 30 : 120;                            // big teams take longer to play out, so fewer trial matches behind each win chance
 
+  // Gear helps a developing player in full and a top one a little: it can close part of the gap to 99, never all of it,
+  // so a weak skill still shows (12/30; before this the best gear put every stat of every player at 99).
+  PB.withGear = (v, add) => add <= 0 ? v + add : v + Math.min(add, Math.max(0, 99 - v) * add / (add + 25));
   // mk: the team marker this player is carrying, or nothing for a rental.
   // on: which later stats are unlocked for this team ({ str, tw, com }). A stat that is off is left out, which the
   // match engine reads as neutral.
   PB.effective = function (p, slotRole, gear, mk, tech, on) {
-    const b = p.pref === slotRole ? PB.ROLE_BONUS : 0, m = PB.markerStats(mk);
+    const b = PB.spotBonus(p, slotRole) + PB.fitBonus(p, slotRole), m = PB.markerStats(mk);
     if (mk && tech) m.rof += 2 * PB.eLv(tech);   // the gear specialist keeps every marker tuned
     const c = PB.formDelta ? PB.formDelta(p) : 0;   // mood and health
     const hurt = k => p.inj && p.inj.k === k ? PB.INJ.pen : 0;   // a knock takes one stat down while it lasts
     on = on || {};
     if (on.str && m.spd < 0) m.spd = Math.round(m.spd * clamp(1 - 1.6 * rel(p.str), 0.2, 1.8));   // Strength: heavy gear slows a strong player less
     const out = {
-      spd: clamp(p.spd + b + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd, 1, 99),
-      acc: clamp(p.acc + b + c - hurt('acc') + PB.labLv(gear, 'mark') + m.acc, 1, 99),
-      sta: clamp(p.sta + b + c - hurt('sta') + gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta, 1, 99),
+      spd: clamp(PB.withGear(p.spd + c - hurt('spd'), gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd) + b, 1, 99),
+      acc: clamp(PB.withGear(p.acc + c - hurt('acc'), PB.labLv(gear, 'mark') + m.acc) + b, 1, 99),
+      sta: clamp(PB.withGear(p.sta + c - hurt('sta'), gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta) + b, 1, 99),
       rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
     };
+    ['spd', 'acc', 'sta'].forEach(k => { out[k] = Math.round(out[k]); });
     if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
     if (on.com) out.com = clamp(p.com + b + c, 1, 99);
     return out;
@@ -789,12 +808,21 @@
   PB.POT = { lift: 0.10, step: 0.8, near: 12, floor: 0.05, lo: 58, hi: 99, room: 3 };
   PB.POT_STAFF = { spd: 'trainer', sta: 'trainer', acc: 'coach' };
   // u: a number from 0 to 1 that belongs to this player and stat. Most people sit in the middle; a few are gifted.
+  // potFrom was the first rule (12/28). limitsFor, below, replaced it 12/30.
   PB.potFrom = (u, now) => Math.round(Math.min(PB.POT.hi, Math.max((now || 0) + PB.POT.room, PB.POT.lo + (PB.POT.hi - PB.POT.lo) * Math.pow(u, 0.8))));
+  /* Real limits (12/30, his call): each player has one star skill, and the other two top out well short of it. now: how
+     good he is already, because a World Cup recruit is a better athlete all round than a backyard one. */
+  PB.starOf = p => { const own = PB.KEYSTAT[p.pref]; return ['spd', 'acc', 'sta'].sort((a, b) => p[b] - p[a] || (b === own) - (a === own))[0]; };
+  PB.limitsFor = function (p, u) {            // u(stat): a number from 0 to 1 that belongs to this player and stat
+    const star = PB.starOf(p), lo = 58 + Math.max(0, PB.ovr(p) - 70) * 0.4, out = {};
+    ['spd', 'acc', 'sta'].forEach(k => { const x = Math.pow(u(k), 0.8); out[k] = Math.round(k === star ? Math.max(p[k], 78 + 21 * x) : lo + (92 - lo) * x); });
+    return out;
+  };
   PB.potLift = lv => PB.POT.lift * (1 - Math.pow(PB.POT.step, Math.max(0, lv || 0)));          // 2%, 3.6%, 4.9%, 5.9% ... toward 10%
   PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]]));
   PB.potK = (p, k, staff) => !p.pot ? 1 : Math.max(PB.POT.floor, Math.min(1, (PB.potCeil(p, k, staff) - p[k]) / PB.POT.near));
   // The scout's guess: a range that holds the true number, tighter with a better scout. u2 places the range around it.
-  PB.potGuess = (p, k, scoutLv, u2) => { if (!p.pot || !(scoutLv > 0)) return null; const w = Math.max(4, Math.round(30 - 5 * PB.eLv(scoutLv))), lo = Math.round(p.pot[k] - w * u2), a = Math.max(p[k], Math.min(PB.POT.hi - w, lo)); return [a, Math.max(a + w, p.pot[k])]; };
+  PB.potGuess = (p, k, scoutLv, u2) => { if (!p.pot || !(scoutLv > 0)) return null; const w = Math.max(4, Math.round(28 - 7 * PB.eLv(scoutLv))), lo = Math.round(p.pot[k] - w * u2), a = Math.max(p[k], Math.min(PB.POT.hi - w, lo)); return [a, Math.max(a + w, p.pot[k])]; };
   PB.trainChance = function (v, coach, field) {
     if (v >= 97) return 0;
     const f = field || 0, easy = 50 + 5 * f;
@@ -826,9 +854,9 @@
     tech: { name: 'Gear specialist', levels: ['Field tech', 'Certified airsmith', 'Factory tech'], blurb: 'Keeps the markers tuned and finds deals on gear.',
       now: lv => { const e = PB.eLv(lv); return `Markers and parts cost ${Math.round(8 * e)}% less, and selling one gets back ${pc(PB.techSell(lv) / (1 - 0.08 * e))}% of what it costs. Every marker shoots ${r1(2 * e)}% faster.`; },
       fx: lv => { const e = PB.eLv(lv); return [{ l: 'Prices', v: '−' + Math.round(8 * e) + '%', f: e / 6 }, { l: 'Fire rate', v: '+' + r1(2 * e) + '%', f: e / 6 }]; } },
-    scout: { name: 'Scout', levels: ['Friend with a camera', 'Tape scout', 'Pro scout'], blurb: 'Watches the other team and calls their plan before each match.',
+    scout: { name: 'Scout', levels: ['Friend with a camera', 'Tape scout', 'Pro scout'], blurb: 'Reads how far a recruit can go, and calls the other team\'s plan before each match.',
       now: lv => `Calls the other team's plan before each match and is right about ${pc(PB.scoutAcc(lv))}% of the time. Finds ${Math.min(3, lv)} more free agent${lv > 1 ? 's' : ''}${lv > 3 ? ', each rated ' + PB.scoutBonus(lv) + ' higher' : ''}.`,
-      fx: lv => [{ l: 'Plan calls', v: pc(PB.scoutAcc(lv)) + '%', f: PB.scoutAcc(lv) }, { l: 'Free agents', v: '+' + Math.min(3, lv) + (lv > 3 ? ', +' + PB.scoutBonus(lv) + ' rating' : ''), f: PB.eLv(lv) / 6 }] },
+      fx: lv => [{ l: 'Recruit limits', v: 'within ' + Math.max(4, Math.round(28 - 7 * PB.eLv(lv))), f: PB.eLv(lv) / 6 }, { l: 'Plan calls', v: pc(PB.scoutAcc(lv)) + '%', f: PB.scoutAcc(lv) }, { l: 'Free agents', v: '+' + Math.min(3, lv) + (lv > 3 ? ', +' + PB.scoutBonus(lv) + ' rating' : ''), f: PB.eLv(lv) / 6 }] },
     pit: { name: 'Pit crew', levels: ['Friends and family', 'Trained pit crew', 'Pro pit crew'], blurb: 'Refills pods and air, wipes hits and fixes markers between points.',
       now: lv => { const e = PB.eLv(lv); return lv > 3 ? `Your team gains ${r1(e - 3)} on every stat for each point already played: fresh paint, full air and clean markers every time.` : lv === 3 ? 'Your team loses nothing between points. Late points are played as fresh as the first.' : `Your team loses ${PB.FATIGUE - lv} off every stat for each point already played, instead of ${PB.FATIGUE}.`; },
       fx: lv => { const e = PB.eLv(lv); return [{ l: 'Between points', v: e > 3 ? '+' + r1(e - 3) : e === 3 ? '0' : '−' + (PB.FATIGUE - e), f: e / 6 }]; } },

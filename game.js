@@ -482,6 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 78, t: 'Real limits', d: 'Each player has one star skill, and the other two top out sooner. Spots matter more: Front runs on Speed, Mid on Stamina, Back on Accuracy. Eight matches at a new spot make it his own. Scouts show a recruit\'s limits and say what they saw.' },
     { v: 77, t: 'Pick what each player trains', d: 'On Team, tap a number to train it, or tap Work or Rest. Then Run the day. Picks stay until you change them. Once you have staff, 66/70 means 66 today and 70 is his own limit.' },
     { v: 76, t: 'The gold dot', d: 'It only shows when there is something worth doing. It never points at skipping a day.' },
     { v: 75, t: 'Paint splats', d: 'Paint now splats on what it hits, runs down walls, and covers your mask when you are tagged. Paintballs are smaller.' },
@@ -745,7 +746,7 @@
     labs: { t: 'Gear partners', d: ['Companies that build gear with your team.', 'One project at a time. It costs money and takes a week or more.', 'Every version is a little better than the last, and there is no last one.'] },
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
-    pcard: { t: 'Reading a player', d: ['The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
+    pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
     books: { t: 'The books', d: ['Profit and loss: revenue, less what it cost to earn it (cost of goods sold: the food, entry fees, putting on your own event), less what it cost to run the team (expenses), is net profit.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
@@ -911,11 +912,38 @@
   // out once from his id (no dice used, so nothing else changes) and stored; nobody already on a team starts above his.
   const potOn = () => !!S && staffOpen();
   const u01 = str => (hashStr(str) % 100000) / 100000;
-  function pot(p) { if (!p.pot) { p.pot = {}; ['spd', 'acc', 'sta'].forEach(k => { p.pot[k] = PB.potFrom(u01('pot:' + (S.gid || '') + ':' + p.id + ':' + k), p[k]); }); } return p.pot; }
+  const limU = p => k => u01('lim2:' + (S.gid || '') + ':' + p.id + ':' + k);
+  // A player of his own who has no limits yet always has a little room left, so a new team loses nothing when limits begin.
+  function pot(p) { if (!p.pot) { const L = PB.limitsFor(p, limU(p)); p.pot = {}; ['spd', 'acc', 'sta'].forEach(k => { p.pot[k] = Math.max(L[k], Math.min(PB.POT.hi, p[k] + PB.POT.room)); }); } return p.pot; }
+  // Real limits: one star skill stays, and nothing else stands above its limit. For recruits, and once for teams from before 12/30.
+  function limitPlayer(p) { if (!potOn() || !p) return p; p.pot = PB.limitsFor(p, limU(p)); ['spd', 'acc', 'sta'].forEach(k => { p[k] = Math.min(97, p[k], p.pot[k]); }); return p; }
+  function realLimits() {
+    if (!S || S.lim) return;
+    S.lim = 1; if (!potOn()) return;
+    S.preLim = {}; S.players.forEach(p => { S.preLim[p.id] = [p.spd, p.acc, p.sta]; });      // what they were, in case this has to be undone
+    S.players.concat(S.market || [], (S.lg && S.lg.try) || []).forEach(limitPlayer);
+    cheer('Real limits are on', ['Each player keeps his best skill. The other two now have a limit.', 'Front runs on Speed, Mid on Stamina, Back on Accuracy.'], '📏'); save();
+  }
   const potK = (p, k) => potOn() ? (pot(p), PB.potK(p, k, S.staff)) : 1;
-  const potGuess = (p, k) => potOn() ? (pot(p), PB.potGuess(p, k, S.staff.scout, u01('guess:' + (S.gid || '') + ':' + p.id + ':' + k))) : null;
-  // On a recruit's card: the scout's guess at how far he can go, as a range for each stat. No scout, no line.
-  const scoutLine = p => { const g = ['spd', 'acc', 'sta'].map(k => [k, potGuess(p, k)]); return g[0][1] ? `<div class="scoutline"><span class="tag line">Scout</span>${g.map(([k, r]) => '<span class="chip">' + STAT[k] + ' ' + r[0] + '–' + r[1] + '</span>').join('')}</div>` : ''; };
+  const potGuess = (p, k) => { if (!potOn()) return null; const q = { spd: p.spd, acc: p.acc, sta: p.sta, pot: { spd: capOf(p, 'spd'), acc: capOf(p, 'acc'), sta: capOf(p, 'sta') } }, g = PB.potGuess(q, k, S.staff.scout, u01('guess:' + (S.gid || '') + ':' + p.id + ':' + k)); return g && [Math.min(97, g[0]), Math.min(97, g[1])]; };
+  /* The scout on a recruit (12/30). A new scout gives a wide range and small talk; a better one narrows the range, names
+     the skill, and says where to play him. He is vague when he is not sure. He is never wrong. */
+  function scoutSays(p) {
+    const lv = S.staff.scout; if (!(lv > 0)) return 'No scout, so nobody knows his limits.';
+    const say = a => a[Math.floor(u01('say:' + (S.gid || '') + ':' + p.id) * a.length)], star = PB.starOf(p), SPOT = { spd: 'F', sta: 'M', acc: 'B' }[star], spot = PB.SLOT_NAME[SPOT], S1 = STAT_LONG[star];
+    if (lv < 2) return say(['Good kid. Could go either way.', 'Plays hard. How far he goes, I could not tell you.', 'Looked fine to me. I would want another look.', 'Shows up on time. Hard to say more from one game.']);
+    if (lv < 3) return S1 + ' is his best skill. The other two, I am less sure about.';
+    const g = potGuess(p, star), low = ['spd', 'acc', 'sta'].filter(k => k !== star).sort((a, b) => capOf(p, a) - capOf(p, b))[0], room = capOf(p, star) - p[star], lr = capOf(p, low) - p[low];
+    return [room <= 3 ? 'His ' + S1 + ' is about as good as it will get.' : 'His ' + S1 + ' ' + (g[0] > p[star] + 1 ? 'can reach ' + g[0] + ' or better.' : 'is still climbing.'),
+      lr <= 5 ? 'Do not expect much more from his ' + STAT_LONG[low] + '.' : 'His ' + STAT_LONG[low] + ' has room, but it stops well short.',
+      p.pref === SPOT ? 'A natural ' + spot + '.' : 'He plays ' + PB.SLOT_NAME[p.pref] + ', but I would teach him ' + spot + '.'].join(' ');
+  }
+  // A recruit's three skills: where he is today, and the scout's range for his limit drawn on the same bar.
+  function recruitRows(p) {
+    if (!potOn()) return statRows(p, null);
+    const who = S.crew && S.crew.scout && S.staff.scout > 0 ? first(S.crew.scout.n) + ', scout' : '';
+    return `<div class="scoutline">${['spd', 'acc', 'sta'].map(k => { const g = potGuess(p, k); return `<div class="rlim"><span>${STAT_LONG[k]}</span><span class="rbar"><i style="width:${p[k]}%"></i>${g ? `<u style="left:${g[0]}%;width:${Math.max(2, g[1] - g[0])}%"></u>` : ''}</span><b>${Math.round(p[k])}<em>/${g ? (g[0] === g[1] ? g[0] : g[0] + '–' + g[1]) : '?'}</em></b></div>`; }).join('')}<div class="rsay">${who ? '<b>' + esc(who) + ':</b> ' : ''}${esc(scoutSays(p))}</div></div>`;
+  }
   const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
@@ -1018,6 +1046,7 @@
   }
   const prepping = () => !S.tour && S.day <= PB.PREP_DAYS;
   const prefTag = p => `<span class="tag line">Best at ${PB.SLOT_NAME[p.pref]}</span>`;
+  const learnTag = p => PB.SLOTS.filter(r => r !== p.pref && p.sp && p.sp[r] > 0).map(r => `<span class="tag line">Learning ${PB.SLOT_NAME[r]} ${p.sp[r]}/${PB.LEARN}</span>`).join(' ');
 
   /* ---------- Screens ---------- */
   function viewSetup() {
@@ -1389,7 +1418,7 @@
   const KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
   function weekPlans() {
     const daily = S.players.reduce((s, p) => s + PB.payFor(p, S.unlocked), 0), all = j => { const o = {}; S.players.forEach(p => { o[p.id] = typeof j === 'function' ? j(p) : j; }); return o; };
-    const stat = p => { const open = ['spd', 'acc', 'sta'].filter(k => p[k] < 97).sort((a, b) => p[a] - p[b]); if (!open.length) return 'work'; const f = S.focus && S.focus[p.id]; if (f && open.includes(f)) return f; const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : ''; return open.includes(key) ? key : open[0]; };   // never train a maxed stat
+    const stat = p => { const open = ['spd', 'acc', 'sta'].filter(k => p[k] < (capOf(p, k) || 97)).sort((a, b) => p[a] - p[b]); if (!open.length) return 'work'; const f = S.focus && S.focus[p.id]; if (f && open.includes(f)) return f; const sl = slotOf(p.id), key = sl >= 0 ? KEYSTAT[PB.SLOTS[sl]] : ''; return open.includes(key) ? key : open[0]; };   // never train a maxed stat
     const benchPay = S.players.filter(p => slotOf(p.id) < 0).reduce((s, p) => s + PB.payFor(p, S.unlocked), 0);
     const pool = [
       { k: 'work', name: 'Earn', big: '+' + moneyK(daily), small: 'a day, all work', plan: all('work') },
@@ -1440,10 +1469,11 @@
     S.players.forEach(p => {
       p.xp = p.xp || {}; const v0 = p[stat]; let x = (p.xp[stat] || 0) + pts;
       const need = () => Math.round(pracNeed(p[stat]) / potK(p, stat));          // near his limit, the same practice buys less
-      while (p[stat] < 99 && x >= need()) { x -= need(); p[stat]++; }
-      p.xp[stat] = p[stat] >= 99 ? 0 : x;
+      const top = Math.min(97, capOf(p, stat) || 97);          // a drill stops at his limit, like everything else
+      while (p[stat] < top && x >= need()) { x -= need(); p[stat]++; }
+      p.xp[stat] = p[stat] >= top ? 0 : x;
       if (p[stat] > v0) ups.push({ n: first(p.name), a: v0, b: p[stat] });
-      else if (p[stat] < 99) { const left = pracNeed(p[stat]) - x; if (!near || left < near.left) near = { n: first(p.name), left }; }
+      else if (p[stat] < top) { const left = pracNeed(p[stat]) - x; if (!near || left < near.left) near = { n: first(p.name), left }; }
     });
     S.prac = { wk: S.week || 1, stat, pts };
     return { pts, ups, near };
@@ -1487,7 +1517,7 @@
   const DAYLONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const JOBWORD = { work: 'Work', rest: 'Rest', train: 'Train', spd: 'Speed', acc: 'Accuracy', sta: 'Stamina' };
   // What a player needs today, at a glance: on the field, on the by-hand list and at the top of the Team page.
-  const dayFlag = p => p.inj ? { c: 'down', t: p.inj.n + ' (' + wks(p.inj.w) + ')', pic: '🩹' } : p.health < 60 ? { c: 'down', t: 'Needs rest', pic: '😴' } : ['spd', 'acc', 'sta'].every(k => p[k] >= 97) ? { c: 'full', t: 'At his best', pic: '★' } : { c: 'up', t: 'Fine', pic: '✓' };
+  const dayFlag = p => p.inj ? { c: 'down', t: p.inj.n + ' (' + wks(p.inj.w) + ')', pic: '🩹' } : p.health < 60 ? { c: 'down', t: 'Needs rest', pic: '😴' } : ['spd', 'acc', 'sta'].every(k => p[k] >= (capOf(p, k) || 97)) ? { c: 'full', t: 'At his best', pic: '★' } : { c: 'up', t: 'Fine', pic: '✓' };
   const weekTags = () => `${S.weekPay ? '<div><span class="tag gold">Sponsors paid ' + money(S.weekPay) + ' this week</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
@@ -1702,7 +1732,7 @@
       : n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
     const badge = dayFlag;
     const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[p.pref];
-      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : 'Best: ' + best}</span></button>`; };
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : role && !S.ob ? 'Learning ' + PB.spotPlayed(p, role) + '/' + PB.LEARN : 'Best: ' + best}</span></button>`; };
     const sizes = sqSizes(), pickN = sizes.length > 1 ? `<div class="seg sqseg" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
     const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
@@ -1740,7 +1770,8 @@
     return `${pickN}<div class="squad"><div class="sqfield${n >= 7 ? ' many' : ''}">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
       <div class="sqnote">${fnote}</div><div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a recruit below and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div class="row"><div><b>${esc(first(sp.name))}</b> <span class="chip ${dayFlag(sp).c === 'down' ? 'down' : dayFlag(sp).c === 'up' ? 'up' : ''}">${dayFlag(sp).pic} ${dayFlag(sp).t}</span></div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">✕</button></div></div>
-        <div class="muted">Tap another player to swap their spots.</div></div>` : '<p class="muted" style="margin:0">Tap two players to swap their spots.</p>'}`;
+        <div class="spots">${PB.SLOTS.map(r => { const v = PB.ovr(PB.effective(sp, r, S.gear, mkOf(sp), S.staff.tech)), n = PB.spotPlayed(sp, r); return `<span><b>${v}</b>${PB.SLOT_NAME[r]}<small>${r === sp.pref ? 'his spot' : n + '/' + PB.LEARN + ' learned'}</small></span>`; }).join('')}</div>
+        <div class="muted">Tap another player to swap their spots. ${PB.LEARN} matches at a new spot make it his own.</div></div>` : '<p class="muted" style="margin:0">Tap two players to swap their spots.</p>'}`;
   }
   function viewTeam() {
     const h = viewTeamPhone();
@@ -1829,7 +1860,7 @@
       <div class="card pcard ${tier.c}"><div class="pc-art" style="background:linear-gradient(165deg,${S.color} 0%,${S.color} 38%,#14171a 100%)"><span class="pc-team">${esc(S.name)}</span><span class="pc-tier">${tier.n}</span><span class="big pc-ovr">${PB.rating([eff])}</span>${figure(p, 150)}<button class="pc-edit" data-act="look-open" data-id="${ui.lookId === p.id ? 0 : p.id}">✎ Name and look</button></div>
         <div class="row"><div><span class="slot">${role ? PB.SLOT_NAME[role] : 'Bench'}</span><br><span class="pname" style="font-size:21px">${esc(p.name)}</span> <button class="numbtn" data-act="num-open" aria-label="Change his number">#${p.num || ''}</button>${info('pcard')}</div></div>
         ${ui.numOpen ? `<div class="numrow"><label for="num-in">His number, 1 to 99<input type="number" id="num-in" min="1" max="99" inputmode="numeric" value="${p.num || ''}"></label><button class="btn small go" data-act="num-save">Save</button></div><div class="muted">If a teammate already wears it, they swap.</div>` : ''}
-        <div>${prefTag(p)} ${role && p.pref === role ? '<span class="tag you">+' + PB.ROLE_BONUS + ' in position</span>' : ''} ${jobTag(p)}</div>
+        <div>${prefTag(p)} ${learnTag(p)} ${jobTag(p)}</div>
         ${statRows(p, eff)}
 
         ${meters(p)}
@@ -2294,7 +2325,7 @@
     const market = S.market.length ? S.market.map(p => {
       const cost = p.free ? 0 : PB.recruitCost(p);
       return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : prefTag(p)}<span class="ovr">${PB.ovr(p)}</span></summary>
-        <div>${jobTag(p)}</div>${statRows(p, null)}${scoutLine(p)}
+        <div>${jobTag(p)}</div>${recruitRows(p)}
         <button class="btn wide" data-act="sign" data-id="${p.id}" ${full || S.cash < cost ? 'disabled' : ''}>${full ? 'Roster full' : p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button></details>`;
     }) : null;
     if (!market) return `<h2>Free agents${info('agents')}</h2><p class="muted" style="margin:0">Everyone has been signed.</p>`;
@@ -2388,12 +2419,12 @@
   // week instead is always allowed, and the offer is gone once a day has been run.
   const lgSpecialOpen = () => { const L = lg(); return !!L && 'CST'.indexOf(lgKind()) >= 0 && !L.sp; };   // open all week, until it is picked
   const campGain = () => 4 + (cxLv('gym') > 0 ? 1 : 0);   // camp comes once a season, so it is worth several ordinary weeks
-  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return p; }); S.nextId += 3; uniqueNames(L.try, S.players.concat(S.market || [])); } return L.try; }
+  function lgTryouts() { const L = lg(); if (!L.try) { const tier = PB.TIERS[L.div]; L.try = [0, 1, 2].map(i => { const p = PB.genPlayer(R, tier.rating - 6 + i * 2, S.nextId + i); p.health = 100; return limitPlayer(p); }); S.nextId += 3; uniqueNames(L.try, S.players.concat(S.market || [])); } return L.try; }
   function lgSpecial(pick) {
     const L = lg(), k = lgKind(); if (!lgSpecialOpen()) return;
     if (k === 'C') {
       if (pick === 'rest') { S.players.forEach(p => { p.health = 100; if (moodOn()) p.mood = PB.clamp(p.mood + 6, 0, 100); }); L.sp = { k, pick, note: 'Everyone is back to full health.' }; }
-      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { ['spd', 'acc', 'sta'].forEach(s => { p[s] = Math.min(97, p[s] + (s === pick ? g : 1)); }); }); L.sp = { k, pick, note: 'Every player gained +' + g + ' ' + STAT_LONG[pick] + ' and +1 in the other two.' }; }
+      else if (['spd', 'acc', 'sta'].indexOf(pick) >= 0) { const g = campGain(); S.players.forEach(p => { ['spd', 'acc', 'sta'].forEach(s => { p[s] = Math.max(p[s], Math.min(97, capOf(p, s) || 97, p[s] + (s === pick ? g : 1))); }); }); L.sp = { k, pick, note: 'Up to +' + g + ' ' + STAT_LONG[pick] + ' and +1 in the other two. Nobody goes past his limit.' }; }
       else return;
     } else if (k === 'S') {
       if (pick === 'fans') { const n = Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)); addFans(n); L.sp = { k, pick, note: n.toLocaleString('en-US') + ' new fans.' }; }
@@ -2420,7 +2451,7 @@
     const g = campGain(), body = k === 'C'
       ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed, +1 the rest') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy, +1 the rest') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina, +1 the rest') + opt('rest', 'Rest week', 'Everyone back to full health')
       : k === 'S' ? opt('fans', 'Autograph day', 'About ' + Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)).toLocaleString('en-US') + ' new fans') + opt('cash', 'Product shoot', money(Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10) + ' today')
-      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span></span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
+      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span>${potOn() ? '<br><span class="muted">' + esc(scoutSays(p)) + '</span>' : ''}</span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
     const why = k === 'C' ? 'The team goes to camp.' + (cxLv('gym') > 0 ? ' Your gym adds +1.' : '') : k === 'S' ? 'Your sponsors want the team for a day.' : 'Three players showed up to try out. Sign one for free.';
     return `<div class="card" style="border-color:var(--gold)"><div class="row"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><span class="tag gold">Pick one</span></div><div>${why}</div>${body}</div>`;
   }
@@ -2898,6 +2929,7 @@
   }
 
   function render() {
+    realLimits();
     noSide();
     if (S && !match) arenaReturn();
     const view = $('#view');
@@ -3291,7 +3323,7 @@
       S.losses++; addFans(-Math.ceil((S.fans || 0) * 0.02)); t.done = true; t.result = rn;
       S.lostTo = { name: opp.name, rating: opp.rating, mine: teamRating(), tier: t.tier }; S.lossRun = (S.lossRun || 0) + 1;
       if (!t.host && !(t.friendly && !t.single)) { const key = t.single ? 'single' : t.step || 'T' + t.tier; S.stuck = S.stuck && S.stuck.k === key ? { k: key, n: S.stuck.n + 1 } : { k: key, n: 1 };
-        if (S.stuck.n >= 3 && !(S.helped || {})[key]) { const hp = PB.genPlayer(R, Math.max(opp.rating, t.step ? stepBy(t.step).rating : tier.rating) + 6, S.nextId++); hp.free = 1; hp.health = 100; S.market.unshift(hp); uniqueNames(S.market, S.players); (S.helped = S.helped || {})[key] = 1;
+        if (S.stuck.n >= 3 && !(S.helped || {})[key]) { const hp = PB.genPlayer(R, Math.max(opp.rating, t.step ? stepBy(t.step).rating : tier.rating) + 6, S.nextId++); hp.free = 1; hp.health = 100; limitPlayer(hp); S.market.unshift(hp); uniqueNames(S.market, S.players); (S.helped = S.helped || {})[key] = 1;
           cheer('A helper', [esc(hp.name) + ' saw you play and wants to join.', 'He is free. Find him under Free agents on the Team page.'], '🤝'); } }
       if (E.length === 2) cash += Math.round(prize * PB.RUNNER_UP);
       let F = [opp].concat(rest), r = t.round + 1;
@@ -3310,7 +3342,7 @@
     S.form = (S.form || []).concat(m.won ? 1 : 0).slice(-6);
     const growth = [], hurt = [], rolesN = PB.rolesFor(t.n);
     ids.forEach((id, slot) => {
-      const p = byId(id); p.pw = S.week || 1; p.pr = rolesN[slot];          // he played this week, in this spot: that is what playing time means
+      const p = byId(id); p.pw = S.week || 1; p.pr = rolesN[slot]; if (PB.playSpot(p, rolesN[slot])) cheer(first(p.name) + ' plays ' + PB.SLOT_NAME[p.pref] + ' now', ['He is at home there. It is his main spot.'], '🎯');          // he played this week, in this spot: that is what playing time means
       if (injOn()) {                             // rolled on the energy he went in with
         if (p.inj) { if (p.inj.w < PB.INJ.max && R() < PB.INJ.worse) { p.inj.w++; hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, worse: 1 }); } }
         else if (R() < PB.injuryRisk(p, injCare())) { p.inj = PB.injure(R); hurt.push({ name: p.name, n: p.inj.n, w: p.inj.w, k: p.inj.k }); }
@@ -3352,7 +3384,7 @@
     booksAdd(S.pnl.items);
     S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
     lgAdvance();
-    S.market = (S.market || []).filter(q => q.free).concat(PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout)); S.nextId += 6; uniqueNames(S.market, S.players);
+    S.market = (S.market || []).filter(q => q.free).concat(PB.genMarket(R, S.unlocked, S.nextId, S.staff.scout).map(limitPlayer)); S.nextId += 6; uniqueNames(S.market, S.players);
   }
 
   function finishTour() { closeTour(); go('hq'); }

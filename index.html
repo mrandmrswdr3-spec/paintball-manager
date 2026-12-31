@@ -485,7 +485,7 @@ body.desk .restrows>summary{grid-column:1 / -1}
 .mk3d{min-height:112px}
 .mk3d.on3d{border-radius:12px;background:radial-gradient(ellipse at 50% 30%,#232a31 0%,#0e1114 70%)}
 .mk3d canvas{display:block;width:100%}
-.scoutline{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.scoutline{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tnum{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);font:400 13px/1 var(--display);margin-right:8px;vertical-align:middle}
 .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
 .doors .btn{display:grid;gap:2px;padding:9px 2px;min-height:48px}
@@ -575,6 +575,12 @@ body.desk #teamday .seg{max-width:560px}
 .tcell.coach{box-shadow:0 0 0 3px var(--gold)}
 .tkey{display:flex;align-items:center;gap:10px;font:600 14px/1.2 var(--body)}.tkey i{width:18px;height:14px;border-radius:5px;box-shadow:0 0 0 3px var(--gold);margin-left:4px}
 .trun{display:grid;gap:4px;justify-items:center}.trun small{font:700 15px/1 var(--cond);letter-spacing:.02em;text-transform:none}
+.rlim{display:grid;grid-template-columns:66px minmax(0,1fr) 84px;gap:8px;align-items:center;width:100%;font:600 14.5px/1 var(--body)}
+.rlim b{font:700 18px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}.rlim em{font-style:normal;font-size:15px;font-weight:600}
+.rbar{position:relative;height:14px;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.rbar i{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}.rbar u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(115deg,var(--ink) 0 2px,#fff 2px 5px);border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
+.rsay{width:100%;padding:8px 10px;border-radius:9px;background:#efe7d3;font:500 15px/1.35 var(--body)}
+.spots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.spots span{display:grid;justify-items:center;gap:2px;padding:7px 2px;border:2px solid var(--ink);border-radius:9px;background:#fff;font:700 14px/1.1 var(--body)}.spots b{font:700 22px/1 var(--cond)}.spots small{font:500 12.5px/1.2 var(--body);color:var(--ink2)}
 body.desk .trow{grid-template-columns:minmax(0,1fr) repeat(5,68px);gap:7px}
 </style>
 </head>
