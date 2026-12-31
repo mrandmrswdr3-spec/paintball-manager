@@ -138,3 +138,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 130 | Dec 30 23:36 | New HQ: every way to spend the day in one place, one coach with an office, The Sunday Splat, Finance tab, fans by the cash, CPU switch on World |
 | 131 | Dec 31 00:02 | HQ tightened: yesterday beside the coach, sponsor money by the title, no dead space at the top |
 | 132 | Dec 31 00:12 | New free agents every day; the scout says what a recruit wants; sign and release in one step; roster of 12 |
+| 133 | Dec 31 00:22 | The team shoe: 3D page, spikes and support, partner deal, research, sold to fans |

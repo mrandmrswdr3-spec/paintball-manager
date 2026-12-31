@@ -1128,3 +1128,12 @@ RULES HE SET 12/29:
 - ROSTER 12 (was 10), his ask: ten for 10 v 10 and two subs. Marker rack 14.
 - WHAT A RECRUIT WANTS, from the scout: one thing at level 1, two at level 2, all of it at level 3 with a verdict (easy or hard to keep happy). Two new wants, recruits only: improve (train 2 days a week; learns 25% faster, PB.IMPROVE) and lux (first class on weeks you travel). His words: "We want players that want to improve. Not players that want 1st-class travel and rest each week." The coach now trains or rests a player who asked for it.
 - Snap shots after his first play (12/31): a hit is the drawn shape itself (PROBE in practice.js), not a box, with 5 px of give for a finger and 2 for a mouse, and never through a bunker. Strict 3 lives: the life won back at each level hid the ones lost to getaways, so it is gone here (Rhythm run keeps it). Check: tests/pictures/snaphit.py.
+
+## 12/30 late: the team shoe (branch `shoes`, released after v132)
+- His ask: uniform, shoes and masks should act like the marker page; off the shelf first, then a partner, then research, then sold to fans under a player's name. Settled: ONE set for the whole team, built one at a time. Shoes are first; mask and uniform follow the same pattern.
+- Page: Gear room, Team gear, Shoes. `viewShoe` in game.js, `shoe3d.js` for the model (same turntable as the marker). Numbers in `PB.SHOE`, `PB.SHOE_RND`.
+- Sole IS the old cleats level (`S.gear.cleats`): same prices, same +4 Speed. New: `S.gear.grip` (mud), `S.gear.sup` (leg injuries), `S.gear.deal.shoe` (signed), `S.gear.sig.shoe` (whose name), `lab.grip` and `lab.sup`, `proj.f` (what is being researched). The third spikes and support parts are partner only.
+- Sales: 10% of merchandise, +1% a version (to 10), up to +15% for the player's followers. Needs one finished version and a merch table.
+- Partner timing (his pick): new teams get the uniform partner at the Tri-County Classic (was the State Cup) and the shoe offer at the State Cup (was the Regional Major). Older teams unchanged. The Regional Major now opens nothing new: the mask partner (Nationals today) could move there when masks are built.
+- Planned next. Mask: lens (glare), anti-fog (cold, rain), airflow (heat), weight (Stamina); no protection level, every mask is safe. Uniform: jersey (heat, cold), pants (rain), padding (injuries).
+- Prices and percentages are first guesses. Test: shoetest.js; pictures: shoe1.py.
