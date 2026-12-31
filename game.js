@@ -1574,6 +1574,7 @@
     const drill = nt && pracReady() ? (ui.dayTrain ? `<div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-drill" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play the drill</small></button>`).join('')}</div>` : `<button class="btn ghost wide" data-act="drill-open">Run it with a drill · bonus</button>`) : '';
     return `<div class="card" id="teamday"><div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>
       <div class="tallrow"><span>Everyone:</span>${hasCoach ? all('coach', 'Coach', lock) : ''}${all('train', 'Train', lock)}${all('work', 'Work')}${all('rest', 'Rest')}</div>
+      ${sizeSeg('onlist')}
       <div class="tgrid"><div class="trow thead"><span>Player</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${bySpot(row)}</div>
       <div class="tkey"><b class="st">★</b>Starts in ${sqN()} v ${sqN()}</div>
       ${lock ? '<div class="muted">🔒 Win your first match to open training.</div>' : hasCoach ? '<div class="tkey"><i></i>What the coach would do</div>' : ''}
@@ -1586,7 +1587,7 @@
     const num = (p, k) => `<b class="${p[k] >= 97 ? 'full' : ''}">${Math.round(p[k])}</b>`, hc = h => h < 40 ? 'down' : h < 60 ? 'warn' : '';
     const row = p => { const i = slotOf(p.id), f = dayFlag(p), role = i >= 0 ? roles[i] : null;
       return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${starName(p)}<small>${PB.SLOT_NAME[p.pref]}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
-    return `<div class="card rtab"><div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${bySpot(row)}</div>`;
+    return `<div class="card rtab">${sizeSeg('onlist')}<div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${bySpot(row)}</div>`;
   }
   // Set everyone at once. Nothing runs until he taps Run, so a mistake costs nothing.
   function dayAll(k) {
@@ -1738,6 +1739,8 @@
   const sqSizes = () => PB.SIZES.filter(n => S.players.length >= n);
   const sqN = () => { const ok = sqSizes(); return ok.indexOf(ui.sqN) >= 0 ? ui.sqN : ok.indexOf(fmtN()) >= 0 ? fmtN() : 3; };
   const sqIds = () => lineupFor(sqN());
+  // The match-size buttons. On a phone they sit over the list and over the field, so the change is always in view.
+  const sizeSeg = cls => { const n = sqN(), sizes = sqSizes(); return sizes.length > 1 ? `<div class="seg sqseg ${cls}" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : ''; };
   function squadField() {
     const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
     const spot = n === 10 ? [[14, 2], [50, 2], [86, 2], [20, 24], [50, 24], [80, 24], [10, 48], [37, 48], [63, 48], [90, 48]]
@@ -1746,7 +1749,7 @@
     const badge = dayFlag;
     const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[bestSpot(p)];
       return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : role && !S.ob ? 'Learning ' + PB.spotPlayed(p, role) + '/' + PB.LEARN : 'Best: ' + best}</span></button>`; };
-    const sizes = sqSizes(), pickN = sizes.length > 1 ? `<div class="seg sqseg" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : '';
+    const pickN = sizeSeg('');
     const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
