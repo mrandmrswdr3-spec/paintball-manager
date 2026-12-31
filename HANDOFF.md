@@ -68,10 +68,10 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - **State League (built, 128):** winning the County Open gets you in at the end of that week, as well as a top-two finish. The old season stops and a State one starts.
 - **Travel (built, 128):** State Cup and up. Economy is 5% of the top prize and changes nothing. First class is three times that and is exactly one rest day for everyone. No travel for league matches, challenges or hosting.
 - **Paint (built, 128):** opens with the Gateway Open win; before that, play and cost are unchanged. It is stock in the Gear room, bought by the case and used up by shots, never a charge per tournament. Practice paint is free and unlimited so a broke team can play. Standard bounces now and then. Optional rebuy. Numbers are in `PB.PAINT`.
+- **How hard computer players shoot (built, 128):** one team setting, not one per player: Save paint, Normal, Spray. On the Paint page. Numbers in `PB.FIRE`.
 - **Other charges** (training, upkeep, medical, merchandise stock) come later, not all at once.
 
 ## Open: waiting on the owner
-- **How hard computer players shoot** (saves or burns paint): one team setting, or one per player. Pick given: one team setting.
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
 
 ## Not checked by a person

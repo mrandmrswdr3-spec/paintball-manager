@@ -509,6 +509,9 @@
     trn: { n: 'Tournament', price: 240, hit: 1.08, wob: 0.85, chop: 0.003, bounce: 0.01, says: 'Flies straightest, nearly always breaks on a hit' }
   };
 
+  // How hard the computer players shoot: one setting for the team. use = balls burned, hit = how often a shot counts.
+  PB.FIRE = { save: { n: 'Save paint', use: 0.6, hit: 0.94 }, norm: { n: 'Normal', use: 1, hit: 1 }, spray: { n: 'Spray', use: 1.6, hit: 1.06 } };
+
   // First to 2 points.
   // opts.dropA / opts.dropB: stat points a team loses for every point already played (tired, low on paint, dirty
   // markers). A pit crew brings that down.

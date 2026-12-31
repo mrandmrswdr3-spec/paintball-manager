@@ -86,6 +86,7 @@ if (MATCH) {
 // The paint in the hopper (PB.PAINT). Only a real match says; practice, and a team that has not opened paint yet, plays as before.
 const paintLeft = () => MATCH.paint.left - RES.points.reduce((t, p) => t + (p.pg === MATCH.paint.use ? p.used | 0 : 0), 0);
 const paintGrade = () => !MATCH || !MATCH.paint || !PB.PAINT[MATCH.paint.use] ? null : MATCH.paint.use !== 'prac' && paintLeft() > 0 ? MATCH.paint.use : 'prac';
+const paintFire = () => PB.FIRE[MATCH && MATCH.paint && MATCH.paint.fire] || PB.FIRE.norm;
 const saveRes = () => { try { localStorage.setItem(A_RESULT, JSON.stringify(RES)); } catch (e) { /* the manager will see what was saved last */ } };
 document.documentElement.style.setProperty('--you', team.color);
 document.documentElement.style.setProperty('--them', team.them);
@@ -769,7 +770,7 @@ function newPoint() {
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
     const k = (MATCH.k | 0) + RES.points.length, last = RES.points.length ? RES.points[RES.points.length - 1].opp : MATCH.opp.last, style = PB.PLANS[MATCH.opp.style] ? MATCH.opp.style : 'hold';
     G.oppPlan = k === 0 || !PB.PLANS[last] ? (PB.PLANS[MATCH.opp.plan] ? MATCH.opp.plan : PB.oppPlan(Math.random, style)) : (Math.random() < 0.7 ? last : PB.oppPlan(Math.random, style));
-    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field; G.pg = paintGrade(); G.used = 0; if (G.pg) o.paintA = PB.PAINT[G.pg].hit;
+    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field; G.pg = paintGrade(); G.used = 0; if (G.pg) o.paintA = PB.PAINT[G.pg].hit * paintFire().hit;
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
   } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
     X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field); }
@@ -792,7 +793,7 @@ function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
-  if (s.from < N) G.used = (G.used || 0) + 1;   // in real time each shot is one ball
+  if (s.from < N) G.used = (G.used || 0) + (MATCH && MATCH.paint ? paintFire().use : 1);   // in real time each shot is one ball, more or less by the team's setting
   const f = F[s.from], sp = X.ps[s.from], tp = X.ps[s.to], toMe = s.to === G.slot && H.alive;
   const ox = wx(sp.x) + (s.o || 0) * W, oz = wz(sp.y);
   let ax = toMe ? H.x : wx(tp.x) + (s.p || 0) * W, az = toMe ? H.z : wz(tp.y), ay = 1.15, kind = 'fx';
@@ -839,7 +840,7 @@ function endPoint() {
   if (G.state !== 'play') return;
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
-  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: G.used | 0 }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
+  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   show(won ? 'POINT' : 'THEIR POINT', G.score[0] + ' – ' + G.score[1], 2400); hud(true);
 }
 function endMatch() {

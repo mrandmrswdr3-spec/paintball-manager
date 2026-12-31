@@ -482,7 +482,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 82, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Set Rebuy and it restocks itself.' },
+    { v: 82, t: 'Pick your paint', d: 'Win the Gateway Open and paint opens in the Gear room. Buy it by the case and it is used up as you shoot. Practice paint is always free. Tell your players to save paint or spray. Set Rebuy and it restocks itself.' },
     { v: 81, t: 'Travel', d: 'The State Cup and up now cost travel. Economy gets you there. First class is a rest day for the whole team. Pick it at the top of Events.' },
     { v: 80, t: 'A new way into the State League', d: 'Win the County Open and you are in the next week. A top two finish still works too.' },
     { v: 79, t: 'Players by spot', d: 'The Team list is grouped by main spot: Front, Mid and Back. A star means he starts, for the match size picked over the field. "try Mid" means his skill fits Mid better.' },
@@ -753,7 +753,7 @@
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
     pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
     books: { t: 'The books', d: ['Profit and loss: revenue, less what it cost to earn it (cost of goods sold: the food, entry fees, putting on your own event), less what it cost to run the team (expenses), is net profit.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
-    paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.'] },
+    paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.', 'Spray burns more paint for more hits. Save paint does the opposite. In 3D it sets your teammates; your own trigger is yours.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
     food: { t: 'Food stands', d: ['Tap a dish to swap it. Each dish has three prices.', 'Low prices sell more and bring fans. High prices make more on each sale but sell less, unless your chef is good.', 'A chef sells more of everything.'] },
@@ -865,19 +865,21 @@
      of this and the match plays as it always has. Out of the paint he picked, the team shoots practice paint. */
   const paintOn = () => !!S && !!S.paint && rung('paint');
   const paintNow = () => !paintOn() ? null : S.paint.use !== 'prac' && S.paint[S.paint.use] > 0 ? S.paint.use : 'prac';
-  const paintHit = g => PB.PAINT[g] ? PB.PAINT[g].hit : 0;
+  const fireNow = () => !paintOn() ? null : PB.FIRE[S.paint.fire] ? S.paint.fire : 'norm';
+  const paintHit = (g, f) => PB.PAINT[g] ? PB.PAINT[g].hit * (PB.FIRE[f] || PB.FIRE.norm).hit : 0;
   function paintGift() { if (S.paint || !rung('paint')) return; S.paint = { std: 2 * PB.PAINT_CASE, trn: 0, use: 'std', keep: 0 }; }
   function buyPaint(g, n) { const P = PB.PAINT[g]; if (!paintOn() || !P || !P.price || !(n > 0) || S.cash < P.price * n) return false; S.cash -= P.price * n; S.paint[g] += n * PB.PAINT_CASE; book('out', 'Paint', P.n + ' paint', P.price * n); return true; }
   // Rebuy: when the paint in use drops under the cases he wants to keep, buy back up to it, as far as the cash goes.
   function rebuyPaint() { if (!paintOn()) return; const q = S.paint, P = PB.PAINT[q.use]; if (!q.keep || !P || !P.price) return; const need = Math.ceil((q.keep * PB.PAINT_CASE - q[q.use]) / PB.PAINT_CASE), can = Math.floor(S.cash / P.price); buyPaint(q.use, Math.min(need, can)); }
   function usePaint(g, balls) { if (!paintOn() || (g !== 'std' && g !== 'trn') || !(balls > 0)) return; S.paint[g] = Math.max(0, S.paint[g] - Math.round(balls)); }
   const ballsTxt = n => n.toLocaleString('en-US') + ' balls';
-  function paintLine() { if (!paintOn()) return ''; const q = S.paint, g = paintNow(), out = g !== q.use; return `<div class="muted">Paint: <b>${PB.PAINT[g].n}</b>${g === 'prac' ? '' : ' · ' + ballsTxt(q[g]) + ' left'}${out ? ' · <b class="over">out of ' + PB.PAINT[q.use].n.toLowerCase() + '</b>' : ''} <button class="linkbtn" data-act="paint-go">Change</button></div>`; }
+  function paintLine() { if (!paintOn()) return ''; const q = S.paint, g = paintNow(), out = g !== q.use; return `<div class="muted">Paint: <b>${PB.PAINT[g].n}</b> · ${PB.FIRE[fireNow()].n}${g === 'prac' ? '' : ' · ' + ballsTxt(q[g]) + ' left'}${out ? ' · <b class="over">out of ' + PB.PAINT[q.use].n.toLowerCase() + '</b>' : ''} <button class="linkbtn" data-act="paint-go">Change</button></div>`; }
   function shopPaint() {
     if (!paintOn()) return lockBox('Paint', LADDER.find(r => r.k === 'paint').when);
     const q = S.paint, row = g => { const P = PB.PAINT[g], on = q.use === g, left = g === 'prac' ? 'Never runs out' : ballsTxt(q[g]);
       return `<div class="bayrow${on ? ' on' : ''}" data-paint="${g}"><div><b>${P.n}</b> <span class="muted">${left}</span><div class="muted">${P.says}</div></div><div style="display:grid;gap:6px">${on ? '<span class="tag you">In use</span>' : `<button class="btn small ghost" data-act="paint-use" data-k="${g}">Use</button>`}${P.price ? `<button class="btn small" data-act="paint-buy" data-k="${g}" ${S.cash < P.price ? 'disabled' : ''}>Buy · ${money(P.price)}</button>` : ''}</div></div>`; };
     return `<div class="row"><div class="muted">A case is ${ballsTxt(PB.PAINT_CASE)}.</div>${info('paint')}</div>${['prac', 'std', 'trn'].map(row).join('')}
+      <div class="eyebrow">How hard your players shoot</div><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['save', 'less paint, fewer hits'], ['norm', 'as they do now'], ['spray', 'more paint, more hits']].map(([k, d]) => `<button data-act="paint-fire" data-k="${k}" aria-pressed="${fireNow() === k}">${PB.FIRE[k].n}<small>${d}</small></button>`).join('')}</div>
       <div class="eyebrow">Rebuy by itself</div><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[0, 1, 3, 5].map(n => `<button data-act="paint-keep" data-n="${n}" aria-pressed="${(q.keep || 0) === n}">${n ? 'Keep ' + n : 'Off'}<small>${n ? (n === 1 ? 'case' : 'cases') : 'buy it yourself'}</small></button>`).join('')}</div>`;
   }
   const daysLeft = () => (S && !S.tour && S.day <= PB.PREP_DAYS ? PB.PREP_DAYS + 1 - S.day : 0);
@@ -952,7 +954,7 @@
     'packed with bunkers': 'Packed with bunkers: a player who has stopped is hard to hit.', 'wide open': 'Wide open: not much cover once you stop.',
     'big gaps': 'Big gaps: runners get shot on the way in.', 'tight gaps': 'Tight gaps: it is safer to move up.',
     'long snake': 'Long snake: a Flank is well hidden.', 'short snake': 'Short snake: a Flank is exposed.' };
-  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); const pg = paintNow(); if (pg) o.paintA = paintHit(pg); return o; };
+  const fatigue = opp => { const o = { dropA: PB.FATIGUE - PB.eLv(S.staff.pit), dropB: opp.drop != null ? opp.drop : PB.FATIGUE }; if (tourField()) o.field = tourField(); const pg = paintNow(); if (pg) o.paintA = paintHit(pg, fireNow()); return o; };
   // Innate limits. Off in the early game (until staff open), so first recruits are alike. Each player's ceilings are worked
   // out once from his id (no dice used, so nothing else changes) and stored; nobody already on a team starts above his.
   const potOn = () => !!S && staffOpen();
@@ -3147,7 +3149,7 @@
       label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
-      paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0 } : null,
+      paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0, fire: fireNow() } : null,
       opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
     try { localStorage.removeItem(A_RESULT); localStorage.setItem(A_MATCH, JSON.stringify(pack)); } catch (e) { return; }
     save();
@@ -3203,11 +3205,11 @@
     const t = S.tour, lv = t.live;
     if (!lv.cur) {
       const oppPlan = lv.k === 0 || !lv.lastOpp ? (t.oppPlan || PB.oppPlan(R, opp.style)) : (R() < 0.7 ? lv.lastOpp : PB.oppPlan(R, opp.style));   // most teams stick with what they came to play
-      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice(), you: auto || you == null ? null : you, pg: paintNow() };
+      lv.cur = { seed: Math.floor(R() * 4294967296), opp: oppPlan, plan: S.plan, calls: [], auto: !!auto, opens: auto ? null : opens().slice(), you: auto || you == null ? null : you, pg: paintNow(), pf: fireNow() };
       save();
     }
     const cur = lv.cur; if (auto) cur.auto = true;
-    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null, paintA: paintHit(cur.pg) }), lv.k);
+    const rng = PB.rng(cur.seed), X = PB.pointInitK(lineupStats(), opp.players, cur.plan, cur.opp, Object.assign(fatigue(opp), { openA: cur.opens || null, paintA: paintHit(cur.pg, cur.pf) }), lv.k);
     const pt = { X, rng, planA: cur.plan, planB: cur.opp, frames: X.frames, shots: X.shots, outs: X.outs, winner: -1, said: [], asks: 0, seen: 0 };
     m.points.push(pt);
     runLive(m, opp, pt);
@@ -3232,7 +3234,7 @@
     const lv = S.tour.live, cur = lv.cur, X = pt.X;
     const res = PB.pointEnd(X, pt.rng);
     pt.winner = res.winner; pt.reason = res.reason; pt.left = res.left; pt.waiting = false; pt.X = null; indexPt(pt);
-    m.score[pt.winner]++; usePaint(cur.pg, pt.shots.filter(x => x.from < X.n).length * PB.PAINT_BURST);
+    m.score[pt.winner]++; usePaint(cur.pg, pt.shots.filter(x => x.from < X.n).length * PB.PAINT_BURST * (PB.FIRE[cur.pf] || PB.FIRE.norm).use);
     lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; lv.lastOpp = cur.opp; lv.cur = null;
     if (decided(m)) { m.won = m.score[0] > m.score[1]; bookMatch(m, opp); } else save();
   }
@@ -3774,6 +3776,7 @@
       case 'paint-go': go('shop'); ui.baySeg = 'paint'; break;
       case 'paint-use': if (!paintOn() || !PB.PAINT[d.k]) return; S.paint.use = d.k; rebuyPaint(); break;
       case 'paint-buy': if (!buyPaint(d.k, 1)) return; break;
+      case 'paint-fire': if (!paintOn() || !PB.FIRE[d.k]) return; S.paint.fire = d.k; break;
       case 'paint-keep': if (!paintOn()) return; S.paint.keep = [0, 1, 3, 5].includes(+d.n) ? +d.n : 0; rebuyPaint(); break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;

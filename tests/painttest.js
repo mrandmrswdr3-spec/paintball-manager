@@ -63,5 +63,9 @@ g.click('[data-act=paint-use][data-k=prac]');ok(S().paint.use==='prac','practice
 st=S();st.paint={std:3000,trn:0,use:'std',keep:0};st.tour=null;st.day=2;st.cash=3000;reboot(st);tab('events');g.click('[data-act=enter][data-i="1"][data-n="3"]');tips();st=S();st.tour.live={sa:0,sb:0,k:0,odds:50,lastOpp:null,mid:'zz'};
 store['paintball-arena-result']=JSON.stringify({v:1,mid:'zz',points:[{w:1,opp:'hold',outs:[],pg:'std',used:400},{w:1,opp:'hold',outs:[],pg:'prac',used:999}]});reboot(st);delete store['paintball-arena-result'];
 ok(S().paint.std===2600,'3D: balls fired come off the stock, practice paint does not');
+// how hard they shoot
+{const burn={};for(const f of ['save','norm','spray']){let s=S();s.paint={std:90000,trn:0,use:'std',keep:0};s.tour=null;reboot(s);tab('shop');g.click('[data-act=bay-seg][data-k=paint]');ok(f!=='save'||g.d.querySelector('[data-act=paint-fire][data-k=norm]').getAttribute('aria-pressed')==='true','starts on Normal');g.click('[data-act=paint-fire][data-k='+f+']');ok(S().paint.fire===f,'set to '+f);
+ let n=0;for(let i=0;i<6;i++)match();burn[f]=90000-S().paint.std;}
+ ok(burn.save<burn.norm&&burn.norm<burn.spray,'save burns least, spray most: '+JSON.stringify(burn));}
 ok(!g.errs.length,'no page errors '+g.errs.join());
 console.log('ALL OK');process.exit(0);
