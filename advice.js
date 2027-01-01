@@ -88,7 +88,8 @@
     return Object.assign(out, { text: `My plan: ${lines.join(', ')}.${bench}`, label: "Use the coach's plan", act: { type: 'jobs', plan, back } });
   }
 
-  function tech(S) {
+  // only: just the markers, and just his best idea with its gain and cost. The Gear room asks for that one.
+  function tech(S, only) {
     const lv = S.staff.tech; if (!lv) return null;
     const out = { role: 'Gear specialist', who: PB.staffTitle('tech', lv) };
     const starters = S.lineup.map((id, i) => ({ p: byId(S, id), role: PB.SLOTS[i] }));
@@ -119,7 +120,7 @@
         if (gain > 0) cands.push({ cost: price(S, next), gain, text: `a ${next.name} on ${first(x.p.name)}'s marker: ${partEffect(now, next)}`, label: 'Buy and fit', act: { type: 'fit', mk: m.id, k, part: next.id } });
       });
     });
-    Object.keys(PB.GEAR).forEach(k => {
+    if (!only) Object.keys(PB.GEAR).forEach(k => {
       const g = PB.GEAR[k], glv = S.gear[k];
       if (glv >= PB.GEAR_COST.length) return;
       cands.push({ cost: PB.GEAR_COST[glv], gain: PB.GEAR_STEP * starters.length / 3, text: `${g.levels[glv + 1].toLowerCase()}: +${PB.GEAR_STEP} ${LONG[g.stat]} for everyone`, label: 'Buy', act: { type: 'gear', k } });
@@ -127,6 +128,7 @@
     if (!cands.length) return Object.assign(out, { text: 'Every marker is fully built and the team gear is maxed. Nothing left for me to ask for.' });
     const afford = cands.filter(c => c.cost <= budget).sort((a, b) => b.gain / b.cost - a.gain / a.cost);
     const can = afford[0];
+    if (only) { const c = can || cands.sort((a, b) => a.cost - b.cost)[0]; return Object.assign(out, { text: c.text, cost: c.cost, gain: c.gain, can: !!can, act: c.act, label: c.label }); }
     if (afford.length > 1) {
       const dear = afford.slice().sort((a, b) => b.cost - a.cost)[0], weak = afford[afford.length - 1];
       const opt = c => ({ text: `${money(c.cost)} for ${c.text}.`, label: `${c.label} · ${money(c.cost)}`, act: c.act });
@@ -206,6 +208,7 @@
     return null;
   }
 
+  PB.markerPick = S => tech(S, true);
   PB.staffMeeting = function (S) {
     // A staff member only takes a line in the meeting when there is something to do, or a warning worth hearing.
     const items = [locker(S), coach(S), tech(S), scout(S), manager(S), pit(S)].filter(a => a && (a.act || a.warn));

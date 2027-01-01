@@ -1314,6 +1314,31 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
 - 2. Old West: released in 154. `west3d.js`. Triangles at 5 a side 31k to 63k, 10 a side 55k to 101k: the heaviest map now, so watch it on a phone.
 - 3. Army: released in 156. `army3d.js`. Triangles at 5 a side 22k to 63k, 10 a side 36k to 103k.
+- Left: the other 10.
+
+## Play online button on HQ (12/31)
+- His call: open, no padlock; he says only adult friends are playing. Everyone with the game sees it. The grown-up check on `pvp.html` stays.
+- `onlineCard` in game.js, a link to `pvp.html`, above the day card. Hidden in the opening and the first-week lesson. `pvp.html` has a Back to HQ link.
+
+
+## 12/31: the team uniform (released in 158)
+- Third piece on the shared page (`WORN.kit`, actions `kit-*`, model `uni3d.js`, rules `PB.UNI` and `PB.uniFx`). Its own look sits at the top of `S.kit` (name, st, pat, c2, c3), where it always has; `wornKit(q)` and `wearSet` hide that.
+- New: `S.gear.jersey` (heat and cold, on top of the mask), `pants` (rain, on top of the spikes), `pads` (upper-body injuries; legs belong to the shoe). `lab.kit` is still the design research (+5% merchandise and patterns) and is started on the Look tab.
+- The jersey shown carries the number and name of the player it is sold under. Front and Back buttons turn it (`kit-turn`).
+- Heat bug fixed (was live in 151): cooling gear shrank the bonus fit teams get in heat. Now it only spares tired legs.
+- Even 3 v 3 teams, 9,000 matches, stock to partner part: jersey in heat 51.7 to 53.0, in cold 49.8 to 52.9, pants in rain 52.2 to 55.3. Every weather part together in rain: 61.2.
+- Tests: unitest.js; pictures: uni1.py.
+- His next ask (12/31 22:49): the gear specialist should OWN the gear room. The room gets better as he does, and he makes recommendations. Aim: staff are used, not passive in the background.
+
+## 1/1/27: the gear specialist runs the Gear room (released in 158 with the uniform)
+- His pick: better advice and faster research. `gearBoss(tab)` in game.js draws him at the top of every gear tab with one pick and a button (`#bossgo`) that does it. No specialist: "Nobody is running this room" and a Hire button. Nothing shows before staff opens.
+- Level 1 picks shop parts. Level 2 weighs the weather at the next event (league night, or the top open tournament). Level 3 adds partner parts and research.
+- A pick is the most wins for the money that still leaves the next entry fee. `WINS` holds what each thing was worth in simulated 3 v 3 matches; change it if the match rules change.
+- Research: 4% less for each effective level (`PB.labOff`; 12% at level 3, closing in on 24%), and from level 3 a project of two weeks or more is a week sooner (`PB.labTime`).
+- `PB.markerPick(S)` in advice.js is his best marker idea. The HQ staff meeting is unchanged.
+- Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
+- Tests: bosstest.js; pictures: boss1.py.
+
 - 4. Apocalypse: done on branch `better-apocalypse`, waiting for his yes. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
   - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
 - Left: the other 9.

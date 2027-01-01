@@ -503,7 +503,7 @@ function figSheet(kit, o) {
   if (o.num != null) { PB.kitText(x, String(o.num), 64 * u, 76 * u, 44 * u, 80 * u, kit); PB.kitText(x, String(o.num), 192 * u, 76 * u, 74 * u, 112 * u, kit); }
   if (o.name) PB.kitText(x, String(o.name).toUpperCase(), 192 * u, 22 * u, 22 * u, 116 * u, kit);
   x.fillStyle = kit.c1; x.fillRect(0, 128 * u, 64 * u, 64 * u); x.fillStyle = kit.c2; x.fillRect(64 * u, 128 * u, 32 * u, 64 * u);   // sleeve cloth, cuff
-  ['#2b3036', kit.shoe.c1, kit.shoe.c2, kit.mask ? kit.mask.c1 : kit.shell ? kit.c1 : '#14171a', PB.LENS[kit.lens].c, '#1d2126', '#4a5158', kit.c1].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 * u, 192 * u, 32 * u, 32 * u); });
+  [kit.c3 || '#2b3036', kit.shoe.c1, kit.shoe.c2, kit.mask ? kit.mask.c1 : kit.shell ? kit.c1 : '#14171a', PB.LENS[kit.lens].c, '#1d2126', '#4a5158', kit.c1].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 * u, 192 * u, 32 * u, 32 * u); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q === 0 ? 1 : 4; return t;
 }
 function makeFig(kit, o) {
@@ -1284,4 +1284,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798783958').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798785187').then(m => { PVP = m.start(window.__arena); }); }

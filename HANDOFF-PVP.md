@@ -23,7 +23,7 @@ Read `HANDOFF.md` first (how the project works, the rules, the tests), then this
 - Hooks in `arena.js` are one line each and do nothing without `pvp=1`: `PVP.hit`, `PVP.shot`, `PVP.done`, `PVP.fired`, `PVP.radar`, `PVP.armed`, `netBall`.
 
 ## Not built, and known weak spots
-- No manager link, no "Play a friend" card, nothing pays or counts. The address is `pvp.html`.
+- Play online on HQ opens `pvp.html` (157, open to everyone on the owner's word). Nothing pays or counts.
 - Bodyguards and ambushers play ordinary paintball. They do not escort the President or guard the zone on purpose: that is engine work.
 - The friend's paint does not make the first device's computer players duck.
 - A dropped connection mid-point: the computer does not take over (step 3 below).
