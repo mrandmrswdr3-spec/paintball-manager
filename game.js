@@ -496,6 +496,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 92, t: 'Players have ages', d: 'A season is a year. Players learn fast through 27, fade a little each year from 31, and retire at 40. Everyone on your team now is 18 to 23. Free agents run from 18 to 34, and older ones cost less. The age is on every player card.' },
     { v: 90, t: 'Flag games', d: 'Three tournaments are flag games now, marked with a flag: Center flag (grab it on the 50 and hang it at their base) and Capture the flag (take theirs and bring it home). Tagging everyone out still wins the point. Sim it, Coach it and 3D all play them.' },
     { v: 89, t: 'Horn Run', d: 'A new game in the 3D practice match: carry the box to the gold ring, set it, and keep them off it until the horn. Five a side, and the sides swap every point.' },
     { v: 88, t: 'Snap shots: true hits', d: 'Paint has to land on the player, not near him. You have 3 lives and do not win them back: a getaway costs one, and so does the lady.' },
@@ -758,7 +759,7 @@
     sta: { t: 'Stamina', d: ['How much he can do before he rests.', 'He stays sharp late in a point.', 'A hard week costs him less health.'] },
     fans: { t: 'Fans', d: ['Wins bring fans and titles bring a crowd. Losing sends a few home.', 'Fans turn into money once you sell them something: merchandise, food at your complex, tickets when you host.', 'Adverts and your faces of the team run by themselves every week. A fan event is your call: it costs the whole team a prep day.'] },
     faces: { t: 'Faces of the team', d: ['Pick up to three players. They post every week without you.', 'Each button shows the fans he brings a week and his followers. More tags and more followers bring more fans.', 'It costs each of them 3 energy a week.'] },
-    agents: { t: 'Free agents', d: ['The list is new every day, so sign the one you want before you run the day. Better tournaments bring better players.', 'A better scout tells you more: his limits, then what he wants, then how hard he is to keep happy.', 'Check the day job: a good earner is worth a bench spot.', 'A new player takes a spare marker from the rack if there is one.'] },
+    agents: { t: 'Free agents', d: ['The list is new every day, so sign the one you want before you run the day. Better tournaments bring better players.', 'A better scout tells you more: his limits, then what he wants, then how hard he is to keep happy.', 'Free agents are 18 to 34. An older one costs less, but he fades from ' + PB.AGE.fade + '.', 'Check the day job: a good earner is worth a bench spot.', 'A new player takes a spare marker from the rack if there is one.'] },
     careers: { t: 'Careers', d: ['Bigger jobs pay more but take more energy out of a player on a work day.', 'Higher Stamina means less energy lost. Raises from steady work add pay.', 'The total is what the whole team earns in a day if everyone works.'] },
     kit: { t: 'Uniform', d: ['Looks only: it changes nothing in play.', 'Your players wear it in every match, with their own name and number on the back.', 'More patterns come with each uniform version from your partner.'] },
     shoe: { t: 'The team shoe', d: ['One pair for the whole team.', 'A lighter sole is Speed. Spikes give back what mud takes when it rains. Support stops leg injuries.', 'Research makes the part you pick a little better every time.'] },
@@ -766,7 +767,7 @@
     labs: { t: 'Gear partners', d: ['Companies that build gear with your team.', 'One project at a time. It costs money and takes a week or more.', 'Every version is a little better than the last, and there is no last one.'] },
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
-    pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
+    pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'Everyone is a year older when a season ends. He learns fast through ' + PB.AGE.fast + ', loses a little Speed and Stamina each year from ' + PB.AGE.fade + ', and retires at ' + PB.AGE.out + '. A good trainer and a gym slow the fade.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
     books: { t: 'The books', d: ['Profit and loss: revenue, less what it cost to earn it (cost of goods sold: the food, entry fees, putting on your own event), less what it cost to run the team (expenses), is net profit.', 'Things you buy and keep (gear, buildings, partner versions) are not an expense. They sit on the balance sheet instead.', 'The balance sheet is what you own and owe right now. The budget tracks this week\'s spending against limits you set.'] },
     paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.', 'Spray burns more paint for more hits. Save paint does the opposite. In 3D it sets your teammates; your own trigger is yours.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
@@ -1020,7 +1021,35 @@
     const who = S.crew && S.crew.scout && S.staff.scout > 0 ? first(S.crew.scout.n) + ', scout' : '';
     return `<div class="scoutline">${['spd', 'acc', 'sta'].map(k => { const g = potGuess(p, k); return `<div class="rlim"><span>${STAT_LONG[k]}</span><span class="rbar"><i style="width:${p[k]}%"></i>${g ? `<u style="left:${g[0]}%;width:${Math.max(2, g[1] - g[0])}%"></u>` : ''}</span><b>${Math.round(p[k])}<em>/${g ? (g[0] === g[1] ? g[0] : g[0] + '–' + g[1]) : '?'}</em></b></div>`; }).join('')}<div class="rsay">${who ? '<b>' + esc(who) + ':</b> ' : ''}${esc(scoutSays(p))}</div>${wantRows(p)}</div>`;
   }
-  const trainOdds = (p, k) => Math.min(1, PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k) * ((p.wants || []).includes('improve') ? PB.IMPROVE.k : 1));
+  /* Ages (12/31). Worked out once from his id, with no dice, then kept on him. Anyone already on a team starts 18 to 23;
+     free agents run 18 to 34, and an older one has already lost what those years take. */
+  function ageOf(p) {
+    if (p.age != null) return p.age;
+    const top = S.players.includes(p) ? PB.AGE.own : PB.AGE.hi; p.age = PB.AGE.lo + Math.floor(u01('age:' + (S.gid || '') + ':' + p.id) * (top - PB.AGE.lo + 1));
+    for (let a = PB.AGE.fade; a <= p.age; a++) { const f = PB.ageFade(a); p.fade = p.fade || { spd: 0, acc: 0, sta: 0 }; ['spd', 'acc', 'sta'].forEach(k => { p.fade[k] += f[k]; }); }
+    return p.age;
+  }
+  const ageAll = () => { if (S) S.players.concat(S.market || [], (S.lg && S.lg.try) || []).forEach(ageOf); };
+  const ageTag = p => { const a = ageOf(p); return `<span class="tag ${a >= PB.AGE.fade ? 'out' : a <= PB.AGE.fast ? 'you' : 'line'}">Age ${a} · ${PB.ageStage(a)}</span>`; };
+  // The season is over: everyone is a year older. Some fade, and anyone who turns 40 retires.
+  function birthdays() {
+    const save = PB.ageSave(S.staff.trainer, cxLv('gym')), notes = [], gone = [];
+    S.players.forEach(p => {
+      p.age = ageOf(p) + 1; const f = PB.ageFade(p.age), lost = [];
+      ['spd', 'acc', 'sta'].forEach(k => { let n = 0; for (let i = 0; i < f[k]; i++) if (u01('fade:' + (S.gid || '') + ':' + p.id + ':' + p.age + k + i) >= save) n++;
+        if (!n) return; p.fade = p.fade || { spd: 0, acc: 0, sta: 0 }; p.fade[k] += n; p[k] = Math.max(25, p[k] - n); lost.push('−' + n + ' ' + STAT_LONG[k]); });
+      if (p.age >= PB.AGE.out) gone.push(p); else if (p.age === PB.AGE.out - 1) notes.unshift(p.name + ' is ' + p.age + '. Next season is his last.'); else if (lost.length) notes.push(p.name + ', ' + p.age + ': ' + lost.join(', '));
+    });
+    if (notes.length) cheer('A year older', notes.slice(0, 4).concat(notes.length > 4 ? ['And ' + (notes.length - 4) + ' more. See each player card.'] : []), '🎂');
+    gone.forEach(p => {
+      let kid = null; if (S.players.length <= fmtN()) {        // never short of a team: a young player steps up into his spot
+        kid = PB.genPlayer(R, Math.max(30, PB.ovr(p) - 12), S.nextId++); kid.pref = p.pref; kid.age = 19; kid.health = 100; limitPlayer(kid); uniqueNames([kid], S.players); S.players.push(kid); }
+      const card = { id: p.id, name: p.name, num: p.num, pref: p.pref, look: lookOf(p), ov: PB.ovr(p), car: p.car || null };
+      if (!letGo(p.id)) return; S.retired = (S.retired || []).concat(card).slice(-20);
+      const c = car(p); cheer(first(p.name) + ' retires', [p.name + ' is ' + p.age + '.', c.m ? c.m + ' matches, ' + c.tags + ' tags, ' + c.tw + (c.tw === 1 ? ' title' : ' titles') : '', 'His card hangs in the trophy room.', kid ? kid.name + ', ' + kid.age + ', steps up to take his spot.' : ''], '🎖️');
+    });
+  }
+  const trainOdds = (p, k) => Math.min(1, PB.ageTrain(ageOf(p)) * PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k) * ((p.wants || []).includes('improve') ? PB.IMPROVE.k : 1));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
   // neutral 60, which changes nothing in a match or in training.
@@ -1468,7 +1497,7 @@
       return `<div class="card cxcard"><div class="row"><div class="eyebrow">Trophy case</div><span class="muted">${TROPHY_ORDER.reduce((a, id) => a + titleCount(id), 0)} won in all</span></div>
         ${C.length > 1 ? `<div class="casetabs">${C.map((q, n) => `<button data-act="cx-case" data-i="${n}" aria-pressed="${n === i}">${q.t}</button>`).join('')}</div>` : ''}
         <div class="row"><h3>${c.t}</h3>${c.s ? `<b>${c.s}</b>` : ''}</div>
-        <div class="trophies">${ids.map(id => `<span class="tag gold">${esc(titleName(id))}${c.won[id] > 1 ? ' ×' + c.won[id] : ''}</span>`).join('') || '<span class="muted">Win a tournament to put a trophy here.</span>'}</div></div>`; };
+        <div class="trophies">${ids.map(id => `<span class="tag gold">${esc(titleName(id))}${c.won[id] > 1 ? ' ×' + c.won[id] : ''}</span>`).join('') || '<span class="muted">Win a tournament to put a trophy here.</span>'}</div></div>${retiredCards()}`; };
     const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? trophies()
       : v === 'gym' ? card('gym')
       : v === 'locker' ? `<div class="card cxcard"><div class="row"><h3>Locker room</h3><span class="muted">${S.players.length} of ${PB.MAX_ROSTER} lockers</span></div><div class="lockers">${S.players.map(p => `<button data-act="open-player" data-id="${p.id}"><b>${p.num || ''}</b>${esc(lastName(p.name))}</button>`).join('')}</div></div>`
@@ -2045,6 +2074,8 @@
     }
     return changes;
   }
+  // Everyone who has retired from this team, newest first.
+  const retiredCards = () => { const L = (S.retired || []).slice().reverse(); return !L.length ? '' : `<div class="card cxcard" id="retired"><div class="eyebrow">Retired players</div><div class="retwall">${L.map(p => { const c = car(p); return `<div class="retcard"><div class="retart" style="background:linear-gradient(165deg,${S.color} 0%,${S.color} 38%,#14171a 100%)">${figure(p, 84)}</div><b>${esc(p.name)}</b><small>${p.num ? '#' + p.num + ' · ' : ''}${PB.SLOT_NAME[p.pref]}</small><small>${c.m} matches · ${c.tags} tags</small><small>${c.tw} ${c.tw === 1 ? 'title' : 'titles'}</small></div>`; }).join('')}</div></div>`; };
   function viewPlayer(p) {
     const sl = slotOf(p.id), role = sl >= 0 ? PB.SLOTS[sl] : null, m = mkOf(p), eff = PB.effective(p, role, S.gear, m, S.staff.tech), ms = PB.markerStats(m);
     let week = '';
@@ -2082,7 +2113,7 @@
       <div class="card pcard ${tier.c}"><div class="pc-art" style="background:linear-gradient(165deg,${S.color} 0%,${S.color} 38%,#14171a 100%)"><span class="pc-team">${esc(S.name)}</span><span class="pc-tier">${tier.n}</span><span class="big pc-ovr">${PB.rating([eff])}</span>${figure(p, 150)}<button class="pc-edit" data-act="look-open" data-id="${ui.lookId === p.id ? 0 : p.id}">✎ Name and look</button></div>
         <div class="row"><div><span class="slot">${role ? PB.SLOT_NAME[role] : 'Bench'}</span><br><span class="pname" style="font-size:21px">${esc(p.name)}</span> <button class="numbtn" data-act="num-open" aria-label="Change his number">#${p.num || ''}</button>${info('pcard')}</div></div>
         ${ui.numOpen ? `<div class="numrow"><label for="num-in">His number, 1 to 99<input type="number" id="num-in" min="1" max="99" inputmode="numeric" value="${p.num || ''}"></label><button class="btn small go" data-act="num-save">Save</button></div><div class="muted">If a teammate already wears it, they swap.</div>` : ''}
-        <div>${prefTag(p)} ${learnTag(p)} ${jobTag(p)}</div>
+        <div>${ageTag(p)} ${prefTag(p)} ${learnTag(p)} ${jobTag(p)}</div>
         ${statRows(p, eff)}
 
         ${meters(p)}
@@ -2626,7 +2657,7 @@
   // The roster is full: pick who makes room, weakest first, and do both in one go.
   function swapPick(p, cost) {
     const out = ui.swapOut && byId(ui.swapOut);
-    const row = q => `<button class="swrow" data-act="swap-out" data-id="${q.id}" aria-pressed="${ui.swapOut === q.id}"><span><b>${esc(q.name)}</b><small>${PB.SLOT_NAME[q.pref]}${slotOf(q.id) >= 0 ? ' · starts' : ''}</small></span><span>${Math.round(q.spd)}</span><span>${Math.round(q.acc)}</span><span>${Math.round(q.sta)}</span></button>`;
+    const row = q => `<button class="swrow" data-act="swap-out" data-id="${q.id}" aria-pressed="${ui.swapOut === q.id}"><span><b>${esc(q.name)}</b><small>${PB.SLOT_NAME[q.pref]} · age ${ageOf(q)}${slotOf(q.id) >= 0 ? ' · starts' : ''}</small></span><span>${Math.round(q.spd)}</span><span>${Math.round(q.acc)}</span><span>${Math.round(q.sta)}</span></button>`;
     return `<div class="swap"><div class="swrow swhead"><span>Who makes room?</span><span>Spd</span><span>Acc</span><span>Sta</span></div>${S.players.slice().sort((a, b) => PB.ovr(a) - PB.ovr(b)).map(row).join('')}
       <button class="btn go wide" data-act="swap-go" data-id="${p.id}" ${out && S.cash >= cost ? '' : 'disabled'}>${out ? 'Release ' + esc(out.name) + ',<br>sign ' + esc(p.name) + (cost ? ' · ' + money(cost) : '') : 'Tap a player above'}</button><button class="btn ghost wide" data-act="swap-open" data-id="0">Never mind</button></div>`;
   }
@@ -2636,8 +2667,8 @@
     const market = S.market.map(p => {
       const cost = p.free ? 0 : PB.recruitCost(p);
       const act = full && ui.swap === p.id ? swapPick(p, cost) : full ? `<button class="btn wide" data-act="swap-open" data-id="${p.id}" ${S.cash < cost ? 'disabled' : ''}>Pick who makes room${cost ? ' · ' + money(cost) : ''}</button>` : `<button class="btn wide" data-act="sign" data-id="${p.id}" ${S.cash < cost ? 'disabled' : ''}>${p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button>`;
-      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : `<span class="tag line">${PB.SLOT_NAME[p.pref]}</span>`}<span class="ovr">${PB.ovr(p)}</span></summary>
-        <div>${jobTag(p)}</div>${recruitRows(p)}
+      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : `<span class="tag line">${PB.SLOT_NAME[p.pref]} · age ${ageOf(p)}</span>`}<span class="ovr">${PB.ovr(p)}</span></summary>
+        <div>${ageTag(p)} ${jobTag(p)}</div>${recruitRows(p)}
         ${act}</details>`;
     });
     const scout = sc >= 3 ? '' : !staffOpen() ? '<span>🔒 A scout finds more. Win the State Cup to hire staff.</span>' : `<span>${sc ? 'A better scout finds more, up to six.' : 'A scout finds more, and tells you their limits and what they want.'}</span><button class="btn small" data-act="team-tab" data-k="staff">${sc ? 'Staff' : 'Hire a scout'}</button>`;
@@ -2730,6 +2761,7 @@
     else if (pos === 1) cheer('League winners!', [DIV_NAME[L.div] + ' League', L.w + '–' + L.l], '🥇');
     S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos, w: L.w, l: L.l }).slice(-12);
     S.books = { ytd: {}, wks: 0 };
+    birthdays();
     lgStart(L.yr + 1);
   }
   // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
@@ -2768,7 +2800,7 @@
     const g = campGain(), body = k === 'C'
       ? opt('spd', 'Speed camp', 'Every player +' + g + ' Speed, +1 the rest') + opt('acc', 'Shooting camp', 'Every player +' + g + ' Accuracy, +1 the rest') + opt('sta', 'Fitness camp', 'Every player +' + g + ' Stamina, +1 the rest') + opt('rest', 'Rest week', 'Everyone back to full health')
       : k === 'S' ? opt('fans', 'Autograph day', 'About ' + Math.round(Math.max(150 * (L.div + 1), (S.fans || 0) * 0.08)).toLocaleString('en-US') + ' new fans') + opt('cash', 'Product shoot', money(Math.round(Math.max(PB.workPay(S.unlocked) * 8, sponsorPay() * 2) / 10) * 10) + ' today')
-      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span>${potOn() ? '<br><span class="muted">' + esc(scoutSays(p)) + '</span>' : ''}</span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
+      : lgTryouts().map(p => `<button class="rowbtn" data-act="lg-sp" data-k="${p.id}" ${S.players.length >= PB.MAX_ROSTER ? 'disabled' : ''}><span><b>${esc(p.name)}</b> · ${PB.SLOT_NAME[p.pref]} · age ${ageOf(p)}<br><span class="muted">Speed ${p.spd} · Accuracy ${p.acc} · Stamina ${p.sta}</span>${potOn() ? '<br><span class="muted">' + esc(scoutSays(p)) + '</span>' : ''}</span><span class="tag ${S.players.length >= PB.MAX_ROSTER ? 'line' : 'you'}">${S.players.length >= PB.MAX_ROSTER ? 'Roster full' : 'Sign free'}</span></button>`).join('');
     const why = k === 'C' ? 'The team goes to camp.' + (cxLv('gym') > 0 ? ' Your gym adds +1.' : '') : k === 'S' ? 'Your sponsors want the team for a day.' : 'Three players showed up to try out. Sign one for free.';
     return `<div class="card" style="border-color:var(--gold)"><div class="row"><div class="eyebrow">This week · ${CAL_NAME[k]}</div><span class="tag gold">Pick one</span></div><div>${why}</div>${body}</div>`;
   }
@@ -3262,7 +3294,7 @@
   const paintUpd = () => { const el = $('#upd'); if (el) el.hidden = !upd.on || !S || !!match || !!S.ob; };
   if (typeof fetch === 'function') { document.addEventListener('visibilitychange', updCheck); setInterval(updCheck, 6e5); setTimeout(updCheck, 4000); }
   function render() {
-    realLimits();
+    realLimits(); ageAll();
     paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'), v = $('#sidesave'); if (f) f.hidden = true; if (h) h.hidden = true; if (v) v.hidden = true; }
     if (S && !match) arenaReturn();
     const view = $('#view');

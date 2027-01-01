@@ -1021,7 +1021,7 @@
   PB.payFor = (p, tierIdx) => Math.round(PB.JOB_BASE * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));
   PB.rating = stats => Math.round(stats.reduce((s, p) => s + (p.spd + p.acc + p.sta) / 3 + (p.fp || 0) * 1.5 + ((p.tw == null ? 0 : p.tw - 50) + (p.com == null ? 0 : p.com - 50)) * 0.12, 0) / stats.length);
 
-  PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) / 10) * 10;
+  PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) * (p.age > 28 ? Math.max(0.5, 1 - PB.AGE.price * (p.age - 28)) : 1) / 10) * 10;   // fewer seasons left, so he costs less
   // Prep week: a day of work pays this much; a day of training has this chance of +1.
   PB.workPay = tierIdx => Math.round(PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].prize * 0.04);
   // Training gets harder as a stat climbs. A coach lifts every chance; a home field lifts the floor for high stats.
@@ -1042,7 +1042,15 @@
     return out;
   };
   PB.potLift = lv => PB.POT.lift * (1 - Math.pow(PB.POT.step, Math.max(0, lv || 0)));          // 2%, 3.6%, 4.9%, 5.9% ... toward 10%
-  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]]));
+  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]])) - ((p.fade && p.fade[k]) || 0);
+  /* Ages (his call 12/31). A season is a year. Learns fast through 27, prime to 30, fades from 31, harder from 36, and
+     retires the season he turns 40. What fades comes off his limit too, so it cannot all be trained back. Legs go before
+     the eye: Speed and Stamina first, Accuracy only late. own: the oldest anyone already on a team starts; hi: the oldest free agent. */
+  PB.AGE = { lo: 18, own: 23, hi: 34, learn: 1.2, fast: 27, fade: 31, hard: 36, out: 40, save: 0.12, max: 0.6, price: 0.05, hurt: 0.04 };
+  PB.ageTrain = a => a != null && a <= PB.AGE.fast ? PB.AGE.learn : 1;
+  PB.ageFade = a => a >= PB.AGE.hard ? { spd: 2, acc: 1, sta: 2 } : a >= PB.AGE.fade ? { spd: 1, acc: 0, sta: 1 } : { spd: 0, acc: 0, sta: 0 };
+  PB.ageSave = (trainer, gym) => Math.min(PB.AGE.max, PB.AGE.save * (PB.eLv(trainer || 0) + (gym || 0)));       // the chance a good trainer and a gym save each point
+  PB.ageStage = a => a <= PB.AGE.fast ? 'Learns fast' : a < PB.AGE.fade ? 'In his prime' : a >= PB.AGE.out - 1 ? 'Last season' : 'Fading';
   PB.potK = (p, k, staff) => !p.pot ? 1 : Math.max(PB.POT.floor, Math.min(1, (PB.potCeil(p, k, staff) - p[k]) / PB.POT.near));
   // The scout's guess: a range that holds the true number, tighter with a better scout. u2 places the range around it.
   PB.potGuess = (p, k, scoutLv, u2) => { if (!p.pot || !(scoutLv > 0)) return null; const w = Math.max(4, Math.round(28 - 7 * PB.eLv(scoutLv))), lo = Math.round(p.pot[k] - w * u2), a = Math.max(p[k], Math.min(PB.POT.hi - w, lo)); return [a, Math.max(a + w, p.pot[k])]; };
@@ -1256,7 +1264,7 @@
     { n: 'Bruised ribs', k: 'sta', w: [1, 2] }, { n: 'Sore back', k: 'sta', w: [1, 3] }
   ];
   PB.INJ = { base: 0.012, tired: 0.10, pen: 15, worse: 0.3, max: 6, restDays: 2 };
-  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0));
+  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0)) * (p.age > 30 ? 1 + PB.AGE.hurt * (p.age - 30) : 1);
   PB.injure = function (rand) { const d = PB.INJURIES[Math.floor(rand() * PB.INJURIES.length)]; return { n: d.n, k: d.k, w: d.w[0] + Math.floor(rand() * (d.w[1] - d.w[0] + 1)), f: 1 }; };   // f: fresh, picked up this week
   // One week of healing: a week comes off, and a second one when he rested enough days. The week it happened in does not
   // count: a one-week knock picked up on Saturday keeps him out of next week's match, not zero matches.

@@ -1195,3 +1195,11 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - `flanktest.js`, `youtest.js`, `m5.js` pass. `los5.js` fails with and without this change (it needs `/tmp/engine.prelos.js`, which `setup.sh` does not make).
 - Screenshots of both views in Chrome on one computer (`tests/pictures/vip.py`).
 - **Not tested:** two real people on two real phones over the real connection. The full 55 suites were not run.
+
+## Player ages (12/31 evening, branch `ages`, built and tested, waiting for his word to release)
+- His rulings: learns fast through 27; retires at 40; nobody already on a team is older than 23 (they are 18 to 23). Earlier rulings kept: a season is a year, fade from the early thirties, staff slow it.
+- `PB.AGE` in engine.js holds every number. Training x1.2 through 27. From 31: -1 Speed and -1 Stamina a season; from 36: -2, -2 and -1 Accuracy. The limit falls with it, so it cannot all be trained back. A trainer and the gym save each point 12% of the time per level, 60% at most.
+- Free agents 18 to 34 (my call, so that fading is ever seen); from 29 they cost 5% less a year. Injury risk +4% a year past 30.
+- Ages are worked out from the player's id (no dice) the first time he is seen, then kept on him. Birthdays and retirements: `birthdays()` at the end of `lgWrap`. A warning comes at 39. If a retirement would leave too few, a 19-year-old steps up free. Retired cards (`S.retired`, last 20) hang in the trophy room.
+- NOT in it: rivals do not age; no contracts, quitting or poaching; teams not yet in a league do not age.
+- Tests: `tests/agetest.js`. Pictures: `tests/pictures/ages.py`.
