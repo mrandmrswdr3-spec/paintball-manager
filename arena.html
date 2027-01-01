@@ -19,11 +19,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #top .pips{display:flex;gap:4px}
 #top .pips i{width:11px;height:11px;border-radius:50%;background:currentColor;display:block}
 #top .pips i.x{opacity:.22}
-#cross{top:50%;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
-#cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1.5px rgba(20,23,26,.7)}
-#cross::before{left:10px;top:0;width:2px;height:22px}
-#cross::after{top:10px;left:0;height:2px;width:22px}
-#cross.hit::before,#cross.hit::after{background:var(--gold)}
+#cross{--g:0px;top:50%;left:50%;width:calc(22px + 2*var(--g));height:calc(22px + 2*var(--g));transform:translate(-50%,-50%);filter:drop-shadow(0 0 1px #14171a) drop-shadow(0 0 1px #14171a)}
+#cross::before,#cross::after{content:"";position:absolute;--c:#fff}
+#cross::before{left:calc(50% - 1px);top:0;width:2px;height:100%;background:linear-gradient(var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
+#cross::after{top:calc(50% - 1px);left:0;height:2px;width:100%;background:linear-gradient(90deg,var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
+#cross.hit::before,#cross.hit::after{--c:var(--gold)}
 #paint{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(20,23,26,.72);border-radius:999px;padding:6px 14px;font:400 18px/1 "Bungee","Arial Black",sans-serif}
 #paint small{font:400 10px/1 "Bungee","Arial Black",sans-serif;opacity:.75;margin-left:12px;vertical-align:middle}
 #air{display:inline-block;width:46px;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-left:5px;overflow:hidden;vertical-align:middle}
@@ -134,7 +134,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798774066"></script>
-<script type="module" src="arena.js?v=1798774066"></script>
+<script src="engine.js?v=1798777623"></script>
+<script type="module" src="arena.js?v=1798777623"></script>
 </body>
 </html>

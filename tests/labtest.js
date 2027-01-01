@@ -20,7 +20,7 @@ const week=()=>{g.click('[data-tab=events]');tips();if(g.has('[data-act=lg-enter
  st.wk=Object.assign({work:0,prize:0,ach:0,fee:0,start:st.cash},st.wk,{items:[{d:'out',c:'Team gear',l:'Turf sole',v:200}]});st.books={ytd:{'out:Team gear':500},wks:3};reboot(st);tips();
  g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready/.test(g.text()),'an old finished project still shows');
  gearPage('shoe');g.click('[data-act=shoe-slot][data-k=grip]');tips();ok(/2 weeks left/.test(g.text()),'the project that was running carries over to the shoe lab');}
-ok([...g.d.querySelectorAll('[data-act=bay-seg]')].filter(b=>b.closest('.gearseg')).map(b=>b.firstChild.textContent).join()==='Markers,Uniform,Shoes,Masks,Paint','five tabs: markers first, each piece beside it');
+ok([...g.d.querySelectorAll('[data-act=bay-seg]')].filter(b=>b.closest('.gearseg')).map(b=>b.firstChild.textContent).join()==='Markers,Uniform,Shoes,Masks,Paint,Won','six tabs: markers first, each piece beside it, what you won last');
 const c0=S().cash;
 gearPage('kit');g.click('[data-act=lab-go][data-k=kit]');tips();gearPage('mask');ok(!g.d.querySelector('[data-act=lab-go][data-k=mask]').disabled,'the mask lab is free while shoes and uniform are busy');g.click('[data-act=lab-go][data-k=mask]');tips();
 g.click('[data-act=bay-seg]');tips();ok(g.has('[data-act=lab-go][data-k=mark]'),'the marker lab is on the Markers tab');g.click('[data-act=lab-go][data-k=mark]');tips();
