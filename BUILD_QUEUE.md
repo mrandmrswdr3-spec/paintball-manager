@@ -1244,3 +1244,12 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Measured with scripted players: `tests/pictures/hard3d.py` (styles 0, 1, 2). Sim: 3,000 same-dice points identical (`node livelytest.js <old engine.js>`).
 - On 145's big maps, 5 v 5, 90 points a level: the scripted player wins 45% (was 51%) with lane-and-charge and 35% (was 42%) peeking. At 3 v 3 and the old small 5 v 5, his charge move at State won 85% of the time it got going (was 90%), and he was tagged doing it 34% (was 19%). On the big maps the charge almost never got going in the test, so it is not measured there.
 - Full `runall.sh` (65) and `opentest` pass. Not played by a person. If they feel jumpy on big maps, raise `move` in `MIX` (arena.js).
+
+## The complex: no top level, attendance, food opinions (released 12/31 night, in 148)
+- His words: "Nothing ever needs to max out. Attendance needs to be known for home events. We need to know how to sell and price food. What is good and bad? fan sentiment to the menu. If i train the chef and no additional people buy at the same price what does it get you?"
+  - Buildings have no top level. Past 3: +35% cost and an hour more each (a day at most). Field +10 fans, seating +1,000 seats, food +1 dish (10 in all) and 5% faster lines, gym +1 energy, shop +15%. Helpers: lvNum, cxCost, cxMin, cxName, PB.hostSeats. Builders go to 5, one for each building. The 3D stands add rows up to level 9; the other buildings look the same past 3.
+  - Attendance: on the Seats card, this week, last week and the last five hosted events (S.cx.gate, written from now on).
+  - Fan opinion: price against foodWorth gives Bargain, Good deal, Fair, Pricey, Rip-off. Fair holds the best money for all ten dishes at chef 0 to 30 (checked). Under 0.85 brings fans, over 1.35 loses them.
+  - Chef: he was right. Each level was worth less than the last and soon changed nothing on the page, while the cost grew 80% a level. Now each level makes food worth 6% more to fans, for ever, cost grows 40% a level, and the page says what the next level gets him.
+  - Hosted events: the stands earn by his own menu and prices, not a flat number.
+  - Still has a top: merchandise (Team shop is the last of four).

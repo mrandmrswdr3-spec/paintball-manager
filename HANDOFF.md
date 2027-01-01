@@ -80,7 +80,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 
 ## Not checked by a person
 - Livelier 3D computer players (147): whether they feel jumpy on the big maps, and his lane-then-charge move at 3 v 3. Notes in `BUILD_QUEUE.md`.
-- A whole career at the complex prices from version 134 (all 15 levels cost about four times what they did).
+- A whole career at the complex prices from version 134 (all 15 levels cost about four times what they did), and the endless levels past 3 from version 148.
 - Play a friend (136) on two real phones.
 - Career pay from version 122 (five top doctors earn about $50,000 a week) and whether staff wages now sink a top-league team.
 - Phone turned sideways: a blind fix in 119. The 3D match may still not turn.
