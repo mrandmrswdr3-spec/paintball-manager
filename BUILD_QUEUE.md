@@ -1216,3 +1216,15 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 ## One team list, ages beside names (12/31 evening, released in 143)
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
+
+## Top players and the fixed world (12/31, on branch `top-players`, NOT released)
+- His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
+- `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
+- Your four league rivals are always your division's four. They no longer get stronger each season (they used to gain up to 6). Tournament fields still do: world teams of that strength come as themselves, and local sides (`LOCALS`) fill the rest.
+- A season under way keeps its table, but its four rivals are swapped for the real four (`migrate`).
+- Stats: `S.world.st[wid]` = [matches, wins, points, tags, outs], on top of the past in `PB.WORLD`. Read them with `worldCar(p)`. Other divisions' league matches run in the real match sim each league week (`worldWeek`), so the save grows by about 3 KB.
+- Fame: `PB.fame(career, division, followers)`: tags + 2 a win + 20 a title, times the division, plus followers. Numbers in `PB.FAME`.
+- The page: `viewTop`, from Team (by the free agents) and HQ (rankings card). Ranked inside a spot only.
+- **For contracts:** `PB.worldPlayer(wid)` is the player. The padlock line in `viewTop` (`end`) is where an offer button goes. Nothing yet handles a signed player leaving his computer team: `PB.worldTeam` always fields the full seven.
+- The World rankings CPU list now uses these 24 teams and their real ratings.
+- Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
