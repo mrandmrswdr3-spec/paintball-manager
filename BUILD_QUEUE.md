@@ -1299,3 +1299,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - 1. Warehouse: released in 152. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
 - Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
 - Left: the other 12.
+
+## Play online button on HQ (12/31)
+- His call: open, no padlock; he says only adult friends are playing. Everyone with the game sees it. The grown-up check on `pvp.html` stays.
+- `onlineCard` in game.js, a link to `pvp.html`, above the day card. Hidden in the opening and the first-week lesson. `pvp.html` has a Back to HQ link.
