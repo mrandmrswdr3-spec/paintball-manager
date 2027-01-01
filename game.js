@@ -527,6 +527,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 159, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
     { v: 158, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
     { v: 158, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
     { v: 157, t: 'Play online', d: 'Play a friend live in 3D. Tap Play online on HQ, send the link, and he joins you on the field. Nothing in it changes your team.', go: 'pvp.html' },

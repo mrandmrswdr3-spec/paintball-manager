@@ -1338,3 +1338,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - `PB.markerPick(S)` in advice.js is his best marker idea. The HQ staff meeting is unchanged.
 - Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
 - Tests: bosstest.js; pictures: boss1.py.
+
+## 1/1/27: players look more realistic in the 3D match (branch `real-players`, not released)
+- His ask: "can you make the players look more realistic?" New file `figure3d.js` replaces the box figures in `arena.js`. Looks only: hit size, speed and the engine are unchanged.
+- One jointed mesh a player. Poses: aiming, running (legs follow his real speed), leaning, marker up when out.
+- Three levels: about 7,900, 4,000 and 2,660 triangles. 10 a side uses the lightest, 5 a side on a phone the middle one; when the game lowers its own detail the players drop too.
+- Skin, hair and the marker each player owns are not shown in 3D yet. Team page figures are unchanged. Speed not tried on a real phone.
+- Pictures: players.py.
