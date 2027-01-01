@@ -1039,6 +1039,12 @@
   PB.labOff = tech => 0.04 * PB.eLv(tech);
   PB.labPay = (lv, tech) => Math.round(PB.labCost(lv) * (1 - PB.labOff(tech)) / 10) * 10;
   PB.labTime = (lv, tech) => Math.max(1, PB.labWeeks(lv) - (tech >= 3 ? 1 : 0));
+  /* The Lab (1/1/27): research is paid by the week, not by the project. Every running project has a steady price a week
+     (its price over its weeks). Spend the total of those and everything goes at the pace and price it always did.
+     Each extra dollar buys less: twice the speed costs about three times as much a week. Going slow is cheaper. */
+  PB.LAB_POW = 0.6;
+  PB.labPace = (spend, steady) => spend > 0 && steady > 0 ? Math.pow(spend / steady, PB.LAB_POW) : 0;
+  PB.LAB_STEPS = (() => { const o = [0, 250, 500, 750]; for (let k = 1000; k < 1e6; k *= 10) [1, 1.5, 2, 3, 4, 5, 6, 8].forEach(x => o.push(k * x)); return o.concat(1e6); })();
   /* The team shoe (12/30). One pair for the whole team, built from parts like a marker is.
        sole   weight: S.gear.cleats, the old shoe levels at the old prices and the old +4 Speed each
        grip   spikes: how much of the mud they take away in the rain (S.gear.grip)

@@ -1423,3 +1423,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
 - The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
 - Tests: ranktest.js.
+
+## Done 1/1/27: the Lab
+- His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.
+- New Lab tab: four labs (uniform, shoes, masks, markers), padlocked until each partner is won; sign there; tap what a lab works on, tap again to stop; one weekly dial with the curve drawn. Labs carry on to the next version until stopped.
+- Economics: progress a week = (spend / steady) ^ 0.6, where steady is the sum of each project's old price over its old weeks. So steady spend costs and takes what it did before. Twice the speed costs about 1.6 times as much a version; half the speed about 0.6 times. Money is shared between the running labs. Overflow goes into the next version.
+- Old saves: a project already paid for finishes at the next week's end, free. The weekly amount starts at $0. `S.budget` is dropped.
+- The specialist gives shop picks in the Gear room and research picks in the Lab.
+- Not play-tested by a person: whether the weekly amounts feel right over a season.
