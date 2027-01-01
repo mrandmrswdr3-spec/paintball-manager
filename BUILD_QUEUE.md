@@ -1360,7 +1360,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
-## 1/1/27: strongholds, so a hold wins on some maps (released in 170)
+## 1/1/27: strongholds, so a hold wins on some maps (released in 172)
 - His words: "You can't just rush every map and win", "World War II style bunker", "at least 3 maps have a higher probability of winning with a hold".
 - Army (bunker), Woods (log fort), Old West (saloon), 5 a side and up. Two at each end: two front walls with a firing slit, side walls, open back, 11 m of bare ground in front, a wall beyond it. `forts` on the map in `arena.js`, sizes `PB.BIG.fort`, art `arBunk`, `tbHold`, `wsHold`.
 - Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. All of it only where the map has `forts`: the other ten maps, 3 a side and the manager's own matches are the same to the last digit.
@@ -1422,3 +1422,20 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
 - Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
 - Tests: blockedtest.js (new), authtest2.js.
+
+## Your stats on the wall, and KDR in World (1/1, released in 170)
+- He saw the first version (a You tab with its own switches) and said it was clunky: too much shown, too many taps. His idea: put your stats on the wall of the trophy room. That cleans up HQ and gives the room a reason.
+- HQ rankings are League and World again. World has five columns: Titles, Win %, Rating, KDR, Mini-games (Shots, Calls and Rhythm added up). A tap on a name opens one line of detail; yours has "See your wall".
+- `youWall`: four brass frames above the trophy case, all at once, no switches. The HQ shelf shows your KDR.
+- KDR is the person's, all his teams added up. Sorted by KDR the table is real people only, one line each. 10 points played to be ranked.
+- `youRow` sends ten numbers to `board.you`; `peopleRows` checks what comes back. Impossible records are thrown away. A believable fake cannot be caught: the numbers come from the player's own device.
+- Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
+- The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
+- Tests: ranktest.js.
+## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
+- CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. THE FIELD GROWS (his call: "Small to get you hooked. Bigger when you're getting good"): 9 bunkers, 12 from L5, 15 from L8, with up to 7 players; rows going back on a phone, columns on a computer. His idea ("remember which bunker they are behind").
+- SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
+- PRIZES: personal best pays a part for each new level (L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10 tier 4). First in the world (score 300 or more) is a crown, a title, one part a week a drill (tier 3 or 4), and +3 on that skill for the whole team in the team's own matches while held. Not in live 3D matches. NOT done, on purpose: a maxed player (breaks real limits), money.
+- WHAT +3 IS WORTH (tests/boostodds.js, even teams): one crown 52 to 53% for a new team; at the top accuracy 52%, speed 51%, stamina nothing that can be measured. All three: 56% new, 53% top.
+- Scores come from the player's own device, so a cheater could take a crown.
+- TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
