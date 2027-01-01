@@ -549,7 +549,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 159, t: 'See who is on', d: 'Turn on Show I\'m on, on Events under Challenge a team. Friends who have it on get a green dot there and in the World rankings. Tap Play, they say yes, and you both go straight to the field. It starts off, and a grown-up turns it on.' },
+    { v: 161, t: 'See who is on', d: 'Turn on Show I\'m on, on Events under Challenge a team. Friends who have it on get a green dot there and in the World rankings. Tap Play, they say yes, and you both go straight to the field. It starts off, and a grown-up turns it on.' },
+    { v: 160, t: 'Smaller paint up close in 3D', d: 'Your paintballs leave the barrel smaller and look right up close. Far away they are the same size, so you can still follow your shots.' },
+    { v: 159, t: 'A better Apocalypse', d: 'The Apocalypse is a real dead city now: shelled brick walls, piles of rubble, burned-out vans and a dead bus on a broken street, with fires burning and smoke over the ruins. The layout is the same.' },
     { v: 158, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
     { v: 158, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
     { v: 157, t: 'Play online', d: 'Play a friend live in 3D. Tap Play online on HQ, send the link, and he joins you on the field. Nothing in it changes your team.', go: 'pvp.html' },
@@ -1443,7 +1445,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798785187'), import('./shoe3d.js?v=1798785187'), import('./mask3d.js?v=1798785187'), import('./uni3d.js?v=1798785187')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798786545'), import('./shoe3d.js?v=1798786545'), import('./mask3d.js?v=1798786545'), import('./uni3d.js?v=1798786545')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1525,7 +1527,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798785187'), import('./stadium.js?v=1798785187'), import('./rooms.js?v=1798785187')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798786545'), import('./stadium.js?v=1798786545'), import('./rooms.js?v=1798786545')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;

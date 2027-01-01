@@ -1338,6 +1338,15 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
 - Tests: bosstest.js; pictures: boss1.py.
 
+## Smaller paintballs up close (1/1, released in 160)
+- His words: "should the balls be smaller?" He picked: half size at the barrel, today's size by about 30 feet.
+- `ballSize` in arena.js. Your own paint only; paint coming at you is the same, so dodging is unchanged. Looks only: hits never depend on it. Balls are drawn 2.5 inches wide, about 4 times life size, because a screen shrinks everything.
+- Full runall, opentest and pvptest pass on 158; the 3D suites, opentest and pvptest again on 159.
+- Also 1/1: he chose NOT to release branch `steady-aim` (he had been aiming too high). Friendly fire was offered two ways (paint stops on teammates but they stay in, or they are out); he has not picked. Nothing built.
+- 4. Apocalypse: released in 159. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
+  - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
+- Left: the other 9.
+
 ## Who is on, and Play live from the game (1/1, his ask: a green dot in the rankings, and to start it "in game from one of the 2 spots")
 - `live.js` (new): a switch, "Show I'm on", off to start, per device and account, behind the grown-up check. Only teams with it on are seen, and only they see others. Dot in Challenge a team and in World rankings.
 - Ask, then Play or Not now. On a yes both open `arena.html?pvp=1&lobby=1` with a fresh private code: Protect the President, 3 v 3. Leave goes back to the game. Costs no day, pays nothing.
