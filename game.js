@@ -581,7 +581,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 166, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
+    { v: 168, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
+    { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
+    { v: 166, t: 'Your real team, on a real field', d: 'The Team page shows your players the way they look in the 3D match, in your uniform, standing on your own field. Upgrade Home turf and the seating at the Complex and watch it change.' },
     { v: 165, t: 'Your own record', d: 'The rankings card on HQ has a You tab: your tag ratio, tags and wins in 3D, whoever on the team you play as. Against the computer and against people are counted apart. It starts from today.' },
     { v: 164, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
     { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
@@ -1485,7 +1487,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798817304'), import('./shoe3d.js?v=1798817304'), import('./mask3d.js?v=1798817304'), import('./uni3d.js?v=1798817304')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798819617'), import('./shoe3d.js?v=1798819617'), import('./mask3d.js?v=1798819617'), import('./uni3d.js?v=1798819617')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1567,7 +1569,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798817304'), import('./stadium.js?v=1798817304'), import('./rooms.js?v=1798817304')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798819617'), import('./stadium.js?v=1798819617'), import('./rooms.js?v=1798819617')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1955,7 +1957,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const el = document.createElement('div'); el.id = 'prac';
     el.innerHTML = `<div class="prachead"><b>${k === 'spin' ? 'Spin' : PRAC[k].n}</b><button class="btn ghost small" data-act="prac-quit" aria-label="Close">✕</button></div><div id="prac-stage"></div>`;
     $('#app').appendChild(el);
-    const st = $('#prac-stage'), o = { you: S.color, them: themColor(), pts: lv => pracCoach(pracBase(k, lv)) };
+    const st = $('#prac-stage'), o = { you: S.color, them: themColor(), mute: !!S.mute, pts: lv => pracCoach(pracBase(k, lv)) };
     if (k === 'spin') {
       const i = Math.floor(R() * PRAC_WHEEL.length), w = PRAC_WHEEL[i];
       pracRun = window.PBPractice.spin(st, PRAC_WHEEL.map(x => ({ label: STATN[x[0]] + ' ' + x[1] })), i, () => { pracRun = null; pracResult('Wheel', w[0], w[1]); }, S.color);
@@ -2195,13 +2197,83 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (ui.lookId !== p.id) return `<button class="btn small ghost" data-act="look-open" data-id="${p.id}" style="align-self:flex-start">Change name and look</button>`;
     const L = lookOf(p), sw = (k, arr, cur) => `<div class="swatches">${arr.map((c, i) => `<button data-act="look-set" data-id="${p.id}" data-k="${k}" data-i="${i}" aria-pressed="${cur === i}" aria-label="${k === 'sk' ? 'Skin' : 'Hair colour'} ${i + 1}" style="background:${c}"></button>`).join('')}</div>`;
     return `<div class="card" id="lookcard"><div class="row"><div class="eyebrow">Name and look</div><button class="btn small ghost" data-act="look-open" data-id="0">Done</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figure(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figDrawn(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
       <div class="eyebrow">Skin</div>${sw('sk', SKINS, L.sk)}<div class="eyebrow">Hair</div>${sw('hc', HAIRS, L.hc)}
       <div class="seg" style="grid-template-columns:repeat(${HAIR_STYLES},1fr)">${Array.from({ length: HAIR_STYLES }, (_, i) => `<button data-act="look-set" data-id="${p.id}" data-k="st" data-i="${i}" aria-pressed="${L.st === i}">Cut ${i + 1}</button>`).join('')}</div></div>`;
   }
   /* ---------- The squad on the field: every player drawn as a person, standing in his spot with his marker ---------- */
   // His look comes from his id, so he looks the same every time. The marker in his hands follows what he carries.
-  function figure(p, w) {
+  function figure(p, w, field) {
+    const h = Math.round(w * 92 / 60), sig = figSig(p) + (field ? 'f' : ''), url = fig3.pics.get(sig);
+    if (url && field) return `<span class="figf" style="width:${w}px;height:${h}px"><img src="${url}" alt="" draggable="false"></span>`;
+    if (url) return `<img class="fig3" src="${url}" width="${w}" height="${h}" alt="" draggable="false">`;
+    if (fig3.bad || !window.WebGLRenderingContext) return figDrawn(p, w);
+    return `<span class="fig3" data-fig="${p.id}" data-w="${w}"${field ? ' data-f="1"' : ''} style="width:${w}px;height:${h}px"></span>`;
+  }
+  /* His picture is the player from the 3D match (figure3d.js) in the team's uniform, with his own name and number. Each
+     one is photographed once, kept until something he wears changes, and the 3D is put away again. A device that cannot
+     do 3D keeps the drawing. A mask hides the face, so skin and hair show only where he picks them. */
+  const fig3 = { pics: new Map(), mod: null, busy: false, bad: false, r: null, raf: 0, off: 0 };
+  const FIG_METAL = ['#8d979f', '#aab1b8', '#c9ced3', '#59626b', '#2b3036', '#e7c14b'];       // by how good his marker is
+  const figSig = p => JSON.stringify([PB.kitOf(S), S.name, p.num || 0, lastName(p.name), PB.gunTier(mkOf(p))]);
+  const figWho = id => S.players.concat(S.retired || []).find(p => String(p.id) === id);
+  function fig3Start() {
+    const T = fig3.mod.T;
+    if (!fig3.r) {
+      const r = fig3.r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setClearColor(0x000000, 0); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+      const sc = fig3.scene = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0x6a7a70, 2.4));
+      const key = new T.DirectionalLight(0xfff4dc, 2.7); key.position.set(3, 5, -5); sc.add(key); const rim = new T.DirectionalLight(0xffffff, 1.6); rim.position.set(-4, 4, 4); sc.add(rim);
+      const c = fig3.cam = new T.PerspectiveCamera(20.5, 300 / 460, 0.1, 30); c.position.set(-0.06, 1.2, -5.35); c.lookAt(-0.06, 0.9, 0);
+      // The same man from the field's own camera and in its own sun: feet 42 hundredths across the picture and 93 down.
+      const s2 = fig3.scene2 = new T.Scene(), t = fig3.mod.K.TILT, up = [0, Math.cos(t), -Math.sin(t)], H = 1.95, at = [0.08 * H, up[1] * 0.43 * H, up[2] * 0.43 * H]; s2.add(new T.HemisphereLight(0xffffff, 0x5c7350, 1.9));
+      const sun = new T.DirectionalLight(0xfff1d6, 2.7); sun.position.set(-4.5, 10, 6.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4; s2.add(sun);
+      const fl = new T.Mesh(new T.PlaneGeometry(12, 12), new T.ShadowMaterial({ opacity: 0.42 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; s2.add(fl);
+      const c2 = fig3.cam2 = new T.PerspectiveCamera(2 * Math.atan(H / 2 / 16) * 180 / Math.PI, 1, 1, 60); c2.position.set(at[0], at[1] + Math.sin(t) * 16, at[2] + Math.cos(t) * 16); c2.lookAt(at[0], at[1], at[2]);
+    }
+    return fig3.r;
+  }
+  function fig3Shoot(p, field) {
+    const r = fig3Start();
+    const f = fig3.mod.F.build(PB.kitOf(S), { chest: S.name, num: p.num || 1, name: lastName(p.name), metal: FIG_METAL[PB.gunTier(mkOf(p))] }, 2);
+    const sc = field ? fig3.scene2 : fig3.scene; r.setSize(field ? 420 : 300, field ? 420 : 460, false); f.body.castShadow = !!field; f.body.rotation.y = field ? Math.PI + 0.55 : 0.55; sc.add(f.body); r.render(sc, field ? fig3.cam2 : fig3.cam); const url = r.domElement.toDataURL('image/png'); sc.remove(f.body); f.dispose();
+    if (fig3.r.getContext().isContextLost()) throw new Error('lost');
+    return url;
+  }
+  const fig3Fail = () => { fig3.bad = true; fig3.busy = false; document.querySelectorAll('[data-fig]').forEach(e => { const p = S && figWho(e.dataset.fig); if (p) e.outerHTML = figDrawn(p, +e.dataset.w); }); const f = document.querySelector('.sqfield.r3'); if (f && S) { f.classList.remove('r3'); f.insertAdjacentHTML('afterbegin', fldArt()); } };
+  /* The field behind them (field3d.js): one picture for each size of match, each Home turf level, each seating level and
+     the team's colours. Kept like the players' pictures; a new one is taken only when one of those changes. */
+  const fld = { pics: new Map() };
+  const SPOTS = { 3: [[50, 40], [24, 60], [75, 80]], 5: [[26, 37], [74, 37], [50, 58], [25, 80], [75, 80]], 7: [[27, 36], [73, 36], [17, 58], [50, 58], [83, 58], [30, 80], [70, 80]], 10: [[16, 35], [50, 35], [84, 35], [17, 57], [50, 57], [83, 57], [13, 80], [38, 80], [63, 80], [88, 80]] };
+  const fldSig = () => { const k = PB.kitOf(S); return JSON.stringify([sqN(), Math.min(3, cxLv('field')), Math.min(3, cxLv('stands')), S.color, k.c2, S.name]); };
+  const fldAsp = e => Math.round(20 * e.clientWidth / Math.max(1, e.clientHeight)) / 20;
+  const fldDue = () => { const e = document.querySelector('.sqfield.r3'); if (!e || !e.clientWidth) return null; const q = fld.pics.get(fldSig()); return q && q.asp === fldAsp(e) ? null : e; };
+  function fldShoot() {
+    const e = fldDue(), r = fig3Start(), asp = fldAsp(e), k = PB.kitOf(S), n = sqN(), h = 460 * Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)); if (!fig3.field) fig3.field = fig3.mod.K.makeField(fig3.mod.T, PB);
+    const b = fig3.field.build({ lv: Math.min(3, cxLv('field')), seats: Math.min(3, cxLv('stands')), c1: S.color, c2: k.c2, name: S.name, asp, spots: SPOTS[n] });
+    r.setSize(Math.round(h * asp), Math.round(h), false); r.render(b.scene, b.cam); const url = r.domElement.toDataURL('image/jpeg', 0.88); b.free(); if (r.getContext().isContextLost()) throw new Error('lost');
+    if (fld.pics.size > 7) fld.pics.clear(); fld.pics.set(fldSig(), { asp, url }); e.style.backgroundImage = 'url(' + url + ')';
+  }
+  const fig3Away = () => { if (fig3.r) { fig3.r.dispose(); fig3.r.forceContextLoss(); fig3.r = null; } };      // a phone allows only a few 3D pictures at once
+  function fig3Mount() {
+    if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
+    if (!fig3.mod) {
+      if (fig3.busy) return; fig3.busy = true;
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798819617'), import('./field3d.js?v=1798819617'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      return;
+    }
+    clearTimeout(fig3.off);
+    const one = () => {      // one a frame, so a tap is never held up
+      fig3.raf = 0; const e = S && document.querySelector('[data-fig]'); if (!e && S && fldDue()) { try { fldShoot(); } catch (err) { fig3Away(); return fig3Fail(); } fig3.raf = requestAnimationFrame(one); return; } if (!e) { fig3.off = setTimeout(fig3Away, 4000); return; }
+      const p = figWho(e.dataset.fig); if (!p) { e.removeAttribute('data-fig'); return fig3Mount(); }
+      try {
+        const fd = !!e.dataset.f, sig = figSig(p) + (fd ? 'f' : ''); if (!fig3.pics.has(sig)) { if (fig3.pics.size > 90) fig3.pics.clear(); fig3.pics.set(sig, fig3Shoot(p, fd)); }
+        document.querySelectorAll(`[data-fig="${p.id}"]`).forEach(x => { if (!!x.dataset.f === fd) x.outerHTML = figure(p, +x.dataset.w, fd); });
+      } catch (err) { fig3Away(); return fig3Fail(); }
+      fig3.raf = requestAnimationFrame(one);
+    };
+    fig3.raf = requestAnimationFrame(one);
+  }
+  function figDrawn(p, w) {
     const L = lookOf(p), skin = SKINS[L.sk], hair = HAIRS[L.hc], style = L.st;
     const C = S.color, ink = '#14171a', m = mkOf(p);
     const bi = m ? Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)) : 0, br = m ? Math.max(0, PB.CATALOG.barrel.findIndex(x => x.id === m.barrel)) : 0;
@@ -2229,16 +2301,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const sqIds = () => lineupFor(sqN());
   // The match-size buttons. On a phone they sit over the list and over the field, so the change is always in view.
   const sizeSeg = cls => { const n = sqN(), sizes = sqSizes(); return sizes.length > 1 ? `<div class="seg sqseg ${cls}" style="grid-template-columns:repeat(${sizes.length},1fr)">${sizes.map(k => `<button data-act="sq-n" data-n="${k}" aria-pressed="${n === k}">${sizes.length > 2 ? k + ' v ' + k : k + '-player lineup'}${fmtN() === k && S.tour ? '<small>this tournament</small>' : ''}</button>`).join('')}</div>` : ''; };
-  function squadField() {
-    const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
-    const spot = n === 10 ? [[14, 2], [50, 2], [86, 2], [20, 24], [50, 24], [80, 24], [10, 48], [37, 48], [63, 48], [90, 48]]
-      : n === 7 ? [[25, 2], [75, 2], [16, 26], [50, 26], [84, 26], [30, 50], [70, 50]]
-      : n === 5 ? [[27, 3], [73, 3], [50, 27], [27, 53], [73, 53]] : [[50, 5], [25, 31], [74, 55]];   // each stands behind his own bunker
-    const badge = dayFlag;
-    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[bestSpot(p)];
-      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:${spot[i][1]}%"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? (n === 10 ? 40 : n === 7 ? 46 : n === 5 ? 54 : 62) : (n >= 7 ? 38 : 46))}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}">${role && p.pref === role ? 'In position' : role && !S.ob ? 'Learning ' + PB.spotPlayed(p, role) + '/' + PB.LEARN : 'Best: ' + best}</span></button>`; };
-    const pickN = sizeSeg('');
-    const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
+  // The field as a drawing, for a device that cannot do 3D.
+  function fldArt() {
+    const C = S.color, ink = '#14171a';
     // The field behind them: mown stripes, boundary, the centre line up top, and inflatable bunkers.
     const bunk = (x, y, kind, col) => kind === 'dorito' ? `<path d="M${x} ${y - 20}l22 38h-44z" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : kind === 'can' ? `<ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${col}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 17} ${y - 4}h34" stroke="${ink}" stroke-opacity=".35" stroke-width="2"/>` : kind === 'brick' ? `<rect x="${x - 28}" y="${y - 13}" width="56" height="26" rx="5" fill="${col}" stroke="${ink}" stroke-width="2.5"/>` : `<rect x="${x - 34}" y="${y - 7}" width="68" height="14" rx="7" fill="${col}" stroke="${ink}" stroke-width="2.5"/>`;
     const splat = (x, y, r, col) => `<g fill="${col}" fill-opacity=".85"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * 1.1}" cy="${y - r * 0.5}" r="${r * 0.42}"/><circle cx="${x - r * 0.9}" cy="${y + r * 0.8}" r="${r * 0.36}"/><circle cx="${x + r * 0.3}" cy="${y + r * 1.3}" r="${r * 0.28}"/></g>`;
@@ -2269,9 +2334,20 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       ${spots.map(([x, y, k], n) => fl === 0 ? junk(x, y, yard[n]) : bunk(x, y, k, cols[n])).join('')}
       ${splat(240, 190, 4, P1)}${splat(120, 150, 4, P2)}${splat(176, 268, 3.5, P1)}${splat(60, 298, 4, P3)}
     </svg>`;
+    return `${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : ''}`;
+  }
+  function squadField() {
+    const n = sqN(), ids = sqIds(), roles = PB.rolesFor(n), at = id => ids.indexOf(id), sel = ui.sqSel && byId(ui.sqSel) ? ui.sqSel : 0, C = S.color, ink = '#14171a';
+    const real = !fig3.bad && !!window.WebGLRenderingContext, spot = SPOTS[n], W0 = { 3: 74, 5: 62, 7: 54, 10: 47 }[n], wAt = y => Math.round(W0 * (0.84 + (y - 35) * 0.0065));      // farther up the field is smaller
+    const badge = dayFlag;
+    const who = (p, i) => { const role = i >= 0 ? roles[i] : null, eff = PB.effective(p, role, S.gear, mkOf(p), S.staff.tech), best = PB.SLOT_NAME[bestSpot(p)];
+      return `<button class="sqp${p.id === sel ? ' on' : ''}" data-act="sq-tap" data-id="${p.id}" ${i >= 0 ? `style="left:${spot[i][0]}%;top:calc(${spot[i][1]}% - ${Math.round(wAt(spot[i][1]) * 1.43) + 2}px);z-index:${spot[i][1]}"` : ''} aria-pressed="${p.id === sel}" aria-label="${esc(p.name)}${role ? ', ' + PB.SLOT_NAME[role] : ', bench'}, ${badge(p).t}"><span class="sqflag ${badge(p).c}" title="${badge(p).t}">${badge(p).pic}</span>${figure(p, i >= 0 ? wAt(spot[i][1]) : 50, i >= 0)}<span class="sqn">${esc(first(p.name))}</span><span class="sqr">${role ? PB.SLOT_NAME[role] + ' · ' : ''}${PB.ovr(eff)}</span><span class="sqr ${role && p.pref !== role ? 'off' : ''}"${role && p.pref === role ? ' hidden' : ''}>${role && p.pref === role ? '' : role && !S.ob ? 'Learning ' + PB.spotPlayed(p, role) + '/' + PB.LEARN : 'Best: ' + best}</span></button>`; };
+    const pickN = sizeSeg('');
+    const bench = S.players.filter(p => at(p.id) < 0), sp = sel ? byId(sel) : null;
+    const fl = Math.min(3, cxLv('field')), pic = real && fld.pics.get(fldSig());
     const fname = ['Backyard', 'Practice field', 'Tournament field', 'Showcase field'][fl];
     const fnote = fl < 3 ? `${fname}. Upgrade Home turf at the Complex and this field changes with it.` : `${fname}. As good as it gets.`;
-    return `${pickN}<div class="squad"><div class="sqfield${n >= 7 ? ' many' : ''}">${art}<span class="sqtag" style="top:14px">Their end</span>${fl >= 2 ? `<span class="sqhome">${esc(S.name)}</span>` : '<span class="sqtag" style="bottom:14px">Your end</span>'}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
+    return `${pickN}<div class="squad"><div class="sqfield${n >= 7 ? ' many' : ''}${real ? ' r3' : ''}"${pic ? ` style="background-image:url(${pic.url})"` : ''}>${real ? '' : fldArt()}${ids.map((id, i) => who(byId(id), i)).join('')}</div>
       <div class="sqnote">${fnote}</div><div class="sqbench"><span class="eyebrow" style="color:#f4efe2">Bench${bench.length ? '' : ' · empty'}</span>${bench.length ? `<div class="sqrow">${bench.map(p => who(p, -1)).join('')}</div>` : '<div class="muted" style="color:#c9ced3">Sign a player under Recruit and he waits here.</div>'}</div></div>
       ${sp ? `<div class="sqbar"><div class="row"><div><b>${esc(first(sp.name))}</b> <span class="chip ${dayFlag(sp).c === 'down' ? 'down' : dayFlag(sp).c === 'up' ? 'up' : ''}">${dayFlag(sp).pic} ${dayFlag(sp).t}</span></div><div style="display:flex;gap:8px"><button class="btn small go" data-act="open-player" data-id="${sp.id}">Card</button><button class="btn small ghost" data-act="sq-tap" data-id="${sp.id}">✕</button></div></div>
         <div class="spots">${PB.SLOTS.map(r => { const v = PB.ovr(PB.effective(sp, r, S.gear, mkOf(sp), S.staff.tech)), n = PB.spotPlayed(sp, r); return `<span><b>${v}</b>${PB.SLOT_NAME[r]}<small>${r === sp.pref ? 'his spot' : n + '/' + PB.LEARN + ' learned'}</small></span>`; }).join('')}</div>
@@ -3688,7 +3764,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
-    cx3Mount(); kitMount(); mk3Mount();
+    cx3Mount(); kitMount(); mk3Mount(); fig3Mount();
   }
   function fitPart(m, k, it) {
     if (!m || !it || it.slot !== k || m[k] === it.id) return false;
