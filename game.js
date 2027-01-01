@@ -561,6 +561,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 165, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
     { v: 164, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
     { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
     { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
@@ -702,9 +703,14 @@
   }
   /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
   const OK_KEY = 'paintball-manager-ok', OK_V = 2;
-  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
+  // Some browsers keep nothing (private window, blocked cookies, some in-app browsers). The answer is then held for this
+  // visit only. Before this, both buttons redrew the same screen and nobody could get in.
+  let okMem = null;
+  const keeps = (() => { try { const k = 'paintball-manager-try'; localStorage.setItem(k, '1'); const y = localStorage.getItem(k) === '1'; localStorage.removeItem(k); return y; } catch (e) { return false; } })();
+  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : okMem; } catch (e) { return okMem; } }
   function setConsent(track) {
     const c = { v: OK_V, t: new Date().toISOString(), track: !!track };
+    okMem = keeps ? null : c;
     try { localStorage.setItem(OK_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
     if (!c.track) { try { localStorage.removeItem('paintball-manager-dev'); } catch (e) { /* ignore */ } }   // no counting, no device id
     if (S) { S.ok = c; save(); }
@@ -721,7 +727,7 @@
       <div><b>Under 13?</b> A parent should read this and make the choice with you. Sign in with a username: it needs no email.</div>`;
   const POLICY = '<div><a href="privacy.html" style="color:inherit;font-weight:700">Read the full privacy policy</a></div>';   // the written policy: privacy.html, a page of its own
   function viewPrivacy() {
-    return `<div class="title">Before you <em>play</em>.</div>
+    return `<div class="title">Before you <em>play</em>.</div>${keeps ? '' : '\n      <div class="card" id="nokeep" style="border-color:var(--bad)"><div><b>This browser is not saving.</b> You can look around, but your team will be gone when you close it. To keep it, open the link in Safari or Chrome, not a private window.</div></div>'}
       <div class="card">${PRIVACY}${POLICY}</div>
       <div class="card soft"><div><b>Please help us make the game better.</b> If you say yes, the game counts how long you play and which screens you use. That is all. The game works the same either way, and you can change your mind on the Account screen.</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn wide" data-act="ok-yes">Yes, count it</button><button class="btn wide" data-act="ok-notrack">No thanks</button></div>`;

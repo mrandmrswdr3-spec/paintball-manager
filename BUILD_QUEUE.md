@@ -1376,3 +1376,9 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Nothing in the game points at `pvp.html` any more. The page still works for an old link.
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
+
+## Stuck on the first screen, and signing out everywhere (1/1, his report)
+- A new player could not get past "Before you play". Reproduced: if the browser blocks storage (private window, blocked cookies, some in-app browsers), both buttons redrew the same screen. Now the answer is held for the visit and the screen says the team will not be kept. NOT confirmed that this was that phone's cause.
+- Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
+- Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
+- Tests: blockedtest.js (new), authtest2.js.
