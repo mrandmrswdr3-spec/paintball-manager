@@ -149,3 +149,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 141 | Dec 31 19:16 | World rankings by win %, strength and mini-game high score |
 | 142 | Dec 31 19:32 | The trophy room: 13 trophies, lit wood cases, one room and one coach's office |
 | 143 | Dec 31 19:41 | One team list that looks the same every day, with each player's age beside his name |
+| 144 | Dec 31 20:01 | One leaderboard: every score for every team on one page |
