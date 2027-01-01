@@ -44,7 +44,7 @@ function sheet(kit, o, px) {
     x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.moveTo(204 * u, 130 * u); x.lineTo(211 * u, 130 * u); x.lineTo(203 * u, 158 * u); x.lineTo(196 * u, 158 * u); x.closePath(); x.fill(); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(162 * u, 130 * u, 60 * u, 1.5 * u); }
   // the mask's lower face: breathing slots and a flash of colour on each cheek
   { fill('shell', shell); dim(158, 158, 68, 3, -0.16); for (let i = 0; i < 4; i++) { [[183, 7], [194, 7]].forEach(s => { x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(s[0] * u, (167 + i * 5) * u, s[1] * u, 2.4 * u); }); [[168, 9], [207, 9]].forEach(s => { x.fillStyle = i < 2 ? trim : 'rgba(0,0,0,.6)'; x.fillRect(s[0] * u, (168 + i * 5) * u, s[1] * u, 2.2 * u); }); } }
-  fill('shoe', kit.shoe.c1); dim(2, 206, 28, 3, -0.3); dim(2, 212, 28, 2, -0.3); fill('sole', kit.shoe.c2); fill('glove', '#1d2126'); dim(66, 200, 28, 4, -0.12); fill('metal', '#3b4249'); dim(98, 194, 28, 5, -0.22); fill('accent', kit.c1); dim(130, 194, 28, 5, -0.25);
+  fill('shoe', kit.shoe.c1); dim(2, 206, 28, 3, -0.3); dim(2, 212, 28, 2, -0.3); fill('sole', kit.shoe.c2); fill('glove', '#1d2126'); dim(66, 200, 28, 4, -0.12); fill('metal', o.metal || '#3b4249'); dim(98, 194, 28, 5, -0.22); fill('accent', kit.c1); dim(130, 194, 28, 5, -0.25);
   fill('pod', '#8d979f'); dim(162, 194, 28, 5, 0.55); dim(170, 199, 5, 23, -0.4); fill('pad', '#23282d'); for (let i = 0; i < 4; i++) dim(194, 198 + i * 6, 28, 2, 0.45); fill('belt', '#15181b');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = px > 256 ? 4 : 1; return t;
 }
@@ -153,7 +153,7 @@ function running(ph, hard) {   // ph goes round once for every two steps
   leg(ph, 'tL', 'sL'); leg(ph + Math.PI, 'tR', 'sR'); q.lean = -0.3 * hard; q.head = 0.24 * hard; q.arms = -0.28 + 0.06 * Math.sin(ph * 2); q.wide = 0.02; q.twist = 0.16 * Math.sin(ph); q.up = 0.045 * hard * Math.abs(Math.cos(ph)); return q;
 }
 
-/* One player. o: { chest, num, name }. level: 2, 1 or 0, as in shape(). Returns the mesh, its material and sheet, and
+/* One player. o: { chest, num, name, metal (the marker's colour, if it is not the usual grey) }. level: 2, 1 or 0, as in shape(). Returns the mesh, its material and sheet, and
    pose(dt, { speed, out, t, lean, steady }): metres a second, seconds since he was tagged, the game clock, how far he is leaning out. */
 function build(kit, o, level) {
   const geo = shape(level), tex = sheet(kit, o, level === 2 ? 512 : 256), mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });

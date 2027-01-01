@@ -36,13 +36,32 @@
   const tint = (hex, k) => { const n = parseInt(String(hex).slice(1), 16), to = k > 0 ? 255 : 0, f = Math.abs(k); return 'rgb(' + [16, 8, 0].map(b => Math.round(((n >> b) & 255) * (1 - f) + to * f)).join(',') + ')'; };
   function splat(ctx, x, y, r, col) { const S = PB.splatShape(1 + Math.abs(Math.round(x + y)) % 16); ctx.fillStyle = col; ctx.beginPath(); S.out.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](x + p[0] * r * 1.4, y + p[1] * r * 1.4)); ctx.closePath(); S.drops.forEach(d => { ctx.moveTo(x + (d[0] + d[2]) * r * 1.4, y + d[1] * r * 1.4); ctx.arc(x + d[0] * r * 1.4, y + d[1] * r * 1.4, d[2] * r * 1.4, 0, 7); }); ctx.fill(); }
 
+  /* ---- Sound and buzz. Made on the spot, no files. o.mute is the game's own sound switch. Buzz is Android only: iPhones do not allow it. ---- */
+  let AC = null; const wake = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running' && AC.resume) AC.resume(); } catch (e) { /* no sound on this device */ } };
+  const PADS = [262, 294, 330, 392, 440, 523, 587, 659, 784];      // one note a bunker, so a route is a tune as well
+  function snd(o, kind, n) {
+    if (o.mute || !AC || AC.state !== 'running') return;
+    try {
+      const tone = (at, f0, f1, d, type, v) => { const t = AC.currentTime + at, q = AC.createOscillator(), g = AC.createGain(); q.type = type; q.frequency.setValueAtTime(f0, t); q.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); q.connect(g); g.connect(AC.destination); q.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; q.start(t); q.stop(t + d + 0.02); };
+      if (kind === 'hit') { const f = 440 * Math.pow(2, Math.min(12, n || 0) / 12); tone(0, 520, 90, 0.06, 'square', 0.1); tone(0.02, f, f * 1.2, 0.11, 'triangle', 0.2); }      // the pitch climbs with the streak
+      else if (kind === 'pad') tone(0, PADS[n], PADS[n], 0.22, 'triangle', 0.24);
+      else if (kind === 'wide') tone(0, 360, 80, 0.06, 'square', 0.05);
+      else if (kind === 'bad') tone(0, 200, 60, 0.32, 'sawtooth', 0.2);
+      else if (kind === 'up') [523, 659, 784].forEach((f, i) => tone(i * 0.08, f, f, 0.14, 'triangle', 0.22));
+      else if (kind === 'over') tone(0.1, 300, 290, 0.5, 'square', 0.13);
+    } catch (e) { /* no sound on this device */ }
+  }
+  const buzz = (o, p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not allowed here */ } };
+
   /* ---- A run: every drill goes on until three misses, and gets harder with each level. o.pts(level) is what the run is
      worth so far, shown live. bank() ends it early and keeps the points: that is the X. ---- */
   function runOf(T, o, done, info) {
-    const r = { st: 'ready', lv: 0, part: 0, left: 3, hurt: -9999, upAt: -9999,
+    const r = { st: 'ready', lv: 0, part: 0, left: 3, hurt: -9999, upAt: -9999, note: '', run: 0, top: 0, runAt: -9999,
       prog() { return r.lv + clamp(r.part, 0, 1); },
-      up(heal) { r.lv++; r.part = 0; r.upAt = T.clock(); if (heal) r.left = Math.min(3, r.left + 1); },
-      miss() { if (r.st !== 'play') return; r.left--; r.hurt = T.clock(); if (r.left <= 0) { r.st = 'done'; setTimeout(end, 800); } },
+      // A good one: the streak grows, and the sound climbs with it. pad: the bunker's own note instead.
+      good(pad) { r.run++; r.top = Math.max(r.top, r.run); r.runAt = T.clock(); if (pad == null) snd(o, 'hit', r.run); else snd(o, 'pad', pad); buzz(o, 12); },
+      up(heal, note) { r.lv++; r.part = 0; r.upAt = T.clock(); r.note = note || ''; snd(o, 'up'); if (heal) r.left = Math.min(3, r.left + 1); },
+      miss() { if (r.st !== 'play') return; r.left--; r.run = 0; r.hurt = T.clock(); snd(o, 'bad'); buzz(o, [45, 30, 45]); if (r.left <= 0) { r.st = 'done'; snd(o, 'over'); setTimeout(end, 800); } },
       bank() { if (r.st === 'ready') return false; r.st = 'done'; end(); return true; },
       hud() {
         const ctx = T.ctx, W = T.W, t = T.clock(), g = t - r.hurt;
@@ -51,10 +70,11 @@
         ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; font(ctx, 17, true); ctx.fillText('LEVEL ' + (r.lv + 1), 14, 24);
         ctx.textAlign = 'right'; ctx.fillStyle = GOLD; ctx.fillText('+' + o.pts(r.prog()), W - 14, 24);
         for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - 1) * 24, 23, 8, 0, 7); ctx.fillStyle = i < r.left ? o.you : 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = i < r.left ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); }
-        const a = 1 - (t - r.upAt) / 900; if (a > 0 && r.st === 'play') { ctx.globalAlpha = Math.min(1, a * 2); ctx.textAlign = 'center'; font(ctx, Math.min(40, W / 9), true); ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText('LEVEL ' + (r.lv + 1), W / 2, 92); ctx.fillStyle = GOLD; ctx.fillText('LEVEL ' + (r.lv + 1), W / 2, 92); ctx.globalAlpha = 1; }
+        if (r.run >= 5) { const k = 1 + 0.35 * Math.max(0, 1 - (t - r.runAt) / 160); ctx.textAlign = 'right'; font(ctx, (r.run >= 25 ? 26 : 21) * k, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = r.run + ' IN A ROW'; ctx.strokeText(w, W - 14, 72); ctx.fillStyle = r.run >= 25 ? '#ff8a3d' : r.run >= 10 ? GOLD : '#fff'; ctx.fillText(w, W - 14, 72); }
+        const a = 1 - (t - r.upAt) / (r.note ? 1900 : 900); if (a > 0 && r.st === 'play') { ctx.globalAlpha = Math.min(1, a * 2); ctx.textAlign = 'center'; font(ctx, Math.min(40, W / 9), true); ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText('LEVEL ' + (r.lv + 1), W / 2, 112); ctx.fillStyle = GOLD; ctx.fillText('LEVEL ' + (r.lv + 1), W / 2, 112); if (r.note) { font(ctx, Math.min(22, W / 17), true); ctx.strokeText(r.note, W / 2, 148); ctx.fillStyle = '#fff'; ctx.fillText(r.note, W / 2, 148); } ctx.globalAlpha = 1; }
       } };
-    let over = false; function end() { if (over || T.dead) return; over = true; T.stop(); done(r.prog(), Object.assign({ level: r.lv + 1 }, info())); }
-    T.bank = r.bank; return r;
+    let over = false; function end() { if (over || T.dead) return; over = true; T.stop(); done(r.prog(), Object.assign({ level: r.lv + 1, streak: r.top }, info())); }
+    T.c.addEventListener('pointerdown', wake); T.bank = r.bank; return r;
   }
 
   /* ---- Art. People are drawn in a box 80 wide and 100 tall with the feet at 40,98; bunkers stand on their base. ---- */
@@ -136,12 +156,15 @@
   /* ---- 1. Snap shots: players lean out with their markers up. Tap them. Leave the lady with the baby alone. ---- */
   function targets(host, o, done) {
     const T = stage(host), ctx = T.ctx, PER = 8;      // tags to a level
-    let next = 0, hits = 0, wrong = 0, last = -1, sinceFoe = 0, slow = 1; const live = [], fx = [], bg = field(T, 0.2);   // slow: extra time for a mouse or trackpad, which is far slower than a thumb
+    let next = 0, hits = 0, wrong = 0, last = -1, sinceFoe = 0, slow = 1, far = 1; const live = [], fx = [], bg = field(T, 0.2);   // slow: extra time for a mouse or trackpad, which is far slower than a thumb
     const R = runOf(T, o, done, () => ({ hits, wrong }));
+    // What each level brings in, on top of everything getting quicker.
+    const NEW = { 1: 'THEY SPREAD OUT', 2: 'WATCH FOR FAKES', 3: 'TWO AT ONCE', 4: 'THEY BACK UP' };
     // Three rows going back. A wide screen gets more bunkers: 6 on a phone, up to 15 on a computer.
-    const spots = () => { const W = T.W, H = T.H, cols = W < 600 ? 2 : clamp(Math.round(W / 300), 3, 5), out = []; for (let r = 0; r < 3; r++) { const z = [0.7, 0.85, 1][r], s = Math.min(W / cols * 0.42, H * 0.17) * z, wide = cols === 2 ? 0.46 : (0.84 + r * 0.03) * (cols - 1) / cols; for (let c = 0; c < cols; c++) out.push({ x: W * (0.5 + (c / (cols - 1) - 0.5) * wide + (r % 2 ? 0.02 : -0.02)), y: H * [0.42, 0.67, 0.95][r], s, k: KINDS[(r * 2 + c) % 5], col: VINYL[(r + c * 2) % 5] }); } return out; };
-    const at = (m, S, t) => { const p = S[m.i], q = m.gone ? Math.min(1, (m.goneAt + 420 - t) / 160) : Math.min(t - m.t, m.end - t) / 120, f = clamp(q, 0, 1), h = p.s * 1.42; return { x: p.x + m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h, f }; };
-    const person = (m, S, t) => { const a = at(m, S, t), lean = m.side * 0.1 * a.f; if (m.foe) player(ctx, a.x, a.y, a.h, o.them, m.side < 0, lean); else lady(ctx, a.x, a.y, a.h, m.v, m.side < 0, lean * 0.5); return a; };
+    const spots = () => { const W = T.W, H = T.H, cols = W < 600 ? 2 : clamp(Math.round(W / 300), 3, 5), out = []; for (let r = 0; r < 3; r++) { const z = [0.7, 0.85, 1][r], s = Math.min(W / cols * 0.42, H * 0.17) * z * far, wide = cols === 2 ? 0.46 : (0.84 + r * 0.03) * (cols - 1) / cols; for (let c = 0; c < cols; c++) out.push({ x: W * (0.5 + (c / (cols - 1) - 0.5) * wide + (r % 2 ? 0.02 : -0.02)), y: H * [0.42, 0.67, 0.95][r], s, k: KINDS[(r * 2 + c) % 5], col: VINYL[(r + c * 2) % 5] }); } return out; };
+    const at = (m, S, t) => { const p = S[m.i]; if (!m.gone && t < m.t) { const f = 0.5 * Math.sin(Math.PI * clamp(1 - (m.t - t) / m.fake, 0, 1)); return { x: p.x - m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h: p.s * 1.42, f, side: -m.side }; }      // the fake: a peek out of the wrong side
+      const q = m.gone ? Math.min(1, (m.goneAt + 420 - t) / 160) : Math.min(t - m.t, m.end - t) / 120, f = clamp(q, 0, 1), h = p.s * 1.42; return { x: p.x + m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h, f, side: m.side }; };
+    const person = (m, S, t) => { const a = at(m, S, t), lean = a.side * 0.1 * a.f; if (m.foe) player(ctx, a.x, a.y, a.h, o.them, a.side < 0, lean); else lady(ctx, a.x, a.y, a.h, m.v, a.side < 0, lean * 0.5); return a; };
     T.c.style.cursor = 'crosshair';
     T.c.addEventListener('pointerdown', e => {
       const [x, y] = T.at(e), t = T.clock();
@@ -152,19 +175,23 @@
       const seen = (m, px, py) => { const row = Math.floor(m.i / cols), on = fn => touches(ctx, px, py, T.dpr, fn); return on(() => person(m, S, t)) && !S.some((p, i) => Math.floor(i / cols) >= row && on(() => bunker(ctx, p.x, p.y, p.s, p.k, p.col))); };
       const up = live.filter(m => !m.gone && t <= m.end).sort((a, b) => b.i - a.i);
       let best = null; for (const n of near) { best = up.find(m => seen(m, x + n[0], y + n[1])); if (best) break; }
-      if (!best) { fx.push({ x, y, t, k: 'miss' }); return; }
-      { const a = at(best, S, t); best.hx = x - a.x; best.hy = y - a.y; } best.gone = true; best.goneAt = t;
-      if (best.foe) { hits++; best.hit = 1; R.part += 1 / PER; if (R.part > 0.999) R.up(false); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
+      if (!best) { snd(o, 'wide'); fx.push({ x, y, t, k: 'miss' }); return; }
+      { const a = at(best, S, t); best.hx = x - a.x; best.hy = y - a.y; best.side = a.side; } best.gone = true; best.goneAt = t;
+      if (best.foe) { hits++; best.hit = 1; R.good(); R.part += 1 / PER; if (R.part > 0.999) R.up(false, NEW[R.lv + 1]); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
     });
     T.loop(() => {
+      far += ((R.lv < 4 ? 1 : Math.max(0.64, 1 - 0.06 * (R.lv - 3))) - far) * 0.04;
       const W = T.W, H = T.H, t = T.clock(), S = spots(), L = R.prog();
       bg();
       if (R.st === 'play') {
         if (t >= next) {
-          const free = S.map((_, i) => i).filter(i => i !== last && !live.some(m => m.i === i));
-          if (free.length) { const i = free[Math.floor(Math.random() * free.length)], foe = sinceFoe >= 2 || Math.random() > Math.min(0.36, 0.2 + L * 0.02); sinceFoe = foe ? 0 : sinceFoe + 1; last = i;
-            live.push({ i, side: Math.random() < 0.5 ? -1 : 1, foe, v: Math.floor(Math.random() * 16), t, end: t + 1750 * Math.pow(0.92, L) * slow }); }
-          next = t + 1080 * Math.pow(0.93, L) * (1 + (slow - 1) * 0.6);
+          const pop = alone => {
+            let free = S.map((_, i) => i).filter(i => i !== last && !live.some(m => m.i === i)); if (!free.length) return;
+            if (R.lv >= 1 && last >= 0 && Math.random() < 0.75) { const d = i => Math.hypot(S[i].x - S[last].x, S[i].y - S[last].y); free = free.sort((a, b) => d(b) - d(a)).slice(0, Math.ceil(free.length / 2)); }      // the far half: you have to bring your aim back across
+            const i = free[Math.floor(Math.random() * free.length)], foe = sinceFoe >= 2 || Math.random() > Math.min(0.36, 0.2 + L * 0.02), fake = R.lv >= 2 && alone && Math.random() < Math.min(0.4, 0.14 + R.lv * 0.04) ? 420 * slow : 0; sinceFoe = foe ? 0 : sinceFoe + 1; last = i;
+            live.push({ i, side: Math.random() < 0.5 ? -1 : 1, foe, v: Math.floor(Math.random() * 16), fake, t: t + fake, end: t + fake + 1750 * Math.pow(0.92, L) * slow }); };
+          const two = R.lv >= 3 && Math.random() < Math.min(0.4, 0.1 + R.lv * 0.035); pop(!two); if (two) pop(false);
+          next = t + 1080 * Math.pow(0.93, L) * (1 + (slow - 1) * 0.6) * (two ? 1.5 : 1);
         }
         live.forEach(m => { if (m.foe && !m.gone && t >= m.end) { const p = S[m.i]; m.gone = true; m.goneAt = -9999; fx.push({ x: p.x + m.side * p.s * 0.7, y: p.y - p.s * 0.7, t, k: 'away' }); R.miss(); } });
       }
@@ -201,14 +228,14 @@
       let hit = -1, bd = 1; pads().forEach((p, i) => { const d = Math.hypot((p.x - x) / (p.s * 0.95), (p.y - p.s * 0.45 - y) / (p.s * 0.95)); if (d < bd) { bd = d; hit = i; } });
       if (hit < 0) return;
       if (hit !== seq[inp]) return bad(hit);
-      inp++; tIn = t; flash = { i: hit, t, ok: 1 }; go(hit, t, 170); trail.push(hit); R.part = inp / seq.length;
+      inp++; tIn = t; flash = { i: hit, t, ok: 1 }; go(hit, t, 170); trail.push(hit); R.good(hit); R.part = inp / seq.length;
       if (inp >= seq.length) { best = seq.length; R.up(false); again(1000); }
     });
     T.loop(() => {
       const W = T.W, H = T.H, t = T.clock(), P = pads(); let lit = -1;
       bg();
       if (R.st === 'play') {
-        if (phase === 'show' && t >= tShow) { const i = Math.floor((t - tShow) / step()); if (i >= seq.length) { phase = 'in'; tIn = t; } else { if (i !== R.shown) { R.shown = i; go(seq[i], t, step() * 0.4); } if ((t - tShow) % step() < step() * 0.76) lit = seq[i]; } }
+        if (phase === 'show' && t >= tShow) { const i = Math.floor((t - tShow) / step()); if (i >= seq.length) { phase = 'in'; tIn = t; } else { if (i !== R.shown) { R.shown = i; snd(o, 'pad', seq[i]); go(seq[i], t, step() * 0.4); } if ((t - tShow) % step() < step() * 0.76) lit = seq[i]; } }
         else if (phase === 'in' && t - tIn > 6000) bad(seq[inp]);
         else if (phase === 'wait' && t >= goAt) { R.part = 0; call(); }
       }
@@ -225,56 +252,71 @@
     return T;
   }
 
-  /* ---- 3. Rhythm run: paint comes down three lanes. Tap as it crosses the line; hold the long ones. Faster each level. ---- */
+  /* ---- 3. Rhythm run: paint comes down the rows. Tap as it crosses the line, hold the long ones, leave the black ones.
+     One row to start, then two, three and four. Faster each level. ---- */
   function rhythm(host, o, done) {
-    const T = stage(host), ctx = T.ctx, OK = 210, GOOD = 115, PER = 14;      // notes to a level
-    let t0 = 0, got = 0, nt = 1600, lane = 1, lead = 1450; const notes = [], held = {}, pop = [], shut = [0, 0, 0];
+    const T = stage(host), ctx = T.ctx, PER = 14;      // notes to a level
+    let t0 = 0, got = 0, nt = 1600, lane = 0, lead = 1450, N = 1, Nf = 1, sinceBad = 0; const notes = [], held = {}, pop = [], shut = [0, 0, 0, 0];
     const R = runOf(T, o, done, () => ({ got }));
+    const rowsAt = lv => lv >= 5 ? 4 : lv >= 3 ? 3 : lv >= 1 ? 2 : 1, BADFROM = 2;
+    const pace = () => 580 * Math.pow(0.92, R.prog());
+    // How far off the line still counts. It closes up with the pace: a fixed window let anyone mash through the fast levels.
+    const OK = () => clamp(pace() * 0.6, 90, 210);
     // The next stretch is written as you go, at the pace of the level you are on.
-    const write = t => { while (nt < t + 2200) { const L = R.prog(), gap = 580 * Math.pow(0.92, L); let l; do { l = Math.floor(Math.random() * 3); } while (l === lane && Math.random() < 0.6); lane = l;
-      if (Math.random() < 0.22) { const len = (650 + Math.random() * 400) * Math.pow(0.97, L); notes.push({ t: nt, l, len }); nt += len + Math.max(170, gap * 0.8); } else { notes.push({ t: nt, l, len: 0 }); nt += gap; } } };
-    const laneX = l => T.W / 2 + (l - 1) * Math.min(T.W * 0.3, 190), lineY = () => T.H * 0.8, rad = () => Math.min(T.W * 0.085, 34);
-    const laneAt = x => clamp(Math.round((x - T.W / 2) / Math.min(T.W * 0.3, 190)) + 1, 0, 2);
-    const time = () => T.clock() - t0, good = () => { got++; R.part += 1 / PER; if (R.part > 0.999) R.up(true); };
+    const write = t => { while (nt < t + 2200) { const gap = pace(), was = lane; if (N > 1) do { lane = Math.floor(Math.random() * N); } while (lane === was && Math.random() < 0.6); const l = lane;
+      if (R.lv >= BADFROM && sinceBad > 2 && Math.random() < Math.min(0.3, 0.12 + R.lv * 0.015)) { notes.push({ t: nt, l, len: 0, bad: 1 }); nt += Math.max(gap, 200); sinceBad = 0; continue; }
+      sinceBad++;
+      if (Math.random() < 0.22) { const len = (650 + Math.random() * 400) * Math.pow(0.97, R.prog()); notes.push({ t: nt, l, len }); nt += len + Math.max(N === 1 ? 380 : 170, gap * 0.8); } else { notes.push({ t: nt, l, len: 0 }); nt += gap; } } };
+    const space = () => Math.min(T.W * 0.94 / Math.max(3.1, Nf), 170), laneX = l => T.W / 2 + (l - (Nf - 1) / 2) * space(), lineY = () => T.H * 0.8, rad = () => Math.min(T.W * 0.085, 34);
+    const laneAt = x => clamp(Math.round((x - T.W / 2) / space() + (Nf - 1) / 2), 0, N - 1);
+    const time = () => T.clock() - t0;
+    const good = () => { got++; R.good(); R.part += 1 / PER; if (R.part <= 0.999) return; const more = rowsAt(R.lv + 1) > N; R.up(true, more ? rowsAt(R.lv + 1) + ' ROWS' : R.lv + 1 === BADFROM ? 'LEAVE THE BLACK ONES' : '');
+      // A new row: what was coming is cleared and there is a breath before the next paint.
+      if (more || R.lv === BADFROM) { N = rowsAt(R.lv); for (let i = notes.length - 1; i >= 0; i--) if (!notes[i].j) notes.splice(i, 1); nt = time() + 2100; } };
     const press = (l, id) => {
       if (R.st === 'ready') { R.st = 'play'; t0 = T.clock(); return; }
       if (R.st !== 'play' || held[id]) return;
       const t = time(); if (t < shut[l]) return;
-      let best = null, bd = OK; notes.forEach(n => { if (n.l !== l || n.j) return; const d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } });
-      if (!best) { pop.push({ l, t, k: 0 }); shut[l] = t + 300; return; }      // a wild tap shuts the lane for a moment, so mashing does not work
-      best.j = 1; if (best.len) held[id] = best; else good();
-      pop.push({ l, t, k: bd <= GOOD ? 1 : 0.6 });
+      let best = null, bd = OK(); notes.forEach(n => { if (n.l !== l || n.j) return; const d = Math.abs(n.t - t) * (n.bad ? 1.6 : 1); if (d < bd) { bd = d; best = n; } });
+      if (!best) { snd(o, 'wide'); pop.push({ l, t, k: 0 }); shut[l] = t + 300; return; }      // a wild tap shuts the lane for a moment, so mashing does not work
+      best.j = 1; if (best.bad) { best.boom = 1; pop.push({ l, t, k: 0 }); R.miss(); return; }
+      if (best.len) { held[id] = best; snd(o, 'hit', R.run); } else good();
+      pop.push({ l, t, k: bd <= OK() * 0.55 ? 1 : 0.6 });
     };
     const lift = id => { const n = held[id]; if (!n) return; delete held[id]; if (R.st !== 'play') return; const t = time(), f = (Math.min(t, n.t + n.len) - n.t) / n.len; n.endAt = t; if (f >= 0.7) good(); else { pop.push({ l: n.l, t, k: 0 }); R.miss(); } };
     T.c.addEventListener('pointerdown', e => { try { T.c.setPointerCapture(e.pointerId); } catch (x) { /* not needed */ } press(laneAt(T.at(e)[0]), e.pointerId); });
     ['pointerup', 'pointercancel'].forEach(k => T.c.addEventListener(k, e => lift(e.pointerId)));
-    const KEYS = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, arrowleft: 0, arrowdown: 1, arrowright: 2, '1': 0, '2': 1, '3': 2 };
-    const kd = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l == null || e.repeat) return; e.preventDefault(); press(l, 'k' + l); };
-    const ku = e => { const l = KEYS[String(e.key).toLowerCase()]; if (l != null) lift('k' + l); };
+    // Keys: A S D F, J K L ; or the arrows, as many as there are rows. With one row any of them will do.
+    const SETS = ['asdf', 'jkl;', '1234'], ARR = { 2: ['left', 'right'], 3: ['left', 'down', 'right'], 4: ['left', 'down', 'up', 'right'] };
+    const keyRow = k => { let l = -1; if (k.startsWith('arrow')) l = N === 1 ? 0 : ARR[N].indexOf(k.slice(5)); else if (k === ' ') l = N === 1 ? 0 : -1; else if (k.length === 1) SETS.forEach(q => { const i = q.indexOf(k); if (i >= 0) l = N === 1 ? 0 : i < N ? i : -1; }); return l; };
+    const keyed = !!(window.matchMedia && window.matchMedia('(pointer:fine)').matches);
+    const kd = e => { const k = String(e.key).toLowerCase(), l = keyRow(k); if (l < 0) return; e.preventDefault(); if (e.repeat) return; wake(); press(l, 'k' + k); };
+    const ku = e => lift('k' + String(e.key).toLowerCase());
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     const stop0 = T.stop; T.stop = () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); stop0(); };
     T.loop(() => {
-      const W = T.W, H = T.H, on = R.st === 'play', t = R.st === 'ready' ? 0 : time(), ly = lineY(), r = rad(), lw = laneX(1) - laneX(0);
+      const W = T.W, H = T.H, on = R.st === 'play', t = R.st === 'ready' ? 0 : time(), ly = lineY(), r = rad(); Nf += (N - Nf) * 0.08; if (Math.abs(N - Nf) < 0.01) Nf = N; const lw = space();
       lead += (1450 * Math.pow(0.95, R.lv) - lead) * 0.02; const px = (ly - 20) / lead;
       ctx.fillStyle = '#1b2026'; ctx.fillRect(0, 0, W, H);
-      for (let l = 0; l < 3; l++) { ctx.fillStyle = l % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)'; ctx.fillRect(laneX(l) - lw / 2, 0, lw, H); }
-      ctx.fillStyle = 'rgba(242,183,5,.9)'; ctx.fillRect(laneX(0) - lw / 2, ly - 3, lw * 2 + laneX(2) - laneX(1), 6);
-      for (let l = 0; l < 3; l++) { const down = Object.keys(held).some(id => held[id].l === l); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.fillStyle = down ? o.you : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(laneX(l), ly, r * 1.15, 0, 7); ctx.fill(); ctx.stroke(); }
+      for (let l = 0; l < N; l++) { ctx.fillStyle = l % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)'; ctx.fillRect(laneX(l) - lw / 2, 0, lw, H); }
+      ctx.fillStyle = 'rgba(242,183,5,.9)'; ctx.fillRect(laneX(0) - lw / 2, ly - 3, lw * N, 6);
+      for (let l = 0; l < N; l++) { const down = Object.keys(held).some(id => held[id].l === l); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.fillStyle = down ? o.you : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(laneX(l), ly, r * 1.15, 0, 7); ctx.fill(); ctx.stroke(); if (keyed && N > 1) { ctx.fillStyle = 'rgba(255,255,255,.6)'; font(ctx, 16, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ASDF'[l], laneX(l), ly + r * 1.15 + 18); } }
       if (on) {
         write(t);
         Object.keys(held).forEach(id => { const n = held[id]; if (t >= n.t + n.len) { n.endAt = t; delete held[id]; good(); } });
-        notes.forEach(n => { if (!n.j && t > n.t + OK) { n.j = 1; n.lost = 1; if (n.len) n.endAt = t; pop.push({ l: n.l, t, k: 0 }); R.miss(); } });
+        notes.forEach(n => { if (!n.j && t > n.t + OK()) { n.j = 1; if (n.bad) return; n.lost = 1; if (n.len) n.endAt = t; pop.push({ l: n.l, t, k: 0 }); R.miss(); } });
         while (notes.length && notes[0].j && notes[0].t + notes[0].len < t - 900) notes.shift();
         while (pop.length && t - pop[0].t > 500) pop.shift();
       }
       notes.forEach(n => {
         const y = ly - (n.t - t) * px, x = laneX(n.l);
         if (n.len && n.endAt == null) { const y2 = ly - (n.t + n.len - t) * px, top = Math.min(y2, ly), bot = n.j ? ly : y; if (bot > -20 && top < H && bot > top) { ctx.fillStyle = n.j ? o.you : 'rgba(255,255,255,.55)'; ctx.fillRect(x - r * 0.42, top, r * 0.84, bot - top); ctx.beginPath(); ctx.arc(x, top, r * 0.42, 0, 7); ctx.fill(); } }
+        if (n.bad) { if (n.boom || y < -r || y > H + r) return; ctx.fillStyle = '#07090b'; ctx.strokeStyle = '#ff3b2e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); const q = r * 0.42; ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); return; }
         if ((n.j && !n.lost) || y < -r || y > H + r) return;
         ctx.fillStyle = n.lost ? 'rgba(255,255,255,.25)' : o.you; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
       });
       pop.forEach(p => { const a = 1 - (t - p.t) / 350; if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = p.k === 1 ? '#7CFC8A' : p.k ? GOLD : '#ff6b5e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(laneX(p.l), ly, r * (1.2 + (1 - a) * 0.9), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; });
-      if (R.st === 'ready') { title(ctx, W, H, 'RHYTHM RUN', 'Tap on the line. Hold the long ones.'); startHint(ctx, W, H, '  ·  keys A S D'); } else R.hud();
+      if (R.st === 'ready') { title(ctx, W, H, 'RHYTHM RUN', 'Tap on the line. Hold the long ones.'); startHint(ctx, W, H, keyed ? '  ·  keys A S D F' : ''); } else R.hud();
     });
     return T;
   }

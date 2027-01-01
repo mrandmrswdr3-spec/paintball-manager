@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="165">
+<meta name="build" content="167">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -98,7 +98,13 @@ h3{font:700 17px/1.2 var(--body)}
 .pcard.t2{border:7px solid var(--gold)}
 .pcard.t3{border:9px solid var(--gold);box-shadow:0 0 0 3px #14171a,0 0 0 6px var(--gold),0 8px 0 rgba(0,0,0,.25)}
 .pc-art{position:relative;height:176px;border-radius:10px;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;border:2.5px solid var(--ink)}
-.pc-art svg{height:160px;width:auto;display:block}
+.pc-art svg,.pc-art .fig3{height:172px!important;width:auto!important;aspect-ratio:60/92;display:block}
+.sqr[hidden]{display:none}
+.figf{display:block;position:relative;flex:none;pointer-events:none}.figf img{position:absolute;height:112%;width:auto;aspect-ratio:1;top:-11.2%;left:50%;margin-left:0;transform:translateX(-42%);max-width:none}
+.sqfield.r3.many{height:560px}.sqfield.r3.many .sqflag{min-width:18px;height:18px;font-size:10px;line-height:14px;top:2px;right:2px}.sqfield.r3.many .sqr{max-width:none;white-space:nowrap;font-size:10.5px}
+.sqfield.r3 .sqn,.sqfield.r3 .sqr{box-shadow:0 1px 4px rgba(0,0,0,.45)}.sqfield.r3 .sqp.on{background:rgba(242,183,5,.35)}
+.sqbench{background:linear-gradient(#39424a,#1b2025)}.sqnote{background:#14171a!important;padding-bottom:8px!important}
+.fig3{display:block;flex:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
 .pc-team{position:absolute;left:10px;top:8px;font:700 13px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.5);max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pc-tier{position:absolute;left:10px;top:28px;padding:3px 7px;border-radius:999px;background:#fff;color:var(--ink);font:700 11.5px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase}
 .retwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.retcard{border:4px solid var(--gold);border-radius:12px;background:#fff;overflow:hidden;display:grid;gap:2px;text-align:center;padding-bottom:8px}.retcard small{font-size:14px;line-height:1.15}.retcard b{line-height:1.1;margin-top:5px}.retart{display:grid;place-items:end center;padding-top:6px}
@@ -260,7 +266,7 @@ body:not(.desk) .gearseg button{font-size:14px;letter-spacing:.02em;padding:10px
 .cstep.done{background:#e8e3d3;color:#333;border-color:#cfc8b4}
 .cstep.at{background:var(--ink);color:#fff;border-color:var(--ink)}
 .squad{flex:none;border:2.5px solid var(--ink);border-radius:14px;overflow:hidden;background:#14171a}
-.sqfield{position:relative;height:420px;background:#2a8444;border-bottom:3px solid #f4efe2}
+.sqfield{position:relative;height:460px;background:#3f7f3a center/100% 100% no-repeat;border-bottom:3px solid #f4efe2}
 .sqart{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sqnote{background:#14171a;color:#c9ced3;font-size:13px;padding:8px 12px 0}
 .sqhome{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-family:"Bungee",sans-serif;font-weight:400;font-size:24px;letter-spacing:.06em;text-transform:uppercase;color:#fff;opacity:.5;white-space:nowrap;overflow:hidden;pointer-events:none}
@@ -770,12 +776,12 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798817304"></script>
-<script src="advice.js?v=1798817304"></script>
-<script src="storage.js?v=1798817304"></script>
-<script src="cloud.js?v=1798817304"></script>
-<script src="practice.js?v=1798817304"></script>
-<script src="live.js?v=1798817304"></script>
-<script src="game.js?v=1798817304"></script>
+<script src="engine.js?v=1798819617"></script>
+<script src="advice.js?v=1798819617"></script>
+<script src="storage.js?v=1798819617"></script>
+<script src="cloud.js?v=1798819617"></script>
+<script src="practice.js?v=1798819617"></script>
+<script src="live.js?v=1798819617"></script>
+<script src="game.js?v=1798819617"></script>
 </body>
 </html>
