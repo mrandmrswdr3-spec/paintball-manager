@@ -12,7 +12,7 @@ BOT="""(k)=>{const c=document.querySelector('canvas'),ev=(t,x,y,id)=>{const r=c.
  window.bot=setInterval(()=>{const t=D.T.clock();if(D.R.lv!==lv){lv=D.R.lv;log.push([lv+1,Math.round(t/1000)])}
   if(k==='tg'){const m=D.live.find(m=>m.foe&&!m.gone&&t-m.t>380);if(m){const a=D.at(m,D.spots(),t);ev('pointerdown',a.x,a.y-a.h*.5)}}
   if(k==='call'&&D.phase==='in'&&!(window.n=(window.n||0)+1)%8===0){const p=D.pads()[D.seq[D.inp]];ev('pointerdown',p.x,p.y-p.s*.4)}
-  if(k==='beat'){const q=D.time();if(holding){if(q>holding.t+holding.len+30){ev('pointerup',9,9,7);holding=null}}else{const n=D.notes.find(n=>!n.j&&q>=n.t-20);if(n){ev('pointerdown',D.laneX(n.l),D.lineY(),7);if(n.len)holding=n;else ev('pointerup',9,9,7)}}}},15)}"""
+  if(k==='beat'){const q=D.time();if(holding){if(q>holding.t+holding.len+30){ev('pointerup',9,9,7);holding=null}}else{const n=D.notes.find(n=>!n.j&&!n.bad&&q>=n.t-20);if(n){ev('pointerdown',D.laneX(n.l),D.lineY(),7);if(n.len)holding=n;else ev('pointerup',9,9,7)}}}},15)}"""
 BOT=BOT.replace("!(window.n=(window.n||0)+1)%8===0","(window.n=(window.n||0)+1)%12===0")
 async def main():
     srv=subprocess.Popen([sys.executable,'-m','http.server','8792','--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

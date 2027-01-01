@@ -17,7 +17,9 @@ function clouds() {
 const grime = (g, x, y, w, h, a, scale) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; const s = 256 * (scale || 1); for (let j = y; j < y + h; j += s) for (let i = x; i < x + w; i += s) g.drawImage(clouds(), i, j, s, s); g.restore(); };
 const fade = (g, x, y, w, h, c0, c1) => { const k = g.createLinearGradient(0, y, 0, y + h); k.addColorStop(0, c0); k.addColorStop(1, c1); g.fillStyle = k; g.fillRect(x, y, w, h); };
 const line = (g, x0, y0, x1, y1, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-const specks = (g, x, y, w, h, n, r, a) => { for (let i = 0; i < n; i++) { g.fillStyle = r() < 0.55 ? 'rgba(0,0,0,' + a * r() + ')' : 'rgba(255,255,255,' + a * 0.8 * r() + ')'; const s = 1 + r() * 1.6; g.fillRect(x + r() * w, y + r() * h, s, s); } };
+// Grit: the strengths are rounded to twelve steps and each step is painted in one go, which is much quicker than one fleck at a time.
+const specks = (g, x, y, w, h, n, r, a) => { const B = [[], []]; for (let k = 0; k < 2; k++) for (let i = 0; i < 12; i++) B[k].push([]); for (let i = 0; i < n; i++) { const k = r() < 0.55 ? 0 : 1, b = B[k][Math.floor(r() * 12)], s = 1 + r() * 1.6; b.push(x + r() * w, y + r() * h, s); }
+  B.forEach((K, k) => K.forEach((b, i) => { const q = (i + 0.5) / 12 * a; g.fillStyle = k ? 'rgba(255,255,255,' + q * 0.8 + ')' : 'rgba(0,0,0,' + q + ')'; for (let j = 0; j < b.length; j += 3) g.fillRect(b[j], b[j + 1], b[j + 2], b[j + 2]); })); };
 // One sawn board: its own shade, grain along it, a knot now and then, a lit edge and a dark one, nails at the ends.
 function board(g, x, y, w, h, c, r, nails) {
   const up = h > w, len = up ? h : w, wid = up ? w : h; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = rgb(c, 0.86 + r() * 0.24); g.fillRect(x, y, w, h);
