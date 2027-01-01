@@ -1204,7 +1204,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - NOT in it: rivals do not age; no contracts, quitting or poaching; teams not yet in a league do not age.
 - Tests: `tests/agetest.js`. Pictures: `tests/pictures/ages.py`.
 
-## More world rankings (12/31, on branch `leaderboards`, NOT released)
+## More world rankings (12/31, released in 141)
 - He asked for a leaderboard for each mini-game high score, win ratio and team strength. World on HQ now ranks by Titles, Win %, Strength or Games (Shots, Calls, Rhythm).
 - Win % needs 10 matches to be ranked. CPU teams are not on the mini-game lists: no made-up scores. A mini-game score is 100 a level, so the coach's bonus does not change it. Bests are in `S.best`; runs before this were never kept.
 - Mini-game scores need a database change that has NOT been run. Until then a player sees only his own best. To run in Supabase, after his yes:
