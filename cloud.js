@@ -236,7 +236,9 @@
     async ownerIdeaSet(i, st, rk, rp) { return call('/rest/v1/rpc/owner_idea_set', { method: 'POST', body: { i, st, rk, rp: rp || null } }, await token()); },
     // The owner's report. Comes back null for everyone but the owner's account.
     async ownerReport() { if (!sess) return null; return call('/rest/v1/rpc/owner_report', { method: 'POST', body: {} }, await token()); },
-    async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=50', {}, await token()); },
+    async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=500', {}, await token()); },
+    // Mini-game bests, asked for on their own: a server without those columns still gives the rest of the leaderboard.
+    async scores() { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
     async signOut() {
       const t = sess && sess.at; if (sess) note('out', { why: 'you signed out', who: sess.name }); jset(LOST, null); sess = null; keep();
       if (t) { try { await call('/auth/v1/logout', { method: 'POST' }, t); } catch (e) { /* already gone */ } }
@@ -250,6 +252,7 @@
       if (!sess) return null;
       // This adapter belongs to ONE account. If the account changes under this page (another tab signed in as someone
       // else), it stops, so this page's team is never written into a different account's save.
+      let sent = '';
       const uid = sess.id, mine = tk => { if (!sess || sess.id !== uid) throw new Error('account changed'); return tk; };
       return {
         name: 'your game account',
@@ -260,7 +263,11 @@
         async write(json, meta) {
           await call('/rest/v1/saves?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
             body: { user_id: uid, slot: slotNow(), data: JSON.parse(json), t: meta.t, updated_at: new Date().toISOString() } }, mine(await token()));
-          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: uid, slot: slotNow(), updated_at: new Date().toISOString() }, meta.board) }, mine(await token())); } catch (e) { /* the leaderboard line can wait for the next save */ } }
+          let line = false;
+          if (meta.board) { try { await call('/rest/v1/board?on_conflict=user_id,slot', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: Object.assign({ user_id: uid, slot: slotNow(), updated_at: new Date().toISOString() }, meta.board) }, mine(await token())); line = true; } catch (e) { /* the leaderboard line can wait for the next save */ } }
+          // Mini-game bests go on that line separately, and only when they change. A server without the columns answers 400: leave it until the next visit.
+          const now = meta.scores && JSON.stringify(meta.scores);
+          if (line && now && now !== sent) { try { await call('/rest/v1/board?user_id=eq.' + uid + '&slot=eq.' + slotNow(), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: meta.scores }, mine(await token())); sent = now; } catch (e) { if (e && e.status === 400) sent = now; } }
         },
         // Deleting a team removes its save and its leaderboard line.
         async clear() {
