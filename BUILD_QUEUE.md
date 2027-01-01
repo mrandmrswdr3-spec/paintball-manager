@@ -1315,3 +1315,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - 2. Old West: released in 154. `west3d.js`. Triangles at 5 a side 31k to 63k, 10 a side 55k to 101k: the heaviest map now, so watch it on a phone.
 - 3. Army: released in 156. `army3d.js`. Triangles at 5 a side 22k to 63k, 10 a side 36k to 103k.
 - Left: the other 10.
+
+## Steadier aim after moving (branch `steady-aim`, NOT released: waiting on his yes)
+- His words: "much better. i am hitting less so not sure what happened to over all accuracy."
+- Cause: 150 made running shake the aim 2.1 times (1.6 before) and take 0.35 s to settle after stopping (none before). Stepping out to shoot was hit hardest: 0.05 s after a run, Accuracy 50, 15 m, a still player was hit 75% before 150, 48% in 150 to 156, 67% now. Standing still was never worse.
+- Now (`BALL.run` 0.6, `settle` 0.15 in arena.js): a slow step (under 1.5 m/s) does not shake it. Running at 15 m: 46% before 150, 45% live, 58% now.
+- Likely too, not measured: he learned to aim high when paint landed low, so he may be shooting over people.
+- hard3d style 0, 120 points a level: 44% to 44% wins, no change. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person.

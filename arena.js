@@ -20,7 +20,7 @@ const GRAV = 3, AI_SPEED = 42, RATE = 8, HOPPER = 200;
    is real. DRAG is the share of its speed it loses each metre. The crosshair is sighted in to ZERO metres: up to there the
    paint lands on it, past there it falls away below it. SCAT is how far off line a ball leaves the barrel (radians, at
    Accuracy 0 and how much 99 takes off); CURVE is how hard a ball can bend in the air, which only shows from long range. */
-const BALL = { speed: 85, g: 9.8, drag: 0.022, zero: 20, scat: [0.024, 0.0135], least: 0.004, curve: 4, run: 1.1, settle: 0.35 };
+const BALL = { speed: 85, g: 9.8, drag: 0.022, zero: 20, scat: [0.024, 0.0135], least: 0.004, curve: 4, run: 0.6, settle: 0.15 };
 function sag(d) { let x = 0, y = 0, v = BALL.speed, vy = 0; const h = 0.01; while (x < d) { const q = Math.min(h, (d - x) / v); vy += BALL.g * q; y += vy * q; x += v * q; const k = 1 / (1 + BALL.drag * v * q); v *= k; vy *= k; if (q < 1e-5) break; } return y; }   // how far a ball drops in d metres
 const TUCK = 0.32;                                       // how much of a leaning player stays behind the edge of his bunker, in metres
 const STILL = 4, MOVING = 0.7;                          // how much easier you are to hit than the engine's bunkered player: standing in the open, and on the run
@@ -904,8 +904,8 @@ function human(dt) {
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * spd, tvz = (-cy * f - sy * s) * spd, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
   H.x += H.vx * dt; H.z += H.vz * dt; pushOut(H, R_BODY + 0.04);
-  // shooting. Running shakes your aim, and it takes a moment to settle once you stop (sooner with Accuracy).
-  const mv = clamp(Math.hypot(H.vx, H.vz) / 4, 0, 1); H.shake = mv > H.shake ? mv : Math.max(mv, H.shake - dt / (BALL.settle * (1.4 - 0.8 * clamp(team.pl[G.slot].st.acc || 50, 1, 99) / 99)));
+  // shooting. Running shakes your aim; a slow step does not. It settles almost at once when you stop (sooner with Accuracy), so stepping out to shoot works.
+  const mv = clamp((Math.hypot(H.vx, H.vz) - 1.5) / 2.5, 0, 1); H.shake = mv > H.shake ? mv : Math.max(mv, H.shake - dt / (BALL.settle * (1.4 - 0.8 * clamp(team.pl[G.slot].st.acc || 50, 1, 99) / 99)));
   H.cool -= dt;
   const cp = Math.cos(H.pitch), dir = tmpA.set(-sy * cp, Math.sin(H.pitch), -cy * cp);
   // An opponent who is watching you does not stand there while you line him up: hold the crosshair on him too long and he ducks.
