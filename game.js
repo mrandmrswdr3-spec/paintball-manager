@@ -583,8 +583,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 169, t: 'Quicker to start', d: 'New players tap Play and they are in a match. Naming the team and signing in come later. Signing back in with Google is quicker, and a grown-up says yes to online play once for each team, not on every device.' },
-    { v: 169, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
+    { v: 170, t: 'Quicker to start', d: 'New players tap Play and they are in a match. Naming the team and signing in come later. Signing back in with Google is quicker, and a grown-up says yes to online play once for each team, not on every device.' },
+    { v: 170, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
+    { v: 169, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
     { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
     { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
     { v: 166, t: 'Your real team, on a real field', d: 'The Team page shows your players the way they look in the 3D match, in your uniform, standing on your own field. Upgrade Home turf and the seating at the Complex and watch it change.' },
@@ -730,9 +731,14 @@
   }
   /* ---------- What the game keeps. Play-time counting starts off; the switch is on the Account screen (1/1: no wall before the first match) ---------- */
   const OK_KEY = 'paintball-manager-ok', OK_V = 2;
-  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
+  // Some browsers keep nothing (private window, blocked cookies, some in-app browsers). The answer is then held for this
+  // visit only. Before this, both buttons redrew the same screen and nobody could get in.
+  let okMem = null;
+  const keeps = (() => { try { const k = 'paintball-manager-try'; localStorage.setItem(k, '1'); const y = localStorage.getItem(k) === '1'; localStorage.removeItem(k); return y; } catch (e) { return false; } })();
+  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : okMem; } catch (e) { return okMem; } }
   function setConsent(track) {
     const c = { v: OK_V, t: new Date().toISOString(), track: !!track };
+    okMem = keeps ? null : c;
     try { localStorage.setItem(OK_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
     if (!c.track) { try { localStorage.removeItem('paintball-manager-dev'); } catch (e) { /* ignore */ } }   // no counting, no device id
     if (S) { S.ok = c; save(); }
@@ -1331,13 +1337,14 @@
       <img class="startpic" src="img/hq-field.jpg" alt="">
       <button class="btn go wide startbtn" data-act="start" ${wait ? 'disabled' : ''}>${wait ? 'Checking for a saved team…' : 'Play'}</button>
       <div style="text-align:center"><b>Free. No ads. No sign-up.</b></div>
+      ${keeps ? '' : '<div class="card" id="nokeep" style="border-color:var(--bad)"><div><b>This browser is not saving.</b> You can play, but your team will be gone when you close it. To keep it, open the link in Safari or Chrome, not a private window.</div></div>'}
       ${otherTeams()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
       ${cloud.state === 'on' ? `<div class="card soft"><div>Signed in as <b>${esc(cloud.remote.name)}</b>. No team is saved there yet, so tap Play. If you played before without signing in, sign out to find that team.</div></div>` : ''}
       ${have ? acctCard() + `<div class="card soft"><button class="btn small ghost" data-act="load-open" style="align-self:flex-start">${ui.loadOpen ? 'Close' : 'Load a save code'}</button>
         ${ui.loadOpen ? `<label for="load-code">Paste a save code<textarea id="load-code" rows="4" placeholder="PB1.…">${esc(ui.loadText)}</textarea></label>${ui.loadErr ? '<div style="color:var(--bad)">' + esc(ui.loadErr) + '</div>' : ''}<button class="btn small" data-act="load-go" style="align-self:flex-start">Load this team</button>` : ''}</div>`
         : '<button class="btn wide" data-act="have-team">I already have a team</button>'}
-      <div class="muted" style="text-align:center">Your team is saved on this device. Under 13? Show a parent the <a href="privacy.html" style="color:inherit;font-weight:700">privacy page</a>.</div>`;
+      <div class="muted" style="text-align:center">${keeps ? 'Your team is saved on this device. ' : ''}Under 13? Show a parent the <a href="privacy.html" style="color:inherit;font-weight:700">privacy page</a>.</div>`;
   }
   // The baby steps, one at a time over HQ. Later puts a step off for a while; neither ever stops him playing.
   const NAME_AT = 2, SAVE_AT = 4;
@@ -1491,7 +1498,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798820615'), import('./shoe3d.js?v=1798820615'), import('./mask3d.js?v=1798820615'), import('./uni3d.js?v=1798820615')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798821988'), import('./shoe3d.js?v=1798821988'), import('./mask3d.js?v=1798821988'), import('./uni3d.js?v=1798821988')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1573,7 +1580,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798820615'), import('./stadium.js?v=1798820615'), import('./rooms.js?v=1798820615')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798821988'), import('./stadium.js?v=1798821988'), import('./rooms.js?v=1798821988')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2262,7 +2269,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798820615'), import('./field3d.js?v=1798820615'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798821988'), import('./field3d.js?v=1798821988'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);
@@ -3722,7 +3729,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     deskOn = deskWide() && !!S && !match && !S.ob && !ui.handed && !(ui.tour >= 0);
     document.body.classList.toggle('desk', deskOn); view.setAttribute('data-dtab', deskOn ? ((tab === 'team' && ui.player) || tab === 'fin' || (tab === 'hq' && ui.room) || (tab === 'events' && S.tour) ? 'page' : tab) : '');
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
-    if (S && !consent()) { try { localStorage.setItem(OK_KEY, JSON.stringify({ v: OK_V, t: new Date().toISOString(), track: false })); } catch (e) { /* ignore */ } }      // a team that came from an account or a code: counting starts off here too
+    if (S && !consent()) { const c = { v: OK_V, t: new Date().toISOString(), track: false }; okMem = keeps ? null : c; try { localStorage.setItem(OK_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ } }      // a team that came from an account or a code: counting starts off here too
     PB.setSeason(S ? S.season || 1 : 1);
     if (S && !S.lg && !S.ob && !CLASSIC && S.trophies && S.trophies[0] > 0) { lgStart(1); ui.lgNew = 1; S.t = Date.now(); saveLocal(); cloudPush(); }   // a team from before seasons existed joins the league now
     useNote(); useClock();
