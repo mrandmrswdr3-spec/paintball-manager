@@ -5,7 +5,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
 (async()=>{
  const w=mk(),d=w.document;const click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};const S=()=>JSON.parse(w.localStorage.getItem(KEY));
  const box=()=>{const t=d.querySelector('#tour');return t.hidden?'(none)':t.querySelector('b').textContent+' ['+d.querySelectorAll('.tour-hl').length+' lit]'};
- await sleep(30);d.querySelector('#team-name').value='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');await sleep(20);
+ await sleep(30);d.defaultView.__team='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');await sleep(20);
  const steps=[];for(let i=0;i<4;i++){steps.push(box());if(i<3)click('[data-act=tour-next]')}
  console.log('first-week lesson:',steps.join(' > '));
  console.log('week 1 has no savings goal:',!d.querySelector('.goal'),'| no want chips on main page:',!d.querySelector('.wantline'));

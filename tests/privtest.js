@@ -8,17 +8,14 @@ function boot(agreed){const errs=[];const dom=new JSDOM(html,{virtualConsole:new
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent};}
 const tips=g=>{for(let i=0;i<8;i++)['[data-act=tip-ok]','[data-act=toast-ok]','[data-act=tour-skip]','[data-act=news-ok]','[data-act=pop-ok]'].forEach(s=>{if(g.has(s))g.click(s)})};
 
-// 1. The first screen on a new device: the summary, the two equal buttons, and a link to the full policy.
+// 1. The first screen on a new device: a Play button, the policy one tap away, and nothing counted.
 let g=boot(null);
-ok(/Before you/.test(g.text())&&g.has('[data-act=ok-yes]')&&g.has('[data-act=ok-notrack]'),'a new device is asked before anything else');
 let a=g.d.querySelector('#view a[href="privacy.html"]');
-ok(a&&/full privacy policy/i.test(a.textContent),'the first screen links to the full privacy policy');
-ok(!g.w.localStorage.getItem('paintball-manager-dev'),'no device number before the answer');
-g.click('[data-act=ok-notrack]');
-ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-ok')).track===false&&!g.w.localStorage.getItem('paintball-manager-dev'),'No thanks: counting is off and there is no device number');
+ok(a&&g.has('[data-act=start]')&&/Show a parent/.test(g.text()),'the first screen links to the privacy policy');
+ok(!g.w.localStorage.getItem('paintball-manager-dev')&&!g.w.localStorage.getItem('paintball-manager-ok'),'nothing is counted and there is no device number');
 
 // 2. The Account screen: the policy link sits with the privacy switch.
-g.d.querySelector('#team-name').value='Readers';g.click('[data-act=start]');
+g.d.defaultView.__team='Readers';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)}); tips(g);
 g.click('#me');
 a=g.d.querySelector('#view a[href="privacy.html"]');

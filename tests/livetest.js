@@ -21,7 +21,7 @@ async function boot(id,save,more={}){const errs=[];let went='';
     w.matchMedia=()=>({matches:false});w.addEventListener('error',e=>errs.push(e.message));w.HTMLMediaElement.prototype.play=()=>Promise.resolve();
     w.fetch=async u=>({ok:true,status:200,json:async()=>/\/board\?/.test(u)&&!/g_tg/.test(u)?rows:[]})}});
   const w=dom.window,d=w.document,click=s=>{const b=d.querySelector(s);if(!b)throw new Error(id+' missing '+s);b.click()};
-  await wait(100);if(!save){d.querySelector('#team-name').value='Mine';click('[data-act=start]');['ob-skip','ob-pick','tour-skip'].forEach(s=>{const b=d.querySelector('[data-act='+s+']');if(b)b.click()})}
+  await wait(100);if(!save){d.defaultView.__team='Mine';click('[data-act=start]');['ob-skip','ob-pick','tour-skip'].forEach(s=>{const b=d.querySelector('[data-act='+s+']');if(b)b.click()})}
   await wait(400);return {w,d,click,errs,went:()=>went,box:()=>{const e=d.querySelector('#livebox');return e&&!e.hidden?e.textContent:''},card:()=>d.querySelector('#chalcard').textContent,S:()=>w.localStorage.getItem(K)}}
 const turnOn=async g=>{g.click('[data-tab=hq]');g.click('.callbar.online');g.click('[data-act=live-flip]');const q=g.box().match(/(\d+) × (\d+)/);g.d.querySelector('#livesum').value=q[1]*q[2];g.click('[data-live=ok]');await wait(250)};
 (async()=>{

@@ -12,7 +12,7 @@
   const GAMES = { dm: ['Death match', 'Tag them all'], ctf: ['Capture the flag', 'Bring their flag home'], vip: ['President', 'Reach the gold zone'] }, SIZES = [3, 5, 7, 10], PICK = 'paintball-manager-live-pick';
   const goodGame = (g, n) => !!GAMES[g] && SIZES.includes(n), what = (g, n) => GAMES[g][0] + ' · ' + n + ' v ' + n;
   const goodCode = c => /^[a-z2-9]{12}$/.test(String(c || ''));
-  let H = { me: () => '', name: () => '', busy: () => false, changed() {} };
+  let H = { me: () => '', name: () => '', busy: () => false, saved: () => false, keep() {}, changed() {} };
   const metas = v => ((v || {}).metas || []).map(x => ({ r: x.phx_ref, busy: !!x.busy }));
   let field = false, hidAt = 0, title = '', ws = null, up = false, as = '', ref = 0, beat = 0, retry = 0, wait = 1000, here = {}, out = null, inn = null;
   const done = new Set();      // asks already answered, so a repeat of the same one does not pop up again
@@ -20,7 +20,7 @@
   const uid = () => H.me().split(':')[0];
   // Every account that went online on this device. It stays that way until somebody taps Go offline (1/1, his ask).
   const accts = () => String(root.localStorage.getItem(SW) || '').split(',').filter(Boolean);
-  const isOn = () => { try { return !!uid() && accts().includes(uid()); } catch (e) { return false; } };
+  const isOn = () => { try { return !!uid() && (accts().includes(uid()) || H.saved()); } catch (e) { return false; } };
   const put = (topic, event, payload) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref), join_ref: '1' })); };
   const say = m => put(TOPIC, 'broadcast', { type: 'broadcast', event: 'm', payload: Object.assign({ from: as }, m) });
 
@@ -111,7 +111,7 @@
     box(`<h2>Grown-up check</h2><div>Players who are online will see that this team is online, and can challenge it live. No chat.</div><label for="livesum"><b>${a} × ${b} =</b></label><input id="livesum" inputmode="numeric" autocomplete="off" maxlength="4">${bad ? '<div role="alert">Not quite. Here is another.</div>' : ''}<div class="livebtns"><button class="btn go" data-live="ok">Go online</button><button class="btn ghost" data-live="shut">Not now</button></div>`);
     el.querySelector('input').focus();
   }
-  function check() { if (+el.querySelector('#livesum').value !== sum) { gate(true); return; } try { root.localStorage.setItem(SW, accts().filter(x => x !== uid()).concat(uid()).join(',')); } catch (e) { /* no storage: stays off */ } hide(); sync(); H.changed(); }
+  function check() { if (+el.querySelector('#livesum').value !== sum) { gate(true); return; } try { root.localStorage.setItem(SW, accts().filter(x => x !== uid()).concat(uid()).join(',')); } catch (e) { /* no storage: stays off */ } H.keep(true); hide(); sync(); H.changed(); }
   function tap(e) {
     const b = e.target.closest && e.target.closest('[data-live]'); if (!b) return; e.stopPropagation(); const k = b.dataset.live;
     if (k === 'g' || k === 'n') { pick[k] = k === 'n' ? +b.dataset.v : b.dataset.v; try { root.localStorage.setItem(PICK, JSON.stringify(pick)); } catch (er) { /* not kept */ } choose(b.dataset.to); const f = el.querySelector(`[data-live='${k}'][aria-pressed='true']`); if (f) f.focus(); return; }
@@ -126,10 +126,10 @@
 
   root.PBLive = {
     init(h) { H = Object.assign(H, h); }, sync, isOn, ask, choose,
-    flip() { if (!isOn()) { if (uid()) gate(); return; } cancel(); try { root.localStorage.setItem(SW, accts().filter(x => x !== uid()).join(',')); } catch (e) { /* ignore */ } sync(); H.changed(); },
+    flip() { if (!isOn()) { if (uid()) gate(); return; } cancel(); try { root.localStorage.setItem(SW, accts().filter(x => x !== uid()).join(',')); } catch (e) { /* ignore */ } H.keep(false); sync(); H.changed(); },
     has: k => up && k !== as && !!here[k], playing: k => !!here[k] && here[k].every(x => x.busy),
     // On the 3D field (pvp.js): still online, and told apart as in a match. Nobody can ask until he is back.
-    inMatch(key) { field = true; H = { me: () => key, name: () => '', busy: () => true, changed() {} }; sync(); }, list: () => up ? Object.keys(here).filter(k => k !== as) : [], ready: () => up,
+    inMatch(key) { field = true; H = { me: () => key, name: () => '', busy: () => true, saved: () => true, keep() {}, changed() {} }; sync(); }, list: () => up ? Object.keys(here).filter(k => k !== as) : [], ready: () => up,
     offer: choose
   };
 })(typeof window !== 'undefined' ? window : this);

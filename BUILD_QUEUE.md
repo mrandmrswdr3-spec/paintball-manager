@@ -1419,3 +1419,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Always the home field and clear weather. 13 maps could be offered next, but the iPhone's drop is not explained yet.
 - Next: the bomb. Horn Run (`X.horn`) already has a box that is carried, set and shut off; it needs the same syncing as the flags.
 - Tests: `ONLY=games node pvptest.js`, one of them with `G=ctf7`.
+
+## Play first, sign in later (1/1, his call: "you click the app and man, you start playing the game")
+- First open is one Play button and "I already have a team". Play goes to the first match, and tapping a plan plays it: two taps, nothing sent anywhere.
+- `stepCard1` in game.js, one box over HQ at a time: name the team at 2 wins (`NAME_AT`; asked at once if signed in, because others see it), save it with Google or a username at 4 (`SAVE_AT`). Later waits 2 wins, or 5. Until named the team is Paint Crew with `S.unnamed`.
+- Only Play online needs a sign-in; its HQ button shows a padlock until then.
+- The privacy page is a link on the first screen. Play-time counting now starts OFF for everyone new; the switch is on the Account screen. Nobody is asked, so expect few to turn it on.
+- The grown-up check is once per team (`S.live` in the save), not per device. Signed out by the server: Google goes straight back to the same account.
+- Tests name their team with `window.__team`. starttest.js, pictures start1.py.
+- Open: after the first match there are still three lesson cards, a free player to pick and a four-step tour. Could be cut next.

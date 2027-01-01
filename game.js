@@ -198,13 +198,14 @@
     if (L && L.how === 'username' && !acct.name) acct.name = L.who;
     return `<div class="card" style="border-color:var(--you)"><div class="eyebrow">Keep your team safe</div>
       ${L ? `<div id="lostnote"><b>You were signed out of ${esc(L.who)}${L.mail ? ' (' + esc(L.mail) + ')' : ''}.</b> Your team is still on this phone. Sign in ${L.how === 'google' ? 'with Google, using that same address,' : L.how === 'username' ? 'with that username' : 'again'} and it saves to your account again.</div>` : '<div>Sign in and your team is saved to your account. It comes back on any phone, with no save code.</div>'}
-      ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button><div class="muted" style="text-align:center">or use a username. A username needs no email, so it is the one for kids.</div>' : ''}
+      ${A.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button>' : ''}
+      ${A.google && !ui.userOpen && !acct.name && !acct.err && !acct.busy ? '<button class="btn wide" data-act="user-open">Use a username</button><div class="muted">No email needed. Good for kids.</div></div>' : `
       <label for="acct-name">Username<input type="text" id="acct-name" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(acct.name)}"></label>
       <label for="acct-pw">Password<input type="password" id="acct-pw" maxlength="72" autocomplete="current-password" value="${esc(acct.pw)}"></label>
       ${acct.err ? '<div style="color:var(--bad)">' + esc(acct.err) + '</div>' : ''}
       ${acct.msg ? '<div><b>' + esc(acct.msg) + '</b></div>' : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small go" data-act="acct-in" ${acct.busy ? 'disabled' : ''}>${acct.busy ? 'Working…' : 'Sign in'}</button><button class="btn small" data-act="acct-up" ${acct.busy ? 'disabled' : ''}>Create account</button></div>
-      <div class="muted">New here? Pick a username and password, then tap Create account. Write the password down: there is no reset by email.</div></div>`;
+      <div class="muted">New here? Pick a username and password, then tap Create account. Write the password down: there is no reset by email.</div></div>`}`;
   }
   // Which account: a Google account shows its address (two of them can carry the same name), a username account says so.
   const acctTag = u => (u.mail ? ' · ' + esc(u.mail) : '') + (u.how === 'google' ? ' <span class="tag line">Google</span>' : u.how === 'username' ? ' <span class="tag line">Username</span>' : '');
@@ -260,6 +261,7 @@
     me: () => { const A = window.PBAuth, u = A && A.enabled && A.user(); return u && S && !S.ob ? u.id + ':' + PBStore.slot : ''; },
     name: k => { const r = rowOf(k); return r ? r.name : ''; },
     busy: () => !!match,
+    saved: () => !!(S && S.live), keep: v => { if (!S) return; if (v) S.live = 1; else delete S.live; save(); },      // the grown-up said yes once: kept with the team, so a new device does not ask again
     changed: () => {
       if (LV().list().some(k => !rowOf(k)) && Date.now() - liveAsked > 60000) { liveAsked = Date.now(); boardLoad(); return; }      // someone the rankings do not have yet
       if (!match && (tab === 'events' || tab === 'hq' || tab === 'play') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
@@ -581,6 +583,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 169, t: 'Quicker to start', d: 'New players tap Play and they are in a match. Naming the team and signing in come later. Signing back in with Google is quicker, and a grown-up says yes to online play once for each team, not on every device.' },
     { v: 169, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
     { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
     { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
@@ -725,7 +728,7 @@
         : '<div><b>1.</b> Tap the browser menu, the three dots.</div><div><b>2.</b> Tap <b>Add to Home screen</b> or <b>Install app</b>.</div>')
         + '<div class="muted">Open the game from the new icon from then on. The first time, sign in again there and your team comes back from your account. Then close the old browser tabs.</div>' : ''}</div>`;
   }
-  /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
+  /* ---------- What the game keeps. Play-time counting starts off; the switch is on the Account screen (1/1: no wall before the first match) ---------- */
   const OK_KEY = 'paintball-manager-ok', OK_V = 2;
   function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
   function setConsent(track) {
@@ -740,17 +743,11 @@
       <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
       <div><b>World rankings:</b> your team name and record are shown to other signed-in players.</div>
       <div><b>Go online:</b> off unless a grown-up turns it on. Then other players who have it on can see when your team is on and ask it to play live.</div>
-      <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. You can turn this off.</div>
+      <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. Off unless you turn it on here.</div>
       <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
-      <div><b>Under 13?</b> A parent should read this and make the choice with you. Sign in with a username: it needs no email.</div>`;
+      <div><b>Under 13?</b> A parent should read this with you. Sign in with a username: it needs no email.</div>`;
   const POLICY = '<div><a href="privacy.html" style="color:inherit;font-weight:700">Read the full privacy policy</a></div>';   // the written policy: privacy.html, a page of its own
-  function viewPrivacy() {
-    return `<div class="title">Before you <em>play</em>.</div>
-      <div class="card">${PRIVACY}${POLICY}</div>
-      <div class="card soft"><div><b>Please help us make the game better.</b> If you say yes, the game counts how long you play and which screens you use. That is all. The game works the same either way, and you can change your mind on the Account screen.</div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn wide" data-act="ok-yes">Yes, count it</button><button class="btn wide" data-act="ok-notrack">No thanks</button></div>`;
-  }
   /* ---------- Team names everyone can see: keep them clean ---------- */
   // Reads through spacing, symbols and number-for-letter swaps. "Anywhere" words are blocked inside any name;
   // "whole word" ones only when they stand alone, so Titans, Grapes and Assassins are fine.
@@ -1325,25 +1322,36 @@
   const learnTag = p => PB.SLOTS.filter(r => r !== p.pref && p.sp && p.sp[r] > 0).map(r => `<span class="tag line">Learning ${PB.SLOT_NAME[r]} ${p.sp[r]}/${PB.LEARN}</span>`).join(' ');
 
   /* ---------- Screens ---------- */
+  /* First open (1/1, his words: "you click the app and man, you start playing the game"). One button. The team name comes after
+     two wins, saving it to an account after four, and only playing online needs a sign-in. */
   function viewSetup() {
+    const A = window.PBAuth, lost = !!(A && A.enabled && A.lost && A.lost()), wait = cloud.state === 'checking' && (!A || !A.enabled || !!A.user() || A.handoffPending() || /access_token/.test(location.hash)), have = ui.haveTeam || lost || !!acct.err || !!acct.msg || acct.busy || !!ui.loadErr;
     return `
-      <div class="title">Build a <em>paintball</em> team. Win the World Cup.</div>
-      <p class="muted" style="margin:0">Three players, one field, six tournaments. Win prize money, buy better gear, and work your way up.</p>
-      <div class="card">
-        <label for="team-name">Team name<input type="text" id="team-name" maxlength="18" placeholder="Name your team" value="${esc(ui.setupName)}" autocomplete="off"></label>
-        ${ui.nameErr ? '<div style="color:var(--bad)">That name is not allowed. Other players see it, so pick another.</div>' : ''}
-        <div class="eyebrow">Team color</div>
-        <div class="swatches">${COLORS.map(c => `<button data-act="color" data-c="${c}" aria-pressed="${c === ui.setupColor}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div>
-        <button class="btn go wide" data-act="start" ${cloud.state === 'checking' ? 'disabled' : ''}>${cloud.state === 'checking' ? 'Checking for a saved team…' : 'Start the team'}</button>
-      </div>
+      <div class="title">Win the <em>World Cup.</em></div>
+      <img class="startpic" src="img/hq-field.jpg" alt="">
+      <button class="btn go wide startbtn" data-act="start" ${wait ? 'disabled' : ''}>${wait ? 'Checking for a saved team…' : 'Play'}</button>
+      <div style="text-align:center"><b>Free. No ads. No sign-up.</b></div>
       ${otherTeams()}
       ${own.rows ? '<div class="card soft"><div class="row"><div><div class="eyebrow">Owner</div><div>Who is playing, and for how long.</div></div><button class="btn small" data-tab="own">Owner\'s page</button></div></div>' : ''}
-      ${acctCard()}
-      <div class="card soft"><div class="eyebrow">Already have a team?</div>
-        <div class="muted">${cloud.state === 'on' ? 'No team is saved to ' + cloud.remote.name + ' yet. If you played before without signing in, that team is still in the browser: sign out and open the game the same way to find it.' : cloud.state === 'checking' ? 'Looking for a saved team…' : 'No account save on this device.'} You can also bring one back with a save code.</div>
-        <button class="btn small ghost" data-act="load-open" style="align-self:flex-start">${ui.loadOpen ? 'Close' : 'Load a save code'}</button>
-        ${ui.loadOpen ? `<label for="load-code">Paste a save code<textarea id="load-code" rows="4" placeholder="PB1.…">${esc(ui.loadText)}</textarea></label>${ui.loadErr ? '<div style="color:var(--bad)">' + esc(ui.loadErr) + '</div>' : ''}<button class="btn small" data-act="load-go" style="align-self:flex-start">Load this team</button>` : ''}
-      </div>`;
+      ${cloud.state === 'on' ? `<div class="card soft"><div>Signed in as <b>${esc(cloud.remote.name)}</b>. No team is saved there yet, so tap Play. If you played before without signing in, sign out to find that team.</div></div>` : ''}
+      ${have ? acctCard() + `<div class="card soft"><button class="btn small ghost" data-act="load-open" style="align-self:flex-start">${ui.loadOpen ? 'Close' : 'Load a save code'}</button>
+        ${ui.loadOpen ? `<label for="load-code">Paste a save code<textarea id="load-code" rows="4" placeholder="PB1.…">${esc(ui.loadText)}</textarea></label>${ui.loadErr ? '<div style="color:var(--bad)">' + esc(ui.loadErr) + '</div>' : ''}<button class="btn small" data-act="load-go" style="align-self:flex-start">Load this team</button>` : ''}</div>`
+        : '<button class="btn wide" data-act="have-team">I already have a team</button>'}
+      <div class="muted" style="text-align:center">Your team is saved on this device. Under 13? Show a parent the <a href="privacy.html" style="color:inherit;font-weight:700">privacy page</a>.</div>`;
+  }
+  // The baby steps, one at a time over HQ. Later puts a step off for a while; neither ever stops him playing.
+  const NAME_AT = 2, SAVE_AT = 4;
+  function stepCard1() {
+    if (!S || match || S.ob || ui.tour >= 0 || S.tour && !S.tour.done || (ui.pops && ui.pops.length)) return '';
+    const w = S.wins || 0, out = canSignIn(), box = h => `<div class="newsover"><div class="newsbox"><div class="card" id="babystep" role="dialog" aria-modal="true">${h}</div></div></div>`;
+    if (S.unnamed && (w >= NAME_AT || (window.PBAuth && window.PBAuth.enabled && !out)) && w >= (S.nameLater || 0)) return box(`<h3>Name your team</h3>
+      <label for="team-name">Team name<input type="text" id="team-name" maxlength="18" placeholder="Team name" value="${esc(ui.setupName)}" autocomplete="off"></label>
+      ${ui.nameErr ? '<div role="alert" style="color:var(--bad)">' + (ui.nameErr === 2 ? 'Type a name first.' : 'That name is not allowed. Other players see it, so pick another.') + '</div>' : ''}
+      <div class="swatches">${COLORS.map(c => `<button data-act="color" data-c="${c}" aria-pressed="${c === ui.setupColor}" aria-label="Team color ${COLOR_NAME[c]}" style="background:${c}"></button>`).join('')}</div>
+      <button class="btn go wide" data-act="name-go">That's us</button><button class="btn ghost small" data-act="name-later">Later</button>`);
+    if (out && w >= SAVE_AT && w >= (S.saveLater || 0)) return box(`<h3>Don't lose ${esc(S.name)}</h3><div>Your team is only on <b>${thisDevice()}</b>. Sign in and it is saved for good, on any device. It also opens Play online.</div>
+      ${window.PBAuth.google ? '<button class="btn go wide" data-act="acct-google">Continue with Google</button>' : ''}<button class="btn wide" data-act="save-user">Use a username</button><div class="muted">No email needed.</div><button class="btn ghost small" data-act="save-later">Later</button>`);
+    return '';
   }
 
   /* ---------- The complex: buildings he owns. Each one takes real time to build, one crew at a time. ---------- */
@@ -1764,7 +1772,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // Play online (12/31): the door to Players, the list of who is online. Playing live spends no day, so it sits outside the day's choices.
   const mask = (x, flip, c) => `<g transform="translate(${x} 9)${flip ? ' scale(-1 1)' : ''}" stroke="#14171a" stroke-width="3" stroke-linejoin="round"><path d="M3 22C2 8 12 1 22 2c9 1 14 7 14 14l-2 4H10l-2 9z" fill="${c}"/><path d="M12 18h25l1 13H16c-4 0-6-7-4-13z" fill="#f2b705"/><path d="M14 31h24l3 8-9 9H21l-9-9z" fill="#14171a"/><path d="M27 38h9M26 43h7" stroke="#f4efe2" stroke-width="2"/><path d="M19 22h8" stroke="#fff" stroke-linecap="round"/></g>`;
   const ONLINE_PIC = `<svg class="onlinepic" viewBox="0 0 104 66" aria-hidden="true"><path fill="#1d5fd1" d="M0 0h58L46 66H0z"/><path fill="#e0245e" d="M58 0h46v66H46z"/><path d="M58 0L46 66" stroke="#14171a" stroke-width="4"/>${mask(5, false, '#fff')}${mask(99, true, '#fff')}</svg>`;
-  const onlineCard = () => { const n = onCount(); return `<button class="callbar online" data-tab="play">${ONLINE_PIC}<span><b>Play online</b><span>${n ? '<i class="ondot"></i>' + n + ' online now' : 'See who is online'}</span></span><i aria-hidden="true">›</i></button>`; };
+  const onlineCard = () => { const n = onCount(); return `<button class="callbar online" data-tab="play">${ONLINE_PIC}<span><b>Play online</b><span>${canSignIn() ? '🔒 Sign in to play' : n ? '<i class="ondot"></i>' + n + ' online now' : 'See who is online'}</span></span><i aria-hidden="true">›</i></button>`; };
   function viewHQ() {
     if (ui.room === 'trophy' && !S.tour) return viewTrophies();
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
@@ -1778,7 +1786,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     // The HQ cards by name. The page runs in the order of the week (12/28): what the staff bring, the plan, practice,
     // then the day's result; money and the rest after. The 3D card is gone from HQ: 3D is offered at the match.
     const P = {
-      news: `${S.ob || ui.tour >= 0 ? '' : (c => c ? '<div class="newsover"><div class="newsbox">' + c + '</div></div>' : '')(newsCard())}`,
+      news: `${stepCard1() || (S.ob || ui.tour >= 0) ? stepCard1() : (c => c ? '<div class="newsover"><div class="newsbox">' + c + '</div></div>' : '')(newsCard())}`,
       review: `${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
       opened: `${openedCard()}`,
       lost: `${lostCard()}`,
@@ -3491,12 +3499,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     }).join('');
     return `<div class="eyebrow">Step 1 of 3 · Your first match</div>
       <div class="title">First, <em>play a match.</em></div>
-      <p class="muted" style="margin:0">A practice game against the Rookies. Three on three, first to 2 points. It does not count, so try anything.</p>
-      <div class="card"><div class="eyebrow">How a match works</div>
-        <div>Before every match you pick one game plan. Each plan beats one plan and loses to another, like rock, paper, scissors.</div>
-        <div class="want"><b>Scouting report</b><div class="muted">The Rookies always sit back and <b>Hold</b>. Which plan beats Hold?</div></div></div>
+      <div><b>Tap a plan to play.</b> Each one beats one and loses to one. The Rookies always <b>Hold</b>.</div>
       <div class="plans">${plans}</div>
-      <button class="btn go wide" data-act="ob-play" ${ui.obPlan ? '' : 'disabled'}>${ui.obPlan ? 'Play the match with ' + PB.PLAN_INFO[ui.obPlan].name : 'Pick a plan first'}</button>
       <button class="btn ghost small" data-act="ob-skip" style="align-self:center">Skip the intro</button>`;
   }
   function obPlay() {
@@ -3715,10 +3719,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (S && !match) { youTake(); arenaReturn(); }
     if (LV()) setTimeout(LV().sync, 0);      // who is on: follows the switch, the sign-in and the team slot
     const view = $('#view');
-    deskOn = deskWide() && !!S && !match && !S.ob && !!consent() && !ui.handed && !(ui.tour >= 0);
+    deskOn = deskWide() && !!S && !match && !S.ob && !ui.handed && !(ui.tour >= 0);
     document.body.classList.toggle('desk', deskOn); view.setAttribute('data-dtab', deskOn ? ((tab === 'team' && ui.player) || tab === 'fin' || (tab === 'hq' && ui.room) || (tab === 'events' && S.tour) ? 'page' : tab) : '');
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
-    if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
+    if (S && !consent()) { try { localStorage.setItem(OK_KEY, JSON.stringify({ v: OK_V, t: new Date().toISOString(), track: false })); } catch (e) { /* ignore */ } }      // a team that came from an account or a code: counting starts off here too
     PB.setSeason(S ? S.season || 1 : 1);
     if (S && !S.lg && !S.ob && !CLASSIC && S.trophies && S.trophies[0] > 0) { lgStart(1); ui.lgNew = 1; S.t = Date.now(); saveLocal(); cloudPush(); }   // a team from before seasons existed joins the league now
     useNote(); useClock();
@@ -4254,9 +4258,14 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'lost-ok': if (window.PBAuth && window.PBAuth.clearLost) window.PBAuth.clearLost(); render(); return;
       case 'sg-toggle': ui.sgOpen = !ui.sgOpen; render(); return;
       case 'acct-out': if (ui.armed !== 'out') { ui.armed = 'out'; render(); return; } ui.armed = ''; window.PBAuth.signOut(); cloud.state = 'off'; cloud.remote = null; render(); return;
-      case 'color': ui.setupName = $('#team-name').value; ui.setupColor = d.c; break;
-      case 'ob-plan': ui.obPlan = d.k; render(); return;
-      case 'ob-play': obPlay(); return;
+      case 'color': ui.setupName = ($('#team-name') || {}).value || ''; ui.setupColor = d.c; break;
+      case 'have-team': ui.haveTeam = true; break;
+      case 'name-go': { const v = ($('#team-name').value || '').trim().slice(0, 18); ui.setupName = v; if (!v || nameBad(v)) { ui.nameErr = v ? true : 2; render(); return; } ui.nameErr = false; S.name = v; S.color = ui.setupColor; delete S.unnamed; delete S.nameLater; break; }
+      case 'name-later': S.nameLater = (S.wins || 0) + 2; ui.nameErr = false; break;
+      case 'save-later': S.saveLater = (S.wins || 0) + 5; break;
+      case 'save-user': S.saveLater = (S.wins || 0) + 5; ui.userOpen = true; save(); go('acct'); return;
+      case 'user-open': ui.userOpen = true; render(); return;
+      case 'ob-plan': ui.obPlan = d.k; obPlay(); return;      // one tap picks the plan and plays
       case 'ob-skip': S.ob = 'pick'; S.last = null; save(); go('hq'); return;
       case 'ob-next': S.ob = 'pick'; save(); go('hq'); return;
       case 'ob-back': ui.obStep = Math.max(0, (ui.obStep || 0) - 1); go('hq'); return;
@@ -4311,11 +4320,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         break;
       }
       case 'start': {
-        const name = ($('#team-name').value || '').trim().slice(0, 18) || 'Paint Crew';
-        if (nameBad(name)) { ui.nameErr = true; render(); return; }
-        ui.nameErr = false;
+        if (!consent()) setConsent(false);
+        const name = window.__team || 'Paint Crew';      // __team: the tests name theirs at once
         S = PB.newGame(R, name, ui.setupColor); if (OPENING) S.open = 1; uniqueNames(S.players, []); uniqueNames(S.market, S.players); S.ok = consent(); newsMark(); S.tut = false; tab = 'hq'; ui.tour = -1; ui.obPlan = ''; ui.obStep = 0; S.seen = {}; S.ach = {}; S.hired = Object.assign({}, S.staff); S.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash, full: 1 };
-        S.ob = 'match'; S.obPick = obCandidates(); break;
+        S.ob = 'match'; S.obPick = obCandidates(); if (!window.__team) S.unnamed = 1; break;
       }
       case 'reset':
         if (ui.armed === 'reset') { S = null; match = null; ui = { pickSlot: -1, armed: '', setupColor: COLORS[0], setupName: '', openMk: 0, giveMk: 0, slotPick: '', shopTab: 'markers', codeOpen: false, loadOpen: false, loadText: '', loadErr: '', player: 0, teamTab: 'players', pickMk: false, marker: 0, mkSlot: 'barrel', meetOpen: null, tour: -1, obPlan: '', obStep: 0, toasts: [], achOpen: false }; PBStore.clearLocal(); if (cloud.state === 'on' && cloud.remote) { try { clearing = cloud.remote.clear().catch(() => {}); } catch (err) { /* ignore */ } } render(); return; }
@@ -4407,8 +4415,6 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'app-open': ui.appOpen = !ui.appOpen; break;
       case 'news-ok': newsMark(); ui.newsAll = false; break;
       case 'news-all': ui.newsAll = true; go('hq'); return;
-      case 'ok-yes': setConsent(true); render(); return;
-      case 'ok-notrack': setConsent(false); render(); return;
       case 'track-toggle': setConsent(!(consent() || {}).track); break;
       case 'priv-toggle': ui.privOpen = !ui.privOpen; break;
       case 'career-promo': { const p = byId(+d.id), n = p ? PB.promo(p) : null, c = p ? PB.promoCost(p, S.unlocked) : 0; if (!p || !n || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · ' + n.n, c); p.job = Object.assign({}, p.job, { f: n.f, l: n.l, n: n.n, m: n.m, x: n.x || 0 }); break; }
@@ -4417,7 +4423,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'career-fields': ui.fieldsOpen = ui.fieldsOpen === +d.id ? 0 : +d.id; break;
       case 'career-field': { const p = byId(+d.id), t = p ? PB.switchTo(p, d.k) : null, c = p ? PB.switchCost(p, S.unlocked) : 0; if (!p || !t || !rung('w5') || S.cash < c) return; S.cash -= c; book('out', 'Player careers', p.name + ' · moved to ' + PB.FIELDS[t.f].name, c); p.job = { f: t.f, l: t.l, n: t.n, m: t.m, r: p.job.r || 0, d: 0, dip: PB.CAREER_DIP }; ui.fieldsOpen = 0; break; }
       case 'rename-open': ui.renameOpen = !ui.renameOpen; ui.nameErr = false; break;
-      case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; if (nameBad(v)) { ui.nameErr = true; break; } ui.nameErr = false; S.name = v; ui.renameOpen = false; save(); break; }
+      case 'rename-go': { const v = ($('#rename-input').value || '').trim().slice(0, 18); if (!v) return; if (nameBad(v)) { ui.nameErr = true; break; } ui.nameErr = false; S.name = v; delete S.unnamed; ui.renameOpen = false; save(); break; }
       case 'slot-go': { const n = +d.n; if (n === PBStore.slot || match) return; if (S) save(); const leave = () => location.reload(); if (PBStore.setSlot(n)) (clearing || Promise.resolve()).then(leave, leave); return; }
       case 'mute': S.mute = !S.mute; if (!S.mute) sfx('bolt'); break;
       case 'help-toggle': S.noHelp = !S.noHelp; break;

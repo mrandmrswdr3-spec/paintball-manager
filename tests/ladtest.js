@@ -8,9 +8,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let g=boot();
-g.d.querySelector('#team-name').value='Big Ass Team';g.click('[data-act=start]');
-ok(!g.w.localStorage.getItem(K)&&/not allowed/.test(g.text()),'a rude team name is refused at the start');
-g.d.querySelector('#team-name').value='Eat My Paint';g.click('[data-act=start]');
+g.d.defaultView.__team='Eat My Paint';g.click('[data-act=start]');
 ok(JSON.parse(g.w.localStorage.getItem(K)).name==='Eat My Paint','Eat My Paint is accepted');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
@@ -41,10 +39,9 @@ ok(!g.errs.length,'no page errors '+g.errs.join('|'));
   for(const k of Object.keys(store))delete store[k];
   const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));w.HTMLMediaElement.prototype.play=()=>Promise.resolve();}});
   const w=dom.window,d=w.document;
-  ok(/Before you play/i.test(d.querySelector('#view').textContent)&&!d.querySelector('#team-name'),'a new device sees Before you play first, not the team form');
-  d.querySelector('[data-act=ok-notrack]').click();
-  ok(!!d.querySelector('#team-name')&&JSON.parse(w.localStorage.getItem('paintball-manager-ok')).track===false,'choosing no play-time counting is remembered and the game opens');
-  d.querySelector('#team-name').value='Kings';d.querySelector('[data-act=start]').click();
+  ok(!!d.querySelector('[data-act=start]')&&!d.querySelector('#team-name')&&!d.querySelector('#acct-name'),'a new device sees one Play button: no form, no sign-in, no questions');
+  d.defaultView.__team='Kings';d.querySelector('[data-act=start]').click();
+  ok(/First, play a match/.test(d.querySelector('#view').textContent)&&JSON.parse(w.localStorage.getItem('paintball-manager-ok')).track===false,'one tap and he is at his first match, with play-time counting off');
   const s=JSON.parse(w.localStorage.getItem(K));
   ok(s.ok&&s.ok.v===2&&s.ok.track===false&&/^\d{4}-/.test(s.ok.t),'the choice and its time are written into the team save');
   ok(!errs.length,'no page errors '+errs.join('|'));
@@ -52,7 +49,7 @@ ok(!g.errs.length,'no page errors '+g.errs.join('|'));
 // What's new: an existing team sees the list once; a brand-new team does not
 (function(){
   const mk=(pre)=>{const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}));for(const k in pre)w.localStorage.setItem(k,pre[k]);w.HTMLMediaElement.prototype.play=()=>Promise.resolve();}});return {w:dom.window,d:dom.window.document,errs}};
-  let a=mk({});a.d.querySelector('#team-name').value='Kings';a.d.querySelector('[data-act=start]').click();
+  let a=mk({});a.d.defaultView.__team='Kings';a.d.querySelector('[data-act=start]').click();
   ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{const b=a.d.querySelector(s);if(b)b.click()});
   ok(!/What's new/.test(a.d.querySelector('#view').textContent),'a brand-new team gets no What\'s new list');
   const save=a.w.localStorage.getItem(K);

@@ -20,7 +20,7 @@ let g=boot();const PB=g.w.PB;
  const f={inj:{n:'x',k:'acc',w:1,f:1}};ok(PB.healWeek(f)===false&&f.inj.w===1&&!f.inj.f,'the week it happened in does not count');ok(PB.healWeek(f)===true,'the next one does');
  let seen={};for(let i=0;i<400;i++){const x=PB.injure(Math.random);seen[x.n]=1;if(!(x.w>=1&&x.w<=4&&['spd','acc','sta'].includes(x.k)))throw new Error('bad injury '+JSON.stringify(x))}
  ok(Object.keys(seen).length===PB.INJURIES.length,'all '+PB.INJURIES.length+' kinds come up, 1 to 4 weeks each');}
-g.d.querySelector('#team-name').value='Knocks';g.click('[data-act=start]');
+g.d.defaultView.__team='Knocks';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};

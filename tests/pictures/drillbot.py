@@ -34,7 +34,7 @@ async def main():
             await asyncio.gather(*[one(k) for k in ['tg','call','beat']])
             # the real game
             pg=await b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
-            await pg.goto('http://127.0.0.1:8792/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]'); await pg.fill('#team-name','Eat My Paint'); await pg.click('[data-act=start]')
+            await pg.goto('http://127.0.0.1:8792/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50); await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]')
             async def clear():
                 for _ in range(6):
                     for s in ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]','[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=pop-ok]','[data-act=news-ok]']:

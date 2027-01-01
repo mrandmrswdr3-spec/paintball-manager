@@ -4,7 +4,7 @@ const errs=[];
 const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.localStorage.setItem('paintball-manager-classic','1');w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message))}});
 const w=dom.window,d=w.document;
 const click=sel=>{const b=typeof sel==='string'?d.querySelector(sel):sel;if(!b)throw new Error('missing '+sel);if(b.disabled)return false;b.click();return true};
-d.querySelector('#team-name').value='Test <b>Team</b>';click('[data-act=color][data-c="#7b3fe4"]');click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');
+d.defaultView.__team='Test <b>Team</b>';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');
 console.log('name shown:',d.querySelector('#tname').textContent,'| cash',d.querySelector('#cash').textContent);
 let matches=0,tours=0,log=[],adv=0,stuck=0;const useCoach=false;
 const S=()=>JSON.parse(w.localStorage.getItem('paintball-manager-v1'));

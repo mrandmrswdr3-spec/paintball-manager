@@ -17,7 +17,7 @@ function boot(){
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 // 1. first team in slot 1
 let g=boot();
-g.d.querySelector('#team-name').value='Alpha';g.click('[data-act=start]');
+g.d.defaultView.__team='Alpha';g.click('[data-act=start]');
 ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-v1')).name==='Alpha','team 1 saved under the original key');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{const b=g.d.querySelector(s);if(b)b.click()});
 g.d.querySelector('#me').click();
@@ -30,9 +30,9 @@ ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-v1')).name==='Alpha','
 g.keep();
 // 2. reload: empty slot 2
 g=boot();
-ok(!!g.d.querySelector('#team-name'),'slot 2 opens on the new-team screen');
+ok(!!g.d.querySelector('[data-act=start]'),'slot 2 opens on the new-team screen');
 ok(/Back to Alpha/.test(g.d.querySelector('#view').textContent),'new-team screen offers the way back to Alpha');
-g.d.querySelector('#team-name').value='Bravo';g.click('[data-act=start]');
+g.d.defaultView.__team='Bravo';g.click('[data-act=start]');
 ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-v1-s2')).name==='Bravo','team 2 saved under its own key');
 ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-v1')).name==='Alpha'&&g.w.localStorage.getItem('paintball-manager-v1').length===store['paintball-manager-v1'].length,'team 1 untouched by starting team 2');
 g.keep();

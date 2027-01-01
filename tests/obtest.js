@@ -5,10 +5,10 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
 const saved=w=>JSON.parse(w.localStorage.getItem(KEY));
 (async()=>{
  const w=mk(),d=w.document;const click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};const T=()=>d.querySelector('#view').textContent.replace(/\s+/g,' ');
- await sleep(30);d.querySelector('#team-name').value='Ob';click('[data-act=start]');await sleep(20);
- console.log('1 first screen is the practice match:',/First, play a match/.test(T()),'| tabs hidden',d.querySelector('#tabs').hidden,'| play disabled',d.querySelector('[data-act=ob-play]').disabled);
+ await sleep(30);d.defaultView.__team='Ob';click('[data-act=start]');await sleep(20);
+ console.log('1 first screen is the practice match:',/First, play a match/.test(T()),'| tabs hidden',d.querySelector('#tabs').hidden);
  console.log('  odds shown:',[...d.querySelectorAll('.plan .tag')].map(x=>x.textContent).join(' / '));
- click('[data-act=ob-plan][data-k=flank]');click('[data-act=ob-play]');await sleep(30);
+ click('[data-act=ob-plan][data-k=flank]');await sleep(30);
  console.log('2 result:',d.querySelector('#mctl h2').textContent,'|',d.querySelector('#mctl .banner').textContent.replace(/\s+/g,' ').slice(12,110));
  let s=saved(w);console.log('  record untouched',s.wins,s.losses,'cash',s.cash,'health',s.players.map(p=>p.health).join(','),'ob',s.ob);
  click('[data-act=match-close]');await sleep(20);
@@ -23,6 +23,6 @@ const saved=w=>JSON.parse(w.localStorage.getItem(KEY));
  for(let i=0;i<7;i++){click('[data-act=tour-next]');await sleep(10)}
  click('[data-act=runweek]');await sleep(20);s=saved(w);console.log('6 week runs with 4 players: day',s.day,'cash',s.cash,'| team tab rows',(click('[data-tab=team]'),d.querySelectorAll('#view .rowbtn, #view .pcard').length));
  // losing path and skip path
- const w3=mk(),d3=w3.document;await sleep(30);d3.querySelector('#team-name').value='Skip';d3.querySelector('[data-act=start]').click();d3.querySelector('[data-act=ob-skip]').click();await sleep(10);
+ const w3=mk(),d3=w3.document;await sleep(30);d3.defaultView.__team='Skip';d3.querySelector('[data-act=start]').click();d3.querySelector('[data-act=ob-skip]').click();await sleep(10);
  console.log('7 skip goes to the free pick:',/Pick one free player/.test(d3.querySelector('#view').textContent));
  console.log('errors',errs);process.exit(0)})().catch(e=>{console.log('FAIL',e.stack.split('\n').slice(0,3).join(' '),errs);process.exit(1)});

@@ -19,7 +19,7 @@ async function boot(cols,save){const log=[],errs=[];
         const me=log.filter(x=>x[0]==='POST').map(x=>x[1]).pop();return res(200,rows.concat(me?[me]:[]))}
       return res(200,[])}}});
   const w=dom.window,d=w.document,click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};
-  await wait(100);if(!save){d.querySelector('#team-name').value='Mine';click('[data-act=start]');['ob-skip','ob-pick','tour-skip'].forEach(s=>{const b=d.querySelector('[data-act='+s+']');if(b)b.click()})}
+  await wait(100);if(!save){d.defaultView.__team='Mine';click('[data-act=start]');['ob-skip','ob-pick','tour-skip'].forEach(s=>{const b=d.querySelector('[data-act='+s+']');if(b)b.click()})}
   await wait(1700);return {w,d,click,log,errs,names:()=>[...d.querySelectorAll('.lbrow .lbname b')].map(x=>x.textContent),card:()=>d.querySelector('#boardcard').textContent,S:()=>JSON.parse(w.localStorage.getItem(K))}}
 (async()=>{
   let g=await boot(true);let s=g.S();s.best={tg:463};s.wins=2;s.losses=1;s.ob=0;s.t=Date.now()+5000;

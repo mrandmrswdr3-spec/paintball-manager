@@ -9,8 +9,8 @@ async def page(b,who,size):
         u=r.request.url; await r.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'},body=json.dumps(ROWS if '/board?' in u and 'g_tg' not in u and r.request.method=='GET' else []))
     await cx.route('**/*.supabase.co/**',sb)
     await cx.add_init_script("""window.__liveHost=window.__pvpHost='ws://127.0.0.1:8799';if(!localStorage.getItem('paintball-manager-account'))localStorage.setItem('paintball-manager-account',JSON.stringify({at:'x',rt:'y',exp:Date.now()+9e8,id:'%s',name:'%s'}));localStorage.setItem('paintball-manager-news','999');localStorage.setItem('paintball-manager-rank','world');localStorage.setItem('paintball-manager-cpu','0')"""%(who,who))
-    await pg.goto('http://127.0.0.1:8788/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-    await pg.fill('#team-name','Eat My Paint' if who=='b' else 'Paint Ballers'); await pg.click('[data-act=start]'); await clear(pg)
+    await pg.goto('http://127.0.0.1:8788/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+    await pg.evaluate('v=>{window.__team=v}','Eat My Paint' if who=='b' else 'Paint Ballers'); await pg.click('[data-act=start]'); await clear(pg)
     await pg.evaluate("([K,who])=>{const S=JSON.parse(localStorage.getItem(K));S.week=who==='b'?9:2;if(who==='b'){S.trophies=[3,3,2,1,0,0];S.unlocked=4;S.wins=76;S.cash=50000}S.seen={daylog:1,team:1,shop:1,staff:1,mood:1,events:1};S.t=Date.now()+1e6;localStorage.setItem(K,JSON.stringify(S))}",[K,who])
     await pg.reload(); await pg.wait_for_timeout(900); await clear(pg); return pg
 async def clear(pg):
