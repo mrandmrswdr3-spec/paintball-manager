@@ -84,7 +84,8 @@ export function buildComplex(THREE, K, o) {
   if (jobs.gym) scaffold(gx - 7, gz, 5, 4, 3 + Math.min(3, gLv) * 1.5);
   if (gLv === 1) shop(at(gx, gz), 5, 4, 3, tm('ribs', 0x9aa3a6, 1.2), dark, 'GYM', 0.2);
   if (gLv === 2) shop(at(gx, gz), 11, 7, 4.6, tm('brick', 0xb07a62, 2.2), dark, 'GYM', 0.4);
-  if (gLv >= 3) { const q = at(gx - 2, gz - 1); shop(q, 16, 9, 8, tm('noise', 0xd9dde0, 3), you, 'PERFORMANCE', 0.7); bx(q, 16.1, 0.4, 9.1, dark, 0, 4.1, 0); }
+  if (gLv >= 3) { const up = Math.min(7, gLv - 3), wd = 16 + up * 0.7, q = at(gx - 2 - up * 0.35, gz - 1); shop(q, wd, 9, 8, tm('noise', gLv > 5 ? 0x4a525b : 0xd9dde0, 3), you, 'PERFORMANCE', 0.7); bx(q, wd + 0.1, 0.4, 9.1, gLv > 5 ? you : dark, 0, 4.1, 0);   // wider with each level, darker at 6, windows at 9, a gold roof line at 10
+    if (gLv > 8) for (let k = 0; k < 5; k++) bx(q, 2, 1.6, 0.1, mat(0xbfe3f7), (k - 2) * 2.9, 5.4, 4.53); if (gLv > 9) bx(q, wd + 0.3, 0.3, 9.3, mat(0xe0a81c), 0, 8.1, 0); }
   // ---- the coach's office, up on legs behind your end ----
   if (o.box) { const q = at(0, 32, Math.PI), y = 8.2; [-1, 1].forEach(a => [-1, 1].forEach(b => bx(q, 0.5, y, 0.5, steel, a * 3.6, y / 2, b * 2.3))); bx(q, 2.2, y, 2.2, tm('noise', 0xb9bdc0, 2), 0, y / 2, -1.4); bx(q, 9.4, 0.35, 6.8, dark, 0, y - 0.1, 0); bx(q, 9, 3.3, 6.2, cream, 0, y + 1.65, 0); bx(q, 9.6, 0.4, 7, you, 0, y + 3.5, 0); bx(q, 8.6, 1.9, 0.1, mat(0x2b3a44), 0, y + 1.7, 3.12); for (let i = 1; i < 4; i++) bx(q, 0.1, 1.9, 0.12, cream, -4.3 + i * 2.15, y + 1.7, 3.14); }
   // ---- cars, at the far corner on your right: the more fans, the fuller ----

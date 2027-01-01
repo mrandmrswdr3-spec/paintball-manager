@@ -1278,13 +1278,18 @@
     return out;
   };
   PB.potLift = lv => PB.POT.lift * (1 - Math.pow(PB.POT.step, Math.max(0, lv || 0)));          // 2%, 3.6%, 4.9%, 5.9% ... toward 10%
-  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]])) - ((p.fade && p.fade[k]) || 0);
+  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]])) + ((p.up && p.up[k]) || 0) - ((p.fade && p.fade[k]) || 0);
   /* Ages (his call 12/31). A season is a year. Learns fast through 27, prime to 30, fades from 31, harder from 36, and
      retires the season he turns 40. What fades comes off his limit too, so it cannot all be trained back. Legs go before
      the eye: Speed and Stamina first, Accuracy only late. own: the oldest anyone already on a team starts; hi: the oldest free agent. */
   PB.AGE = { lo: 18, own: 23, hi: 34, learn: 1.2, fast: 27, fade: 31, hard: 36, out: 40, save: 0.12, max: 0.6, price: 0.05, hurt: 0.04 };
   PB.ageTrain = a => a != null && a <= PB.AGE.fast ? PB.AGE.learn : 1;
   PB.ageFade = a => a >= PB.AGE.hard ? { spd: 2, acc: 1, sta: 2 } : a >= PB.AGE.fade ? { spd: 1, acc: 0, sta: 1 } : { spd: 0, acc: 0, sta: 0 };
+  /* The trainer's season plan: one program for each player he has a spot for. Weeks for the next point on a limit: fewer
+     with a better trainer, two more for each point already gained, so it slows and never stops. */
+  PB.PLAN = { train: 1.25, rehab: 0.5, young: 0.45, full: 10, top: 0.9 };
+  PB.planNeed = (got, trainer) => Math.max(4, Math.round(8 - PB.eLv(trainer))) + 2 * (got || 0);
+  PB.planSave = (base, weeks) => Math.min(PB.PLAN.top, base + PB.PLAN.young * Math.min(1, (weeks || 0) / PB.PLAN.full));
   PB.ageSave = (trainer, gym) => Math.min(PB.AGE.max, PB.AGE.save * (PB.eLv(trainer || 0) + (gym || 0)));       // the chance a good trainer and a gym save each point
   PB.ageStage = a => a <= PB.AGE.fast ? 'Learns fast' : a < PB.AGE.fade ? 'In his prime' : a >= PB.AGE.out - 1 ? 'Last season' : 'Fading';
   PB.potK = (p, k, staff) => !p.pot ? 1 : Math.max(PB.POT.floor, Math.min(1, (PB.potCeil(p, k, staff) - p[k]) / PB.POT.near));

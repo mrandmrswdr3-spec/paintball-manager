@@ -3,9 +3,10 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798778986';
-import { makeWarehouse } from './warehouse3d.js?v=1798778986';
-import { buildComplex } from './stadium.js?v=1798778986';
+import { makeKit } from './kit3d.js?v=1798781079';
+import { makeWarehouse } from './warehouse3d.js?v=1798781079';
+import { makeWest } from './west3d.js?v=1798781079';
+import { buildComplex } from './stadium.js?v=1798781079';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -160,7 +161,7 @@ const MAPS = [
     field: { name: 'Apocalypse', len: 1.1, wid: 1.05, cover: 1.15, gaps: 0.95, snake: 1, theme: 0, seed: 6, wx: 'clear', extra: [[0.37, 0.725, 1], [0.63, 0.59, 3], [0.2, 0.58, 4]],
       lay: { 5: 8, 7: 10, 10: 45 }, plan: [[0.4, 0.54, 'B', 0], [0.16, 0.62, 'A', 1], [0.74, 0.6, 'B', 1], [0.5, 0.7, 'A', 0], [0.9, 0.56, 'w', 0]],
       kinds: [[1.35, 0.5], [1.0, 0.9], [1.9, 0.9], [0.85, 0.85], [0.85, 0.85], [1.1, 0.9]], rk: [0, 2, 1, 5, 4, 0], ck: [0, 3, 4], set: [[0.12, 0.95, 6, 3.2, 1.0], [0.88, 0.945, 7, 2.8, 1.3]] } },
-  { id: 'west', name: 'Old West', look: 'west', skins: ['wagon', 'kegs', 'hay', 'outhouse', 'palisade', 'redrock', 'store', 'jail'],
+  { id: 'west', name: 'Old West', look: 'west', skins: ['wsWagon', 'wsKegs', 'wsHay', 'wsOuthouse', 'wsStockade', 'wsRock', 'wsStore', 'wsJail'],
     field: { name: 'Old West', len: 1.18, wid: 1.12, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 8, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 2], [0.17, 0.59, 5]],
       lay: { 5: 40, 7: 38, 10: 40 }, plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
       kinds: [[1.9, 0.9], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8], [1.35, 0.45], [1.1, 0.9]], rk: [0, 2, 3, 1, 4, 5], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
@@ -199,7 +200,7 @@ const LOOK = {
   boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['noise', 0xd2b684, 4], line: 0xffffff, clouds: 1 },
   army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['noise', 0x8a7a52, 4], line: 0xffffff, clouds: 1 },
   ruins: { sky: [0x4a4e5c, 0xd9a273], fog: [22, 120], hemi: [0xf0d6c0, 0x4a4038, 1.25], sun: [2.0, -0.7, 0.55, 0.3], ground: ['crack', 0x6a6c6e, 5], line: 0xe8e2c8 },
-  west: { sky: [0x3f86d6, 0xf2ddb4], fog: [55, 200], hemi: [0xfff1d6, 0x9a6f48, 1.4], sun: [2.6, 0.45, 1, 0.5], ground: ['noise', 0xd9a86c, 4], line: 0xffffff, clouds: 1 },
+  west: { sky: [0x3f86d6, 0xf2ddb4], fog: [55, 200], hemi: [0xfff1d6, 0x9a6f48, 1.4], sun: [2.6, 0.45, 1, 0.5], ground: ['wh:sand', 0xffffff, 8], line: 0xffffff },
   yard: { sky: [0x7fb2dc, 0xe2dccb], fog: [45, 170], hemi: [0xfff6e2, 0x6b5a3e, 1.4], sun: [2.3, -0.4, 1, 0.5], ground: ['noise', 0x9a8460, 4], line: 0xffffff, clouds: 1 },
   airlow: { sky: [0x58a0e0, 0xd6ecf8], fog: [60, 180], hemi: [0xffffff, 0x5a7350, 1.45], sun: [2.3, 0.4, 1, 0.45], ground: ['grass', 0x6c9a4c, 3], line: 0xffffff, clouds: 1 },
   pipes: { sky: [0x8a9cab, 0xd9d6cc], fog: [40, 160], hemi: [0xf2f2ea, 0x5e5e58, 1.4], sun: [2.0, 0.5, 1, 0.35], ground: ['crack', 0x9c9a92, 5], line: 0xe2b100, clouds: 1 },
@@ -212,11 +213,6 @@ const LOOK = {
 const drumsOf = P => (g, hx, hz, q, i) => { [[-0.44, -0.28], [0.44, -0.28], [0, 0.46]].forEach((o, j) => [0, 1].forEach(k => cy(g, hx * 0.52, 1.0, P[(i + j + k) % P.length], o[0] * hx, 0.5 + k * 1.02, o[1] * hx, null, 12))); return { h: 2.05, round: 1 }; };
 const busOf = (body, band, roof) => (g, hx, hz) => { bx(g, 2 * hx, 2.3, 2 * hz, tm('noise', body, 3), 0, 1.55, 0); bx(g, 2 * hx + 0.05, 0.75, 2 * hz + 0.05, band, 0, 1.95, 0); bx(g, 2 * hx - 0.2, 0.12, 2 * hz - 0.2, roof, 0, 2.76, 0); bx(g, 1.6 * hx, 0.5, 1.2 * hz, 0x1b1e21, 0, 0.45, 0); wheels(g, 0.45, hx * 0.62, hz - 0.12, 'z'); return { h: 2.7 }; };
 const rockOf = c => (g, hx, hz, q, i) => { const m = tm('noise', c, 1.6); blob(g, hx * 1.14, 1.45, hz * 1.14, m, 0, 1.05, 0, i * 1.3); blob(g, hx * 0.45, 0.45, hz * 0.45, m, hx * 0.85, 0.25, hz * 0.55, i); return { h: 2.3 }; };
-// a wooden building with a false front facing the middle of the field, a door, two windows, an awning and a painted sign
-const shopOf = (sign, wall, front) => (g, hx, hz, q) => { const s = q.y > 0.5 ? -1 : 1, f = s * hz * 0.72;
-  bx(g, 2 * hx, 3.0, 2 * hz * 0.86, tm('planks', wall, 1), 0, 1.5, -s * hz * 0.14); bx(g, 2 * hx, 4.5, 0.22, tm('planks', front, 1), 0, 2.25, f);
-  bx(g, 1.8 * hx, 0.1, 1.1, 0x5e4528, 0, 2.5, f + s * 0.55).rotation.x = s * 0.12; bx(g, 1.0, 2.0, 0.06, 0x3a2a1c, 0, 1.0, f + s * 0.12);
-  [-1, 1].forEach(k => bx(g, 1.1, 1.0, 0.06, 0x2b3a44, k * hx * 0.55, 1.4, f + s * 0.12)); bx(g, 3.0, 0.75, 0.08, signMat(sign), 0, 3.7, f + s * 0.13); return { h: 3.0 }; };
 const tankOf = big => (g, hx, hz, q, i) => { const s = big ? (q.x < 0.5 ? 1 : -1) : (i % 2 ? 1 : -1), od = tm('noise', 0x6f7a4c, 2), dk = 0x4f5836, tw = big ? 0.55 : 0.42, th = big ? 0.85 : 0.66, up = big ? 0.22 : 0;
   [-1, 1].forEach(k => bx(g, 2 * hx, th, tw, tm('track', 0x5a5e50, th), 0, th / 2 + 0.03, k * (hz - tw / 2)));                  // tracks, with their road wheels
   prism(g, 1.0, 0.42, 1.96 * hz, od, s * hx * 0.86, 1.09 + up, 0); prism(g, 0.8, 0.42, 1.96 * hz, od, -s * hx * 0.9, 1.09 + up, 0);           // sloped plates front and back
@@ -321,19 +317,11 @@ const SKIN = {
     bx(g, 2 * hx, 3.8, 0.4, m, 0, 1.9, s * (hz - 0.2)); bx(g, 0.4, 3.0, 2 * hz, m, sx * (hx - 0.2), 1.5, 0);                                   // the two walls left standing, on the outside
     blob(g, hx * 0.95, 1.7, hz * 0.85, c, -sx * 0.1 * hx, 0.75, -s * 0.1 * hz, 1); blob(g, hx * 0.5, 1.0, hz * 0.6, c, -sx * 0.6 * hx, 0.5, -s * 0.4 * hz, 2);   // the floors that came down
     bx(g, 2.2, 0.2, 1.4, tm('crack', 0x8a8c88, 2), 0, 2.3, 0).rotation.z = 0.3; [-0.5, 0.1, 0.6].forEach(x => bx(g, 0.9, 1.0, 0.42, 0x15171a, x * hx, 2.9, s * (hz - 0.2))); return { h: 2.3 }; },
-  // old west
-  wagon: (g, hx, hz, q, i) => { const dk = 0x5e4528; bx(g, 1.72 * hx, 0.55, 1.6 * hz, tm('planks', 0x9a7447, 0.8), 0, 1.08, 0); tube(g, hz * 0.78, 1.68 * hx, tm('cloth', 0xefe6cf, 1.2), 0, 1.62, 0, 'x', null, 12);
-    bx(g, 1.2 * hx, 0.75, hz, tm('planks', 0x7a5a36, 0.8), 0, 0.38, 0); [-1, 1].forEach(sx => [-1, 1].forEach(sz => { tube(g, 0.62, 0.09, dk, sx * hx * 0.6, 0.62, sz * (hz - 0.05), 'z', null, 12); tube(g, 0.1, 0.14, 0x2a2018, sx * hx * 0.6, 0.62, sz * (hz - 0.05), 'z'); }));
-    bx(g, 1.6, 0.08, 0.1, dk, (i % 2 ? 1 : -1) * (hx + 0.6), 0.8, 0); return { h: 2.38 }; },
-  kegs: (g, hx, hz, q, i) => { const m = tm('planks', 0xa5723e, 0.7); [[-0.44, -0.28], [0.44, -0.28], [0, 0.46]].forEach(o => [0, 1].forEach(k => { cy(g, hx * 0.5, 1.0, m, o[0] * hx, 0.5 + k * 1.02, o[1] * hx, null, 12); cy(g, hx * 0.52, 0.07, 0x3a2f2a, o[0] * hx, 0.28 + k * 1.02, o[1] * hx, null, 12); cy(g, hx * 0.52, 0.07, 0x3a2f2a, o[0] * hx, 0.76 + k * 1.02, o[1] * hx, null, 12); })); return { h: 2.05, round: 1 }; },
-  hay: (g, hx, hz) => { const m = tm('straw', 0xe6c25a, 1.4); for (let k = 0; k < 3; k++) bx(g, 2 * hx - (k === 1 ? 0.2 : 0), 0.69, 2 * hz - (k === 2 ? 0.2 : 0), m, k === 1 ? 0.08 : -0.05, 0.345 + k * 0.69, 0); return { h: 2.07 }; },
-  outhouse: (g, hx, hz, q) => { const s = q.y > 0.5 ? -1 : 1; bx(g, 2 * hx, 2.25, 2 * hz, tm('planks', 0xa07a4a, 0.9), 0, 1.125, 0); bx(g, 2 * hx + 0.35, 0.1, 2 * hz + 0.5, 0x4d3620, 0, 2.38, 0).rotation.x = s * 0.16;
-    bx(g, 0.8, 1.8, 0.05, tm('planks', 0x8a6238, 0.9), 0, 0.95, s * (hz + 0.02)); part(g, new THREE.CircleGeometry(0.11, 12), 0x1a1410, 0.12, 1.55, s * (hz + 0.05)).rotation.y = s > 0 ? 0 : Math.PI; return { h: 2.3 }; },
+  // the Timber Fort's fence
   palisade: (g, hx, hz) => { bx(g, 2 * hx, 2.1, 1.2 * hz, tm('planks', 0x9a7447, 1), 0, 1.05, 0); [-1, 0, 1].forEach(k => cy(g, 0.13, 2.4, 0x5e4528, k * (hx - 0.15), 1.2, 0.6 * hz + 0.1, 0.1, 8)); bx(g, 2 * hx + 0.1, 0.12, 1.3 * hz, 0x5e4528, 0, 2.16, 0); return { h: 2.1 }; },
-  redrock: rockOf(0xc8744a),
-  store: shopOf('GENERAL STORE', 0xb08a5a, 0xc9a06a), jail: shopOf('JAIL', 0x9a8f80, 0xb5a892)
 };
-const WH = makeWarehouse(THREE, KIT); Object.assign(SKIN, WH.skins);
+const WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), HD = { warehouse: WH, west: WS };   // the redone maps, each in its own file
+Object.assign(SKIN, WH.skins, WS.skins);
 /* ---- Sky, sun and shadows. The field never moves, so its shadows are worked out once when it is built. ---- */
 const SHADOW = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -428,14 +416,14 @@ function buildField(MAP, FIELD, n) {
   hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2];
   sun.intensity = K.sun[0]; sun.position.set(K.sun[1], K.sun[2], K.sun[3]).normalize().multiplyScalar(90); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   const R = Math.hypot(W, L) / 2 + 12, sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
-  if (look === 'warehouse') WH.ready();
+  const hd = HD[look]; if (hd) hd.ready();
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; FG.add(ground);
   setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
-  const lineM = look === 'warehouse' ? WH.line() : K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
-  [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); if (look === 'warehouse') { planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; } });
+  const lineM = hd ? hd.line() : K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
+  [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); if (hd) { planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; } });
   if (look === 'turf' && !turfed) { const sm = MAT.mow || (MAT.mow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false })); for (let z = -L / 2; z < L / 2 - 1; z += 9.6) flat(W, 4.8, 0, z + 2.4, sm, 0.006); }
   [[SIDE * (L / 2 - 0.5), team.color], [SIDE * (-L / 2 + 0.5), team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z)); });
   // cover: the very same layout and footprints the match engine uses for line of sight
@@ -468,7 +456,7 @@ function buildField(MAP, FIELD, n) {
   if (look === 'turf') { ring(5, M.net); posts(5, M.dark);
     if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
       sponsors: (SAVE.sponsors || []).map(id => (PB.SPONSORS.find(x => x.id === id) || {}).name).filter(Boolean) })); }
-  if (look === 'warehouse') WH.building({ root: FG, W, L, NX, NZ, COL });
+  if (hd) hd.building({ root: FG, W, L, NX, NZ, COL, fair: G.wx === 'clear' || G.wx === 'hot' });
   if (look === 'yard') {        // a chain fence, tyre stacks and spare totes outside it, a shed
     ring(2.4, M.net); posts(2.4, mat(0x7c858c), 0.1);
     for (let i = 0; i < 14; i++) { const [x, z] = edge(i, 4 + r01() * 8); const g = at(x, z, r01() * 3); (i % 3 ? SKIN.tyres : SKIN.tote)(g, 0.6, 0.6, { x: 0.5, y: 0.5 }, i); }
@@ -523,14 +511,6 @@ function buildField(MAP, FIELD, n) {
       bx(g, w, h, d, m, 0, h / 2, 0); bx(g, w * 0.45, 2.6, d, m, -w * 0.275, h + 1.3, 0); if (i % 4 === 0) part(g, new THREE.ConeGeometry(4, 30, 10, 1, true), smoke, 1, h + 15, 0).castShadow = false; }
     for (let i = 0; i < 6; i++) { const e = edge(i, 3.5), g = at(e[0], e[1], r01() * 3); cy(g, 0.09, 6, 0x3a3f44, 0, 3, 0, 0.07, 8).rotation.z = (r01() - 0.5) * 0.3; }
     [[-NX - 4, -6], [NX + 4, 8], [NX + 4.5, -12]].forEach((o, i) => SKIN.wreck(at(o[0], o[1], Math.PI / 2 + i * 0.3), 2.1, 1.0, null, i));
-  }
-  if (look === 'west') {        // a rail fence; outside it the main street, a water tower, cactus and far-off mesas
-    rails([0.6, 1.1], tm('planks', 0x7a5a36, 1), 0.08, 0.12); posts(1.3, mat(0x5e4528), 0.14);
-    const signs = ['SALOON', 'HOTEL', 'BANK', 'LIVERY', 'BARBER', 'SHERIFF'], cols = [[0xb5774a, 0xc98a56], [0x9aa3a6, 0xb5bec0], [0xc9b27a, 0xdcc78e], [0x8a6a4a, 0xa07c58], [0xb9c4a8, 0xcbd6ba], [0xa5886a, 0xb99a7a]];
-    signs.forEach((sg, i) => { const sx = i % 2 ? 1 : -1, z = (Math.floor(i / 2) - 1) * Math.min(13, L / 3.2); shopOf(sg, cols[i][0], cols[i][1])(at(sx * (NX + 5.2), z, sx * Math.PI / 2), 3.6, 1.9, { y: 0.8 }, 0); });
-    const t = at(-NX - 4, -NZ - 7), wd = tm('planks', 0x8a6238, 1); [-1, 1].forEach(a => [-1, 1].forEach(b => bx(t, 0.25, 7, 0.25, wd, a * 1.5, 3.5, b * 1.5))); cy(t, 2.3, 3.2, tm('planks', 0x9a7447, 1), 0, 8.6, 0, null, 14); part(t, new THREE.ConeGeometry(2.7, 1.4, 14), 0x5e4528, 0, 10.9, 0);
-    for (let i = 0; i < 10; i++) { const e = edge(i, 9 + r01() * 14), g = at(e[0], e[1], r01() * 3), c = tm('noise', 0x5a8a54, 1.5), h = 2.6 + r01() * 1.6; cy(g, 0.3, h, c, 0, h / 2, 0, 0.26, 8); cy(g, 0.17, 1.2, c, 0.7, h * 0.62, 0, null, 8); tube(g, 0.17, 0.7, c, 0.36, h * 0.42, 0, 'x'); cy(g, 0.17, 0.9, c, -0.65, h * 0.72, 0, null, 8); tube(g, 0.17, 0.66, c, -0.34, h * 0.56, 0, 'x'); }
-    const mm = tm('noise', 0xc98052, 14); [[-120, -150, 70, 24, 40], [60, -170, 90, 30, 46], [165, -40, 50, 20, 70], [-170, 40, 46, 26, 80]].forEach(a => { bx(FG, a[2], a[3], a[4], mm, a[0], a[3] / 2, a[1]).castShadow = false; bx(FG, a[2] * 1.25, a[3] * 0.35, a[4] * 1.25, mm, a[0], a[3] * 0.17, a[1]).castShadow = false; });
   }
   weld(FG); renderer.shadowMap.needsUpdate = true;
 }
@@ -692,7 +672,7 @@ function balls(dt) {
       if (b.hitWho >= 0 && b.life >= b.max) { burst(p, b.t, 8); killBall(b); break; }                                  // the engine already decided this one lands
       if (p.y <= 0.03) { lp.set(p.x, 0.014, p.z); splat(lp, UP, b.t); killBall(b); break; }
       if (Math.abs(p.x) > W / 2 + 1.2 || Math.abs(p.z) > L / 2 + 1.5 || b.life > 3) { killBall(b); break; }   // the netting
-      let hitC = null; for (const c of COL) if (inside(c, p.x, p.y, p.z)) { hitC = c; break; }
+      let hitC = null; for (const c of COL) if (c !== b.past && inside(c, p.x, p.y, p.z)) { if (b.kind === 'me' && c.tri) { ray.direction.copy(b.vel).normalize(); ray.origin.copy(tmpA).addScaledVector(ray.direction, -Math.min(0.25, b.life * 40)); if (rayTri(c.tri, 2 * Math.hypot(c.hx, c.hz) + 0.6) < 0) { b.past = c; continue; } } hitC = c; break; }   // your paint only stops on what is drawn
       if (hitC) { burst(landOn(hitC, tmpA, b.vel, b.t), b.t, 5, sN); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
@@ -890,24 +870,48 @@ function endMatch() {
 
 // On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.
 function onTarget(dir) { return aimedAt(dir) >= 0; }
+// How far along a line the first thing you can SEE is (reach if nothing). A bunker's solid shape is a plain box or drum, and
+// many are drawn smaller than that, so a line through an empty corner of the box carries on.
+const wd = new THREE.Vector3();
+function wallAt(o, dir, reach) {
+  let best = reach; wd.copy(dir).normalize();
+  for (const c of COL) {
+    const R = Math.hypot(c.hx, c.hz), mid = (c.x - o.x) * wd.x + (c.z - o.z) * wd.z, flat = wd.x * wd.x + wd.z * wd.z, t0 = flat > 1e-6 ? mid / flat : 0;
+    if (Math.hypot(o.x + wd.x * t0 - c.x, o.z + wd.z * t0 - c.z) > R) continue;
+    const half = R / Math.sqrt(Math.max(flat, 1e-6)), end = Math.min(best, t0 + half);
+    for (let t = Math.max(0, t0 - half); t <= end; t += 0.05) { if (!inside(c, o.x + wd.x * t, o.y + wd.y * t, o.z + wd.z * t)) continue;
+      if (!c.tri) { best = t; break; } ray.origin.copy(o); ray.direction.copy(wd); const d = rayTri(c.tri, best); if (d >= 0) best = d; break; }
+  }
+  return best;
+}
+const eye = new THREE.Vector3(), muz = new THREE.Vector3(), seg = new THREE.Vector3();
+// Where your ball starts: the tip of the barrel you see. Beside an edge the barrel can be behind the bunker while your eye is
+// past it; then the ball starts nearer your eye line, so what the crosshair can see, the paint can reach.
+function muzzle(dir, right, dist, out) {
+  eye.set(H.x, EYE, H.z); const open = Math.min(wallAt(eye, dir, 60), dist);
+  if (open > 0.95) for (const k of [1, 0.5, 0.2]) { out.copy(eye).addScaledVector(dir, 0.82).addScaledVector(right, 0.19 * k); out.y -= 0.195 * k;
+    seg.copy(out).sub(eye); const a = seg.length(); if (wallAt(eye, seg, a) < a) continue;
+    muz.copy(eye).addScaledVector(dir, dist).sub(out); if (wallAt(out, muz, open) >= Math.min(open, muz.length()) - 0.4) return out; }
+  return out.copy(eye).addScaledVector(dir, Math.min(0.82, Math.max(0.05, open - 0.1)));
+}
 // Which opponent the crosshair is on, with nothing solid in between: his number, or -1.
 function aimedAt(dir) {
   for (let i = N; i < 2 * N; i++) {
     const f = F[i]; if (!X.ps[i].alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
     const px = f.x - H.x, py = 1.1 - EYE, pz = f.z - H.z, t = px * dir.x + py * dir.y + pz * dir.z; if (t < 1.5 || t > 60) continue;
     if (Math.hypot(px - dir.x * t, pz - dir.z * t) > 0.5 || Math.abs(py - dir.y * t) > 0.85) continue;
-    let clear = true; const n = Math.ceil(t / 0.3);
-    for (let k = 1; k < n && clear; k++) { const q = k / n * t, x = H.x + dir.x * q, y = EYE + dir.y * q, z = H.z + dir.z * q; for (const c of COL) if (inside(c, x, y, z)) { clear = false; break; } }
+    const clear = wallAt(eye.set(H.x, EYE, H.z), dir, t) >= t;
     if (clear) return i;
   }
   return -1;
 }
 // How far away the thing under the crosshair is: the first bunker, player or patch of ground along the line of sight.
 function aimDist(dir) {
+  const wall = Math.max(3, wallAt(eye.set(H.x, EYE, H.z), dir, 60));
   for (let d = 3; d < 60; d += 0.25) {   // never nearer than 3 m: closer than that the ball would leave the barrel at a silly angle
     const x = H.x + dir.x * d, y = EYE + dir.y * d, z = H.z + dir.z * d;
     if (y <= 0.02) return d;
-    for (const c of COL) if (inside(c, x, y, z)) return d;
+    if (d >= wall) return wall;
     if (y < H_BODY) for (let i = N; i < 2 * N; i++) { const f = F[i]; if (f.dead) continue; if (Math.hypot(x - f.x, z - f.z) < R_BODY) return d; }   // opponents only: your paint passes your own team
   }
   return 60;
@@ -941,11 +945,11 @@ function human(dt) {
     H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
-    const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
+    const right = tmpB.set(cy, 0, -sy);
     // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on, and it is
     // sighted in: on full air it lands on the crosshair out to BALL.zero metres. Over that it drops. Nothing under the
     // crosshair (you are aiming over a far player's head to allow for the drop) sights it at 25 m, and never makes it wilder.
-    const acc = team.pl[G.slot].st.acc || 50, pw = G.pg ? PB.PAINT[G.pg].wob : 1, dist = Math.min(25, aimDist(dir));
+    const acc = team.pl[G.slot].st.acc || 50, pw = G.pg ? PB.PAINT[G.pg].wob : 1, dist = Math.min(25, aimDist(dir)), from = muzzle(dir, right, dist, new THREE.Vector3());
     const sd = Math.max(BALL.least, BALL.scat[0] - BALL.scat[1] * clamp(acc, 1, 150) / 99) * (1 + BALL.run * H.shake) * (1 + 2.2 * Math.pow(1 - air, 1.5)) * pw;
     const bell = () => rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1);                 // roughly bell-shaped: most balls near the middle, a few well wide
     const chop = Math.random() < (G.wx === 'hot' ? CHOP : 0) + (G.pg ? PB.PAINT[G.pg].chop : 0);                       // heat: this one burst in the marker and never left it
@@ -953,7 +957,7 @@ function human(dt) {
     const b0 = chop ? null : BALLS.find(q => !q.on);
     if (b0) { const z = Math.min(dist, BALL.zero), up = bell() * sd + sag(z) / z, side = bell() * sd, c = BALL.curve * pw, bend = bell() * c;
       b0.vel.set(H.x, EYE, H.z).addScaledVector(dir, dist).sub(from).normalize(); b0.vel.addScaledVector(right, side); b0.vel.y += up; b0.vel.normalize().multiplyScalar(BALL.speed * (0.7 + 0.3 * air));
-      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
+      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.past = null; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
 }
@@ -1326,4 +1330,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798778986').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798781079').then(m => { PVP = m.start(window.__arena); }); }

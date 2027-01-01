@@ -1,38 +1,9 @@
 /* The Warehouse, drawn properly. Every picture here is painted in code when the map is first opened (grain, tape, rust,
    scuffs, dirt toward the floor) and laid once over a whole face, so a crate looks like a crate and not like a pattern.
    Only looks live here: the size of each piece, and so what you can hide behind, still comes from the match engine. */
+import { makePaint } from './paint3d.js?v=1798781079';
 export function makeWarehouse(THREE, KIT) {
-const { TEX, MAT, mat, bx, cy, tube, part, planeUV } = KIT;
-const rng = s => { let a = (s * 7919 + 13) % 2147483647 || 1; return () => (a = (a * 16807) % 2147483647) / 2147483647; };
-const rgb = (c, k) => { const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return 'rgb(' + f(c >> 16 & 255) + ',' + f(c >> 8 & 255) + ',' + f(c & 255) + ')'; };
-/* ---- Painting tools ---- */
-// Soft cloudy noise that tiles, used over every surface at two sizes so nothing is one flat colour.
-let cloud = null;
-function clouds() {
-  if (cloud) return cloud; const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), v = new Float32Array(S * S), r = rng(41);
-  [[4, 0.5], [8, 0.26], [16, 0.14], [64, 0.1]].forEach(([n, a]) => { const q = Array.from({ length: n * n }, r), s = S / n; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = x / s | 0, j = y / s | 0; let u = x / s - i, w = y / s - j; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); const A = (p, o) => q[(o % n) * n + p % n]; v[y * S + x] += a * ((A(i, j) * (1 - u) + A(i + 1, j) * u) * (1 - w) + (A(i, j + 1) * (1 - u) + A(i + 1, j + 1) * u) * w); } });
-  for (let i = 0; i < S * S; i++) { const k = Math.max(0, Math.min(255, (v[i] - 0.5) * 420 + 128)); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = k; im.data[i * 4 + 3] = 255; }
-  g.putImageData(im, 0, 0); return (cloud = c);
-}
-const grime = (g, x, y, w, h, a, scale) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; const s = 256 * (scale || 1); for (let j = y; j < y + h; j += s) for (let i = x; i < x + w; i += s) g.drawImage(clouds(), i, j, s, s); g.restore(); };
-const fade = (g, x, y, w, h, c0, c1) => { const k = g.createLinearGradient(0, y, 0, y + h); k.addColorStop(0, c0); k.addColorStop(1, c1); g.fillStyle = k; g.fillRect(x, y, w, h); };
-const line = (g, x0, y0, x1, y1, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-const specks = (g, x, y, w, h, n, r, a) => { for (let i = 0; i < n; i++) { g.fillStyle = r() < 0.55 ? 'rgba(0,0,0,' + a * r() + ')' : 'rgba(255,255,255,' + a * 0.8 * r() + ')'; const s = 1 + r() * 1.6; g.fillRect(x + r() * w, y + r() * h, s, s); } };
-// One sawn board: its own shade, grain along it, a knot now and then, a lit edge and a dark one, nails at the ends.
-function board(g, x, y, w, h, c, r, nails) {
-  const up = h > w, len = up ? h : w, wid = up ? w : h; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = rgb(c, 0.86 + r() * 0.24); g.fillRect(x, y, w, h);
-  const kn = r() < 0.5 ? [r() * len, wid * (0.25 + r() * 0.5), 3 + r() * wid * 0.09] : null;
-  for (let i = 0; i < wid * 0.55; i++) { const o = r() * wid, a = 0.05 + r() * 0.17; g.strokeStyle = r() < 0.72 ? 'rgba(58,32,10,' + a + ')' : 'rgba(255,232,190,' + a + ')'; g.lineWidth = 0.6 + r() * 1.3; g.beginPath(); const s0 = r() * len * 0.5, s1 = s0 + len * (0.3 + r() * 0.7);
-    for (let t = s0, k = 0; k <= 9; k++, t += (s1 - s0) / 9) { let q = o + Math.sin(t * 0.013 + o) * 1.6; if (kn) { const d = Math.abs(t - kn[0]) / 30; if (d < 1) q += Math.sign(o - kn[1] || 1) * kn[2] * (1 - d) * (1 - d); } if (up) g[k ? 'lineTo' : 'moveTo'](x + q, y + t); else g[k ? 'lineTo' : 'moveTo'](x + t, y + q); } g.stroke(); }
-  if (kn) { g.fillStyle = 'rgba(62,34,14,.75)'; g.beginPath(); g.ellipse(up ? x + kn[1] : x + kn[0], up ? y + kn[0] : y + kn[1], up ? kn[2] * 0.7 : kn[2], up ? kn[2] : kn[2] * 0.7, 0, 0, 7); g.fill(); }
-  g.fillStyle = 'rgba(255,240,210,.28)'; g.fillRect(x, y, up ? 2 : w, up ? h : 2); g.fillStyle = 'rgba(20,10,2,.55)'; if (up) g.fillRect(x + w - 3, y, 3, h); else g.fillRect(x, y + h - 3, w, 3);
-  if (nails) [0.022, 0.978].forEach(a => [0.28, 0.72].forEach(b => { const nx = up ? x + w * b : x + w * a, ny = up ? y + h * a : y + h * b; g.fillStyle = 'rgba(30,26,22,.85)'; g.beginPath(); g.arc(nx, ny, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(70,40,20,.25)'; g.fillRect(nx - 1.5, ny, 3, 14); })); g.restore();
-}
-function pic(name, w, h, draw, o) {
-  const k = 'wh:' + name; if (MAT[k]) return MAT[k]; o = o || {}; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, rng(name.length * 31 + name.charCodeAt(0) + name.charCodeAt(name.length - 1) * 7), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (o.tile) t.wrapS = t.wrapT = THREE.RepeatWrapping; TEX[k] = t;
-  return (MAT[k] = o.soft ? new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !o.add }) : new THREE.MeshLambertMaterial({ map: t }));
-}
+const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads } = makePaint(THREE, KIT);
 /* ---- The pictures ---- */
 // four faces of a packing crate: braced, slatted, plywood with stencils, and the lid
 const crateP = () => pic('crate', 1024, 1024, (g, r) => { const C = 0xc39a63, D = 0xa97f4b;
@@ -55,8 +26,6 @@ const boxP = () => pic('carton', 1024, 1024, (g, r) => { for (let n = 0; n < 16;
   grime(g, x, y, S, S, 0.4, 1); g.strokeStyle = 'rgba(50,28,10,.6)'; g.lineWidth = 7; g.strokeRect(x + 1, y + 1, S - 2, S - 2); line(g, x + 5, y + 6, x + S - 5, y + 6, 2, 'rgba(255,238,205,.45)'); fade(g, x, y + S * 0.7, S, S * 0.3, 'rgba(40,20,5,0)', 'rgba(40,20,5,.3)');
   if (n > 7) { g.fillStyle = 'rgba(214,226,236,.3)'; g.fillRect(x, y, S, S); for (let i = 0; i < 34; i++) { const a = y + r() * S; line(g, x, a, x + S, a + 10, 1 + r() * 6, 'rgba(255,255,255,' + (0.04 + r() * 0.2) + ')'); } for (let i = 0; i < 9; i++) { const a = y + r() * S; line(g, x, a, x + S, a + 10, 1.5, 'rgba(60,75,90,.18)'); } } } });
 // a shipping container: pressed steel sides, faded paint, rust from every seam
-const steel = (g, x, y, w, h, c, r, pitch) => { for (let i = x; i < x + w; i += pitch) { [[0, 0.3, 1.05], [0.3, 0.16, 0.66], [0.46, 0.34, 0.86], [0.8, 0.2, 1.22]].forEach(b => { g.fillStyle = rgb(c, b[2]); g.fillRect(i + b[0] * pitch, y, b[1] * pitch + 1, h); }); } };
-const rust = (g, x, y, w, h, n, r) => { for (let i = 0; i < n; i++) { const a = x + r() * w, b = y + (r() < 0.6 ? 0 : r() * h * 0.7), l = h * (0.05 + r() * 0.3), q = 1.5 + r() * 5, k = g.createLinearGradient(0, b, 0, b + l); k.addColorStop(0, 'rgba(112,52,20,.6)'); k.addColorStop(1, 'rgba(112,52,20,0)'); g.fillStyle = k; g.fillRect(a, b, q, l); } for (let i = 0; i < n; i++) { g.fillStyle = 'rgba(' + (96 + r() * 40 | 0) + ',48,20,' + (0.25 + r() * 0.5) + ')'; g.beginPath(); g.ellipse(x + r() * w, y + h * (r() < 0.6 ? 0.9 + r() * 0.1 : r()), 2 + r() * 7, 1 + r() * 4, r() * 3, 0, 7); g.fill(); } };
 const boxCol = [0xa8452f, 0x2f6c92, 0x4d7a56];
 const sideP = k => pic('side' + k, 1024, 512, (g, r, w, h) => { const c = boxCol[k]; steel(g, 0, 0, w, h, c, r, w / 22); g.save(); g.globalAlpha = 0.82; g.fillStyle = '#e9e6de'; g.font = '700 118px Impact, "Arial Narrow", sans-serif'; g.fillText(['REDLINE', 'BLUEWATER', 'FAIRWAY'][k], 84, 240); g.font = '700 32px "Arial Narrow", Arial, sans-serif'; g.fillText('PBMU ' + (204817 + k * 3391) + ' ' + (k + 3), 730, 66); g.fillText('22G1', 884, 104); g.restore();
   g.save(); g.globalCompositeOperation = 'multiply'; for (let i = 0; i < w; i += w / 22) { g.fillStyle = 'rgba(0,0,0,.24)'; g.fillRect(i + 0.3 * w / 22, 0, 0.16 * w / 22, h); } g.restore();
@@ -88,20 +57,12 @@ const lineP = () => pic('line', 256, 256, (g, r, S) => { g.fillStyle = '#d8a916'
 const winP = () => pic('window', 256, 128, (g, r, w, h) => { fade(g, 0, 0, w, h, '#eaf4fb', '#b9d3e4'); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(120,130,130,' + r() * 0.12 + ')'; g.fillRect(r() * w, r() * h, 20 + r() * 40, 8 + r() * 26); } g.strokeStyle = '#3b4247'; g.lineWidth = 10; g.strokeRect(0, 0, w, h); [64, 128, 192].forEach(x => line(g, x, 0, x, h, 5, '#3b4247')); });
 const signP = () => pic('signs', 512, 512, (g, r) => { const box = (x, y, bg, fg, a, b) => { g.fillStyle = bg; g.fillRect(x, y, 256, 128); g.strokeStyle = fg; g.lineWidth = 5; g.strokeRect(x + 7, y + 7, 242, 114); g.fillStyle = fg; g.textAlign = 'center'; g.font = '700 ' + (b ? 40 : 76) + 'px Arial, sans-serif'; g.fillText(a, x + 128, y + (b ? 56 : 91)); if (b) { g.font = '700 25px Arial, sans-serif'; g.fillText(b, x + 128, y + 96); } };
   ['1', '2', '3', '4'].forEach((n, i) => box((i % 2) * 256, (i >> 1) * 128, '#23282c', '#f0c22c', 'DOCK ' + n, 'KEEP CLEAR')); box(0, 256, '#147a45', '#f4f7f4', 'EXIT'); box(256, 256, '#e5b31b', '#1c1e20', 'CAUTION', 'FORKLIFT TRAFFIC'); box(0, 384, '#1f5f9e', '#f4f7f8', 'MASKS ON', 'PAST THIS POINT'); box(256, 384, '#b3261e', '#f8f4f0', 'FIRE', 'EXTINGUISHER'); });
-const shadeP = () => pic('shade', 64, 64, (g, r, S) => { const im = g.createImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const a = Math.min(1, 2 * Math.min(x, S - 1 - x) / (S - 1)), b = Math.min(1, 2 * Math.min(y, S - 1 - y) / (S - 1)), d = Math.max(0, 1 - Math.hypot(1 - a, 1 - b)); im.data[(y * S + x) * 4 + 3] = 165 * d * d * (3 - 2 * d); } g.putImageData(im, 0, 0); }, { soft: 1 });
 const poolP = () => pic('pool', 128, 128, (g, r, S) => { const k = g.createRadialGradient(64, 64, 4, 64, 64, 64); k.addColorStop(0, 'rgba(255,240,205,.17)'); k.addColorStop(0.5, 'rgba(255,240,205,.07)'); k.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = k; g.fillRect(0, 0, S, S); }, { soft: 1, add: 1 });
 /* ---- Shapes ---- */
-// one flat face with its own piece of a picture: u0, v0, u1, v1 from the bottom left
-function face(g, w, h, m, x, y, z, ry, rx, a) { const geo = new THREE.PlaneGeometry(w, h); if (a) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a[0] + uv.getX(i) * (a[2] - a[0]), a[1] + uv.getY(i) * (a[3] - a[1])); } if (rx) geo.rotateX(rx); if (ry) geo.rotateY(ry); return part(g, geo, m, x, y, z); }
-const cell = (n, k) => { const s = 1 / n, x = k % n, y = k / n | 0, e = 0.0015; return [x * s + e, 1 - (y + 1) * s + e, (x + 1) * s - e, 1 - y * s - e]; };
-// an upright: the grain runs up it, not round it
-const upright = (g, w, h, d, m, x, y, z) => { const o = bx(g, w, h, d, m, x, y, z), uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) + x, uv.getX(i) + z); return o; };
 // a box with a picture on each face: a, b and top are pieces of it
 function crateBox(g, hx, hy, hz, y, a, b, turn) { const o = new THREE.Group(); o.position.y = y; o.rotation.y = turn || 0; g.add(o); const m = crateP(), f = 0.045;
   face(o, 2 * (hx - f), 2 * hy, m, 0, hy, hz - f, 0, 0, a); face(o, 2 * (hx - f), 2 * hy, m, 0, hy, -hz + f, Math.PI, 0, b); face(o, 2 * (hz - f), 2 * hy, m, hx - f, hy, 0, Math.PI / 2, 0, b); face(o, 2 * (hz - f), 2 * hy, m, -hx + f, hy, 0, -Math.PI / 2, 0, a); face(o, 2 * hx - 0.02, 2 * hz - 0.02, m, 0, 2 * hy, 0, 0, -Math.PI / 2, cell(2, 3));
   const E = plank(); [-1, 1].forEach(i => [-1, 1].forEach(j => upright(o, 0.11, 2 * hy, 0.11, E, i * (hx - 0.055), hy, j * (hz - 0.055)))); [0.05, 2 * hy - 0.04].forEach(k => { [-1, 1].forEach(i => { bx(o, 2 * hx - 0.02, 0.09, 0.06, E, 0, k, i * (hz - 0.03)); bx(o, 0.06, 0.09, 2 * hz - 0.02, E, i * (hx - 0.03), k, 0); }); }); }
-const plank = () => { const m = pic('plank', 256, 256, (g, r) => { board(g, -6, -6, 268, 268, 0xa97f4b, r); grime(g, 0, 0, 256, 256, 0.3, 1); }, { tile: 1 }); m.userData.T = 1; return m; };
-const old = () => { const m = pic('pallet', 256, 256, (g, r) => { for (let i = 0; i < 4; i++) board(g, 0, i * 64, 256, 64, 0x9d8a6c, r, true); grime(g, 0, 0, 256, 256, 0.5, 1); }, { tile: 1 }); m.userData.T = 1; return m; };
 function pallet(g, hx, hz) { const m = old(); [-1, 0, 1].forEach(k => bx(g, 0.1, 0.1, 2 * hz - 0.02, m, k * (hx - 0.06), 0.065, 0)); const n = Math.max(3, Math.round(2 * hz / 0.24)); for (let i = 0; i < n; i++) bx(g, 2 * hx, 0.022, 2 * hz / n * 0.72, m, 0, 0.126, (i + 0.5) * 2 * hz / n - hz); [-1, 1].forEach(k => bx(g, 2 * hx, 0.02, 0.1, m, 0, 0.01, k * (hz - 0.06))); }
 // cardboard boxes stacked in a block: only the faces you can see, each its own box, none quite in line
 function cartons(g, hx, hz, y0, h, r, wrap, size) { const M = boxP(), s = size || 0.5, nx = Math.max(1, Math.round(2 * hx / s)), nz = Math.max(1, Math.round(2 * hz / s)), ny = Math.max(1, Math.round(h / (s * 0.94))), w = 2 * hx / nx, d = 2 * hz / nz, t = h / ny, pick = () => cell(4, (wrap ? 8 : 0) + (r() * 8 | 0)), off = () => wrap ? 0 : r() * 0.035;
@@ -142,11 +103,7 @@ function building(c) {
   // along the sides: switch cabinets, conduit, extinguishers
   [-1, 1].forEach(s => { const ry = -s * Math.PI / 2, x = d => s * (NX - d); [-0.52, 0.34].forEach((k, j) => { const z = k * NZ * s + 1.2; b(0.16, 1.0, 0.7, mat(0x8f9a9f), x(0.08), 1.7, z); b(0.05, H - 2.2, 0.05, 0xa9b1b6, x(0.05), (H + 2.2) / 2, z); b(0.02, 0.12, 0.05, 0x1e2022, x(0.17), 1.7, z + 0.25); const q = z + 1.6; cy(g, 0.085, 0.46, 0xb3261e, x(0.14), 1.05, q, 0.075, 12); cy(g, 0.03, 0.12, 0x1e2022, x(0.14), 1.34, q, null, 6); sign(7, 0.5, x(0.03), 1.85, q, ry); }); sign(5, 1.3, x(0.04), 2.9, -s * 1.2, ry); });
   // soft dark where things meet the floor, and a pool of light under each lamp
-  const P = [], U = [], I = [], quad = (x0, x1, z0, z1, u0, u1, v0, v1) => { const n = P.length / 3; P.push(x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z1); U.push(u0, v0, u1, v0, u1, v1, u0, v1); I.push(n, n + 2, n + 1, n, n + 3, n + 2); }, e = 0.7;
-  c.COL.forEach(q => { const xs = [q.x - q.hx - e, q.x - q.hx + 0.25, q.x + q.hx - 0.25, q.x + q.hx + e], zs = [q.z - q.hz - e, q.z - q.hz + 0.25, q.z + q.hz - 0.25, q.z + q.hz + e], t3 = [0, 0.5, 0.5, 1]; for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) if (i !== 1 || k !== 1) quad(xs[i], xs[i + 1], zs[k], zs[k + 1], t3[i], t3[i + 1], t3[k], t3[k + 1]); });
-  const w = 1.3; quad(-NX, -NX + w, -NZ, NZ, 0.5, 0, 0.5, 0.5); quad(NX - w, NX, -NZ, NZ, 0, 0.5, 0.5, 0.5); quad(-NX, NX, -NZ, -NZ + w, 0.5, 0.5, 0.5, 0); quad(-NX, NX, NZ - w, NZ, 0.5, 0.5, 0, 0.5);
-  const lay = (m, y) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I.slice()); const o = new THREE.Mesh(geo, m); o.position.y = y; o.renderOrder = 1; g.add(o); P.length = U.length = I.length = 0; };
-  lay(shadeP(), 0.018); pools.forEach(p => quad(p[0] - 4.6, p[0] + 4.6, p[1] - 5, p[1] + 5, 0, 1, 0, 1)); lay(poolP(), 0.022);
+  shadows(g, c.COL, [NX, NZ]); const q = quads(); pools.forEach(p => q.add(p[0] - 4.6, p[0] + 4.6, p[1] - 5, p[1] + 5, 0, 1, 0, 1)); q.lay(g, poolP(), 0.022);
 }
 return { skins, building, ready: () => { floorP(); }, line: () => lineP() };
 }
