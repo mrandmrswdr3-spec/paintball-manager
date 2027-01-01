@@ -1431,7 +1431,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - The steps (`S.ob`, `S.obn` in game.js): match 1 watched, Snap shots (Accuracy), color, match 2 watched, Rhythm run (Stamina), name, match 3 in 3D, match 4 in 3D, save. `obDone` adds a free fourth player and opens HQ with no tour. Skip on a reload or after a loss still leads to the old pick and tour.
 - Match 1 starts by itself only on a device that never had the game (`fresh`, no consent record) and nobody is signed in or signing in. Anyone else without a team sees `viewSetup`: Play, or I already have a team.
 - Matches 1 and 2 are practice. 3 and 4 are real wins 1 and 2, so Training and the Gear room open right after; one more win opens tournaments. Single matches on Events now go straight to 3D, with Watch it instead.
-- Easy on purpose: `EASY` in arena.js (`MATCH.easy` 0, 1, 2), only for the first three real matches. novice.py, a clumsy beginner: 57% of ordinary Backyard matches before; about 85 to 90% on each of the three now.
+- Easy on purpose: `EASY` in arena.js (`MATCH.easy` 0, 1, 2), only for the first three real matches. novice.py, a clumsy beginner: 57% of ordinary Backyard matches before; 92%, 82% and 91% on the three now (60 points each, so give or take).
 - No play to pick in the first four. Plans are met on Events.
 - Counting (option A, suggested to him, his answer still needed): asked on the save screen after match 4, two equal buttons, off until a yes. Privacy link under match 1 and on the save screen.
 - A browser that cannot save: told right after match 1 (`nokeep`), and matches 3 and 4 are watched, because the 3D page is handed the match through storage.
