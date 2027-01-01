@@ -1520,7 +1520,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798821988'), import('./shoe3d.js?v=1798821988'), import('./mask3d.js?v=1798821988'), import('./uni3d.js?v=1798821988')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798824452'), import('./shoe3d.js?v=1798824452'), import('./mask3d.js?v=1798824452'), import('./uni3d.js?v=1798824452')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1602,7 +1602,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798821988'), import('./stadium.js?v=1798821988'), import('./rooms.js?v=1798821988')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798824452'), import('./stadium.js?v=1798824452'), import('./rooms.js?v=1798824452')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2291,7 +2291,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798821988'), import('./field3d.js?v=1798821988'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798824452'), import('./field3d.js?v=1798824452'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);

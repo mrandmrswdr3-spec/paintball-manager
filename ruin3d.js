@@ -1,7 +1,7 @@
 /* The Apocalypse, drawn properly: shelled brick and plaster, slabs and bars, burnt-out vans and stacked cars, a dead bus,
    skips of junk, on a broken street under a smoky sky. Only looks live here: where each piece stands and how big it is still
    comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1798821988';
+import { makePaint } from './paint3d.js?v=1798824452';
 export function makeRuin(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, old, shadows, quads, tile, farGround, extrude, loft, tuft, cutout, fires } = makePaint(THREE, KIT);
 let FR = fires(); const LIT = [];   // what burns: a part to stand on, the place on it, and how big
