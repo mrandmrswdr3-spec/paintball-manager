@@ -1360,7 +1360,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
-## 1/1/27: lighter 3D, same look (released in 165)
+## 1/1/27: lighter 3D, same look (released in 166)
 - His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
 - Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).
 - A slow device now gets a slightly softer picture in steps (`pace` in arena.js) and keeps its shadows. Pretend older phone: 37 to 53 frames a second. A step that does not help is taken back (phones held at 30). Shadows go only below 24.
@@ -1386,3 +1386,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Nothing in the game points at `pvp.html` any more. The page still works for an old link.
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
+
+## Your own record (1/1, released in 165)
+- His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
+- HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
+- 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.
+- It starts at zero: results before this never said who was played by hand.
+- Not on the leaderboard: that needs a database change and his yes.
+- Tests: recordtest.js, and the President part of pvptest.js.
