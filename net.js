@@ -2,7 +2,8 @@
      supabase  Supabase Realtime "broadcast" on the project the game already uses. Nothing is stored; no table is touched;
                no sign-in is needed, so a dropped sign-in cannot stop a match. The key is the public one from cloud.js.
      local     two windows of the same browser, no internet (add &via=local). For trying it out.
-   Only numbers travel: where the players are and which way they face. No names, no text, no chat.
+   Only numbers travel: where the players are, which way they face, and the number of a ready-made line (quick.js).
+   No names, no text, nothing typed.
    Cost (checked 12/30/2026): a message counts once sent and once received. Free plan: 2 million a month and 100 a second.
    At 10 a second each way one match uses about 40 a second: about 14 hours of play a month, two matches at a time. */
 const HOST = 'wss://drvzwixwoneqbtiozfmt.supabase.co', KEY = 'sb_publishable_gBJ5LzSMCS-PNMijI7Pgsg_7eAxKcr_';

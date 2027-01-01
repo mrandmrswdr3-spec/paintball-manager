@@ -38,8 +38,8 @@ async function page({ side, via, host, code, id, gate, vip }) {
   const A = () => w.__arena;
   parentPort.on('message', m => {
     if (m.keys) { for (const k in A().IN.keys) delete A().IN.keys[k]; m.keys.forEach(k => { A().IN.keys[k] = true; }); }
-    if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
-      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
+    if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.end) A().X.t = A().X.ticks; if (m.quick != null) w.__quick.send(m.quick); if (m.quiet != null) w.__quick.quiet(m.quiet); if (m.rogue) w.__quick.got(m.rogue); if (m.ask) { const a = A(), X = a && a.X;
+      parentPort.postMessage({ ask: m.ask, note: w.__quick && w.__quick.shown, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
   });
   parentPort.postMessage({ ready: 1 });
 }
@@ -91,6 +91,12 @@ async function main() {
     ok(A.shots === 0 && A.alive.every(Boolean) && B.alive.every(Boolean) && !(A.score[0] + A.score[1]), name + ': nobody shoots, nobody is out, no score');
     a.go({ end: 1 }); await until(b, q => q.state === 'over', 3000); await until(b, q => q.state === 'play', 9000); await sleep(600); [A, B] = await Promise.all([a.ask(), b.ask()]);
     ok(far(A.f[HIM], B.h) < 0.03 && B.h[1] < -15 && A.h[1] > 15, name + ': when time runs out both go back to the start together');
+    // quick messages: a tap on one shows on the other; only lines on the list; three seconds apart; can be hidden
+    a.go({ quick: 0 }); await until(b, q => q.note === 'Friend: Good game', 1500); ok((await a.ask()).note === 'You: Good game', name + ': a ready-made message arrives, and the sender sees it too');
+    a.go({ quick: 1 }); await sleep(700); ok((await b.ask()).note === 'Friend: Good game', name + ': a second one straight after is held back');
+    b.go({ rogue: [1, 99] }); b.go({ rogue: [2, 'hello'] }); b.go({ rogue: 'hello' }); b.go({ rogue: [3, -1] }); await sleep(100); ok((await b.ask()).note === 'Friend: Good game', name + ': anything that is not on the list is thrown away');
+    await sleep(3200); b.go({ quick: 3 }); await until(a, q => q.note === 'Friend: Rematch?', 1500); await sleep(3600); ok(!(await a.ask()).note, name + ': the friend answers, and it goes away by itself');
+    a.go({ quiet: true }); b.go({ quick: 4 }); await sleep(900); ok(!(await a.ask()).note, name + ': hidden means hidden'); a.go({ quiet: false });
     if (srv) { srv.cut(); await sleep(200); a.go({ keys: ['a'] }); await sleep(500); a.go({ keys: [] }); await sleep(2500); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(far(B.f[HIM], A.h) < 0.03 && far(A.h, [B.f[HIM][0], B.f[HIM][1]]) < 0.03, name + ': the connection is cut, comes back by itself, and they see each other again'); }
     if (srv) { const c = await open(Object.assign({ side: 'b' }, o)); await sleep(1500); const C = await c.ask(); ok(C.state === 'menu', name + ': a third person with the link is kept out'); c.shut(); }
     [A, B] = await Promise.all([a.ask(), b.ask()]); ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | '));

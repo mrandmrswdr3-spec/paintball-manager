@@ -31,7 +31,7 @@ Read `HANDOFF.md` first (how the project works, the rules, the tests), then this
 
 ## What the owner has decided
 - Live PvP against another real person is wanted. Every player on both sides who is not a person is run by the computer.
-- **No chat of any kind.** No location, contacts or ad tracking.
+- **No typed chat.** Six ready-made lines only (`quick.js`, 12/31). No location, contacts or ad tracking.
 - Friends only. No matching with strangers.
 - **A parent gate stands on the PvP door from day one.** Test only with families where the parent has said yes directly.
 - Invite codes are **on hold**. The tables and functions exist in Supabase but nothing uses them (`invites`, `invite_uses`, `invite_check`, `invite_ok`, `invite_claim`). Ask before using them.

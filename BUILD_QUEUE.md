@@ -1216,3 +1216,10 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 ## One team list, ages beside names (12/31 evening, released in 143)
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
+
+## Quick messages in Play a friend (12/31 night, branch `quick-messages`, NOT released: wait for the lawyer)
+- He said yes to ready-made messages between real players. Six lines, nobody can type. `quick.js`; hooks in `pvp.js`.
+- No database change was needed: only the line's number rides in the message the two devices already send. Nothing is kept.
+- One every three seconds, each player can hide the other's, anything not on the list is thrown away. Number keys 1 to 6 on a computer. Good game and Rematch? are on the last screen too.
+- `privacy.html` and the grown-up check on `pvp.html` say so. The page's version number was left at 2: raise it if the lawyer wants everyone asked again.
+- Tests: `pvptest.js`. Pictures: `tests/pictures/quick.py`. Not tried on two real phones.

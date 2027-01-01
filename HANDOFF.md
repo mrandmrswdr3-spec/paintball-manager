@@ -50,7 +50,7 @@ Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `vi
 
 ## Legal and safety rules
 - Nothing copied from real brands, games, films, people or logos. Inspiration pictures are for the general idea only.
-- No chat, no location, no contacts, no ad tracking. Usage counting only after a yes, with two equal buttons.
+- No typed chat, ever. Between real players: only the six ready-made lines in `quick.js`, in Play a friend (he said yes 12/31; not to go live before the lawyer answers). No location, no contacts, no ad tracking. Usage counting only after a yes, with two equal buttons.
 - The link goes to parents. Under-13s and children playing each other online are open questions for a lawyer.
 - Never type or ask for passwords or secret keys. The owner does sign-ins himself.
 - Do not open the game in the owner's own browser: it can overwrite his saved team.

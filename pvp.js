@@ -10,6 +10,7 @@
    stand. The friend (s=b) draws everybody exactly where the first device drew them. Each player is number 0 to N-1 on
    his own device, so the friend's numbers are turned round: his 0, 1, 2 are the field's 3, 4, 5. */
 import { open, goodCode, RATE } from './net.js?v=1798768910';
+import { quick } from './quick.js?v=1798768910';
 
 const ZONE = 2.6, WHY = ['', 'President is safe', 'President tagged', 'Ambush wiped out', 'Out of time'];
 
@@ -61,6 +62,7 @@ export function start(A) {
   const chip = document.createElement('div'); chip.className = 'hud'; chip.id = 'pvprole'; chip.hidden = true;
   chip.style.cssText = 'left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);background:var(--ink);border:3px solid #f2b705;border-radius:10px;padding:5px 12px;font:400 14px/1.2 "Bungee","Arial Black",sans-serif;color:#f2b705;text-align:center;max-width:92vw;z-index:3';
   document.body.append(chip);
+  const QM = quick(secs, () => live && secs() - heard < GONE); window.__quick = QM;   // six ready-made lines (quick.js); __quick is for the automated checks
   $('#menu').hidden = true; $('#quit').href = home; $('#quit').setAttribute('aria-label', 'Leave'); $('#e-next').style.display = 'none'; $('#e-back').href = home; $('#e-back').textContent = 'Leave'; if (guest) $('#e-again').style.display = 'none';
 
   const go = () => { live = true; if (!vip) $('#fire').style.display = $('#paint').style.display = $('#score').style.display = 'none'; G.wxPick = 'clear'; A.setup(0, 3); A.start(SLOT); };
@@ -96,8 +98,8 @@ export function start(A) {
     if (peer && d.id !== peer) { if (now - heard < GONE * 2) return; peer = 0; T.clear(); }      // a stranger to this match, unless the friend has been gone a while
     if (guest ? !(Array.isArray(d.p) && d.p.length === 6 && d.p.every(good) && num(d.r)) : !(d.p == null || good(d.p))) return;
     if (d.t < newest && newest - d.t < 5) return; newest = d.t;                                   // an old message that arrived late
-    if (d.id !== peer) gotShot = gotBall = 0;
-    peer = d.id; heard = now; seen++; echo = [d.t, now];
+    if (d.id !== peer) { gotShot = gotBall = 0; QM.forget(); }
+    peer = d.id; heard = now; seen++; echo = [d.t, now]; if (d.q) QM.got(d.q);
     if (Array.isArray(d.e) && d.e.every(num)) { const p = (now - d.e[0] - d.e[1]) * 1000; if (p >= 0 && p < 5000) ping = ping == null ? p : ping * 0.9 + p * 0.1; }
     if (guest) {
       if (!live) vip = d.v === 0 || d.v === 1; if (vip && d.v !== 0 && d.v !== 1) return; if (vip) vt = d.v;
@@ -140,7 +142,7 @@ export function start(A) {
     if (guest) { if (live) { m.p = self(); if (vip) { m.r = round; if (claims.length) m.c = claims.slice(0, 8); m.b = recent(mine); } } else { if (now - hiAt < 0.7) return; hiAt = now; } }
     else { if (!live) return; m.to = peer; m.r = round; m.s = G.state === 'play' ? 1 : G.state === 'over' ? 2 : G.state === 'end' ? 3 : 0; m.p = F.map((f, i) => i === G.slot ? self() : place(f));
       if (vip) { const X = A.X; m.v = vt; m.sc = [G.score[0], G.score[1]]; m.o = X.outs.map(o => [o.who, o.by]); m.tl = Math.max(0, Math.ceil((X.ticks - X.t) * A.TICK)); if (res && G.state !== 'play') m.w = res; m.sh = recent(sent3); m.b = recent(mine); } }
-    const key = JSON.stringify([m.p, m.r, m.s, m.o, m.c, m.sh, m.b]); if (key === last && now - lastAt < 0.5) return;       // nobody moved: twice a second is enough
+    m.q = QM.out(); const key = JSON.stringify([m.p, m.r, m.s, m.o, m.c, m.sh, m.b, m.q]); if (key === last && now - lastAt < 0.5) return;       // nobody moved: twice a second is enough
     if (echo) m.e = [echo[0], Math.round((now - echo[1]) * 1000) / 1000];
     sent = now; last = key; lastAt = now; net.send(m);
   }
@@ -181,7 +183,7 @@ export function start(A) {
       f.g.position.set(q.x, q.mv ? Math.abs(Math.sin(G.now * 11 + i)) * 0.07 : 0, q.z); f.g.rotation.set(0, q.yaw, 0); return true;
     },
     frame() {
-      const now = secs(), quiet = now - heard; send(now);
+      const now = secs(), quiet = now - heard; send(now); QM.frame();
       say(!up ? (refused ? 'The connection was refused. Trying again' : 'Connecting') : !live ? (told === 'This game already has two players' ? told : guest ? 'Waiting for your friend to open the field' : 'Waiting for your friend') : quiet > GONE ? 'Your friend dropped out. Waiting' : '');
       if (vip && live) { const on = G.state === 'play' || G.state === 'count', t = (on ? (amVip() ? 'YOU ARE THE PRESIDENT · REACH THE GOLD ZONE' : 'TAG THE PRESIDENT') : '') + (G.state === 'play' ? ' · ' + Math.floor((guest ? left : Math.max(0, Math.ceil((A.X.ticks - A.X.t) * A.TICK))) / 60) + ':' + String((guest ? left : Math.max(0, Math.ceil((A.X.ticks - A.X.t) * A.TICK))) % 60).padStart(2, '0') : '');
         if (chip.textContent !== t) chip.textContent = t; chip.hidden = !t || !wait.hidden;
