@@ -67,5 +67,29 @@ function loft(g, pts, h, k, m, x, y, z, shift) { const T = [], n = pts.length, t
 // things cut out of a picture, stood up and crossed: grass, sage. m: picture, a: which piece of it
 function tuft(g, m, x, z, h, w, a, turn) { [0, Math.PI / 2].forEach(t => { const o = face(g, w, h, m, x, h / 2 - 0.02, z, turn + t, 0, a); o.castShadow = o.receiveShadow = false; }); }
 const cutout = (name, w, h, draw, tint) => { const k = 'cut:' + name; return MAT[k] || (MAT[k] = new THREE.MeshBasicMaterial({ map: pic(name, w, h, draw, { tile: 1 }).map, color: tint || 0xffffff, alphaTest: 0.42, side: THREE.DoubleSide })); };
-return (KIT.paint = { rng, rgb, clouds, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads, tile, skyClouds, farGround, solid, extrude, loft, tuft, cutout });
+/* Fire and smoke that move. Every flame, glow, spark and plume on a map is one flat card that turns to face you, and all of
+   them are drawn in a single go; the picture on each is worked out by the graphics chip from drifting noise. Looks only:
+   nothing burns anyone. add(kind, x, y, z, wide, high): y is the foot. kinds: 0 smoke, 1 glow in the air, 2 glow on the
+   ground, 3 flame, 4 sparks. */
+function fires() { const A = []; let m = null; return {
+  add(kind, x, y, z, w, h) { A.push([kind, x, y, z, w, h == null ? w : h, (A.length * 7.31) % 50]); },
+  burn(x, y, z, w, h, o) { o = o || {}; this.add(3, x, y, z, w, h); this.add(1, x, y + h * 0.35, z, w * 3, w * 3); if (o.ground != null) this.add(2, x, o.ground, z, w * 4.6); if (o.sparks !== 0) this.add(4, x, y, z, w * 1.8, h * 2.6); if (o.smoke) this.add(0, x, y + h * 0.5, z, o.smoke * 0.5, o.smoke); },
+  lay(g) { if (!A.length) return; const P = [], C = [], D = [], K = [], I = []; A.sort((a, b) => a[0] - b[0]).forEach((a, n) => { [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(c => { P.push(a[1], a[2], a[3]); C.push(c[0], c[1]); D.push(a[4], a[5]); K.push(a[0], a[6]); }); const v = n * 4; I.push(v, v + 1, v + 2, v, v + 2, v + 3); });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('corner', new THREE.Float32BufferAttribute(C, 2)); geo.setAttribute('size', new THREE.Float32BufferAttribute(D, 2)); geo.setAttribute('kind', new THREE.Float32BufferAttribute(K, 2)); geo.setIndex(I);
+    m = MAT.fires || (MAT.fires = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 } }, vertexShader: `
+attribute vec2 corner; attribute vec2 size; attribute vec2 kind; varying vec2 u; varying vec2 k; varying float far;
+void main() { u = corner; k = kind; vec3 p = position, d = cameraPosition - p; vec2 s = vec2(d.z, -d.x) / max(0.001, length(d.xz)); float c = corner.x - 0.5;
+  if (kind.x > 1.5 && kind.x < 2.5) p += vec3(c * size.x, 0.0, (corner.y - 0.5) * size.x); else { p.xz += s * c * size.x; p.y += (kind.x > 0.5 && kind.x < 1.5 ? corner.y - 0.5 : corner.y) * size.y; if (kind.x > 2.5) p += normalize(vec3(d.x, 0.0, d.z)) * 0.05; }
+  vec4 v = viewMatrix * vec4(p, 1.0); far = clamp((-v.z - 30.0) / 110.0, 0.0, 1.0); gl_Position = projectionMatrix * v; }`, fragmentShader: `
+precision highp float; uniform float t; varying vec2 u; varying vec2 k; varying float far;
+float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() { float s = k.y, x = (u.x - 0.5) * 2.0, y = u.y; vec4 c = vec4(0.0); float fl = 0.78 + 0.22 * n(vec2(t * 7.0, s));
+  if (k.x < 0.5) { float w = 0.09 + 0.5 * y, m = 0.3 * y + 0.16 * y * sin(y * 6.0 - t * 0.35 + s); vec2 q = vec2(x * 2.6 + s, y * 4.2 - t * 0.33); float f = n(q + n(q * 1.9) * 1.1) * 0.65 + n(q * 3.1) * 0.35, e = 1.0 - abs(x - m) / w; float a = smoothstep(0.0, 0.75, e + (f - 0.5) * 1.1) * (0.35 + 0.65 * f) * smoothstep(0.0, 0.06, y) * (1.0 - smoothstep(0.35, 1.0, y)) * smoothstep(1.0, 0.8, abs(x)); c = vec4(mix(vec3(0.09, 0.075, 0.07), vec3(0.3, 0.235, 0.21), f * 0.55 + y * 0.35) + vec3(0.55, 0.2, 0.04) * (1.0 - smoothstep(0.0, 0.16, y)), a * 0.78); }
+  else if (k.x < 2.5) { float d = length(vec2(x, y * 2.0 - 1.0)); float a = pow(max(0.0, 1.0 - d), 1.8) * fl; c = vec4(1.0, 0.5, 0.13, a * (k.x < 1.5 ? 0.34 : 0.5)); }
+  else if (k.x < 3.5) { float a1 = n(vec2(x * 2.1 + s, y * 2.3 - t * 1.9)), a2 = n(vec2(x * 4.6 - s, y * 4.4 - t * 3.3)), a3 = n(vec2(x * 10.0 + s, y * 9.0 - t * 5.2)), f = a1 * 0.5 + a2 * 0.33 + a3 * 0.17; float X = x + (a1 - 0.5) * 0.95 * y + (a2 - 0.5) * 0.22; float b = 1.0 - abs(X) / mix(0.82, 0.16, pow(y, 0.8)); float v = b * 1.15 + (f - 0.5) * 1.5 - y * 0.85 + 0.12; v *= smoothstep(1.0, 0.82, abs(x)); float a = smoothstep(0.04, 0.3, v); vec3 col = mix(vec3(0.78, 0.13, 0.02), vec3(1.0, 0.46, 0.06), smoothstep(0.1, 0.42, v)); col = mix(col, vec3(1.0, 0.8, 0.3), smoothstep(0.42, 0.78, v)); col = mix(col, vec3(1.0, 0.96, 0.76), smoothstep(0.85, 1.25, v)); c = vec4(col, a * 0.96); }
+  else { float a = 0.0; for (int i = 0; i < 5; i++) { float j = float(i), q = h(vec2(j * 17.0 + s, 3.7)), e = fract(t * (0.28 + 0.3 * q) + q * 7.0); vec2 p = vec2((q - 0.5) * 0.7 + 0.5 * sin(e * 6.0 + j * 2.0 + s) * e, e); a += smoothstep(0.03, 0.0, length(vec2((x - p.x) * 0.5, y - p.y))) * (1.0 - e); } c = vec4(1.0, 0.68, 0.24, min(1.0, a)); }
+  c.a *= 1.0 - far * 0.6; if (c.a < 0.004) discard; gl_FragColor = c; }` })); const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = 3; g.add(o); },
+  tick(t) { if (m) m.uniforms.t.value = t % 900; } }; }
+return (KIT.paint = { rng, rgb, clouds, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads, tile, skyClouds, farGround, solid, extrude, loft, tuft, cutout, fires });
 }

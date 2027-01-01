@@ -1338,3 +1338,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - `PB.markerPick(S)` in advice.js is his best marker idea. The HQ staff meeting is unchanged.
 - Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
 - Tests: bosstest.js; pictures: boss1.py.
+
+- 4. Apocalypse: released in 159. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
+  - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
+- Left: the other 9.
