@@ -1254,6 +1254,13 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
   - Hosted events: the stands earn by his own menu and prices, not a flat number.
   - Still has a top: merchandise (Team shop is the last of four).
 
+## Realistic shooting and the crosshair (12/31, released in 150)
+- His words: "realistic shooting and accuracy." / "I have noticed the crosshairs are not perfect... Normally the paint is below the crosshairs."
+- Why paint was low: the crosshair was centred, but drop was never allowed for. Full air, Accuracy 50: 6 cm low at 10 m, 28 at 20, 64 at 30, 1 m at 37. Low air (0.3) made it 48 cm at 20 m. Meant as drop, but too much close in.
+- Bug fixed: aiming over a far player's head to allow for the drop made the scatter about 1.5 times wider (1.3 m to 2.0 m at 37 m).
+- Now (`BALL` and `sag` in arena.js): 85 m/s, air drag, real gravity, sighted in to 20 m. Paint is on the crosshair to 20 m, 14 cm low at 25, 36 at 30, 0.9 m at 37. Balls bend a little at range. Scatter is tighter standing still, wider running, and settles in about a third of a second after you stop. The crosshair opens with it.
+- Computer players' paint is unchanged (42 m/s, still rolled by the engine). His decision 12/31: leave it, so there is time to see it coming and dodge. Sim it and 2D Coach unchanged.
+- Measured: `tests/pictures/aimcheck.py` (where paint lands), `hard3d.py` style 0, 120 points a level, old to new: the scripted player wins 41% to 45% overall, tags up about 17%. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, smoke. Full runall, opentest and pvptest pass on top of 149. Not played by a person or on a real phone.
 ## Top players, the fixed world and the Recruit tab (12/31, released in 149)
 - His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
 - `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
@@ -1279,7 +1286,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
 
-## 12/31: the team mask (released in 150)
+## 12/31: the team mask (released in 151)
 - Built like the shoe, one mask for the whole team. Shoes and masks now share one set of page code in game.js: `WORN` says what differs, `viewWear(q)` draws the page, and the actions are `shoe-*` and `mask-*` (the piece is the first word). Do the uniform the same way.
 - `mask3d.js` is the model; it turns side to side (`userData.sway`) so the face stays in view.
 - Rules in `PB.MASK` and `PB.maskFx`. Weight IS the old mask level (`S.gear.mask`, same prices, +4 Stamina each). New: `S.gear.glare` (aim on clear days), `fog` (cold, and a little in rain), `air` (heat). No protection part: every mask is fully safe.
