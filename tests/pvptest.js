@@ -55,9 +55,9 @@ function standIn(lag) {
       const k = buf.subarray(o, o + 4), b = Buffer.from(buf.subarray(o + 4, o + 4 + n)), op = buf[0] & 15; buf = buf.subarray(o + 4 + n); if (op === 8) { s.end(); return; } if (op !== 1) continue; for (let i = 0; i < n; i++) b[i] ^= k[i % 4]; const m = JSON.parse(b);
       if (m.event === 'phx_join') { if (!/apikey=/.test(req.url) || !m.payload.config) { stat.refused++; me.put({ topic: m.topic, event: 'phx_reply', payload: { status: 'error', response: {} }, ref: m.ref }); continue; } me.topic = m.topic; me.put({ topic: m.topic, event: 'phx_reply', payload: { status: 'ok', response: { postgres_changes: [] } }, ref: m.ref }); }
       else if (m.event === 'heartbeat') me.put({ topic: 'phoenix', event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: m.ref });
-      else if (m.event === 'broadcast' && me.topic === m.topic && m.payload.type === 'broadcast') { stat.sent++; stat.sizes += n; socks.forEach(q => { if (q !== me && q.topic === m.topic) setTimeout(() => q.put({ topic: m.topic, event: 'broadcast', payload: m.payload, ref: null }), lag + Math.random() * lag); }); } } });
+      else if (m.event === 'broadcast' && me.topic === m.topic && m.payload.type === 'broadcast') { if (stat.mute) continue; stat.sent++; stat.sizes += n; socks.forEach(q => { if (q !== me && q.topic === m.topic) setTimeout(() => q.put({ topic: m.topic, event: 'broadcast', payload: m.payload, ref: null }), lag + Math.random() * lag); }); } } });
   });
-  return new Promise(r => srv.listen(0, '127.0.0.1', () => r({ url: 'ws://127.0.0.1:' + srv.address().port, stat, cut: () => socks.forEach(q => q.s.destroy()), close: () => { socks.forEach(q => q.s.destroy()); srv.close(); } })));
+  return new Promise(r => srv.listen(0, '127.0.0.1', () => r({ url: 'ws://127.0.0.1:' + srv.address().port, stat, mute: v => { stat.mute = v; }, cut: () => socks.forEach(q => q.s.destroy()), close: () => { socks.forEach(q => q.s.destroy()); srv.close(); } })));
 }
 
 async function main() {
@@ -107,6 +107,9 @@ async function main() {
     for (let i = 0; i < 80; i++) { await sleep(50); [A, B] = await Promise.all([a.ask(), b.ask()]); a.go({ h: [x, 6] }); if (A.flying) fly++; cpu = Math.max(cpu, A.shots); if (A.state !== 'play' && B.state !== 'play') break; }
     b.go({ fire: 0 }); ok(B.paint < 200, name + ': the friend can shoot (' + (200 - B.paint) + ' balls)'); ok(fly > 0, name + ': his paint is seen flying on the other device');
     ok(!A.me && A.state === 'over' && B.state === 'over', name + ': he tags the President and the point ends on both'); ok(A.score.join() === '0,1' && B.score.join() === '1,0', name + ': the ambush scores, and both show it');
+    if (srv) { // the friend's line goes quiet while he stands in the open: paint goes through him, and he is not drawn
+      await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 9000); b.go({ h: [x, -6] }); a.go({ h: [x, 6], yaw: 0 }); await sleep(400); srv.mute(1); await sleep(900); a.go({ fire: 1 }); let shown = 0, was; for (let i = 0; i < 16; i++) { await sleep(50); a.go({ h: [x, 6], yaw: 0 }); was = await a.ask(); if (was.f[HIM][4]) shown++; } a.go({ fire: 0 });
+      ok(!shown && was.alive[HIM], name + ': a friend whose line has gone quiet is not drawn and cannot be tagged'); srv.mute(0); await sleep(500); ok((await a.ask()).f[HIM][4] || !(await b.ask()).me, name + ': and he is back the moment he is heard'); }
     await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 9000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(A.me && B.me && A.alive.every(Boolean) && B.alive.every(Boolean), name + ': next point, everyone is back in');
     let sawCpu = 0; for (let i = 0; i < 100 && !(cpu = (await a.ask()).shots); i++) await sleep(100); for (let i = 0; i < 30 && !sawCpu; i++) { await sleep(50); sawCpu = (await b.ask()).flying; }
     ok(cpu > 0 && sawCpu > 0, name + ': the computer players shoot, and the friend sees their paint');

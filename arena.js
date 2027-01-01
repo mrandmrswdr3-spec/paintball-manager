@@ -471,7 +471,7 @@ function balls(dt) {
       if (hitC) { burst(landOn(hitC, tmpA, b.vel, b.t), b.t, 5, sN); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
-        for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
+        for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY || PVP && PVP.stale(k)) continue;
           if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) {
             if (Math.random() < (G.wx === 'cold' ? BOUNCE : 0) + (G.pg ? PB.PAINT[G.pg].bounce : 0)) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint, and cheap paint, does not always break
             if (PB.tagOut(X, k, G.slot)) { if (PVP) PVP.hit(k, G.slot); burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }

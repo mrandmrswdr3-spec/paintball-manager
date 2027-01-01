@@ -15,6 +15,7 @@ const ZONE = 2.6, WHY = ['', 'President is safe', 'President tagged', 'Ambush wi
 
 const LATE = 0.15;                     // everyone else is drawn this many seconds in the past, so there is always a next place to move to
 const GONE = 2.5;                      // seconds of silence before the screen says so
+const STALE = 0.6;                     // seconds of silence before nobody can tag him: where he is drawn is where he was, not where he is
 const SLOT = 1;                        // you both play Mid
 const num = v => typeof v === 'number' && isFinite(v), lerp = (a, b, t) => a + (b - a) * t;
 const turn = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
@@ -152,7 +153,7 @@ export function start(A) {
     if (guest) { if (live) { m.to = peer; m.p = self(); if (vip) { m.r = round; if (claims.length) m.c = claims.slice(0, 8); m.b = recent(mine); } } else { if (now - hiAt < 0.7) return; hiAt = now; } }
     else { if (!live) return; m.to = peer; m.r = round; m.s = G.state === 'play' ? 1 : G.state === 'over' ? 2 : G.state === 'end' ? 3 : 0; m.p = F.map((f, i) => i === G.slot ? self() : place(f));
       if (vip) { const X = A.X; m.v = vt; m.sc = [G.score[0], G.score[1]]; m.o = X.outs.map(o => [o.who, o.by]); m.tl = Math.max(0, Math.ceil((X.ticks - X.t) * A.TICK)); if (res && G.state !== 'play') m.w = res; m.sh = recent(sent3); m.b = recent(mine); } }
-    const key = JSON.stringify([m.p, m.r, m.s, m.o, m.c, m.sh, m.b]); if (key === last && now - lastAt < 0.5) return;       // nobody moved: twice a second is enough
+    const key = JSON.stringify([m.p, m.r, m.s, m.o, m.c, m.sh, m.b]); if (key === last && now - lastAt < 0.25) return;      // nobody moved: four times a second, so silence means trouble
     if (echo) m.e = [echo[0], Math.round((now - echo[1]) * 1000) / 1000];
     sent = now; last = key; lastAt = now; net.send(m);
   }
@@ -165,6 +166,8 @@ export function start(A) {
       round++; if (!vip) X.rt.quiet = 1; X.rt.sk[1] = X.rt.sk[0]; const o = X.ps[n() + SLOT]; o.you = o.free = true; foe = null;
       if (vip) { vt = round % 2 ? 0 : 1; res = null; sent3.length = 0; mark(); }
     },
+    // The other person's line has gone quiet: he is hidden and paint goes through him until he is heard again.
+    stale(i) { return i === n() + SLOT && secs() - heard > STALE; },
     get armed() { return vip; },
     // First device: the point also ends the moment the President is tagged or reaches the zone.
     done() { return vip && !guest && !!verdict(); },
@@ -188,13 +191,14 @@ export function start(A) {
     fig(i, f) {
       const N = n(); if (!guest && i !== N + SLOT) return false;
       if (vip && f.dieAt && G.now >= f.dieAt) return false;                                          // out: the game itself shows him going down
+      if (i === N + SLOT) f.g.visible = secs() - heard <= STALE;
       const q = T.at(guest ? (i + N) % (2 * N) : 0, secs()); if (!q) return true;
       f.x = q.x; f.z = q.z; f.moving = q.mv; f.lean = 0;
       f.g.position.set(q.x, q.mv ? Math.abs(Math.sin(G.now * 11 + i)) * 0.07 : 0, q.z); f.g.rotation.set(0, q.yaw, 0); return true;
     },
     frame() {
       const now = secs(), quiet = now - heard; send(now);
-      say(!up ? (refused ? 'The connection was refused. Trying again' : 'Connecting') : !live ? (told === 'This game already has two players' ? told : 'Waiting for your friend') : quiet > GONE ? 'Your friend dropped out. Waiting' : '');
+      say(!up ? (refused ? 'The connection was refused. Trying again' : 'Connecting') : !live ? (told === 'This game already has two players' ? told : 'Waiting for your friend') : quiet > GONE ? 'Your friend dropped out. Waiting' : quiet > STALE ? 'Your friend is lagging' : '');
       if (vip && live) { const on = G.state === 'play' || G.state === 'count', t = (on ? (amVip() ? 'YOU ARE THE PRESIDENT · REACH THE GOLD ZONE' : 'TAG THE PRESIDENT') : '') + (G.state === 'play' ? ' · ' + Math.floor((guest ? left : Math.max(0, Math.ceil((A.X.ticks - A.X.t) * A.TICK))) / 60) + ':' + String((guest ? left : Math.max(0, Math.ceil((A.X.ticks - A.X.t) * A.TICK))) % 60).padStart(2, '0') : '');
         if (chip.textContent !== t) chip.textContent = t; chip.hidden = !t || !wait.hidden;
         if (marks) { const i = vipFig(), f = F[i], show = i !== G.slot && on && !f.dead && !(f.dieAt && G.now >= f.dieAt); marks.star.visible = show; marks.zone.visible = on; if (show) { marks.star.position.set(f.x, 2.45 + Math.sin(G.now * 3) * 0.06, f.z); marks.star.rotation.y = G.now * 2; } } }

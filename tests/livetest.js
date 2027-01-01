@@ -8,7 +8,7 @@ const srv=new WebSocketServer({port:0}),room=new Set();let n=0;
 srv.on('connection',c=>{const tx=(event,payload,ref)=>c.readyState===1&&c.send(JSON.stringify({topic:'realtime:lobby',event,payload,ref}));c.tx=tx;
   c.on('message',d=>{const m=JSON.parse(d);log.push(m);
     if(m.event==='phx_join'){c.key=m.payload.config.presence.key;room.add(c);tx('phx_reply',{status:'ok',response:{}},m.ref);const st={};room.forEach(x=>{if(x.meta)(st[x.key]=st[x.key]||{metas:[]}).metas.push(x.meta)});tx('presence_state',st)}
-    else if(m.event==='presence'){c.meta={phx_ref:'r'+(++n),on:1};room.forEach(x=>x.tx('presence_diff',{joins:{[c.key]:{metas:[c.meta]}},leaves:{}}))}
+    else if(m.event==='presence'){c.meta=Object.assign({phx_ref:'r'+(++n)},m.payload.payload);room.forEach(x=>x.tx('presence_diff',{joins:{[c.key]:{metas:[c.meta]}},leaves:{}}))}
     else if(m.event==='broadcast')room.forEach(x=>x!==c&&x.tx('broadcast',m.payload))});
   c.on('close',()=>{room.delete(c);if(c.meta)room.forEach(x=>x.tx('presence_diff',{joins:{},leaves:{[c.key]:{metas:[c.meta]}}}))})});
 const T=(id,name,rating)=>({user_id:id,slot:1,name,color:'#112233',wins:10,losses:1,titles:1,tier:1,rating,week:5});
@@ -52,7 +52,7 @@ const turnOn=async g=>{g.click('[data-tab=hq]');g.click('.callbar.online');g.cli
   p.w.PBLive.flip();await wait(200);ok(!p.w.PBLive.isOn()&&!q.w.PBLive.list().length,'switched off: gone at once');
   const o=await boot('c',save,on('a'));await wait(150);ok(!o.w.PBLive.isOn(),'another account on the same device starts off');
   const two=await boot('c',save,on('a,c'));await wait(200);ok(two.w.PBLive.isOn(),'two accounts on one device: each stays online');two.w.PBLive.flip();ok(two.w.localStorage.getItem('paintball-manager-live')==='a','going offline is for that account only');two.w.close();
-  const g1=await boot('a',save,on('a')),g2=await boot('b',save,on('b'));await wait(200);Object.defineProperty(g2.d,'visibilityState',{value:'hidden',configurable:true});g2.d.dispatchEvent(new g2.w.Event('visibilitychange'));await wait(300);
+  p.w.close();q.w.close();await wait(100);const g1=await boot('a',save,on('a')),g2=await boot('b',save,on('b'));await wait(200);Object.defineProperty(g2.d,'visibilityState',{value:'hidden',configurable:true});g2.d.dispatchEvent(new g2.w.Event('visibilitychange'));await wait(300);
   ok(g1.w.PBLive.has('b:1'),'another tab on top: still online');g1.click('.callbar.online');g2.w.PBLive.inMatch('b:1');g2.w.PBLive.flip;g2.w.dispatchEvent(new g2.w.Event('pagehide'));await wait(50);g2.w.PBLive.sync();await wait(300);
   ok(/Bravo.*?In a match/.test(g1.card())&&!g1.d.querySelector('[data-act=live-ask]:not([disabled])'),'on the field: shown in a match, and cannot be asked');g1.w.PBLive.ask('b:1');ok(!g1.box(),'not even by hand');
   ok(!/Alpha|Bravo|Mine/.test(JSON.stringify(log)),'no name is ever sent');
