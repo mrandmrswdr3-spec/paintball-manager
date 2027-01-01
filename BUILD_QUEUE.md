@@ -1360,7 +1360,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
-## 1/1/27: lighter 3D, same look (released in 167)
+## 1/1/27: lighter 3D, same look (released in 168)
 - His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
 - Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).
 - A slow device now gets a slightly softer picture in steps (`pace` in arena.js) and keeps its shadows. Pretend older phone: 37 to 53 frames a second. A step that does not help is taken back (phones held at 30). Shadows go only below 24.
@@ -1402,3 +1402,8 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - THE FIELD TOO ("upgrade the entire look"): `field3d.js` builds one 3D scene for the Team page and `fldShoot` photographs it: backyard (pallets, drums, tyres, a spool, a fence), practice field (marked grass, yellow inflatables), tournament field (turf, team colours, the name painted on, boards), showcase (crest, banners). Seating adds the crowd. Every player has cover beside him; `SPOTS` in game.js is where their feet go and field3d.js reads the same numbers. Players on it are shot from the field's own camera with a shadow. Pictures are kept until size, level, colours or name change.
 - "In position" is no longer written under a player; only "Learning 3/8" is. 7 and 10 a side get a taller field. `fldArt` is the old drawing, for a device with no 3D.
 - Not checked on a real phone: how long the first picture takes. Pictures: teamfigs.py.
+## Drills: tricks, sound, streaks (1/1, branch `drill-punch`, not released)
+- Snap shots: L2 they come up far from the last one (bring your aim back), L3 a fake peek out of the wrong side, L4 two at once, L5 on they back up (smaller, to 64%). Rhythm run: 1 row, 2 at L2, 3 at L4, 4 at L6, with a pause as a row comes in; from L3 black ones cost a life if tapped; the hit window closes up with the pace. All: sound (`snd`, follows S.mute), buzz (Android only), streak count (not worth points).
+- Rankings are ON: the board columns g_tg, g_call, g_beat are in the database (checked 1/1), despite the older note above.
+- OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
+- Bots: drillbot.py, snaphit.py, drillnew.py.

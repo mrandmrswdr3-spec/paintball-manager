@@ -172,3 +172,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 164 | Jan 01 09:00 | Players online or offline with one Challenge button, no links; joiners no longer get stuck |
 | 165 | Jan 01 09:28 | Your own record: a You tab with your tag ratio in 3D, whoever you play as |
 | 166 | Jan 01 10:00 | Team page: your real 3D players on a real-looking field that grows with Home turf and seating |
+| 167 | Jan 01 10:06 | Drills with tricks: Rhythm run builds from one row to four with black ones to leave, Snap shots fakes, pairs and distance, sound and streaks |
