@@ -1377,6 +1377,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
 
+## Your own record (1/1, released in 165)
+- His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
+- HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
+- 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.
+- It starts at zero: results before this never said who was played by hand.
+- Not on the leaderboard: that needs a database change and his yes.
+- Tests: recordtest.js, and the President part of pvptest.js.
+
 ## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
 - Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
 - His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.
