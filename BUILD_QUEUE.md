@@ -1384,3 +1384,9 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - It starts at zero: results before this never said who was played by hand.
 - Not on the leaderboard: that needs a database change and his yes.
 - Tests: recordtest.js, and the President part of pvptest.js.
+
+## Drills: tricks, sound, streaks (1/1, branch `drill-punch`, not released)
+- Snap shots: L2 they come up far from the last one (bring your aim back), L3 a fake peek out of the wrong side, L4 two at once, L5 on they back up (smaller, to 64%). Rhythm run: 1 row, 2 at L2, 3 at L4, 4 at L6, with a pause as a row comes in; from L3 black ones cost a life if tapped; the hit window closes up with the pace. All: sound (`snd`, follows S.mute), buzz (Android only), streak count (not worth points).
+- Rankings are ON: the board columns g_tg, g_call, g_beat are in the database (checked 1/1), despite the older note above.
+- OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
+- Bots: drillbot.py, snaphit.py, drillnew.py.

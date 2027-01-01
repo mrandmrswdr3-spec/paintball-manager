@@ -581,6 +581,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 166, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
     { v: 165, t: 'Your own record', d: 'The rankings card on HQ has a You tab: your tag ratio, tags and wins in 3D, whoever on the team you play as. Against the computer and against people are counted apart. It starts from today.' },
     { v: 164, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
     { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
@@ -1949,7 +1950,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const el = document.createElement('div'); el.id = 'prac';
     el.innerHTML = `<div class="prachead"><b>${k === 'spin' ? 'Spin' : PRAC[k].n}</b><button class="btn ghost small" data-act="prac-quit" aria-label="Close">✕</button></div><div id="prac-stage"></div>`;
     $('#app').appendChild(el);
-    const st = $('#prac-stage'), o = { you: S.color, them: themColor(), pts: lv => pracCoach(pracBase(k, lv)) };
+    const st = $('#prac-stage'), o = { you: S.color, them: themColor(), mute: !!S.mute, pts: lv => pracCoach(pracBase(k, lv)) };
     if (k === 'spin') {
       const i = Math.floor(R() * PRAC_WHEEL.length), w = PRAC_WHEEL[i];
       pracRun = window.PBPractice.spin(st, PRAC_WHEEL.map(x => ({ label: STATN[x[0]] + ' ' + x[1] })), i, () => { pracRun = null; pracResult('Wheel', w[0], w[1]); }, S.color);
