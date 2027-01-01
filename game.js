@@ -561,6 +561,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 165, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
     { v: 164, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
     { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
     { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
