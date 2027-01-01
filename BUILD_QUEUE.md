@@ -1278,3 +1278,8 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
+
+## Maps made more realistic, one at a time (12/31 late, his ask: "making the maps look more realistic. One at a time just clean them up and increase the quality")
+- 1. Warehouse: done on branch `better-warehouse`, waiting for his yes. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
+- Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
+- Left: the other 12.
