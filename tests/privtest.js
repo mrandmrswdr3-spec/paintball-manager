@@ -39,7 +39,7 @@ ok(!/<script/i.test(P),'it runs no code');
 ok(!/[—–]/.test(txt),'plain punctuation');
 
 // 4. What it says against what the code does. If one of these fails, the code changed and the policy must change with it.
-const game=repo('game.js'), cloud=repo('cloud.js'), store=repo('storage.js'), all=['game.js','cloud.js','storage.js','practice.js','engine.js','advice.js','arena.js','kit3d.js','stadium.js','index.html','arena.html'].map(repo).join('\n');
+const game=repo('game.js'), cloud=repo('cloud.js'), store=repo('storage.js'), all=['game.js','cloud.js','storage.js','practice.js','engine.js','advice.js','arena.js','kit3d.js','warehouse3d.js','stadium.js','index.html','arena.html'].map(repo).join('\n');
 ok(/up to three/.test(txt)&&/SLOTS = 3\b/.test(store),'"up to three teams" and the code keeps three slots');
 ok(/sets no cookies/.test(txt)&&!/document\.cookie/.test(all),'"sets no cookies" and no code touches cookies');
 const hosts=[...new Set((all.match(/https?:\/\/[a-z0-9.-]+/gi)||[]).map(u=>u.replace(/^https?:\/\//,'')))].filter(h=>!/^(www\.w3\.org|x\.test)$/.test(h));
