@@ -527,8 +527,10 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 157, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
-    { v: 156, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
+    { v: 158, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
+    { v: 158, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
+    { v: 157, t: 'Play online', d: 'Play a friend live in 3D. Tap Play online on HQ, send the link, and he joins you on the field. Nothing in it changes your team.', go: 'pvp.html' },
+    { v: 156, t: 'A better Army map', d: 'The Army map is a real base now: tanks with tracks and wheels, stacked sandbags, fuel drums, canvas tents, concrete bunkers, barbed wire and a forest all round. The layout is the same.' },
     { v: 155, t: 'The trainer runs the gym', d: 'Your athletic trainer sets a season plan for a few players at a time. Speed or Stamina can raise a limit for good, Stay young helps players 30 and over, and hurt players get rehab first. The gym looks better with every level, too.' },
     { v: 154, t: 'A better Old West', d: 'The Old West is a real town now: shops with porches and signs, covered wagons, barrels, a windmill, a schoolhouse and red mesas on the horizon. The layout is the same.' },
     { v: 153, t: 'Shooting past an edge in 3D', d: 'Paint now leaves from the tip of the barrel. If your crosshair is clear of the bunker, your paint is too.' },
@@ -1417,7 +1419,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798781079'), import('./shoe3d.js?v=1798781079'), import('./mask3d.js?v=1798781079'), import('./uni3d.js?v=1798781079')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798784612'), import('./shoe3d.js?v=1798784612'), import('./mask3d.js?v=1798784612'), import('./uni3d.js?v=1798784612')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1499,7 +1501,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798781079'), import('./stadium.js?v=1798781079'), import('./rooms.js?v=1798781079')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798784612'), import('./stadium.js?v=1798784612'), import('./rooms.js?v=1798784612')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1695,6 +1697,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const metal = ['#d9a520', '#b8c2c8', '#c77b3b', '#7fd4c1', '#e2528a', '#8a6be0'][(n - 1) % 6], rib = ['#c8102e', '#1b7fd4', '#2e9e4f', '#7b3fe4', '#e06a00', '#222'][(n - 1) % 6];
     return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
   }
+  // Play online (12/31): the door to Play a friend (pvp.html). It spends no day, so it sits outside the day's choices.
+  const mask = (x, flip, c) => `<g transform="translate(${x} 9)${flip ? ' scale(-1 1)' : ''}" stroke="#14171a" stroke-width="3" stroke-linejoin="round"><path d="M3 22C2 8 12 1 22 2c9 1 14 7 14 14l-2 4H10l-2 9z" fill="${c}"/><path d="M12 18h25l1 13H16c-4 0-6-7-4-13z" fill="#f2b705"/><path d="M14 31h24l3 8-9 9H21l-9-9z" fill="#14171a"/><path d="M27 38h9M26 43h7" stroke="#f4efe2" stroke-width="2"/><path d="M19 22h8" stroke="#fff" stroke-linecap="round"/></g>`;
+  const ONLINE_PIC = `<svg class="onlinepic" viewBox="0 0 104 66" aria-hidden="true"><path fill="#1d5fd1" d="M0 0h58L46 66H0z"/><path fill="#e0245e" d="M58 0h46v66H46z"/><path d="M58 0L46 66" stroke="#14171a" stroke-width="4"/>${mask(5, false, '#fff')}${mask(99, true, '#fff')}</svg>`;
+  const onlineCard = () => `<a class="callbar online" href="pvp.html">${ONLINE_PIC}<span><b>Play online</b><span>You against a friend</span></span><i aria-hidden="true">›</i></a>`;
   function viewHQ() {
     if (ui.room === 'trophy' && !S.tour) return viewTrophies();
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
@@ -1717,6 +1723,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       pnl: `${pnlCard()}`,
       week: '',
       main: `${!t && weekOn() ? callsCard() : prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
+      online: S.ob || ui.tour >= 0 ? '' : onlineCard(),
       prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t || weekOn() ? '' : dayLogCard()}`,
@@ -1726,7 +1733,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       save: `${S.ob || ui.tour >= 0 || lostCard() || deskOn ? '' : deviceCard()}`,
     };
     P.three = '';
-    const order = ['cup', 'review', 'lost', 'opened', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
+    const order = ['cup', 'review', 'lost', 'opened', 'online', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
     return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
@@ -3551,7 +3558,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const lockBox = (name, when) => `<div class="lockbox" role="group" aria-label="${esc(name)}, locked">${LOCK_SVG}<b>${esc(name)}</b><span>Opens: ${esc(when.charAt(0).toLowerCase() + when.slice(1))}</span></div>`;
   function deskHQ(P, next) {
     const prep = !S.tour && (prepping() || weekOn());
-    return `${P.cup}${P.review}${P.lost}${P.opened}${prep ? P.main : `<div class="card hero">${next}</div>`}
+    return `${P.cup}${P.review}${P.lost}${P.opened}${P.online}${prep ? P.main : `<div class="card hero">${next}</div>`}
       <div class="drow"><div class="dcol">${P.prac}${P.daylog}${P.paper}${P.money}</div><div class="dcol">${P.books}${P.pnl}${P.rank}${P.save}</div></div>${P.news}`;
   }
 

@@ -1,10 +1,9 @@
 /* The Old West, drawn properly: weathered board buildings with porches, staved barrels, covered wagons, sandstone, a street
    of shops, a school, a windmill and mesas on the horizon. Only looks live here: where each piece of cover stands and how
    big it is still comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1798781079';
+import { makePaint } from './paint3d.js?v=1798784612';
 export function makeWest(THREE, KIT) {
-const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, face, cell, upright, shadows, quads } = makePaint(THREE, KIT);
-const tile = (name, w, h, T, draw) => { const m = pic(name, w, h, draw, { tile: 1 }); m.userData.T = T; return m; };
+const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, face, cell, upright, shadows, quads, tile, skyClouds, farGround } = makePaint(THREE, KIT);
 const sheet = (...a) => { const m = face(...a); m.castShadow = false; return m; };
 /* ---- The pictures ---- */
 // lapped boards the sun has got at: bare grey wood, and paint that is flaking off it (or none)
@@ -48,7 +47,6 @@ const strata = () => tile('strata', 512, 512, 1, (g, r, S) => { let y = 0; while
 const cactusP = () => tile('cactus', 256, 256, 1, (g, r, S) => { for (let x = 0; x < S; x += 32) { const k = g.createLinearGradient(x, 0, x + 32, 0); k.addColorStop(0, '#28432a'); k.addColorStop(0.5, '#6f935c'); k.addColorStop(1, '#28432a'); g.fillStyle = k; g.fillRect(x, 0, 33, S); for (let y = 4; y < S; y += 12) { for (let q = 0; q < 4; q++) line(g, x + 16, y, x + 16 + r() * 12 - 6, y + r() * 10 - 5, 0.9, 'rgba(236,226,190,.8)'); } } grime(g, 0, 0, S, S, 0.3, 1); });
 // dry grass and sage, cut out of the picture
 const weeds = () => { const m = pic('weeds', 512, 256, (g, r) => { for (let i = 0; i < 90; i++) { const x = 128 + (r() - 0.5) * 90, a = (r() - 0.5) * 190, h = 90 + r() * 150; g.strokeStyle = ['#b9a060', '#9a8448', '#cdb878', '#7f7440'][i % 4]; g.lineWidth = 1.6 + r() * 2; g.beginPath(); g.moveTo(x, 256); g.quadraticCurveTo(x + a * 0.2, 256 - h * 0.7, x + a * 0.6, 256 - h); g.stroke(); } for (let i = 0; i < 420; i++) { const a = r() * Math.PI, d = Math.sqrt(r()) * 112, x = 384 + Math.cos(a) * d, y = 250 - Math.sin(a) * d * 1.25; if (i < 40) line(g, 384, 256, x, y, 2, '#5b4a34'); g.fillStyle = ['#8a9470', '#727d58', '#a0a884', '#5f6a48'][i % 4]; g.beginPath(); g.ellipse(x, y, 4 + r() * 5, 2.5 + r() * 2, r() * 3, 0, 7); g.fill(); } }); return MAT.wsWeeds || (MAT.wsWeeds = new THREE.MeshBasicMaterial({ map: m.map, color: 0xd9cdb4, alphaTest: 0.42, side: THREE.DoubleSide })); };
-const cloudP = () => pic('skyclouds', 1024, 256, (g, r, w, h) => { for (let n = 0; n < 9; n++) { const cx = (n + r() * 0.7) * w / 9, cy0 = 70 + r() * 120, L = 46 + r() * 70; for (let i = 0; i < 60; i++) { const t = (r() + r() - 1), x = cx + t * L, y = cy0 - Math.pow(r(), 2) * (1 - t * t) * 30, q = 7 + (1 - Math.abs(t)) * 18 * r() + 4; [x - w, x, x + w].forEach(X => { const k = g.createRadialGradient(X, y, 0, X, y, q); k.addColorStop(0, 'rgba(255,253,248,.24)'); k.addColorStop(1, 'rgba(255,253,248,0)'); g.fillStyle = k; g.fillRect(X - q, y - q, 2 * q, 2 * q); }); } } }, { soft: 1, tile: 1 });
 /* ---- Shapes ---- */
 // a barrel: staves with a belly, standing
 function barrel(g, rad, h, x, y, z, turn) { const p = [0.86, 0.96, 1, 0.96, 0.86].map((k, i) => new THREE.Vector2(rad * k, h * i / 4)), geo = new THREE.LatheGeometry(p, 12); geo.rotateY(turn || 0); part(g, geo, staves(), x, y, z); const c = new THREE.CircleGeometry(rad * 0.86, 12); c.rotateX(-Math.PI / 2); c.rotateY(turn || 0); part(g, c, lid(), x, y + h - 0.012, z); }
@@ -94,7 +92,7 @@ const tileDoor = () => tile('odoor', 256, 256, 1.2, (g, r) => { for (let i = 0; 
 /* ---- The town and the country round it. c: { root, W, L, NX, NZ, COL, fair } (fair: clear or hot, so the sky shows) ---- */
 function building(c) {
   const { root: g, NX, NZ, W, L } = c, r = rng(91), at = (x, z, ry) => { const o = new THREE.Group(); o.position.set(x, 0, z); if (ry) o.rotation.y = ry; g.add(o); return o; }, T = timber(), LG = logP();
-  const far = new THREE.PlaneGeometry(900, 900), fu = far.attributes.uv; for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * 112, fu.getY(i) * 112); far.rotateX(-Math.PI / 2); part(g, far, sand(), 0, -0.04, 0).castShadow = false;
+  farGround(g, sand());
   // split-rail fence
   const run = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.round(d / 2.7), al = Math.abs(x1 - x0) > 1; for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; cy(g, 0.085, 1.34, LG, x, 0.67, z, 0.07, 6).rotation.y = r() * 3; if (i < n) [0.5, 0.98].forEach(y => { const l = tube(g, 0.05, d / n + 0.24, LG, x + (x1 - x0) / n / 2, y + (r() - 0.5) * 0.06, z + (z1 - z0) / n / 2, al ? 'x' : 'z', 0.062, 5); if (al) l.rotation.z = (r() - 0.5) * 0.035; else l.rotation.x = (r() - 0.5) * 0.035; }); } };
   run(-NX, -NZ, NX, -NZ); run(-NX, NZ, NX, NZ); run(-NX, -NZ, -NX, NZ); run(NX, -NZ, NX, NZ);
@@ -118,7 +116,7 @@ function building(c) {
   // mesas: banded rock on a skirt of scree
   [[-150, -170, 46, 44], [-40, -215, 60, 34], [95, -185, 40, 52], [185, -60, 46, 36], [190, 90, 54, 42], [40, 205, 62, 36], [-120, 175, 46, 48], [-200, 20, 50, 38]].forEach((a, n) => { const N = 26, ring = [[1.75, 0], [1.32, 0.3], [1.14, 0.42], [1.07, 0.44], [1.0, 0.74], [1.04, 0.76], [0.95, 1]], w = Array.from({ length: N }, (_, i) => 1 + Math.sin(i * 1.7 + n) * 0.1 + (r() - 0.5) * 0.17), v = [], u = [], p = (i, j) => { const t = i / N * Math.PI * 2, k = ring[j][0] * w[i % N] * a[2] * 0.82; v.push(Math.cos(t) * k * 1.35, ring[j][1] * a[3] * 0.72, Math.sin(t) * k); u.push(i / N * 9, ring[j][1] * 1.7); };
     for (let j = 0; j < ring.length - 1; j++) for (let i = 0; i < N; i++) { p(i, j); p(i, j + 1); p(i + 1, j); p(i + 1, j); p(i, j + 1); p(i + 1, j + 1); } for (let i = 0; i < N; i++) { p(i, 6); v.push(0, a[3] * 0.73, 0); u.push(0, 1.7); p(i + 1, 6); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); geo.computeVertexNormals(); const m = part(g, geo, strata(), a[0], -0.5, a[1]); m.castShadow = m.receiveShadow = false; });
-  if (c.fair) { const geo = new THREE.CylinderGeometry(250, 262, 130, 32, 1, true), m = new THREE.Mesh(geo, cloudP()); m.material.side = THREE.BackSide; m.material.fog = false; m.material.map.repeat.set(2, 1); m.position.y = 92; m.renderOrder = -1; g.add(m); }
+  if (c.fair) skyClouds(g);
   // wagon ruts through the middle of town, and the dark where cover meets the dirt
   const q = quads(); [[-0.17, 1.7], [0.24, 1.7]].forEach(([k, w]) => q.add(k * W - w / 2, k * W + w / 2, -NZ - 8, NZ + 8, 0, 1, 0, Math.round((2 * NZ + 16) / 3.4))); const rm = rutP(); rm.map.wrapT = THREE.RepeatWrapping; rm.map.needsUpdate = true; q.lay(g, rm, 0.008); shadows(g, c.COL);
 }

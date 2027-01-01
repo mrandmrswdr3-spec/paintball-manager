@@ -14,7 +14,7 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `engine.js` | `PB`: all rules and numbers. Players, jobs, prizes, gear, staff, fields, the match itself |
 | `game.js` | Every manager screen and button. `S` is the saved team, `ui` is what is open, `render()` redraws. Buttons use `data-act` and one big switch |
 | `arena.html`, `arena.js` | The 3D match (three.js in `vendor/`) |
-| `paint3d.js`, `warehouse3d.js`, `west3d.js` | Maps redone to look real, one file each; `paint3d.js` is the shared painting tools. A new one: give back `skins`, `building`, `ready`, `line`, add it to `HD` in `arena.js`, and its file name to `release.sh` |
+| `paint3d.js`, `warehouse3d.js`, `west3d.js`, `army3d.js` | Maps redone to look real, one file each; `paint3d.js` is the shared painting tools. A new one: give back `skins`, `building`, `ready`, `line`, add it to `HD` in `arena.js`, and its file name to `release.sh` |
 | `kit3d.js`, `marker3d.js`, `shoe3d.js`, `stadium.js` | 3D uniforms, markers, the shoe, the complex |
 | `pvp.html`, `pvp.js`, `net.js` | Play a friend, step 1. Read `PVP.md` |
 | `rooms.js` | The rooms inside the complex: lockers, gym, office, trophies |
