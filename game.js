@@ -527,6 +527,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 157, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
     { v: 156, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
     { v: 155, t: 'The trainer runs the gym', d: 'Your athletic trainer sets a season plan for a few players at a time. Speed or Stamina can raise a limit for good, Stay young helps players 30 and over, and hurt players get rehab first. The gym looks better with every level, too.' },
     { v: 154, t: 'A better Old West', d: 'The Old West is a real town now: shops with porches and signs, covered wagons, barrels, a windmill, a schoolhouse and red mesas on the horizon. The layout is the same.' },
@@ -1446,7 +1447,7 @@
         if (mk3.group) { mk3.pivot.remove(mk3.group); mk3.group.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); if (x.material.bumpMap) x.material.bumpMap.dispose(); x.material.dispose(); } }); }
         mk3.group = mk3.mod.build(T, o); mk3.pivot.add(mk3.group); mk3.sig = sig;
         mk3.rim.color.set(S.color); mk3.ring.material.color.set(S.color);
-        mk3.len = mk3.group.userData.view || mk3.group.userData.size.x;
+        mk3.len = mk3.group.userData.view || mk3.group.userData.size.x; { const sw = mk3.group.userData.sway; if (sw && mk3.was !== 'sway') mk3.ang = -0.5; mk3.was = sw ? 'sway' : ''; }      // the mask always starts facing you
       }
       const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(Math.min(380, Math.max(190, w * 0.46)));
       if (mk3.w !== w) { mk3.w = w; mk3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; mk3.cam.aspect = w / h; mk3.cam.updateProjectionMatrix(); }
@@ -2639,9 +2640,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const page = (k, n, sm, on) => `<button data-act="bay-seg" data-k="${k}" aria-pressed="${on}">${n}<small>${sm}</small></button>`;
     const pages = on => `<div class="seg gearseg">${page(N ? '' : 'new', 'Markers', N + ' on rack', !on)}${Object.keys(WEARS).map(k => page(k, WEARS[k], ver(k), on === k)).join('')}${page('paint', 'Paint', paintOn() ? PB.PAINT[paintNow()].n.toLowerCase() : 'locked', on === 'paint')}</div>`;
     const head = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>`;
-    if (wearing()) return `<div class="bay">${head}${pages(ui.baySeg)}${!rung('tg') ? lockBox(WEARS[ui.baySeg], LADDER.find(r => r.k === 'tg').when) : viewWear(ui.baySeg)}</div>`;
-    if (ui.baySeg === 'paint') return `<div class="bay">${head}${pages('paint')}${shopPaint()}</div>`;
-    const top = head + pages(false) + rack;
+    if (wearing()) return `<div class="bay">${head}${pages(ui.baySeg)}${!rung('tg') ? lockBox(WEARS[ui.baySeg], LADDER.find(r => r.k === 'tg').when) : gearBoss(ui.baySeg) + viewWear(ui.baySeg)}</div>`;
+    if (ui.baySeg === 'paint') return `<div class="bay">${head}${pages('paint')}${gearBoss('paint')}${shopPaint()}</div>`;
+    const top = head + pages(false) + gearBoss('') + rack;
     if (seg === 'new') {
       const full = S.markers.length >= PB.MAX_MARKERS;
       return `<div class="bay">${top}<div class="muted">A new marker comes with four stock parts and goes on the rack until you hand it to a player.</div>` + PB.CATALOG.body.map(it => { const cost = PB.priceFor(it, S.staff.tech, sponsorDisc());
@@ -2720,7 +2721,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
 
   /* ---- How the team looks, and the four gear partners. The look is free and changes nothing in play. The partners are
      where money turns into better gear past the top of the shop: one project at a time for each piece, each version a little better. ---- */
-  const labJob = k => (S.gear.projs || {})[k] || null, labStart = (k, f, v) => { S.gear.projs = Object.assign({}, S.gear.projs, { [k]: { f, w: PB.labWeeks(v) } }); };   // each piece has its own lab, so all four can run at once
+  const labJob = k => (S.gear.projs || {})[k] || null, labPay = v => PB.labPay(v, S.staff.tech), labTime = v => PB.labTime(v, S.staff.tech), labStart = (k, f, v) => { S.gear.projs = Object.assign({}, S.gear.projs, { [k]: { f, w: labTime(v) } }); };   // each piece has its own lab, so all four can run at once
   const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? (k === 'shoe' || k === 'mask' ? 1 : 2) : 0));
   // New teams: the uniform partner comes with the Tri-County Classic and the shoe partner with the State Cup (his call 12/30),
   // and the mask partner with the Regional Major (12/31).
@@ -2791,9 +2792,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }
   function wearResearch(q, slot, on) {
     if (!on) return '';
-    const w = WORN[q], f = slot === w.main || slot === 'look' ? q : slot, v = PB.labVer(S.gear, q), cost = PB.labCost(v), pj = labJob(q), lv = labLv(f), mine = pj && pj.f === f;
+    const w = WORN[q], f = slot === w.main || slot === 'look' ? q : slot, v = PB.labVer(S.gear, q), cost = labPay(v), pj = labJob(q), lv = labLv(f), mine = pj && pj.f === f;
     const why = mine ? wks(pj.w) + ' left' : pj ? (w.slots[pj.f === q ? w.main : pj.f] || 'Look') + ' first' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
-    return `<div class="bayrow" id="${q}lab"><div><b>Research</b>${lv ? ` <span class="tag gold">+${lv}</span>` : ''}<div class="muted">Next: ${LAB_GAIN[f]} · ${wks(PB.labWeeks(v))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="${q}-lab" data-k="${f}" ${why ? 'disabled' : ''}>${why || moneyK(cost)}</button></div>`;
+    return `<div class="bayrow" id="${q}lab"><div><b>Research</b>${lv ? ` <span class="tag gold">+${lv}</span>` : ''}<div class="muted">Next: ${LAB_GAIN[f]} · ${wks(labTime(v))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="${q}-lab" data-k="${f}" ${why ? 'disabled' : ''}>${why || moneyK(cost)}</button></div>`;
   }
   function wearDeal(q, on) {
     if (on) return '';
@@ -2828,12 +2829,66 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const a = PB.kitOf(S), k = a.mask;
     return `<svg viewBox="0 0 200 130" role="img" aria-label="The team mask" style="max-width:240px;margin:0 auto;display:block"><path d="M45 22 Q100 4 155 22 L160 66 Q150 104 118 120 L82 120 Q50 104 40 66 Z" fill="${k.c1}" stroke="#5a636c" stroke-width="2"/><path d="M52 32 Q100 16 148 32 L150 60 Q124 68 108 60 L100 52 L92 60 Q76 68 50 60 Z" fill="${PB.LENS[a.lens].c}" stroke="${k.c2}" stroke-width="4"/>${[0, 1, 2].map(i => `<path d="M${80 + i * 2} ${80 + i * 11} H${120 - i * 2}" stroke="${k.c2}" stroke-width="4"/>`).join('')}</svg>`;
   }
+  /* ---------- The gear specialist runs the Gear room (1/1/27) ----------
+     He stands at the top of every tab with one pick for that tab and a button that does it. Level 1 knows the shop.
+     Level 2 reads the weather at the next event. Level 3 knows the partner's parts and which research pays.
+     A pick is the most wins for the money that still leaves the next entry fee. WINS is what one whole unit of each
+     thing was worth per 100 even 3 v 3 matches, by weather, over 9,000 simulated matches a step; `all` counts always. */
+  const WINS = { spd: { all: 0.23 }, sta: { all: 0.2 }, acc: { all: 0.55 }, grip: { rain: 5.5 }, pants: { rain: 6 }, glare: { clear: 84 }, fog: { cold: 8.4, rain: 2.4 }, air: { hot: 3.4 }, jersey: { cold: 7, hot: 3 }, sup: { all: 2 }, pads: { all: 3 } };
+  const WX_BASE = { clear: 0.45, rain: 0.15, wind: 0.15, hot: 0.125, cold: 0.125 };
+  function nextEvent() {
+    if (S.tour && S.tour.field) return { wx: S.tour.field.wx || 'clear', n: S.tour.league ? 'league night' : 'this event' };
+    const i = S.lg ? S.lg.div : S.unlocked; return { wx: fieldOf(i).wx || 'clear', n: S.lg ? 'league night' : 'the ' + PB.TIERS[i].name };
+  }
+  const winsOf = (k, d, wx) => { const t = WINS[k]; if (t.all) return t.all * d; return d * Object.keys(t).reduce((a, w) => a + t[w] * (wx ? 0.35 * WX_BASE[w] + (w === wx ? 0.65 : 0) : WX_BASE[w]), 0); };
+  const gearFx = (k, G) => PB.SHOE[k] ? (k === 'grip' ? PB.shoeGrip(G) : PB.shoeSup(G)) : PB.MASK[k] ? PB.maskFx(G, k) : PB.uniFx(G, k);
+  function wearPick(q, lv) {
+    const w = WORN[q], on = signed(q), ev = nextEvent(), wx = lv >= 2 ? ev.wx : '', budget = S.cash - PB.feeFor(S, S.unlocked), list = [];
+    if (labOpen(q) && !on) return { say: `${brand(q)} wants to sign with us, and it costs nothing. Say yes.`, btn: 'Sign', attr: `data-act="${q}-sign"`, go: 1 };
+    Object.keys(w.slots).forEach(s => {
+      const now = S.gear[s] || 0, main = s === w.main, next = (main ? w.base : w.T[s])[now + 1]; if (!next || (next.own && (!on || lv < 3))) return;
+      const cost = main ? PB.GEAR_COST[now] : next.cost, key = main ? (q === 'shoe' ? 'spd' : 'sta') : s, d = main ? PB.GEAR_STEP : gearFx(s, Object.assign({}, S.gear, { [s]: now + 1 })) - gearFx(s, S.gear);
+      list.push({ gain: winsOf(key, d, wx), cost, name: next.n.toLowerCase(), why: w.what(s, next, now + 1), wet: !!(wx && WINS[key][wx]), slot: s, attr: main ? `data-act="gear" data-k="${s}" data-i="${now + 1}"` : `data-act="${q}-buy" data-k="${s}" data-i="${now + 1}"` });
+    });
+    const job = labJob(q);
+    if (lv >= 3 && on && !job) { const v = PB.labVer(S.gear, q), cost = labPay(v); w.rnd.forEach(f => {      // research is for the long run, so it is judged on a whole season's weather
+      const up = Object.assign({}, S.gear, { lab: Object.assign({}, S.gear.lab, { [f]: labLv(f) + 1 }) }), design = q === 'kit' && f === 'kit', cash = design ? Math.round(merchBase() * PB.LAB_MERCH / (1 + PB.LAB_MERCH * labLv('kit')) / 10) * 10 : 0;
+      if (design && !cash) return;
+      const gain = design ? cash / 50 : f === q ? winsOf(q === 'shoe' ? 'spd' : 'sta', 1) : winsOf(f, gearFx(f, up) - gearFx(f, S.gear));
+      list.push({ gain, cost, lab: 1, name: (f === q ? w.slots[w.main] || 'pattern' : w.slots[f]).toLowerCase() + ' research', why: (design ? `About ${money(cash)} more a week from fans` : LAB_GAIN[f].replace(/^./, c => c.toUpperCase())) + ' · ' + wks(labTime(v)), slot: f === q ? w.main || 'look' : f, attr: `data-act="${q}-lab" data-k="${f}"` }); }); }
+    const best = a => a.slice().sort((x, y) => y.gain / y.cost - x.gain / x.cost)[0], can = best(list.filter(x => x.cost <= budget)), p = can || best(list);
+    if (!p) return job ? { say: `The lab is on it. ${wks(job.w).replace(/^./, c => c.toUpperCase())} to go.` } : lv < 3 ? { say: 'I have nothing better for you in the shop. Send me on a course and I can do more.', btn: 'Train him', attr: 'data-act="boss-staff"' } : { say: 'This is as good as it gets until we can pay for research.' };
+    const sky = lv >= 2 && p.wet ? `${PB.WX[wx].name === 'Hot' ? 'Heat' : PB.WX[wx].name === 'Clear' ? 'Clear skies' : PB.WX[wx].name} at ${ev.n}. ` : '';
+    return can ? { say: `${sky}I want ${p.lab ? '' : 'the '}${p.name}.`, why: p.why, btn: money(p.cost), attr: p.attr, go: 1 } : { say: `${sky}Save ${money(p.cost)} for ${p.lab ? '' : 'the '}${p.name}.`, why: p.why + '. That still leaves the next entry fee.' };
+  }
+  function markPick(lv) {
+    const a = PB.markerPick(S), budget = S.cash - PB.feeFor(S, S.unlocked), v = labLv('mark'), cost = labPay(v), cap = t => t.replace(/^./, c => c.toUpperCase());
+    if (a && a.act && a.cost == null) return { say: a.text, btn: a.label, attr: 'data-act="boss-mark"', go: 1 };                     // something he already owns, doing nothing
+    if (lv >= 3 && labOpen('mark') && !labJob('mark') && cost <= budget && (!a || !a.can || WINS.acc.all / cost >= a.gain * 0.9 / 3 / a.cost)) return { say: 'I want marker research.', why: PB.LABS.mark.gain + ' · ' + wks(labTime(v)), btn: money(cost), attr: 'data-act="lab-go" data-k="mark"', go: 1 };
+    if (a && a.cost != null) return a.can ? { say: 'I want ' + a.text.split(': ')[0] + '.', why: cap(a.text.split(': ').slice(1).join(': ')), btn: money(a.cost), attr: 'data-act="boss-mark"', go: 1 } : { say: `Save ${money(a.cost)} for ${a.text.split(': ')[0]}.`, why: cap(a.text.split(': ').slice(1).join(': ')) };
+    return { say: 'Every marker your starters carry is fully built.' };
+  }
+  function paintPick() {
+    const k = paintNow(), up = k === 'prac' ? 'std' : k === 'std' ? 'trn' : '', budget = S.cash - PB.feeFor(S, S.unlocked), P = up && PB.PAINT[up];
+    if (!up) return { say: 'Best paint there is. Keep it stocked.' };
+    if (S.paint[up] > 0) return { say: `We have ${P.n.toLowerCase()} paint sitting here. Shoot it.`, why: P.says, btn: 'Use it', attr: `data-act="paint-use" data-k="${up}"`, go: 1 };
+    return budget >= P.price * 3 ? { say: `I want ${P.n.toLowerCase()} paint.`, why: P.says, btn: money(P.price), attr: `data-act="boss-paint" data-k="${up}"`, go: 1 } : { say: `${PB.PAINT[k].n} paint will do until there is more in the bank.` };
+  }
+  function gearBoss(t) {
+    if (!staffOpen() || (WORN[t] && !rung('tg')) || (t === 'paint' && !paintOn())) return '';
+    const lv = S.staff.tech || 0, c = (S.crew && S.crew.tech) || null;
+    if (!lv) return hired('tech') ? `<div class="card" id="gearboss"><div class="eyebrow">Gear room</div><b>${esc((c && c.n) || 'Your gear specialist')} is sitting out until his wage is paid.</b><button class="btn small" data-act="boss-staff">Go to staff</button></div>`
+      : '<div class="card" id="gearboss"><div class="eyebrow">Gear room</div><b>Nobody is running this room.</b><div class="muted">A gear specialist tells you what to buy and makes research cheaper.</div><button class="btn small go" data-act="boss-staff">Hire one</button></div>';
+    const p = WORN[t] ? wearPick(t, lv) : t === 'paint' ? paintPick() : markPick(lv), learn = lv < 2 ? 'Level 2: weather' : lv < 3 ? 'Level 3: research' : 'Research −' + Math.round(100 * PB.labOff(lv)) + '%';
+    return `<div class="card" id="gearboss"><div class="row"><div><div class="eyebrow">Run by ${esc((c && c.n) || 'your gear specialist')}</div><span class="muted">Gear specialist · level ${lv}</span></div><span class="tag ${lv >= 3 ? 'gold' : ''}">${learn}</span></div>
+      <div class="row"><div><b>“${esc(p.say)}”</b>${p.why ? `<div class="muted">${esc(p.why)}</div>` : ''}</div>${p.btn ? `<button class="btn small ${p.go ? 'go' : ''}" id="bossgo" ${p.attr}>${esc(p.btn)}</button>` : ''}</div></div>`;
+  }
   // One piece, one partner, one lab: the research row at the bottom of that piece's own tab.
   function labRow(k) {
-    const d = PB.LABS[k], lv = labLv(k), pj = labJob(k), cost = PB.labCost(lv);
+    const d = PB.LABS[k], lv = labLv(k), pj = labJob(k), cost = labPay(lv);
     if (!labOpen(k)) return lockBox(d.what.replace(/s$/, '') + ' partner', labWhen(k).replace(/^Opens (when you )?/, '').replace(/\.$/, ''));
     const why = pj ? wks(pj.w) + ' left' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
-    return `<div class="bayrow" id="labrow-${k}"><div><b>Research</b>${info('labs')}${lv ? ` <span class="tag gold">v${lv}</span>` : ''}<div class="muted">${esc(d.name)}<br>Next: ${d.gain} · ${wks(PB.labWeeks(lv))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="lab-go" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Start · ' + moneyK(cost)}</button></div>`;
+    return `<div class="bayrow" id="labrow-${k}"><div><b>Research</b>${info('labs')}${lv ? ` <span class="tag gold">v${lv}</span>` : ''}<div class="muted">${esc(d.name)}<br>Next: ${d.gain} · ${wks(labTime(lv))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="lab-go" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Start · ' + moneyK(cost)}</button></div>`;
   }
   // Draw every uniform and shoe picture on the page. Runs after each render; a page with none costs nothing.
   function kitMount() {
@@ -4172,12 +4227,15 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'kit-slot': case 'shoe-slot': case 'mask-slot': { const q = act.split('-')[0]; if (d.k !== 'look' && !WORN[q].slots[d.k]) return; ui.wearSlot = Object.assign({}, ui.wearSlot, { [q]: d.k }); break; }
       case 'kit-st': case 'shoe-st': case 'mask-st': { const q = act.split('-')[0]; if (!WORN[q].styles[+d.i] || !signed(q)) return; wearSet(q, { st: +d.i }); break; }
       case 'kit-c': case 'shoe-c': case 'mask-c': { const q = act.split('-')[0]; if (PB.KIT_COLORS.indexOf(d.c) < 0 || (q === 'kit' ? d.w !== 'c3' || !signed(q) : ['c1', 'c2'].indexOf(d.w) >= 0 ? !signed(q) : d.w !== 'c3' || q !== 'shoe')) return; wearSet(q, { [d.w]: d.c }); break; }
+      case 'boss-staff': ui.teamTab = 'staff'; go('team'); return;
+      case 'boss-mark': doAdvice(PB.markerPick(S)); sfx('bolt'); break;
+      case 'boss-paint': if (!PB.PAINT[d.k] || !buyPaint(d.k, 1)) return; S.paint.use = d.k; break;
       case 'kit-turn': mk3.ang = +d.i ? Math.PI - 0.25 : -0.25; mk3.rest = Date.now() + 6000; return;
       case 'shoe-lace': if (!PB.SHOE_LACES[+d.i]) return; wearSet('shoe', { lace: +d.i }); break;
       case 'kit-sign': case 'shoe-sign': case 'mask-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break; }
       case 'kit-buy': case 'shoe-buy': case 'mask-buy': { const q = act.split('-')[0], L = d.k === WORN[q].main ? null : WORN[q].slots[d.k] && WORN[q].T[d.k], i = +d.i; if (!L || !L[i] || i <= (S.gear[d.k] || 0) || (L[i].own && !signed(q))) return;
         const cost = wearStep(q, d.k, i); if (S.cash < cost) return; S.cash -= cost; S.gear[d.k] = i; book('out', WEAR, L[i].n, cost); sfx('bolt'); break; }
-      case 'kit-lab': case 'shoe-lab': case 'mask-lab': { const q = act.split('-')[0], f = d.k; if (WORN[q].rnd.indexOf(f) < 0 || !signed(q) || labJob(q)) return; const v = PB.labVer(S.gear, q), cost = PB.labCost(v); if (S.cash < cost) return;
+      case 'kit-lab': case 'shoe-lab': case 'mask-lab': { const q = act.split('-')[0], f = d.k; if (WORN[q].rnd.indexOf(f) < 0 || !signed(q) || labJob(q)) return; const v = PB.labVer(S.gear, q), cost = labPay(v); if (S.cash < cost) return;
         S.cash -= cost; book('out', 'Gear partners', PB.LABS[q].name + ' · ' + PB.LABS[q].what + ' v' + (v + 1), cost); labStart(q, f, v); sfx('cash'); break; }
       case 'kit-sig': case 'shoe-sig': case 'mask-sig': { const q = act.split('-')[0]; if (!byId(+d.id) || PB.labVer(S.gear, q) < 1 || !(S.merch > 0)) return; S.gear.sig = Object.assign({}, S.gear.sig, { [q]: +d.id }); ui.sigOpen = ''; sfx('cash'); break; }
       case 'kit-sigopen': case 'shoe-sigopen': case 'mask-sigopen': { const q = act.split('-')[0]; ui.sigOpen = ui.sigOpen === q ? '' : q; break; }
@@ -4189,7 +4247,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         if (nameBad(v)) { ui.lookErr = 'That name is not allowed. Pick another.'; render(); return; }
         if (S.players.concat(S.market || []).some(x => x.id !== q.id && sameName(x.name, v))) { ui.lookErr = 'Someone already has that name.'; render(); return; }
         if (!q.look) q.look = lookOf(q); q.name = v; ui.lookErr = ''; break; }
-      case 'lab-go': { const k = d.k, L0 = PB.LABS[k]; if (!L0 || WORN[k] || !labOpen(k) || labJob(k)) return; const lv = labLv(k), cost = PB.labCost(lv); if (S.cash < cost) return;
+      case 'lab-go': { const k = d.k, L0 = PB.LABS[k]; if (!L0 || WORN[k] || !labOpen(k) || labJob(k)) return; const lv = labLv(k), cost = labPay(lv); if (S.cash < cost) return;
         S.cash -= cost; book('out', 'Gear partners', L0.name + ' · ' + L0.what + ' v' + (lv + 1), cost); labStart(k, k, lv); sfx('cash'); break; }
       case 'face': { const id = +d.id, fs = faces(); if (!byId(id)) return; if (fs.includes(id)) S.faces = fs.filter(x => x !== id); else if (fs.length < FACES) S.faces = fs.concat(id); else return; break; }
       case 'fanev': { const e = FANEV.find(x => x.k === d.k); if (!e || fanEvWhy(e)) return; const c = fanEvCost(e), n = fanEvFans(e); S.cash -= c; if (c) book('out', 'Advertising', e.n, c); addFans(n);

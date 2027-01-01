@@ -1034,6 +1034,11 @@
   PB.labCost = lv => Math.round(1200 * Math.pow(1.5, lv) / 100) * 100;      // 1,200 · 1,800 · 2,700 · 4,100 · 6,100 · 9,100 ...
   PB.labWeeks = lv => Math.min(4, 1 + Math.floor(lv / 3));
   PB.LAB_MERCH = 0.05;
+  // The gear specialist runs the labs (1/1/27): every level takes a little off the price, and from level 3 a project
+  // of two weeks or more is done a week sooner.
+  PB.labOff = tech => 0.04 * PB.eLv(tech);
+  PB.labPay = (lv, tech) => Math.round(PB.labCost(lv) * (1 - PB.labOff(tech)) / 10) * 10;
+  PB.labTime = (lv, tech) => Math.max(1, PB.labWeeks(lv) - (tech >= 3 ? 1 : 0));
   /* The team shoe (12/30). One pair for the whole team, built from parts like a marker is.
        sole   weight: S.gear.cleats, the old shoe levels at the old prices and the old +4 Speed each
        grip   spikes: how much of the mud they take away in the rain (S.gear.grip)
@@ -1323,9 +1328,9 @@
     coach: { name: 'Coach', levels: ['Volunteer parent', 'Former division player', 'Former pro'], blurb: 'Runs practice so training days pay off more often.',
       now: lv => { const e = PB.eLv(lv); return `Training works ${Math.round(20 * e)}% more often, and players are ${Math.round(10 * e)} points likelier to improve after a match.`; },
       fx: lv => { const e = PB.eLv(lv); return [{ l: 'Training', v: '+' + Math.round(20 * e) + '%', f: e / 6 }, { l: 'Match growth', v: '+' + Math.round(10 * e) + '%', f: e / 6 }]; } },
-    tech: { name: 'Gear specialist', levels: ['Field tech', 'Certified airsmith', 'Factory tech'], blurb: 'Keeps the markers tuned and finds deals on gear.',
-      now: lv => { const e = PB.eLv(lv); return `Markers and parts cost ${Math.round(8 * e)}% less, and selling one gets back ${pc(PB.techSell(lv) / (1 - 0.08 * e))}% of what it costs. Every marker shoots ${r1(2 * e)}% faster.`; },
-      fx: lv => { const e = PB.eLv(lv); return [{ l: 'Prices', v: '−' + Math.round(8 * e) + '%', f: e / 6 }, { l: 'Fire rate', v: '+' + r1(2 * e) + '%', f: e / 6 }]; } },
+    tech: { name: 'Gear specialist', levels: ['Field tech', 'Certified airsmith', 'Factory tech'], blurb: 'Runs the Gear room: tells you what to buy, finds deals, and leads the research.',
+      now: lv => { const e = PB.eLv(lv); return `Markers and parts cost ${Math.round(8 * e)}% less, and selling one gets back ${pc(PB.techSell(lv) / (1 - 0.08 * e))}% of what it costs. Every marker shoots ${r1(2 * e)}% faster. Research costs ${Math.round(100 * PB.labOff(lv))}% less. ${lv < 2 ? 'In the Gear room he picks shop parts.' : lv < 3 ? 'He picks gear for the weather at your next event.' : 'He picks gear for the weather, and the research worth doing.'}`; },
+      fx: lv => { const e = PB.eLv(lv); return [{ l: 'Prices', v: '−' + Math.round(8 * e) + '%', f: e / 6 }, { l: 'Fire rate', v: '+' + r1(2 * e) + '%', f: e / 6 }, { l: 'Research', v: '−' + Math.round(100 * PB.labOff(lv)) + '%', f: e / 6 }]; } },
     scout: { name: 'Scout', levels: ['Friend with a camera', 'Tape scout', 'Pro scout'], blurb: 'Reads how far a recruit can go, and calls the other team\'s plan before each match.',
       now: lv => `Calls the other team's plan before each match and is right about ${pc(PB.scoutAcc(lv))}% of the time. Finds ${Math.min(3, lv)} more free agent${lv > 1 ? 's' : ''}${lv > 3 ? ', each rated ' + PB.scoutBonus(lv) + ' higher' : ''}.`,
       fx: lv => [{ l: 'Recruit limits', v: 'within ' + Math.max(4, Math.round(28 - 7 * PB.eLv(lv))), f: PB.eLv(lv) / 6 }, { l: 'Plan calls', v: pc(PB.scoutAcc(lv)) + '%', f: PB.scoutAcc(lv) }, { l: 'Free agents', v: '+' + Math.min(3, lv) + (lv > 3 ? ', +' + PB.scoutBonus(lv) + ' rating' : ''), f: PB.eLv(lv) / 6 }] },

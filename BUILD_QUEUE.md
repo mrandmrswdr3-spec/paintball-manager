@@ -1323,3 +1323,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Even 3 v 3 teams, 9,000 matches, stock to partner part: jersey in heat 51.7 to 53.0, in cold 49.8 to 52.9, pants in rain 52.2 to 55.3. Every weather part together in rain: 61.2.
 - Tests: unitest.js; pictures: uni1.py.
 - His next ask (12/31 22:49): the gear specialist should OWN the gear room. The room gets better as he does, and he makes recommendations. Aim: staff are used, not passive in the background.
+
+## 1/1/27: the gear specialist runs the Gear room (branch `gear-boss`, on top of `uniform`; neither released)
+- His pick: better advice and faster research. `gearBoss(tab)` in game.js draws him at the top of every gear tab with one pick and a button (`#bossgo`) that does it. No specialist: "Nobody is running this room" and a Hire button. Nothing shows before staff opens.
+- Level 1 picks shop parts. Level 2 weighs the weather at the next event (league night, or the top open tournament). Level 3 adds partner parts and research.
+- A pick is the most wins for the money that still leaves the next entry fee. `WINS` holds what each thing was worth in simulated 3 v 3 matches; change it if the match rules change.
+- Research: 4% less for each effective level (`PB.labOff`; 12% at level 3, closing in on 24%), and from level 3 a project of two weeks or more is a week sooner (`PB.labTime`).
+- `PB.markerPick(S)` in advice.js is his best marker idea. The HQ staff meeting is unchanged.
+- Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
+- Tests: bosstest.js; pictures: boss1.py.
