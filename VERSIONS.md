@@ -163,3 +163,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 155 | Dec 31 23:24 | The trainer runs the gym: season plans, limits that rise, rehab first; a new gym look at every level |
 | 156 | Jan 01 00:12 | A better Army map: a real base, same layout |
 | 157 | Jan 01 00:23 | Play online button on HQ |
+| 158 | Jan 01 00:33 | Team uniform in 3D, and the gear specialist runs the Gear room |
