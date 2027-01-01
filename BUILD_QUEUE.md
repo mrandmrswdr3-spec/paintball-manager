@@ -1203,3 +1203,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Ages are worked out from the player's id (no dice) the first time he is seen, then kept on him. Birthdays and retirements: `birthdays()` at the end of `lgWrap`. A warning comes at 39. If a retirement would leave too few, a 19-year-old steps up free. Retired cards (`S.retired`, last 20) hang in the trophy room.
 - NOT in it: rivals do not age; no contracts, quitting or poaching; teams not yet in a league do not age.
 - Tests: `tests/agetest.js`. Pictures: `tests/pictures/ages.py`.
+
+## One team list, ages beside names (12/31 evening, released in 141)
+- His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
+- The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
