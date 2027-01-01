@@ -614,6 +614,9 @@ function fireBall(from, aim, speed, t, kind, by, hitWho) {
 }
 function netBall(p, v) { const b = BALLS.find(q => !q.on); if (!b) return; b.pos.set(p[0], p[1], p[2]); b.vel.set(v[0], v[1], v[2]); b.on = true; b.m.visible = true; b.m.material = M.ball[1]; b.t = 1; b.kind = 'fx'; b.by = -1; b.life = 0; b.hitWho = -1; b.max = 3; b.g = BALL.g; b.drag = BALL.drag; b.cx = b.cy = b.cz = 0; sound('far', dist2me(b.pos)); }
 function killBall(b) { b.on = false; b.m.visible = false; }
+// How big a ball is drawn: about four times life size, so you can follow it on a screen. Your own leave the barrel at half
+// that and reach full size 9 m (30 feet) out. Looks only: what a ball hits never depends on it.
+const ballSize = b => b.m.scale.setScalar(b.kind === 'me' ? 0.5 + 0.5 * clamp(dist2me(b.pos) / 9, 0, 1) : 1);
 function balls(dt) {
   drops(dt);
   for (const b of BALLS) {
@@ -635,6 +638,7 @@ function balls(dt) {
             if (PB.tagOut(X, k, G.slot)) { if (PVP) PVP.hit(k, G.slot); burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
     }
+    if (b.on) ballSize(b);
   }
 }
 const dist2me = p => Math.hypot(p.x - H.x, p.z - H.z);
@@ -910,7 +914,7 @@ function human(dt) {
     const b0 = chop ? null : BALLS.find(q => !q.on);
     if (b0) { const z = Math.min(dist, BALL.zero), up = bell() * sd + sag(z) / z, side = bell() * sd, c = BALL.curve * pw, bend = bell() * c;
       b0.vel.set(H.x, EYE, H.z).addScaledVector(dir, dist).sub(from).normalize(); b0.vel.addScaledVector(right, side); b0.vel.y += up; b0.vel.normalize().multiplyScalar(BALL.speed * (0.7 + 0.3 * air));
-      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.past = null; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
+      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.past = null; b0.kind = 'me'; b0.by = G.slot; ballSize(b0); b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
 }
