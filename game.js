@@ -613,6 +613,7 @@
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
     { v: 169, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
+    { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
     { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
     { v: 166, t: 'Your real team, on a real field', d: 'The Team page shows your players the way they look in the 3D match, in your uniform, standing on your own field. Upgrade Home turf and the seating at the Complex and watch it change.' },
     { v: 165, t: 'Your own record', d: 'The rankings card on HQ has a You tab: your tag ratio, tags and wins in 3D, whoever on the team you play as. Against the computer and against people are counted apart. It starts from today.' },
@@ -1513,7 +1514,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798819617'), import('./shoe3d.js?v=1798819617'), import('./mask3d.js?v=1798819617'), import('./uni3d.js?v=1798819617')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798820615'), import('./shoe3d.js?v=1798820615'), import('./mask3d.js?v=1798820615'), import('./uni3d.js?v=1798820615')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1595,7 +1596,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798819617'), import('./stadium.js?v=1798819617'), import('./rooms.js?v=1798819617')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798820615'), import('./stadium.js?v=1798820615'), import('./rooms.js?v=1798820615')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2284,7 +2285,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798819617'), import('./field3d.js?v=1798819617'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798820615'), import('./field3d.js?v=1798820615'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);
