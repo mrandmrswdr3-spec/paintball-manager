@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798767694';
-import { buildComplex } from './stadium.js?v=1798767694';
+import { makeKit } from './kit3d.js?v=1798769595';
+import { buildComplex } from './stadium.js?v=1798769595';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -124,45 +124,58 @@ const COL = [];   // everything solid: { x, z, hx, hz, h, kind: 'box' | 'cyl' | 
 const KIT = makeKit(THREE), { TEX, MAT, tex, mat, tm, signMat, planeUV, part, bx, cy, tube, wheels, blob, prism, weld } = KIT;
 /* ---- Maps. A map is a field for the match engine (so cover is real for both teams and for line of sight) plus a
    look. kinds are footprints in bunker units and skins says what stands on each; the last two skins are the big
-   pieces in the corners. Everything is built here from plain shapes: nothing is downloaded or copied. ---- */
+   pieces in the corners. plan is where the landmarks stand on the big version, used from 5 a side up (PB.bigField).
+   Everything is built here from plain shapes: nothing is downloaded or copied. ---- */
 const MAPS = [
   { id: 'home', name: 'Home', look: 'turf', field: PB.FIELD0 },
   { id: 'warehouse', name: 'Warehouse', look: 'warehouse', skins: ['pallets', 'pillar', 'crates', 'crate', 'rack', 'container', 'container'],
     field: { name: 'Warehouse', len: 0.98, wid: 1, cover: 1.2, gaps: 0.85, snake: 1, theme: 0, seed: 3, wx: 'clear', extra: [[0.36, 0.72, 3], [0.64, 0.58, 1], [0.2, 0.575, 3]],
+      lay: { 5: 10, 7: 15, 10: 35 }, plan: [[0.5, 0.5, 'A', 1], [0.2, 0.6, 'B', 1], [0.8, 0.67, 'A', 1], [0.5, 0.7, 'B', 0], [0.34, 0.56, 'w', 1], [0.66, 0.58, 'w', 1]],
       kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
   { id: 'woods', name: 'Woods', look: 'woods', skins: ['logs', 'tree', 'boulder', 'fort', 'spool', 'fallen', 'cabin'],
     field: { name: 'Woods', len: 1.28, wid: 1.14, cover: 1.05, gaps: 1.15, snake: 1.2, theme: 0, seed: 5, wx: 'clear', extra: [[0.38, 0.73, 1], [0.62, 0.6, 2], [0.15, 0.6, 1], [0.85, 0.72, 1]],
+      lay: { 5: 7, 7: 5, 10: 15 }, plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
       kinds: [[1.35, 0.45], [0.8, 0.8], [1.1, 0.9], [0.9, 0.85], [0.85, 0.85]], rk: [1, 2, 0, 1, 3, 4], ck: [0, 1, 4], set: [[0.12, 0.95, 5, 2.7, 0.93], [0.88, 0.95, 6, 2.1, 0.95]] } },
   { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['cars', 'drums', 'cab', 'heli', 'blocks', 'tyres', 'plane', 'bus'],
     field: { name: 'Boneyard', len: 1.15, wid: 1.1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 2, wx: 'clear', extra: [[0.39, 0.72, 1], [0.61, 0.58, 5], [0.17, 0.59, 4]],
+      lay: { 5: 29, 7: 12, 10: 6 }, plan: [[0.5, 0.5, 'A', 1], [0.24, 0.62, 'B', 0], [0.76, 0.58, 'B', 1], [0.5, 0.74, 'w', 0]],
       kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } },
   { id: 'army', name: 'Army', look: 'army', skins: ['tank', 'sandbags', 'ammo', 'fuel', 'tent', 'pillbox', 'bigtank', 'truck'],
     field: { name: 'Army', len: 1.2, wid: 1.1, cover: 1.05, gaps: 1.05, snake: 1, theme: 0, seed: 4, wx: 'clear', extra: [[0.38, 0.72, 3], [0.62, 0.58, 1], [0.18, 0.585, 2]],
+      lay: { 5: 38, 7: 10, 10: 32 }, plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
       kinds: [[1.9, 0.95], [1.3, 0.5], [1.0, 0.9], [0.85, 0.85], [1.2, 0.95], [1.1, 0.9]], rk: [0, 1, 4, 2, 5, 3], ck: [1, 3, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.95, 7, 3.2, 1.0]] } },
   { id: 'apocalypse', name: 'Apocalypse', look: 'ruins', skins: ['wall', 'rubble', 'wreck', 'firebarrels', 'column', 'skip', 'burntbus', 'ruin'],
     field: { name: 'Apocalypse', len: 1.1, wid: 1.05, cover: 1.15, gaps: 0.95, snake: 1, theme: 0, seed: 6, wx: 'clear', extra: [[0.37, 0.725, 1], [0.63, 0.59, 3], [0.2, 0.58, 4]],
+      lay: { 5: 8, 7: 10, 10: 45 }, plan: [[0.4, 0.54, 'B', 0], [0.16, 0.62, 'A', 1], [0.74, 0.6, 'B', 1], [0.5, 0.7, 'A', 0], [0.9, 0.56, 'w', 0]],
       kinds: [[1.35, 0.5], [1.0, 0.9], [1.9, 0.9], [0.85, 0.85], [0.85, 0.85], [1.1, 0.9]], rk: [0, 2, 1, 5, 4, 0], ck: [0, 3, 4], set: [[0.12, 0.95, 6, 3.2, 1.0], [0.88, 0.945, 7, 2.8, 1.3]] } },
   { id: 'west', name: 'Old West', look: 'west', skins: ['wagon', 'kegs', 'hay', 'outhouse', 'palisade', 'redrock', 'store', 'jail'],
     field: { name: 'Old West', len: 1.18, wid: 1.12, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 8, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 2], [0.17, 0.59, 5]],
+      lay: { 5: 40, 7: 38, 10: 40 }, plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
       kinds: [[1.9, 0.9], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8], [1.35, 0.45], [1.1, 0.9]], rk: [0, 2, 3, 1, 4, 5], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
   /* Six more (12/28), fields getting richer on the way up the ladder. All our own shapes: no real maker's bunkers. */
   { id: 'tires', name: 'Tire Yard', look: 'yard', skins: ['tyrewall', 'tyres', 'tote', 'totes2', 'pallets', 'drums', 'tyrepile', 'toterow'],
     field: { name: 'Tire Yard', len: 1.0, wid: 1.0, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 11, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.59, 2], [0.18, 0.59, 5]],
+      lay: { 5: 30, 7: 5, 10: 37 }, plan: [[0.5, 0.5, 'A', 1], [0.25, 0.6, 'B', 0], [0.75, 0.68, 'B', 1], [0.6, 0.58, 'w', 0]],
       kinds: [[1.6, 0.6], [0.85, 0.85], [0.9, 0.9], [1.0, 0.9], [1.3, 0.5], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 2], set: [[0.12, 0.95, 6, 2.6, 1.0], [0.88, 0.95, 7, 2.8, 0.95]] } },
   { id: 'airlow', name: 'Rec Ball', look: 'airlow', skins: ['aLwall', 'aLcan', 'aLbrick', 'aLwedge', 'aLsnake', 'aLcone', 'aLbig', 'aLbig'],
     field: { name: 'Rec Ball', len: 1.05, wid: 1.05, cover: 1, gaps: 1, snake: 1.15, theme: 0, seed: 12, wx: 'clear', extra: [[0.38, 0.72, 5], [0.62, 0.59, 1], [0.19, 0.59, 3]],
+      lay: { 5: 43, 7: 13, 10: 23 }, plan: [[0.5, 0.5, 'A', 0], [0.08, 0.55, 'w', 1], [0.08, 0.68, 'w', 1], [0.8, 0.58, 'w', 0], [0.4, 0.66, 'B', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } },
   { id: 'pipes', name: 'Pipe Works', look: 'pipes', skins: ['pipe', 'pipeup', 'pipestack', 'culvert', 'pipelow', 'rings', 'pipepile', 'silo'],
     field: { name: 'Pipe Works', len: 1.15, wid: 1.08, cover: 1.05, gaps: 1.0, snake: 1, theme: 0, seed: 13, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 3], [0.18, 0.59, 5]],
+      lay: { 5: 16, 7: 7, 10: 10 }, plan: [[0.5, 0.5, 'A', 0], [0.2, 0.57, 'A', 1], [0.76, 0.64, 'B', 0], [0.42, 0.68, 'A', 1], [0.9, 0.55, 'w', 1]],
       kinds: [[1.9, 0.75], [0.85, 0.85], [1.4, 0.95], [1.1, 0.9], [1.5, 0.5], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.0, 1.1], [0.88, 0.945, 7, 1.6, 1.3]] } },
   { id: 'fort', name: 'Timber Fort', look: 'fortwood', skins: ['palisade', 'spool', 'fort', 'stockade', 'logs', 'post', 'tower', 'blockhouse'],
     field: { name: 'Timber Fort', len: 1.2, wid: 1.1, cover: 1.1, gaps: 0.95, snake: 1, theme: 0, seed: 14, wx: 'clear', extra: [[0.38, 0.725, 3], [0.62, 0.59, 1], [0.18, 0.585, 2]],
+      lay: { 5: 17, 7: 21, 10: 34 }, plan: [[0.5, 0.5, 'A', 0], [0.34, 0.55, 'w', 1], [0.66, 0.55, 'w', 1], [0.5, 0.61, 'w', 0], [0.14, 0.66, 'B', 0], [0.82, 0.72, 'A', 0]],
       kinds: [[1.5, 0.5], [0.85, 0.85], [1.0, 0.9], [1.3, 0.9], [1.35, 0.45], [0.7, 0.7]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 1.7, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
   { id: 'arena', name: 'The Arena', look: 'arena', skins: ['aNwall', 'aNcan', 'aNbrick', 'aNwedge', 'aNsnake', 'aNcone', 'aNbig', 'aNbig'],
     field: { name: 'The Arena', len: 1.0, wid: 1.0, cover: 1.15, gaps: 0.9, snake: 1.2, theme: 0, seed: 15, wx: 'clear', extra: [[0.37, 0.72, 5], [0.63, 0.59, 1], [0.2, 0.585, 3], [0.8, 0.72, 2]],
+      lay: { 5: 36, 7: 37, 10: 38 }, plan: [[0.5, 0.5, 'A', 0], [0.3, 0.54, 'w', 0], [0.7, 0.54, 'w', 1], [0.12, 0.6, 'w', 1], [0.55, 0.68, 'B', 0], [0.86, 0.7, 'w', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } },
   { id: 'worldair', name: 'World Stage', look: 'worldair', skins: ['aPwall', 'aPcan', 'aPbrick', 'aPwedge', 'aPsnake', 'aPcone', 'aPbig', 'aPbig'],
     field: { name: 'World Stage', len: 1.2, wid: 1.12, cover: 1.2, gaps: 0.95, snake: 1.25, theme: 0, seed: 16, wx: 'clear', extra: [[0.37, 0.725, 5], [0.63, 0.59, 1], [0.19, 0.585, 3], [0.81, 0.72, 2], [0.5, 0.66, 5]],
+      lay: { 5: 43, 7: 10, 10: 17 }, plan: [[0.5, 0.5, 'A', 0], [0.06, 0.54, 'w', 1], [0.06, 0.64, 'w', 1], [0.32, 0.6, 'w', 0], [0.68, 0.58, 'B', 0], [0.5, 0.72, 'w', 1], [0.88, 0.68, 'w', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } }
 ];
 /* How each place is lit and what it stands on. sky: top and horizon colours. sun: strength and where it stands.
@@ -215,17 +228,18 @@ const airOf = P => { const col = i => P.c[Math.abs(i) % P.c.length], sq = P.sag 
     big: (g, hx, hz, q, i) => { const h = 2.6 * sq, c = col(q.x < 0.5 ? 0 : 1); bx(g, 2 * hx, h, 0.7 * hz, m(c), 0, h / 2, 0); bx(g, 0.7 * hx, h, 2 * hz, m(c), 0, h / 2, 0); tube(g, 0.35 * hz, 2 * hx, m(c), 0, h, 0, 'x'); trim(g, 2 * hx, 0.7 * hz, h * 0.5); return { h: h + 0.3 }; }
   }; };
 const AIR = { L: airOf({ c: [0xc9b24a, 0x7f9aa8, 0xb86a4a, 0x8aa06a], sag: 0.9 }), N: airOf({ c: [0x17d1c6, 0xff3ea5, 0xf7e11a], trim: 0x101216 }), P: airOf({ c: [0x1565d8, 0xf2f4f6], trim: 0xe8b21c }) };
+let TY = [8, 14];   // how finely a tyre is cut: coarser on the big maps, which have far more of them
 const SKIN = {
   // inflatables: rec ball (cheap, faded, a bit soft), the arena (neon), the world stage (two colours and a gold band)
   aLwall: AIR.L.wall, aLcan: AIR.L.can, aLbrick: AIR.L.brick, aLwedge: AIR.L.wedge, aLsnake: AIR.L.snake, aLcone: AIR.L.cone, aLbig: AIR.L.big,
   aNwall: AIR.N.wall, aNcan: AIR.N.can, aNbrick: AIR.N.brick, aNwedge: AIR.N.wedge, aNsnake: AIR.N.snake, aNcone: AIR.N.cone, aNbig: AIR.N.big,
   aPwall: AIR.P.wall, aPcan: AIR.P.can, aPbrick: AIR.P.brick, aPwedge: AIR.P.wedge, aPsnake: AIR.P.snake, aPcone: AIR.P.cone, aPbig: AIR.P.big,
   // tire yard: stacked tyres and caged water totes on pallets
-  tyrewall: (g, hx, hz) => { const n = Math.max(2, Math.round(hx / 0.55)); for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) { const geo = new THREE.TorusGeometry(0.36, 0.2, 8, 14); geo.rotateX(Math.PI / 2); part(g, geo, (j + k) % 2 ? 0x2c3033 : 0x1f2225, -hx + (k + 0.5) * (2 * hx / n) + (j % 2 ? 0.12 : 0), 0.22 + j * 0.42, 0); } return { h: 1.75 }; },
+  tyrewall: (g, hx, hz) => { const n = Math.max(2, Math.round(hx / 0.55)); for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) { const geo = new THREE.TorusGeometry(0.36, 0.2, TY[0], TY[1]); geo.rotateX(Math.PI / 2); part(g, geo, (j + k) % 2 ? 0x2c3033 : 0x1f2225, -hx + (k + 0.5) * (2 * hx / n) + (j % 2 ? 0.12 : 0), 0.22 + j * 0.42, 0); } return { h: 1.75 }; },
   tote: (g, hx, hz) => { const cage = 0x9aa2a8; bx(g, 2 * hx, 0.15, 2 * hz, tm('planks', 0x8a6540, 1), 0, 0.075, 0); bx(g, 1.84 * hx, 1.7, 1.84 * hz, mat(0xe9eef0), 0, 1.0, 0); [-1, 1].forEach(a => [-1, 1].forEach(b => bx(g, 0.07, 1.8, 0.07, cage, a * hx * 0.96, 1.05, b * hz * 0.96))); [0.6, 1.2, 1.85].forEach(y => { bx(g, 2 * hx, 0.05, 0.05, cage, 0, y, hz * 0.96); bx(g, 2 * hx, 0.05, 0.05, cage, 0, y, -hz * 0.96); bx(g, 0.05, 0.05, 2 * hz, cage, hx * 0.96, y, 0); bx(g, 0.05, 0.05, 2 * hz, cage, -hx * 0.96, y, 0); }); cy(g, 0.16, 0.08, 0x1b6fb8, 0, 1.9, 0, null, 10); return { h: 1.95 }; },
   totes2: (g, hx, hz) => { SKIN.tote(g, hx, hz); bx(g, 1.84 * hx, 0.7, 1.84 * hz, mat(0xdfe6e9), 0, 2.3, 0); bx(g, 1.9 * hx, 0.05, 1.9 * hz, 0x9aa2a8, 0, 2.66, 0); return { h: 2.65 }; },
   toterow: (g, hx, hz) => { [-0.66, 0, 0.66].forEach(k => { const c = new THREE.Group(); c.position.x = k * hx; g.add(c); SKIN.tote(c, hx * 0.31, hz * 0.9); }); return { h: 1.95 }; },
-  tyrepile: (g, hx, hz, q, i) => { let sd = 5 + i; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 16; k++) { const geo = new THREE.TorusGeometry(0.42, 0.22, 8, 14); const t = part(g, geo, k % 3 ? 0x24272a : 0x303438, (r() - 0.5) * 1.6 * hx, 0.24 + (k % 4) * 0.42, (r() - 0.5) * 1.2 * hz); t.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5); } bx(g, 1.7 * hx, 1.5, 1.4 * hz, 0x1f2225, 0, 0.75, 0); return { h: 1.9 }; },
+  tyrepile: (g, hx, hz, q, i) => { let sd = 5 + i; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 16; k++) { const geo = new THREE.TorusGeometry(0.42, 0.22, TY[0], TY[1]); const t = part(g, geo, k % 3 ? 0x24272a : 0x303438, (r() - 0.5) * 1.6 * hx, 0.24 + (k % 4) * 0.42, (r() - 0.5) * 1.2 * hz); t.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5); } bx(g, 1.7 * hx, 1.5, 1.4 * hz, 0x1f2225, 0, 0.75, 0); return { h: 1.9 }; },
   // pipe works: concrete pipe, lying, stacked and standing
   pipe: (g, hx, hz) => { const r = Math.min(hz, 1.0); tube(g, r, 2 * hx, tm('noise', 0xb9bbb5, 2), 0, r, 0, 'x'); [-1, 1].forEach(a => part(g, new THREE.CircleGeometry(r * 0.78, 14), 0x23262a, a * (hx + 0.01), r, 0).rotation.y = a * Math.PI / 2); return { h: 2 * r }; },
   pipelow: (g, hx, hz) => { const r = Math.min(hz, 0.6); tube(g, r, 2 * hx, tm('noise', 0xa9aca6, 2), 0, r, 0, 'x'); return { h: 2 * r }; },
@@ -269,7 +283,7 @@ const SKIN = {
     tube(g, 0.24, 3.4, c, hx + 1.3, 2.35, 0, 'x', 0.1); bx(g, 0.1, 1.1, 0.7, c, hx + 2.9, 2.85, 0);   // tail boom and fin: above head height
     cy(g, 0.12, 0.6, 0x2a2d30, 0, 2.6, 0); bx(g, 7.4, 0.05, 0.3, 0x2a2d30, 0, 2.95, 0); bx(g, 0.3, 0.05, 7.4, 0x2a2d30, 0, 2.95, 0); return { h: 2.3 }; },
   blocks: (g, hx, hz) => { const m = tm('noise', 0xb4b6b0, 1.5); bx(g, 2 * hx, 1.0, 2 * hz, m, 0, 0.5, 0); bx(g, 2 * hx - 0.25, 1.0, 2 * hz - 0.12, m, 0, 1.5, 0); return { h: 2.0 }; },
-  tyres: (g, hx) => { for (let j = 0; j < 5; j++) { const geo = new THREE.TorusGeometry(hx * 0.64, hx * 0.36, 8, 16); geo.rotateX(Math.PI / 2); part(g, geo, j % 2 ? 0x2c3033 : 0x202326, j % 2 ? 0.05 : -0.04, 0.32 + j * 0.44, 0); } return { h: 2.3, round: 1 }; },
+  tyres: (g, hx) => { for (let j = 0; j < 5; j++) { const geo = new THREE.TorusGeometry(hx * 0.64, hx * 0.36, TY[0], TY[1] + 2); geo.rotateX(Math.PI / 2); part(g, geo, j % 2 ? 0x2c3033 : 0x202326, j % 2 ? 0.05 : -0.04, 0.32 + j * 0.44, 0); } return { h: 2.3, round: 1 }; },
   plane: (g, hx, hz, q) => { const s = q.x < 0.5 ? -1 : 1, r = hz * 0.98, w = tm('noise', 0xf0ece0, 3);   // nose toward the side line, wing overhead
     tube(g, r, 1.2 * hx, w, 0, r, 0, 'x'); tube(g, s > 0 ? r : r * 0.3, 0.4 * hx, w, s * 0.8 * hx, r, 0, 'x', s > 0 ? r * 0.3 : r); tube(g, s > 0 ? r * 0.35 : r, 0.4 * hx, w, -s * 0.8 * hx, r * 1.1, 0, 'x', s > 0 ? r : r * 0.35);
     bx(g, 1.9, 0.2, 10.5, w, s * 0.15 * hx, 2 * r + 0.3, 0); bx(g, 0.9, 1.5, 0.12, 0xb5452c, -s * 0.9 * hx, 2 * r + 0.55, 0); bx(g, 0.8, 0.1, 3.2, w, -s * 0.9 * hx, 2 * r - 0.1, 0);
@@ -399,6 +413,7 @@ function weather(dt) {
 function buildField(MAP, FIELD, n) {
   if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); }
   FG = new THREE.Group(); scene.add(FG); COL.length = 0;
+  TY = FIELD.big ? [6, 10] : [8, 14];
   const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
   const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['noise', 0x41b05c, 2] : K.ground;   // your home field: your complex, your surface
   W = W0 * size.w; L = L0 * size.l; SPEC.set(0, 20 + W * 0.2, L / 2 + 6);
@@ -419,15 +434,16 @@ function buildField(MAP, FIELD, n) {
   const solid = (mesh, col) => { mesh.castShadow = mesh.receiveShadow = true; FG.add(mesh); col.src = mesh; COL.push(col); };
   PB.bunkers(FIELD, n).forEach((q, i) => {
     const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L;
-    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); const r = SKIN[MAP.skins[q.kind]](g, hx, hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
+    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); g.rotation.y = (q.turn ? Math.PI / 2 : 0) + (q.tilt || 0); const r = SKIN[MAP.skins[q.kind]](g, q.turn ? hz : hx, q.turn ? hx : hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
     const mt = M.bunk[q.kind]; let m, col;
     if (q.kind === 1) { const h = 2.3; m = new THREE.Mesh(new THREE.CylinderGeometry(hx, hx, h, 22), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz: hx, h, kind: 'cyl' }; }
     else if (q.kind === 2) { const h = 2.4, top = 0.38, geo = new THREE.CylinderGeometry(top * Math.SQRT2, Math.SQRT2, h, 4); geo.rotateY(Math.PI / 4); m = new THREE.Mesh(geo, mt); m.scale.set(hx, 1, hz); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'pyr', top }; }
     else { const h = q.kind === 0 ? 2.0 : 2.1; m = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, h, hz * 2), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'box' }; }
+    if (q.tilt && q.kind !== 1) m.rotation.y = q.tilt;
     solid(m, col);
   });
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
-  if (look === 'turf' && n <= 5) for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
+  if (look === 'turf' && !FIELD.big) for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
   // each bunker's own triangles, taken before everything is welded together: paint is laid on these
   COL.forEach(c => { if (!c.src) return; const T = [], v = new THREE.Vector3(); c.src.updateWorldMatrix(true, true); c.src.traverse(o => { if (!o.isMesh || (o.material && o.material.transparent)) return; const A = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : A.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(o.matrixWorld); T.push(v.x, v.y, v.z); } }); c.tri = new Float32Array(T); c.src = null; });
   SPLATS.forEach(m => { m.visible = false; });
@@ -745,6 +761,7 @@ function setup(mapI, n) {
     team.pl = roster(n);
     if (!PVP_ON) try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); if (!G.horn) localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
   }
+  if (n >= 5) { const f = mapI > 0 ? Object.assign({}, MAPS[mapI].field, { wx: G.field.wx }) : G.field; G.field = PB.bigField(f, n); }   // 5 a side and up is played on the big version of the map
   N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null; radarFit();
   G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
   F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : OPP.slice(0, n));
@@ -1218,7 +1235,7 @@ const hornMine = () => !!X && !!X.horn && X.horn.att === 0;   // is your team th
 function hornHide() { HZ.g.visible = HB.visible = false; if (HEL) HEL.hidden = true; }
 function hornStart() {
   const h = PB.hornInit(X, (G.pt | 0) % 2), kx = X.kx || 1; G.hev = h.ev.length; G.hkey = '';
-  HZ.rx = h.zone.r / kx * W; HZ.rz = h.zone.r / PB.GEO.asp * L; HZ.ring.scale.set(HZ.rx, 1, HZ.rz); HZ.g.position.set(wx(h.zone.x), 0, wz(h.zone.y)); HZ.g.visible = HB.visible = true; hornDraw(0);
+  HZ.rx = h.zone.r / kx * W; HZ.rz = h.zone.r / (X.asp || PB.GEO.asp) * L; HZ.ring.scale.set(HZ.rx, 1, HZ.rz); HZ.g.position.set(wx(h.zone.x), 0, wz(h.zone.y)); HZ.g.visible = HB.visible = true; hornDraw(0);
 }
 // What just happened to the box, said once.
 function hornNews() {
@@ -1230,7 +1247,7 @@ function hornNews() {
 }
 function hornHud() {
   if (!HEL || !X || !X.horn) return;
-  const h = X.horn, s = PB.hornState(X), mine = hornMine(), me = G.slot, secs = v => Math.ceil(v * TICK), left = h.armed ? secs(Math.ceil(PB.HORN.fuse * RT.T) - (X.t - h.at)) : secs(X.ticks - X.t);
+  const h = X.horn, s = PB.hornState(X), mine = hornMine(), me = G.slot, secs = v => Math.ceil(v * TICK), left = h.armed ? secs(Math.ceil(PB.HORN.fuse * (X.ky ? PB.HORN.big.fuse : 1) * RT.T) - (X.t - h.at)) : secs(X.ticks - X.t);
   let t, bar = 0, cls = mine ? 'you' : 'them';
   if (G.state === 'over') { HEL.hidden = true; return; }
   if (h.armed) { if (s.defuse > 0) { t = mine ? 'THEY ARE SHUTTING IT OFF' : 'SHUTTING IT OFF'; bar = s.defuse; cls = mine ? 'them' : 'you'; } else { t = mine ? 'SET · HORN IN ' + left : H.alive ? 'STAND ON THE BOX · ' + left : 'HORN IN ' + left; bar = s.fuse; cls = 'gold'; } }
@@ -1285,4 +1302,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798767694').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798769595').then(m => { PVP = m.start(window.__arena); }); }

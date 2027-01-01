@@ -1206,7 +1206,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - THE TROPHY ROOM (12/31, branch trophy-room): thirteen trophies, one per tournament (`CUPS`, `img/cups/`), three cases (`CASES`, `img/case-*.jpg`): garage shelf, oak case from the State Cup, champions' case from the National Championship with a middle spot for the World Cup. A lit shelf sits beside "Today is..." on HQ (`hqShelf`), so it takes no height on a computer. A tap opens the room (`viewTrophies`). A new title sets `S.newCup` and it drops in once, back at HQ (`newCupCard`). ONE ROOM: the HQ shelf and the Trophies door at the Complex open the same room, with All and each season (`caseFrame`, `caseBelow`; seasons come from `S.tlog`), and retired players' cards under it. ONE OFFICE: the Office door shows the same picture and ideas as HQ (`viewOffice`), and opens with the State Cup. The 3D trophy room and office in rooms.js are no longer shown. Pictures were made in Blender; the scripts are not in the repo.
 
 ## More world rankings (12/31, released in 141)
-- He asked for a leaderboard for each mini-game high score, win ratio and team strength. World on HQ now ranks by Titles, Win %, Strength or Games (Shots, Calls, Rhythm).
+- He asked for a leaderboard for each mini-game high score, win ratio and team strength. World on HQ now ranks by Titles, Win %, Strength or Games (Shots, Calls, Rhythm). REPLACED the same night: he did not want to click through each, so it is one table, a team a row and a score a column (`COLS` in `boardCard`); a heading sorts.
 - Win % needs 10 matches to be ranked. CPU teams are not on the mini-game lists: no made-up scores. A mini-game score is 100 a level, so the coach's bonus does not change it. Bests are in `S.best`; runs before this were never kept.
 - Mini-game scores need a database change that has NOT been run. Until then a player sees only his own best. To run in Supabase, after his yes:
   `alter table public.board add column g_tg int check (g_tg between 0 and 20000), add column g_call int check (g_call between 0 and 20000), add column g_beat int check (g_beat between 0 and 20000);`
@@ -1216,6 +1216,18 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 ## One team list, ages beside names (12/31 evening, released in 143)
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
+
+## Bigger maps (12/31 evening, released in 145)
+- His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
+- 3D only, 5 a side and up, practice and real matches. 3 v 3, the manager's Sim and 2D Coach are untouched (1,200 same-seed points identical to the old engine).
+- `PB.bigField` and `PB.BIG` in engine.js. Each map has `plan` (its landmarks) and `lay` (the best of 45 seeded layouts per size) in `MAPS`. A tournament field with no map of its own gets a big home layout from its own seed.
+- Size: 5 v 5 about 36 x 48 m (was 27 x 34), 7 v 7 about 44 x 53 (was 32 x 34), 10 v 10 about 56 x 58 (was 43 x 34). Straight lanes up the field stop at about 31 m; before, every map had one open from end to end.
+- His second note: "you need the variation almost lost in the map. There still needs to be some shooting lanes it is not CQB." So: fewer pieces, sizes vary, small ones stand a little crooked (looks only), and 2 (5 a side) or 4 (7 and 10) long angled shooting lanes a map, each held from cover at both ends (`PB.BIG.lanes`).
+- Computer players run round cover (`PB.route`), and Backs and Mids hang back until the point is well on.
+- Points between computer players: about 66 s at 5, 88 at 7, 115 at 10 (was 54, 65, 84).
+- Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 44 in 100 (36 before). Fuse a little shorter, shut-off a quarter longer, target nearer the middle.
+- Tests: `tests/bigmaptest.js`.
+- Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
 
 ## Contracts and the off-season (12/31 evening, branch `contracts`, NOT released)
 - His rulings: 1 to 5 seasons; players take a cut of every prize (no wages for now); day job money stays with the team; other teams may offer to buy a player in the off-season only and HE decides; 3 weeks of off-season; new players get more from their first camp.
