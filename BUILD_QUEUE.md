@@ -1203,6 +1203,15 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Ages are worked out from the player's id (no dice) the first time he is seen, then kept on him. Birthdays and retirements: `birthdays()` at the end of `lgWrap`. A warning comes at 39. If a retirement would leave too few, a 19-year-old steps up free. Retired cards (`S.retired`, last 20) hang in the trophy room.
 - NOT in it: rivals do not age; no contracts, quitting or poaching; teams not yet in a league do not age.
 - Tests: `tests/agetest.js`. Pictures: `tests/pictures/ages.py`.
+- THE TROPHY ROOM (12/31, branch trophy-room): thirteen trophies, one per tournament (`CUPS`, `img/cups/`), three cases (`CASES`, `img/case-*.jpg`): garage shelf, oak case from the State Cup, champions' case from the National Championship with a middle spot for the World Cup. A lit shelf sits beside "Today is..." on HQ (`hqShelf`), so it takes no height on a computer. A tap opens the room (`viewTrophies`). A new title sets `S.newCup` and it drops in once, back at HQ (`newCupCard`). ONE ROOM: the HQ shelf and the Trophies door at the Complex open the same room, with All and each season (`caseFrame`, `caseBelow`; seasons come from `S.tlog`), and retired players' cards under it. ONE OFFICE: the Office door shows the same picture and ideas as HQ (`viewOffice`), and opens with the State Cup. The 3D trophy room and office in rooms.js are no longer shown. Pictures were made in Blender; the scripts are not in the repo.
+
+## More world rankings (12/31, released in 141)
+- He asked for a leaderboard for each mini-game high score, win ratio and team strength. World on HQ now ranks by Titles, Win %, Strength or Games (Shots, Calls, Rhythm).
+- Win % needs 10 matches to be ranked. CPU teams are not on the mini-game lists: no made-up scores. A mini-game score is 100 a level, so the coach's bonus does not change it. Bests are in `S.best`; runs before this were never kept.
+- Mini-game scores need a database change that has NOT been run. Until then a player sees only his own best. To run in Supabase, after his yes:
+  `alter table public.board add column g_tg int check (g_tg between 0 and 20000), add column g_call int check (g_call between 0 and 20000), add column g_beat int check (g_beat between 0 and 20000);`
+- Scores come from the player's device, like the rest of the line, so a determined cheater could fake one.
+- Tests: `tests/boardtest.js`. Pictures: `tests/pictures/board.py`. Not tested: the real server, two real accounts.
 
 ## Bigger maps (12/31 evening, branch `bigger-maps`, not released until he says so)
 - His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
