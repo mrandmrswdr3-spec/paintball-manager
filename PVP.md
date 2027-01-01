@@ -8,6 +8,7 @@
 - Practice only. Ranked would need sign-in, a table and protection against cheating: today the first device decides the score.
 - Agreed next (he said yes to all three, 12/31): step 2, a friends list by private code that both accept (database change: show him before turning it on; needs sign-in to stay put first); step 3, an online light between friends and a Challenge that pops up on the friend's screen. Only accepted friends see each other, parent check before adding, light can be turned off, no chat.
 - Look at it: `tests/pictures/challenge.py`.
+- **TABLED by him, 12/31 evening. Do not release or build on it until he brings it back.** He wants to challenge friends inside the game, not by sending a link or code each time. Two ways were put to him, not decided: (1) pair once with a short code kept on each device, no sign-in and no database change; (2) friends by username, which needs steady sign-in and a database change. Everything on this branch is finished and tested except on two real phones.
 
 Released in 136 at his word (12/31: friends only). NOT linked from the game: the address is `pvp.html`. This file is public: no names, emails or secret keys.
 
