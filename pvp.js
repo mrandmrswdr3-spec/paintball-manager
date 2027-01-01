@@ -9,7 +9,7 @@
    The one who made the link (s=a) runs the field: his device moves the four computer players. Both send where they
    stand. The friend (s=b) draws everybody exactly where the first device drew them. Each player is number 0 to N-1 on
    his own device, so the friend's numbers are turned round: his 0, 1, 2 are the field's 3, 4, 5. */
-import { open, goodCode, RATE } from './net.js?v=1798817304';
+import { open, goodCode, RATE } from './net.js?v=1798819242';
 
 const ZONE = 2.6, WHY = ['', 'President is safe', 'President tagged', 'Ambush wiped out', 'Out of time', 'Everyone tagged', 'Flag brought home', 'Holding the flag', 'More players left', 'Time is up'];
 

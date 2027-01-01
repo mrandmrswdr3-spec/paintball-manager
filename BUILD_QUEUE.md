@@ -1385,6 +1385,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not on the leaderboard: that needs a database change and his yes.
 - Tests: recordtest.js, and the President part of pvptest.js.
 
+## 1/1/27: the Team page uses the 3D match players (branch team-real-players, not released)
+- His ask: "we now have a new look for the player in game. This page needs to use the updated graphics."
+- `figure()` in game.js gives a picture of the figure3d.js player in the team's uniform, name and number; the marker's metal follows how good his marker is. `fig3Shoot` takes one picture a frame and keeps it until something he wears changes, then the 3D is put away. Used on the field, the bench, the player card and the retired wall.
+- No 3D on the device: the old drawing (`figDrawn`). The old drawing also stays where he picks skin and hair, because a mask hides both.
+- THE FIELD TOO ("upgrade the entire look"): `field3d.js` builds one 3D scene for the Team page and `fldShoot` photographs it: backyard (pallets, drums, tyres, a spool, a fence), practice field (marked grass, yellow inflatables), tournament field (turf, team colours, the name painted on, boards), showcase (crest, banners). Seating adds the crowd. Every player has cover beside him; `SPOTS` in game.js is where their feet go and field3d.js reads the same numbers. Players on it are shot from the field's own camera with a shadow. Pictures are kept until size, level, colours or name change.
+- "In position" is no longer written under a player; only "Learning 3/8" is. 7 and 10 a side get a taller field. `fldArt` is the old drawing, for a device with no 3D.
+- Not checked on a real phone: how long the first picture takes. Pictures: teamfigs.py.
+
 ## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
 - Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
 - His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.
