@@ -14,7 +14,7 @@ async def page(b,who,size):
     await pg.evaluate("([K,who])=>{const S=JSON.parse(localStorage.getItem(K));S.week=who==='b'?9:2;if(who==='b'){S.trophies=[3,3,2,1,0,0];S.unlocked=4;S.wins=76;S.cash=50000}S.seen={daylog:1,team:1,shop:1,staff:1,mood:1,events:1};S.t=Date.now()+1e6;localStorage.setItem(K,JSON.stringify(S))}",[K,who])
     await pg.reload(); await pg.wait_for_timeout(900); await clear(pg); return pg
 async def clear(pg):
-    for _ in range(5):
+    for _ in range(14):
         for s in ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]','[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=pop-ok]','[data-act=news-ok]']:
             el=await pg.query_selector(s)
             if el and await el.is_visible():
@@ -22,7 +22,7 @@ async def clear(pg):
                 except Exception: pass
         await pg.wait_for_timeout(80)
 async def on(pg,shot=None):
-    await pg.click('[data-tab=hq]'); await pg.wait_for_timeout(300); await clear(pg); await pg.click('.callbar.online'); await pg.wait_for_timeout(400); await pg.screenshot(path=O+'off.png'); await pg.click('[data-act=live-flip]')
+    await pg.click('[data-tab=hq]'); await pg.wait_for_timeout(300); await clear(pg); await pg.wait_for_timeout(300); await clear(pg); await pg.click('.callbar.online'); await pg.wait_for_timeout(400); await pg.screenshot(path=O+'off.png'); await pg.click('[data-act=live-flip]')
     if shot: await pg.screenshot(path=O+shot)
     t=re.search(r'(\d+) × (\d+)',await pg.inner_text('#livebox')); await pg.fill('#livesum',str(int(t[1])*int(t[2]))); await pg.click('[data-live=ok]'); await pg.wait_for_timeout(700)
 async def main():
