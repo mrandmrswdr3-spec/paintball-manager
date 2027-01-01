@@ -1441,20 +1441,22 @@
     tix: [{ n: 'Free', p: 0, dem: 1 }, { n: '$5', p: 5, dem: 0.75 }, { n: '$10', p: 10, dem: 0.5 }],
     seats: [60, 250, 800, 2500]                          // room for a crowd by seating level; level 0 is standing room along the netting
   };
+  PB.hostSeats = l => { const s = PB.HOST.seats, n = Math.max(0, l | 0); return n < s.length ? s[n] : s[3] + 1000 * (n - 3); };   // no top level: 1,000 more seats each
   PB.HOST_KEYS = ['size', 'inv', 'purse', 'refs', 'prep', 'tix'];
   PB.hostPick = c => { const o = {}; PB.HOST_KEYS.forEach(k => { const v = c && c[k]; o[k] = PB.HOST[k][v] ? v : (k === 'size' ? 0 : 1); }); return o; };
-  // The plan for an event: what it costs now, the crowd it should draw and what comes in. o: { tier, fans, stands, conc }.
+  // The plan for an event: what it costs now, the crowd it should draw and what comes in. o: { tier, fans, stands, conc, head }.
   PB.hostPlan = function (c, o) {
     c = PB.hostPick(c);
     const H = PB.HOST, size = H.size[c.size], inv = H.inv[c.inv], purse = H.purse[c.purse], refs = H.refs[c.refs], prep = H.prep[c.prep], tix = H.tix[c.tix];
     const base = clamp(o.tier | 0, 0, PB.TIERS.length - 1), tier = clamp(base + inv.d, 0, PB.TIERS.length - 1), T = PB.TIERS[base], r10 = v => Math.round(v / 10) * 10;
-    const stars = 1 + refs.q + prep.q, seats = H.seats[clamp(o.stands | 0, 0, 3)];
+    const stars = 1 + refs.q + prep.q, seats = PB.hostSeats(o.stands);
     const want = ((o.fans || 0) * 0.25 + 40 * (base + 1)) * size.draw * inv.draw * purse.draw * (0.7 + 0.1 * stars) * tix.dem;
     const crowd = Math.round(Math.min(seats, want)), others = size.v - 1;
     const out = { tier, size: size.v, stars, seats, want: Math.round(want), crowd,
       cost: r10(T.prize * (refs.k + prep.k)) + r10(T.prize * inv.app) * others,           // paid when you announce it
       purse: r10(T.prize * purse.k),                                                       // paid out at the end, unless your own team wins it
-      entry: r10(T.fee * inv.pays) * others, gate: crowd * tix.p, food: Math.round(crowd * 1.5 * (o.conc | 0)),
+      entry: r10(T.fee * inv.pays) * others, gate: crowd * tix.p, food: Math.max(0, Math.round(crowd * (o.head == null ? 1.5 * (o.conc | 0) : o.head))),   // head: what one person spends on his own menu, less the cost of the food
+     
       fans: Math.round(crowd * 0.15 * stars / 3) };
     out.take = out.entry + out.gate + out.food;
     return out;

@@ -1228,3 +1228,10 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 44 in 100 (36 before). Fuse a little shorter, shut-off a quarter longer, target nearer the middle.
 - Tests: `tests/bigmaptest.js`.
 - Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
+- Branch complex-v3 (12/31 night, not released). His words: "Nothing ever needs to max out. Attendance needs to be known for home events. We need to know how to sell and price food. What is good and bad? fan sentiment to the menu. If i train the chef and no additional people buy at the same price what does it get you?"
+  - Buildings have no top level. Past 3: +35% cost and an hour more each (a day at most). Field +10 fans, seating +1,000 seats, food +1 dish (10 in all) and 5% faster lines, gym +1 energy, shop +15%. Helpers: lvNum, cxCost, cxMin, cxName, PB.hostSeats. Builders go to 5, one for each building. The 3D stands add rows up to level 9; the other buildings look the same past 3.
+  - Attendance: on the Seats card, this week, last week and the last five hosted events (S.cx.gate, written from now on).
+  - Fan opinion: price against foodWorth gives Bargain, Good deal, Fair, Pricey, Rip-off. Fair holds the best money for all ten dishes at chef 0 to 30 (checked). Under 0.85 brings fans, over 1.35 loses them.
+  - Chef: he was right. Each level was worth less than the last and soon changed nothing on the page, while the cost grew 80% a level. Now each level makes food worth 6% more to fans, for ever, cost grows 40% a level, and the page says what the next level gets him.
+  - Hosted events: the stands earn by his own menu and prices, not a flat number.
+  - Still has a top: merchandise (Team shop is the last of four).

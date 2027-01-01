@@ -30,7 +30,7 @@ const KIND=['L','L','C','L','L','S','L','L','T','L','L','G'];
  g.click('[data-act=host-set][data-k=size][data-v="1"]');tips();
  const div=S().lg.div,ctx={tier:div,fans:S().fans,stands:2,conc:2},plan=PB.hostPlan({size:1},ctx);
  ok(g.d.querySelector('#hostcard').textContent.includes(plan.crowd.toLocaleString('en-US'))&&g.d.querySelector('[data-act=host-set][data-k=size][data-v="1"]').getAttribute('aria-pressed')==='true','picking 8 teams updates the plan: crowd '+plan.crowd);
- const c0=S().cash;g.click('[data-act=host-go][data-n="3"]');tips();let s=S();
+ const c0=S().cash;g.click('[data-act=host-go][data-n="3"]');tips();let s=S();Object.assign(plan,s.tour.host.plan);   // the stands now earn by his own menu
  ok(s.tour&&s.tour.host&&s.tour.host.size===8&&s.tour.entrants.length===8&&s.tour.tier===div&&c0-s.cash===plan.cost+plan.purse,'announced: 8 teams, '+(plan.cost+plan.purse)+' paid now (costs and the purse set aside)');
  ok(s.lg.hosted===1&&/Bayou Invitational/.test(g.text())&&/Your event · crowd of/.test(g.text()),'the match screen is your own event');
  ok((s.wk.items||[]).filter(i=>i.c==='Hosting'&&i.d==='out').reduce((t,i)=>t+i.v,0)===plan.cost+plan.purse,'costs are on the books under Hosting');
@@ -51,7 +51,7 @@ const KIND=['L','L','C','L','L','S','L','L','T','L','L','G'];
  let s=null,n=0,plan=null,c0=0,tr0='',un0=0,tries=0;
  while(tries++<60){reboot(JSON.parse(morning));tips();g.click('[data-tab=events]');tips();
   g.click('[data-act=host-set][data-k=size][data-v="0"]');tips();plan=PB.hostPlan({size:0},{tier:S().lg.div,fans:S().fans,stands:2,conc:2});
-  c0=S().cash;tr0=S().trophies.join();un0=S().unlocked;g.click('[data-act=host-go][data-n="3"]');tips();
+  c0=S().cash;tr0=S().trophies.join();un0=S().unlocked;g.click('[data-act=host-go][data-n="3"]');tips();plan=S().tour.host.plan;
   n=0;while(S().tour&&!S().tour.done&&n++<5){g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips()}
   s=S();if(s.tour.result==='champ')break}
  ok(s.tour.done&&s.tour.result==='champ'&&s.tour.host.won===true&&n===2,'a team of 99s wins its own 4-team event in two matches (try '+tries+')');
