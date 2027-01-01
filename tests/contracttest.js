@@ -42,7 +42,7 @@ g.click('[data-tab=hq]');tips();ok(g.d.querySelectorAll('#dealscard [data-act=de
 ok(![...g.d.querySelectorAll('[data-act=enter],[data-act=step],[data-act=chal],[data-act=host-go]')].length,'no events on HQ');g.click('[data-tab=events]');ok(/Off-season/.test(g.text())&&!g.has('[data-act=enter]')&&!g.has('[data-act=step]'),'and none on Events');
 // talk: take his price
 g.click('#dealscard [data-act=deal-open]');ok(g.has('#dealtable')&&g.d.querySelector('.dealface').dataset.face==='2','the table opens at his asking price, smiling');
-g.click('[data-act=deal-y][data-v="4"]');g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-go]');tips();st=S();
+{const r=()=>+g.d.querySelector('#relterm b').textContent.replace(/\D/g,''),two=r();g.click('[data-act=deal-y][data-v="4"]');ok(two>0&&Math.abs(r()-two*2)<=10,'the contract spells out what letting him go early costs: '+two+' for 2 seasons, '+r()+' for 4')}g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-go]');tips();st=S();
 ok(st.players.find(p=>p.id===ids[0]).ct.y===4&&g.d.querySelectorAll('#dealscard [data-act=deal-open]').length===2,'signed for 4 seasons, two left to talk to');
 // lowball three times
 g.click('#dealscard [data-act=deal-open]');for(let i=0;i<30;i++)g.click('[data-act=deal-c][data-v="-1"]');

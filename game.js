@@ -2925,7 +2925,7 @@
     S.players.forEach(p => { if (!p.ct) return; const a = Math.round(v * p.ct.c / 100); p.ct.paid = (p.ct.paid || 0) + a; t += a; });
     S.cash -= t; tally('prize', -t); book('out', 'Player share', 'Cut of the prizes · ' + ctPct(shareAll()), t); return t;
   }
-  const relFee = p => ctOn() && p && p.ct && p.ct.y > 0 ? Math.round(PB.recruitCost(p) * PB.CT.fee * p.ct.y / 10) * 10 : 0;
+  const relCost = (p, y) => Math.round(PB.recruitCost(p) * PB.CT.fee * y / 10) * 10, relFee = p => ctOn() && p && p.ct && p.ct.y > 0 ? relCost(p, p.ct.y) : 0;
   function payOff(p) { const fee = relFee(p); if (!p || S.cash < fee || !letGo(p.id)) return false; if (fee) { S.cash -= fee; book('out', 'Player signings', p.name + ' · contract ended early', fee); } return true; }
   // He is going, whatever the roster looks like: if that leaves too few, a young player steps up. Fans who came for him go too.
   function goes(p) {
@@ -3000,10 +3000,11 @@
         <div class="eyebrow">His cut of every prize</div><div class="cutrow"><button class="btn" data-act="deal-c" data-v="-1" aria-label="Less">−</button><b>${ctPct(o.c)}</b><button class="btn" data-act="deal-c" data-v="1" aria-label="More">+</button></div>
         <div class="muted" style="text-align:center">${money(t.prize * o.c / 100)} if you win the ${esc(t.name)}</div>
         <div class="eyebrow">Promise him one thing</div><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['', 'Nothing']].concat(Object.keys(PROM).map(k => [k, PROM[k].n])).map(([k, n]) => `<button data-act="deal-p" data-v="${k}" aria-pressed="${o.pr === k}">${n}${k && promFit(p, k) === 2 && scout ? '<small>★ he wants it</small>' : ''}</button>`).join('')}</div>
+        <div class="muted" id="relterm">In the contract: releasing him early costs <b>${money(relCost(p, o.y))}</b>${o.y > 1 ? ', less each season' : ''}.</div>
         <div class="dealface" data-face="${f}">${face}<b>${stop ? stop : o.say ? esc(o.say) : ['No way.', 'Hmm. Maybe.', 'I like it.'][f]}</b></div>
         <button class="btn go wide two" data-act="deal-go" ${stop ? 'disabled' : ''}>Make the offer${!mineNow(p) && !p.free ? ' · ' + money(PB.recruitCost(p)) + ' to sign' : ''}<small>${left} ${left === 1 ? 'offer' : 'offers'} left</small></button></div>`;
   }
-  const ctCard = p => !ctOn() || !p.ct ? '' : `<div class="card soft" id="ctcard"><div class="row"><div><div class="eyebrow">Contract</div><b>${p.ct.y > 0 ? yrsTxt(p.ct.y) + ' left' : 'Runs out this week'} · ${ctPct(p.ct.c)} of every prize</b></div>${info('deals')}</div><div>${egoTag(p)} <span class="tag ${loyalOf(p) === 2 ? 'you' : 'line'}">${LOYAL[loyalOf(p)]}</span> ${fameTag(p)}</div>${p.ct.pr ? `<div>You promised: <b>${PROM[p.ct.pr].n.toLowerCase()}</b></div>` : ''}${p.ct.paid ? `<div class="muted">Earned ${money(p.ct.paid)} with you</div>` : ''}</div>`;
+  const ctCard = p => !ctOn() || !p.ct ? '' : `<div class="card soft" id="ctcard"><div class="row"><div><div class="eyebrow">Contract</div><b>${p.ct.y > 0 ? yrsTxt(p.ct.y) + ' left' : 'Runs out this week'} · ${ctPct(p.ct.c)} of every prize</b></div>${info('deals')}</div><div>${egoTag(p)} <span class="tag ${loyalOf(p) === 2 ? 'you' : 'line'}">${LOYAL[loyalOf(p)]}</span> ${fameTag(p)}</div>${p.ct.pr ? `<div>You promised: <b>${PROM[p.ct.pr].n.toLowerCase()}</b></div>` : ''}${relFee(p) ? `<div class="muted">Releasing him now costs ${money(relFee(p))}</div>` : ''}${p.ct.paid ? `<div class="muted">Earned ${money(p.ct.paid)} with you</div>` : ''}</div>`;
   function lgStrip() {
     const L = lg(); let m = 0;
     return `<div class="calrow" style="grid-template-columns:repeat(${cal().length},minmax(0,1fr))">${cal().map((k, i) => { const wk = i + 1, past = wk < L.wk, now = wk === L.wk; let res = ''; if (k === 'L') { res = L.res[m] == null ? '' : (L.res[m] ? 'W' : 'L'); m++; }
@@ -4359,7 +4360,8 @@
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;
       case 'lg-sp': lgSpecial(d.k); break;
-      case 'off-next': if (!offOn() || S.tour) return; if (unsigned().length && ui.armed2 !== S.week) { ui.armed2 = S.week; render(); return; } ui.armed2 = 0; if (prepping()) runDays(PB.PREP_DAYS); endWeek(); save(); return;
+      case 'off-next': if (!offOn() || S.tour || e.detail > 1) return;   // a double tap must not skip a week
+        if (unsigned().length && ui.armed2 !== S.week) { ui.armed2 = S.week; render(); return; } ui.armed2 = 0; if (prepping()) runDays(PB.PREP_DAYS); endWeek(); save(); return;
       case 'deal-open': dealOpen(+d.id); render(); $('#view').scrollTop = 0; return;
       case 'deal-close': ui.deal = null; break;
       case 'deal-y': if (ui.deal) { ui.deal.y = +d.v; ui.deal.say = ''; } render(); return;
