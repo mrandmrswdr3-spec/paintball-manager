@@ -526,6 +526,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 155, t: 'The trainer runs the gym', d: 'Your athletic trainer sets a season plan for a few players at a time. Speed or Stamina can raise a limit for good, Stay young helps players 30 and over, and hurt players get rehab first. The gym looks better with every level, too.' },
     { v: 154, t: 'A better Old West', d: 'The Old West is a real town now: shops with porches and signs, covered wagons, barrels, a windmill, a schoolhouse and red mesas on the horizon. The layout is the same.' },
     { v: 153, t: 'Shooting past an edge in 3D', d: 'Paint now leaves from the tip of the barrel. If your crosshair is clear of the bunker, your paint is too.' },
     { v: 152, t: 'A better Warehouse', d: 'The Warehouse has been rebuilt to look real: braced crates, boxes on pallets, racking, rusty shipping containers, a proper roof and a concrete floor. The layout is the same.' },
@@ -817,6 +818,7 @@
     paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.', 'Spray burns more paint for more hits. Save paint does the opposite. In 3D it sets your teammates; your own trigger is yours.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
+    plan: { t: 'The season plan', d: ['Your trainer works with a few players at a time. A bigger gym gives him more spots. He sets the plan each season, and you can change any of it.', 'Speed and Stamina: the player trains 25% better at it, and after enough weeks his limit goes up by 1 for good. Each point takes longer than the last.', 'Stay young is for players 30 and over. The more weeks they do, the less they lose when they turn a year older.', 'Hurt players go first. They get rehab until they heal, and the last ones on the list wait. Accuracy is your coach\'s job.'] },
     food: { t: 'Food stands', d: ['Slide the price and watch what fans say. Fair makes the most money. Bargain and Good deal make less but bring new fans. Pricey sells too few. A Rip-off loses fans.', 'You keep the price less what the food costs you. A dish nobody buys makes nothing, however much you charge.', 'A better chef makes every dish worth 6% more to fans. Keep your prices and more people buy, or raise them and sell the same.', 'More fans and better seating mean a bigger crowd. Tap a dish to swap it.'] },
     complex: { t: 'Your complex', d: ['Buildings take real time to finish. Each builder does one job at a time.', 'This is the home field you play on in 3D.', 'Seating brings more fans for every win and sets the crowd when you host.', 'The field, the food stand, the gym and the pro shop each pay their own way.'] }
   };
@@ -1081,8 +1083,9 @@
     const save = PB.ageSave(S.staff.trainer, cxLv('gym')), notes = [], gone = [];
     S.players.forEach(p => {
       p.age = ageOf(p) + 1; const f = PB.ageFade(p.age), lost = [];
-      ['spd', 'acc', 'sta'].forEach(k => { let n = 0; for (let i = 0; i < f[k]; i++) if (u01('fade:' + (S.gid || '') + ':' + p.id + ':' + p.age + k + i) >= save) n++;
+      ['spd', 'acc', 'sta'].forEach(k => { let n = 0; for (let i = 0; i < f[k]; i++) if (u01('fade:' + (S.gid || '') + ':' + p.id + ':' + p.age + k + i) >= PB.planSave(save, p.yng)) n++;
         if (!n) return; p.fade = p.fade || { spd: 0, acc: 0, sta: 0 }; p.fade[k] += n; p[k] = Math.max(25, p[k] - n); lost.push('−' + n + ' ' + STAT_LONG[k]); });
+      p.yng = 0;
       if (p.age >= PB.AGE.out) gone.push(p); else if (p.age === PB.AGE.out - 1) notes.unshift(p.name + ' is ' + p.age + '. Next season is his last.'); else if (lost.length) notes.push(p.name + ', ' + p.age + ': ' + lost.join(', '));
     });
     if (notes.length) cheer('A year older', notes.slice(0, 4).concat(notes.length > 4 ? ['And ' + (notes.length - 4) + ' more. See each player card.'] : []), '🎂');
@@ -1094,7 +1097,41 @@
       const c = car(p); cheer(first(p.name) + ' retires', [p.name + ' is ' + p.age + '.', c.m ? c.m + ' matches, ' + c.tags + ' tags, ' + c.tw + (c.tw === 1 ? ' title' : ' titles') : '', 'His card hangs in the trophy room.', kid ? kid.name + ', ' + kid.age + ', steps up to take his spot.' : ''], '🎖️');
     });
   }
-  const trainOdds = (p, k) => Math.min(1, PB.ageTrain(ageOf(p)) * PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k) * ((p.wants || []).includes('improve') ? PB.IMPROVE.k : 1));
+  /* ---------- The trainer's season plan ----------
+     He needs a gym to work in: one spot more than its level. He fills the spots himself when a season starts; a spot the
+     player has changed (me) is left alone. Hurt players come first: they take spots for rehab, and the last on the list wait. */
+  const PLAN_NAME = { spd: 'Speed', sta: 'Stamina', age: 'Stay young' };
+  const planOn = () => !!gymBoss() && cxLv('gym') > 0, planSpots = () => planOn() ? Math.min(S.players.length, cxLv('gym') + 1) : 0;
+  const planOk = (p, k) => k === 'age' ? ageOf(p) >= PB.AGE.fade - 1 : (k === 'spd' || k === 'sta') && (capOf(p, k) || 97) < 97;
+  // What he would pick for a player: hold on to an older one, else push the limit his spot runs on, else the one he is closest to.
+  function planPick(p) {
+    if (planOk(p, 'age')) return 'age'; const key = PB.KEYSTAT[p.pref], ok = ['spd', 'sta'].filter(k => planOk(p, k));
+    return ok.includes(key) ? key : ok.sort((a, b) => (capOf(p, a) - p[a]) - (capOf(p, b) - p[b]))[0] || 'sta';
+  }
+  function plans() {
+    const n = planSpots(); let L = (S.prog || []).filter((x, i, a) => byId(x.id) && PLAN_NAME[x.k] && a.findIndex(y => y.id === x.id) === i);
+    if (n) { L = L.slice(0, n); L.forEach(x => { if (!planOk(byId(x.id), x.k)) { x.k = planPick(byId(x.id)); delete x.me; } });
+      const rest = S.players.filter(p => !L.some(x => x.id === p.id)).sort((a, b) => ((slotOf(b.id) >= 0) - (slotOf(a.id) >= 0)) || ((ageOf(b) >= 30) - (ageOf(a) >= 30)) || PB.ovr(b) - PB.ovr(a));   // starters first
+      while (L.length < n && rest.length) { const p = rest.shift(); L.push({ id: p.id, k: planPick(p) }); } S.prog = L; }
+    return n ? L : [];
+  }
+  const planNew = all => { S.prog = all ? [] : (S.prog || []).filter(x => x.me); plans(); };
+  // Who he sees this week: the hurt first, then down the list while there are spots.
+  function planWeek() {
+    const n = planSpots(), hurt = S.players.filter(p => p.inj).slice(0, n).map(p => p.id);
+    return { hurt, on: n ? plans().filter(x => !byId(x.id).inj).slice(0, n - hurt.length) : [] };
+  }
+  const planHas = (p, k) => planOn() && planWeek().on.some(x => x.id === p.id && x.k === k);
+  const planLeft = (p, k) => PB.planNeed((p.up || {})[k], S.staff.trainer);
+  function planRun() {
+    if (!planOn()) return; const W = planWeek(), up = [];
+    W.hurt.forEach(id => { const p = byId(id); if (!p.inj.f && R() < PB.PLAN.rehab) p.inj.w--; });
+    W.on.forEach(x => { const p = byId(x.id); if (x.k === 'age') { p.yng = (p.yng || 0) + 1; return; }
+      p.pgw = p.pgw || {}; p.pgw[x.k] = (p.pgw[x.k] || 0) + 1; if (p.pgw[x.k] < planLeft(p, x.k)) return;
+      pot(p); p.pgw[x.k] = 0; p.up = p.up || {}; p.up[x.k] = (p.up[x.k] || 0) + 1; up.push(p.name + ': ' + STAT_LONG[x.k] + ' limit is ' + capOf(p, x.k) + ' now'); });
+    if (up.length) cheer('A higher limit', up.concat('Your trainer\'s plan paid off.'), '💪');
+  }
+  const trainOdds = (p, k) => Math.min(1, (planHas(p, k) ? PB.PLAN.train : 1) * PB.ageTrain(ageOf(p)) * PB.trainChance(p[k], S.staff.coach, S.staff.field) * PB.moodTrain(p) * potK(p, k) * ((p.wants || []).includes('improve') ? PB.IMPROVE.k : 1));
   function meter(label, val, lvl) { return `<span class="meter ${lvl.cls}"><i>${label}</i><span class="track"><span class="fill" style="width:${val}%"></span></span><b>${val}</b></span>`; }
   // Mood and what players play for are switched off until a team manager is hired. Until then every mood sits at a
   // neutral 60, which changes nothing in a match or in training.
@@ -1249,6 +1286,9 @@
   const cxName = (k, l) => l <= 3 ? CX[k].lv[l - 1] : CX[k].lv[2] + ' · Level ' + l;
   const cxCost = (k, l) => l < 3 ? CX[k].cost[l] : Math.round(CX[k].cost[2] * Math.pow(1.35, l - 2) / 1000) * 1000;   // from level l to the next
   const cxMin = (k, l) => l < 3 ? CX[k].min[l] : Math.min(1440, CX[k].min[2] + 60 * (l - 2));
+  // What each gym level puts in the room. rooms.js draws it; past 10 it is a banner a level.
+  const GYM_ADDS = ['', 'two old racks in a shed', 'brick walls, mats and six racks', 'a full hall with fifteen racks', 'a treatment corner and a sixteenth rack', 'a sprint lane with sleds', 'mirrors and light strips', 'a balcony of bikes', 'ice baths', 'a wall of windows', 'gold trim and a polished floor'];
+  const gymAdds = l => GYM_ADDS[l] || (l < 18 ? 'another team banner' : '');
   const CX = {
     field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [2500, 20000, 200000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${lvNum([0, 4, 12, 30], 10, l)} fans a week` },
     stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [5000, 45000, 650000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `${PB.hostSeats(l).toLocaleString('en-US')} seats · ${Math.round(turnout(l) * 100)}% of fans come each week · wins bring ${lvNum([0, 25, 50, 100], 20, l)}% more fans` },
@@ -1445,7 +1485,8 @@
   const caseSel = () => { const C = trophyCases(); return ui.cxCase != null && C[ui.cxCase] ? ui.cxCase : -1; };   // -1: every season together
   const officeScreen = () => { const L = S.last && !S.last.scrim ? S.last : null; return L ? [(L.won ? 'WON ' : 'LOST ') + L.score[0] + '–' + L.score[1], 'v ' + L.opp, 'All time ' + (S.wins || 0) + '–' + (S.losses || 0)] : [(S.wins || 0) + '–' + (S.losses || 0), 'All-time record', lg() ? DIV_NAME[lg().div] + ' League' : S.name]; };
   const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0, yaw: 0, dir: 1, goal: null, face: '', room: null, view: '' };
-  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym')] : v === 'trophy' ? [trophyCases(), bestTitle()]
+  const gymBoss = () => { const c = S.crew && S.crew.trainer, l = (S.staff && S.staff.trainer) || 0; return l > 0 ? { n: (c && c.n) || 'Trainer', lv: l } : null; };   // the athletic trainer runs the gym
+  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym'), gymBoss()] : v === 'trophy' ? [trophyCases(), bestTitle()]
     : [S.cx && S.cx.lv, cxJobs().map(j => j.k), Math.floor((S.fans || 0) / 20), S.sponsors, S.cx && S.cx.surface, v === 'office' ? [officeScreen(), bestTitle()] : 0]));
   const cx3Drop = () => { const G = cx3.group; if (!G) return; if (G.parent) G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); cx3.group = null; };
   const OFFICE_AT = [0, 8.2, 32];
@@ -1487,7 +1528,7 @@
         }
         if (v !== 'out') {
           const K0 = PB.kitOf(S);
-          const got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], lens: PB.LENS[K0.lens].c, shell: K0.shell,
+          const got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), trainer: gymBoss(), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], lens: PB.LENS[K0.lens].c, shell: K0.shell,
             players: S.players.map(p => ({ n: lastName(p.name), num: p.num || 1 })), jersey: (c, w, h, p) => PB.jerseyDraw(c, w, h, K0, { back: true, num: p.num, name: p.n }),
             cases: v === 'trophy' ? trophyCases().map(c => ({ t: c.t, s: c.s, cups: caseCups(c) })) : [] });
           room = Object.assign({}, got.cam); if (v === 'office') { got.g.position.set(OFFICE_AT[0], OFFICE_AT[1], OFFICE_AT[2]); room.at = room.at.map((a, i) => a + OFFICE_AT[i]); }
@@ -1576,6 +1617,19 @@
 const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${q.n}</span> <small>${q.d}</small>`; };
   const foodLine = x => { const up = x.d - FOOD[x.k].c; return `<b>${Math.round(foodOdds(x) * 100)}</b> in 100 buy · ${up >= 0 ? 'you keep $' + up.toFixed(2) + ' each' : '<b style="color:var(--bad)">you lose $' + (-up).toFixed(2) + ' each</b>'}`; };
   const foodMood = m => { const h = foodHappy(m), f = foodFans(); return `<div class="row"><span><b>${h} in 100</b> fans like your menu</span><b class="${f < 0 ? 'bad' : ''}" style="${f < 0 ? 'color:var(--bad)' : ''}">${f ? (f > 0 ? '+' : '−') + Math.abs(f) + ' fans a week' : ''}</b></div><div class="moodbar"><i style="width:${h}%;background:${h >= 65 ? 'var(--good)' : h >= 45 ? 'var(--gold)' : 'var(--bad)'}"></i></div>`; };
+  // The season plan: one row for each spot he has.
+  const planPart = T => { const L = plans(), W = planWeek(), base = PB.ageSave(S.staff.trainer, cxLv('gym')), pct = v => Math.round(v * 100);
+    const extra = W.hurt.filter(id => !L.some(x => x.id === id)).map(byId), rehab = p => `🩹 Rehab: ${esc(p.inj.n.toLowerCase())}, ${wks(p.inj.w)}. ${pct(PB.PLAN.rehab)}% chance to heal a week sooner.`;
+    const row = (x, i) => { const p = byId(x.id), on = W.on.includes(x), need = x.k === 'age' ? PB.PLAN.full : planLeft(p, x.k), w = x.k === 'age' ? Math.min(need, p.yng || 0) : (p.pgw || {})[x.k] || 0, c = x.k === 'age' ? 0 : capOf(p, x.k);
+      const line = p.inj ? rehab(p) + ' His plan waits.' : !on ? 'Waits while he treats a hurt player.' : x.k === 'age' ? `Odds to keep each point at his birthday: <b>${pct(PB.planSave(base, p.yng))}%</b>, up to ${pct(PB.planSave(base, 99))}%` : `Limit <b>${c}</b> to <b>${c + 1}</b> · week ${w} of ${need}`;
+      return `<div class="dish"><div class="row"><select class="planwho" data-i="${i}" aria-label="Player in spot ${i + 1}">${S.players.map(q => `<option value="${q.id}" ${q.id === p.id ? 'selected' : ''}>${esc(q.name)}, ${ageOf(q)}</option>`).join('')}</select></div>
+        <div class="planseg">${['spd', 'sta', 'age'].map(k => `<button data-act="plan-set" data-i="${i}" data-k="${k}" aria-pressed="${k === x.k}" ${planOk(p, k) ? '' : 'disabled'}>${PLAN_NAME[k]}</button>`).join('')}</div>
+        <small>${line}</small>${p.inj ? '' : `<div class="bbar"><i style="width:${Math.round(w / need * 100)}%"></i></div>`}</div>`; };
+    return `<div class="gate"><div class="row"><span class="eyebrow">Season plan${info('plan')}</span><span class="muted">${L.length} spot${L.length === 1 ? '' : 's'}</span></div>${extra.map(p => `<div class="dish"><b>${esc(p.name)}</b><small>${rehab(p)}</small></div>`).join('')}${L.map(row).join('')}
+      ${L.some(x => x.me) ? `<button class="btn small ghost" data-act="plan-auto">Let ${esc(first(T.n))} pick them all</button>` : ''}</div>`; };
+  // The trainer and what he does today, on the gym's card.
+  const bossPart = () => { const T = gymBoss(), D = PB.STAFF.trainer; return `<div class="gate"><div class="eyebrow">Run by</div>` + (T ? `<div class="row"><b>${esc(T.n)}</b><span class="muted">Athletic trainer · level ${T.lv}</span></div>${D.fx(T.lv).map(f => `<div class="row"><span>${f.l}</span><b>${f.v}</b></div>`).join('')}</div>${planPart(T)}<div>`
+    : `<div class="row"><span>No athletic trainer yet</span><button class="btn small go" data-tab="hq">Hire one</button></div>`) + '</div>'; };
   // Who came: the open days every week, and each tournament he hosted.
   const gatePart = () => { const G = ((S.cx && S.cx.gate) || []).slice().reverse(), n = v => v.toLocaleString('en-US'), L = (S.cx && S.cx.crowd) || 0;
     return `<div class="gate"><div class="eyebrow">Attendance</div><div class="row"><span>This week</span><b>about ${n(crowd())}</b></div>${L ? `<div class="row"><span>Last week</span><b>${n(L)}</b></div>` : ''}
@@ -1619,8 +1673,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       return `<div class="card cxcard"><div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[Math.min(3, l) - 1] : 'Empty lot'}</h3></div>${mark(l)}</div>
         <div class="${l ? '' : 'muted'}">${l ? (k === 'field' && turfOn() ? `+${cxFans()} fans a week` : b.fx(l)) : b.what}</div>
         ${j >= 0 ? `<div class="cxnext busy"><div style="flex:1"><small>Building</small><b>${cxName(k, l + 1)}</b><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div></div>`
-        : `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(cxMin(k, l))}</small><b>${cxName(k, l + 1)}</b><span>${b.fx(l + 1)}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button></div>`}
-        ${k === 'field' && l ? turfPart() : ''}${k === 'stands' ? gatePart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
+        : `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(cxMin(k, l))}</small><b>${cxName(k, l + 1)}</b><span>${b.fx(l + 1)}${k === 'gym' && gymAdds(l + 1) ? '<br>Adds ' + gymAdds(l + 1) : ''}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button></div>`}
+        ${k === 'field' && l ? turfPart() : ''}${k === 'gym' && l ? bossPart() : ''}${k === 'stands' ? gatePart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
     const lock = r => `<div class="lockbox"><b>🔒 ${r.t}</b><span>${r.why}</span></div>`;
     const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? caseBelow()
       : v === 'gym' ? card('gym')
@@ -2926,7 +2980,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     else if (pos === 1) cheer('League winners!', [DIV_NAME[L.div] + ' League', L.w + '–' + L.l], '🥇');
     S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos, w: L.w, l: L.l }).slice(-12);
     S.books = { ytd: {}, wks: 0 };
-    birthdays();
+    birthdays(); planNew(false);   // a new season: the trainer plans it again round whatever he was told to keep
     lgStart(L.yr + 1);
   }
   // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
@@ -3948,6 +4002,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (S.ads) { const c = adCost(S.ads); if (S.cash >= c) { S.cash -= c; addFans(adFans(S.ads)); book('out', 'Advertising', ADS[S.ads].n, c); } else S.ads = 0; }   // adverts stop by themselves when the money is not there
     facesWeek();
     S.fanD = S.fan0 == null ? null : (S.fans || 0) - S.fan0; S.fan0 = S.fans || 0;   // the week's change in fans, shown beside the cash
+    planRun();
     S.fit = S.players.filter(p => PB.healWeek(p, injCare(), R)).map(p => first(p.name));
     S.labDone = []; PB.LAB_ORDER.forEach(k => { const o = labJob(k); if (!o || --o.w > 0) return; const f = o.f || k; if (!S.gear.lab) S.gear.lab = {}; S.gear.lab[f] = (S.gear.lab[f] || 0) + 1; delete S.gear.projs[k]; S.labDone.push({ k, f, lv: PB.labVer(S.gear, k) }); });
     const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp - soldPay()); SOLD.forEach(q => book('in', 'Merchandise', wearName(q) + (wearSig(q) ? ' · ' + wearSig(q).name : ''), wearPay(q))); if (food) { const sales = foodSales(); book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], sales); book('out', 'Food cost', 'Ingredients', sales - food); }   // the books show sales and what the food cost; the bank gets the difference, as before
@@ -4100,6 +4155,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'cx-surface': if (d.s === 'turf' && !cx().turf) return; cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
       case 'cx-turf': if (!cxLv('field') || cx().turf || S.cash < TURF_COST) return; S.cash -= TURF_COST; book('out', 'Complex', 'Turf', TURF_COST); cx().turf = 'paid'; cx().surface = 'turf'; break;
       case 'cx-room': if (!ROOMS.some(r => r.k === d.k)) return; ui.cxRoom = d.k; ui.cxDone = ''; if (d.k === 'gym') ui.cxSel = 'gym'; break;
+      case 'plan-set': { const L = plans(), x = L[+d.i]; if (!x || !planOk(byId(x.id), d.k)) return; x.k = d.k; x.me = 1; break; }
+      case 'plan-auto': if (!planOn()) return; planNew(true); break;
       case 'cx-case': ui.cxCase = +d.i; cx3.goCase = true; break;
       case 'ads': { const i = +d.i; if (!ADS[i]) return; S.ads = i; break; }
       case 'kit-pat': { const x = PB.KIT_PATS.find(q => q.k === d.k); if (!x || x.lv > labLv('kit')) return; S.kit = Object.assign({}, S.kit, { pat: x.k }); break; }
@@ -4354,6 +4411,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     }, 1000);
   }
 
+  // The season plan: another player in this spot. If he already has one, the two trade.
+  document.addEventListener('change', e => { const el = e.target; if (!el || !el.classList || !el.classList.contains('planwho') || !S) return;
+    const L = plans(), x = L[+el.dataset.i], id = S.players.map(p => p.id).find(q => String(q) === el.value), y = L.find(q => q.id === id); if (!x || id == null || y === x) return;
+    if (y) { const t = { id: x.id, k: x.k }; x.id = y.id; x.k = y.k; y.id = t.id; y.k = t.k; y.me = 1; } else { x.id = id; x.k = planPick(byId(id)); } x.me = 1; save(); render(); });
   // The food price slider: the numbers move with his thumb, and the price is saved when he lets go.
   document.addEventListener('input', e => { const el = e.target; if (!el || !el.classList || !el.classList.contains('fprice') || !S) return;
     const i = +el.dataset.i, m = foodMenu(); if (!m[i]) return; m[i].d = foodClamp(m[i].k, el.value); cx().menu = m;
