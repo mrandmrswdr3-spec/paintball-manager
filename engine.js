@@ -1144,7 +1144,21 @@
   // mk: the team marker this player is carrying, or nothing for a rental.
   // on: which later stats are unlocked for this team ({ str, tw, com }). A stat that is off is left out, which the
   // match engine reads as neutral.
+  /* Gear you can only win (his idea 12/31): one piece for each league title. It is never bought or sold, one player carries
+     it, and each player carries one. p.won is the piece's league, 'l0' to 'l5'. Each perk is smaller than one step of bought
+     gear (GEAR_STEP), and the champion has moved up a league by the time he uses it. */
+  PB.WON = {
+    l0: { n: 'Lucky Bandana', fx: '+3 Stamina', sta: 3 },
+    l1: { n: 'Copper Tank', fx: 'Keeps shooting longer', air: 0.2, run: 0.05 },
+    l2: { n: 'Silver Spikes', fx: '+3 Speed', spd: 3 },
+    l3: { n: 'Champion’s Knee Pads', fx: 'Half the injury risk', hurt: 0.5 },
+    l4: { n: 'Midnight Jersey', fx: 'A match tires him less', tire: 0.6 },
+    l5: { n: 'Gold Marker', fx: '+3 Accuracy', acc: 3 }
+  };
+  PB.wonOf = p => (p && PB.WON[p.won]) || {};
+  PB.airOf = (p, mk) => clamp(PB.airHold(mk) + (PB.wonOf(p).air || 0), 0, 1);
   PB.effective = function (p, slotRole, gear, mk, tech, on) {
+    const W = PB.wonOf(p);
     const b = PB.spotBonus(p, slotRole) + PB.fitBonus(p, slotRole), m = PB.markerStats(mk);
     if (mk && tech) m.rof += 2 * PB.eLv(tech);   // the gear specialist keeps every marker tuned
     const c = PB.formDelta ? PB.formDelta(p) : 0;   // mood and health
@@ -1152,10 +1166,10 @@
     on = on || {};
     if (on.str && m.spd < 0) m.spd = Math.round(m.spd * clamp(1 - 1.6 * rel(p.str), 0.2, 1.8));   // Strength: heavy gear slows a strong player less
     const out = {
-      spd: clamp(p.spd + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd + b, 1, PB.TOP),
-      acc: clamp(p.acc + c - hurt('acc') + PB.labLv(gear, 'mark') + m.acc + b, 1, PB.TOP),
-      sta: clamp(p.sta + c - hurt('sta') + gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta + b, 1, PB.TOP),
-      rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
+      spd: clamp(p.spd + c - hurt('spd') + gear.cleats * PB.GEAR_STEP + PB.labLv(gear, 'shoe') + m.spd + b + (W.spd || 0), 1, PB.TOP),
+      acc: clamp(p.acc + c - hurt('acc') + PB.labLv(gear, 'mark') + m.acc + b + (W.acc || 0), 1, PB.TOP),
+      sta: clamp(p.sta + c - hurt('sta') + gear.mask * PB.GEAR_STEP + PB.labLv(gear, 'mask') + m.sta + b + (W.sta || 0), 1, PB.TOP),
+      rof: 1 + m.rof / 100, run: 0.3 + m.run + (W.run || 0), fp: m.rof / 6 + (m.run + (W.run || 0)) / 0.15
     };
     ['spd', 'acc', 'sta'].forEach(k => { out[k] = Math.round(out[k]); });
     const grip = PB.shoeGrip(gear); if (grip > 0) out.grip = grip;   // only counts in the rain
@@ -1165,7 +1179,7 @@
   };
   // Health a day of training or work, or a match, takes out of a player. Stamina softens it.
   // A work day takes more out of a player the higher he has climbed: the doctor bankrolls the team but is rarely fresh on match day.
-  PB.energyCost = (p, kind) => Math.min(-1, Math.round(PB.ENERGY[kind] * clamp(1 - 0.8 * rel(p.sta), 0.6, 1.4) * (kind === 'work' && p.job && PB.jobStrain ? PB.jobStrain(p.job) : 1)));
+  PB.energyCost = (p, kind) => Math.min(-1, Math.round(PB.ENERGY[kind] * clamp(1 - 0.8 * rel(p.sta), 0.6, 1.4) * (kind === 'work' && p.job && PB.jobStrain ? PB.jobStrain(p.job) : 1) * (kind === 'match' ? PB.wonOf(p).tire || 1 : 1)));
 
   // Day jobs: each player has a skill outside paintball, so a day of work pays differently.
   PB.JOBS = [['Dog walker', 0.6], ['Lawn mowing', 0.7], ['Grocery bagger', 0.8], ['Pizza delivery', 0.9], ['Lifeguard', 1.0], ['Barista', 1.0], ['Field referee', 1.1], ['Bike mechanic', 1.2], ['Carpenter helper', 1.4], ['Apprentice electrician', 1.6], ['Welder', 1.8], ['Web coder', 2.0]];
@@ -1468,7 +1482,7 @@
     { n: 'Bruised ribs', k: 'sta', w: [1, 2] }, { n: 'Sore back', k: 'sta', w: [1, 3] }
   ];
   PB.INJ = { base: 0.012, tired: 0.10, pen: 15, worse: 0.3, max: 6, restDays: 2 };
-  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0)) * (p.age > 30 ? 1 + PB.AGE.hurt * (p.age - 30) : 1);
+  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0)) * (PB.wonOf(p).hurt || 1) * (p.age > 30 ? 1 + PB.AGE.hurt * (p.age - 30) : 1);
   PB.injure = function (rand) { const d = PB.INJURIES[Math.floor(rand() * PB.INJURIES.length)]; return { n: d.n, k: d.k, w: d.w[0] + Math.floor(rand() * (d.w[1] - d.w[0] + 1)), f: 1 }; };   // f: fresh, picked up this week
   // One week of healing: a week comes off, and a second one when he rested enough days. The week it happened in does not
   // count: a one-week knock picked up on Saturday keeps him out of next week's match, not zero matches.

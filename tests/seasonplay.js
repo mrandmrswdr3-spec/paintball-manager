@@ -48,6 +48,20 @@ for(let run=0;run<30&&(run<3||need());run++){
   say(!g.errs.length,'no page errors '+g.errs.join('|'));
 }
 ok(!need(),'seen between them: '+JSON.stringify(seen));
+// the gear that comes with a league title: won, given, swapped, taken back, handed back by leaving; and what it does
+{const st=JSON.parse(fresh);st.lgCups=[1,0,1,0,0,0];st.newCup='l2';reboot(st);const P=i=>S().players[i],pb=PB();g.click('[data-tab=hq]');tips();
+  ok(/Silver Spikes/.test(g.d.querySelector('.cupnew').textContent),'the day he wins the State League the Silver Spikes come with it');g.click('.cupnew [data-act=won-go]');
+  ok(g.d.querySelectorAll('.wonbox').length===6&&g.d.querySelectorAll('.wonbox.locked').length===4&&g.d.querySelectorAll('.wonbox.open').length===1,'the Won tab: six pieces, four still locked, the new one open');
+  const a=P(0).id,b=P(1).id,c0=S().cash;g.click('[data-act=won-give][data-k=l2][data-id="'+a+'"]');ok(P(0).won==='l2'&&S().cash===c0,'given, for nothing');
+  g.click('[data-act=won-open][data-k=l0]');g.click('[data-act=won-give][data-k=l0][data-id="'+b+'"]');ok(P(1).won==='l0','a second piece to a second player');
+  g.click('[data-act=won-open][data-k=l0]');g.click('[data-act=won-give][data-k=l0][data-id="'+a+'"]');ok(P(0).won==='l0'&&P(1).won==='l2','give his piece to another carrier and they swap: nobody has two');
+  g.click('[data-act=won-open][data-k=l0]');g.click('[data-act=won-give][data-k=l0][data-id="'+a+'"]');ok(!P(0).won,'tap him again and it is taken back');
+  {const s=S();s.players=s.players.filter(p=>p.id!==b);s.lineup=s.players.slice(0,3).map(p=>p.id);reboot(s);g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k=won]');ok(/Give it to a player/.test(g.d.querySelector('[data-act=won-open][data-k=l2]').textContent),'a player who leaves hands it back')}
+  const p=Object.assign({},P(0),{won:undefined,health:100,age:22,inj:null}),w=k=>Object.assign({},p,{won:k}),gear={cleats:0,mask:0},eff=q=>pb.effective(q,p.pref,gear,null,0),e0=eff(p);
+  ok(eff(w('l2')).spd===e0.spd+3&&eff(w('l0')).sta===e0.sta+3&&eff(w('l5')).acc===e0.acc+3&&3<pb.GEAR_STEP,'+3 Speed, Stamina or Accuracy: less than one step of bought gear');
+  ok(eff(w('l1')).run>e0.run&&pb.airOf(w('l1'),null)>pb.airOf(p,null),'the Copper Tank keeps him shooting, in Sim and in 3D');ok(Math.abs(pb.injuryRisk(w('l3'),0)/pb.injuryRisk(p,0)-.5)<1e-9,'the Knee Pads halve the injury risk');
+  ok(pb.energyCost(w('l4'),'match')>pb.energyCost(p,'match')&&pb.energyCost(w('l4'),'work')===pb.energyCost(p,'work'),'the Midnight Jersey saves energy in a match ('+pb.energyCost(p,'match')+' to '+pb.energyCost(w('l4'),'match')+') and nowhere else');
+  ok(!g.errs.length,'no page errors')}
 // a season from before 150 that is already in finals week gets its playoffs, and keeps the old way up
 {const st=JSON.parse(fresh);reboot(st);const s=S();delete s.lg.v;s.lg.wk=12;s.lg.w=5;s.lg.l=3;s.lg.res=[1,1,1,1,1,0,0,0];s.lg.rivals.forEach((r,i)=>{r.w=i===0?6:2;r.l=i===0?0:4});reboot(s);ok(S().lg.po&&S().lg.po.in&&S().lg.po.seeds[1]===-1,'an old season in finals week: playoffs made, you are second');
   const q=S();q.lg.po={seeds:q.lg.po.seeds,in:1,done:1,champ:'X',place:3};q.day=6;reboot(q);g.click('[data-tab=events]');g.click('[data-act=week-end]');ok(S().lg.div===3,'and second place still goes up this once')}

@@ -30,8 +30,8 @@ async def main():
             for _ in range(3):
                 await tap('[data-act=sim]'); await tap('[data-act=skip]'); await tap('[data-act=match-close]'); await clear(); await tap('[data-tab=events]')
             await shot('result'); await tap('[data-act=finish]')
-            await put("S.lgCups=[1,2,1,0,0,0];S.newCup='l2';S.tlog={1:{L0:1,L1:2,L2:1}}"); await shot('newcup'); await tap('[data-act=cup-ok]'); await tap('.hqshelf'); await shot('room'); await shot('shelf','.lgshelf')
-            await pg.set_viewport_size({'width':1440,'height':900}); await pg.reload(); await pg.wait_for_timeout(600); await clear(); await tap('.hqshelf'); await shot('desk')
+            await put("S.lgCups=[1,2,1,0,0,0];S.newCup='l2';S.tlog={1:{L0:1,L1:2,L2:1}}"); await shot('newcup'); await tap('.cupnew [data-act=won-go]'); await clear(); await shot('won'); await tap('[data-act=won-give][data-k=l2]'); await clear(); await shot('wongiven'); await pg.evaluate("()=>document.querySelector('[data-tab=team]').click()"); await clear(); await pg.evaluate("()=>{const b=document.querySelector('[data-act=open-player]');b&&b.click()}"); await clear(); await shot('player','.wonline','center'); await tap('[data-tab=hq]'); await tap('.hqshelf'); await shot('room'); await shot('shelf','.lgshelf')
+            await pg.set_viewport_size({'width':1440,'height':900}); await pg.reload(); await pg.wait_for_timeout(600); await clear(); await tap('.hqshelf'); await shot('desk'); await tap('[data-tab=shop]'); await clear(); await tap('[data-act=bay-seg][data-k=won]'); await shot('wondesk')
             print('errors',errs); await b.close()
     finally: srv.terminate()
 asyncio.run(main())

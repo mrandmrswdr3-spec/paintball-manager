@@ -525,7 +525,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 150, t: 'A real league season', d: 'League rivals train all season now, and every league has one team to beat. The top four play off in finals week for a trophy and the biggest prize at that level. League pay grows with the size you play. Matches are home or away, and away you play at the rival\'s own field. From your next season, only first place or the playoffs takes you up.' },
+    { v: 150, t: 'A real league season', d: 'League rivals train all season now, and every league has one team to beat. The top four play off in finals week for a trophy and the biggest prize at that level. League pay grows with the size you play. Matches are home or away, and away you play at the rival\'s own field. Each league title also wins you a piece of gear that can\'t be bought. From your next season, only first place or the playoffs takes you up.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
     { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
     { v: 147, t: 'Smarter opponents in 3D', d: 'Computer players no longer open every point the same way. They change bunkers, shout to each other, fill an empty side and turn on you when you charge. A little harder in 3D. Sim it is the same.' },
@@ -1564,7 +1564,7 @@
     const won = cupsWon(), now = caseOf(won), before = cupCount(k) === 1 ? caseOf(won.filter(x => x !== c)) : now;
     return `<div class="cupnew" role="dialog" aria-label="New trophy"><div class="cupbox2"><div class="eyebrow">${cupCount(k) === 1 ? 'New for the case' : 'Won again · ×' + cupCount(k)}</div><h2>${esc(cupName(k))}</h2>
       <div class="caseframe">${deskOn && !lgc ? caseArt(now, k) : shelfArt(now, [c], k, 'tall')}</div>${now > before ? `<div><b>You moved up to ${now === 1 ? 'an oak case' : 'the champions\' case'}.</b>${now === 2 && !cupCount('t5') ? ' The big spot in the middle is for the World Cup.' : ''}</div>` : ''}
-      <button class="btn go wide" data-act="cup-ok">Done</button></div></div>`;
+      ${lgc && cupCount(k) === 1 ? `<div class="wonnew">${wonPic(k)}<span><small>Yours too. It can’t be bought.</small><b>${esc(PB.WON[k].n)}</b>${PB.WON[k].fx}</span></div><button class="btn go wide" data-act="won-go" data-k="${k}">Choose who carries it</button>` : ''}<button class="btn ${lgc && cupCount(k) === 1 ? '' : 'go'} wide" data-act="cup-ok">${lgc && cupCount(k) === 1 ? 'Later' : 'Done'}</button></div></div>`;
   }
   const shortK = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
 const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${q.n}</span> <small>${q.d}</small>`; };
@@ -2247,6 +2247,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       <div class="muted">${m ? mkSummary(m) : 'No upgrades · ' + lb(PB.STOCK_WT) + ' carried'}</div>
       ${(() => { const c = autoEquip(p, false); return `<button class="btn small ${c.length ? 'go' : ''}" data-act="p-auto" data-id="${p.id}" style="justify-self:start" ${c.length ? '' : 'disabled'}>Equip best unused</button><div class="muted">${c.length ? 'Would equip: ' + esc(c.join(', ')) + '. Nothing is bought.' : 'Already carrying the best unused gear.'}</div>`; })()}
       ${m ? '<div class="muted">' + PB.PART_SLOTS.map(k => PB.SLOT_LABEL[k] + ': <b>' + esc(PB.ITEM[m[k]].name) + '</b>').join('<br>') + '</div>' : ''}
+      ${PB.WON[p.won] ? `<div class="wonline">${wonPic(p.won)}<span><b>${esc(PB.WON[p.won].n)}</b><br>${PB.WON[p.won].fx}</span></div>` : ''}${leagueWon().length ? '<button class="btn small ghost" data-act="won-go" style="justify-self:start">Gear you won ›</button>' : ''}
       <div class="muted">Wears: <b>${esc(shoeName())}</b> shoes, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
       <button class="btn small ghost" data-act="go-shop" data-mk="${m ? m.id : 0}" style="align-self:flex-start">${m ? 'Upgrade this marker in the Gear room ›' : 'Buy him a marker in the Gear room ›'}</button></div>`;
     const sub = subFor(p), armed = ui.armed === 'rel' + p.id, ov = PB.ovr(p), tier = ov >= 85 ? { c: 't3', n: 'Legend' } : ov >= 70 ? { c: 't2', n: 'Star' } : ov >= 55 ? { c: 't1', n: 'Pro' } : { c: 't0', n: 'Rookie' };
@@ -2575,9 +2576,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     // One tab for each piece of gear. What the team wears needs no marker, so a new team can dress itself.
     const ver = k => !rung('tg') ? 'locked' : labJob(k) ? 'in the lab' : PB.labVer(S.gear, k) ? 'v' + PB.labVer(S.gear, k) : 'standard';
     const page = (k, n, sm, on) => `<button data-act="bay-seg" data-k="${k}" aria-pressed="${on}">${n}<small>${sm}</small></button>`;
-    const pages = on => `<div class="seg gearseg">${page(N ? '' : 'new', 'Markers', N + ' on rack', !on)}${Object.keys(WEARS).map(k => page(k, WEARS[k], ver(k), on === k)).join('')}${page('paint', 'Paint', paintOn() ? PB.PAINT[paintNow()].n.toLowerCase() : 'locked', on === 'paint')}</div>`;
+    const pages = on => `<div class="seg gearseg">${page(N ? '' : 'new', 'Markers', N + ' on rack', !on)}${Object.keys(WEARS).map(k => page(k, WEARS[k], ver(k), on === k)).join('')}${page('paint', 'Paint', paintOn() ? PB.PAINT[paintNow()].n.toLowerCase() : 'locked', on === 'paint')}${page('won', 'Won', leagueWon().length + ' of 6', on === 'won')}</div>`;
     const head = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>`;
     if (wearing()) return `<div class="bay">${head}${pages(ui.baySeg)}${!rung('tg') ? lockBox(WEARS[ui.baySeg], LADDER.find(r => r.k === 'tg').when) : ui.baySeg === 'shoe' ? viewShoe() : ui.baySeg === 'kit' ? kitCard() + labRow('kit') : viewMask()}</div>`;
+    if (ui.baySeg === 'won') return `<div class="bay">${head}${pages('won')}${viewWon()}</div>`;
     if (ui.baySeg === 'paint') return `<div class="bay">${head}${pages('paint')}${shopPaint()}</div>`;
     const top = head + pages(false) + rack;
     if (seg === 'new') {
@@ -2687,6 +2689,14 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
      the whole team. Shop parts come first; the best spikes and support, research, the design and selling it to fans
      open once the partner is signed. */
   const SHOE_GAIN = { shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries' };
+  /* Gear you can only win (PB.WON): a tab in the Gear room, a line on the player's page, and the card on the day he wins it.
+     Who carries a piece is on the player (p.won), so a player who leaves hands it back by leaving. */
+  const wonHas = k => cupCount(k) > 0, wonBy = k => S.players.find(p => p.won === k) || null, wonPic = (k, css) => `<img src="img/won/${k}.webp" alt="" style="${css || ''}">`;
+  const wonPick = k => `<div class="wonpick">${S.players.map(p => { const on = p.won === k, has = !on && PB.WON[p.won]; return `<button data-act="won-give" data-k="${k}" data-id="${p.id}" aria-pressed="${on}"><b>${esc(first(p.name))}</b><small>${on ? 'Has it · tap to take back' : has ? 'Swaps his ' + esc(has.n) : PB.SLOT_NAME[p.pref]}</small></button>`; }).join('')}</div>`;
+  function viewWon() {
+    return `<p class="muted" style="margin:0;color:inherit">Win a league title and its piece is yours. It can’t be bought. One player carries each piece.</p><div class="wongrid">${LCUPS.map(([k], i) => { const W = PB.WON[k], has = wonHas(k), by = wonBy(k), open = has && ui.wonOpen === k;
+      return `<div class="wonbox${has ? '' : ' locked'}${open ? ' open' : ''}">${wonPic(k)}<b>${esc(W.n)}</b><span>${W.fx}</span>${has ? `<button class="btn small ${by ? 'ghost' : 'go'}" data-act="won-open" data-k="${k}" aria-expanded="${open}">${open ? 'Close' : by ? esc(first(by.name)) + ' has it' : 'Give it to a player'}</button>` : `<em>${LOCK_SVG.replace(/28/g, '18')} Win the ${DIV_NAME[i]} League</em>`}${open ? wonPick(k) : ''}</div>`; }).join('')}</div>`;
+  }
   const WEARS = { kit: 'Uniform', shoe: 'Shoes', mask: 'Masks' }, wearing = () => !!WEARS[ui.baySeg];   // the tabs for what the whole team wears
   const shoeSigned = () => !!(S.gear.deal && S.gear.deal.shoe);
   const shoeName = () => PB.kitOf(S).shoe.name || PB.SHOE.sole[S.gear.cleats].n;
@@ -3647,7 +3657,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
     const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
       label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
-      mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
+      mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airOf(byId(id), mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), won: byId(id).won || null, num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
       paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0, fire: fireNow() } : null,
       gnd: t.gnd || null, div: t.tier,
@@ -4348,6 +4358,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'paint-buy': if (!buyPaint(d.k, 1)) return; break;
       case 'paint-fire': if (!paintOn() || !PB.FIRE[d.k]) return; S.paint.fire = d.k; break;
       case 'paint-keep': if (!paintOn()) return; S.paint.keep = [0, 1, 3, 5].includes(+d.n) ? +d.n : 0; rebuyPaint(); break;
+      case 'won-open': ui.wonOpen = ui.wonOpen === d.k ? '' : d.k; render(); return;
+      case 'won-go': if (S.newCup) S.newCup = null; ui.wonOpen = d.k || ''; ui.player = 0; ui.marker = 0; ui.baySeg = 'won'; go('shop'); save(); return;
+      case 'won-give': { const p = byId(+d.id), k = d.k, had = wonBy(k); if (!p || !PB.WON[k] || !wonHas(k)) return; const old = p.won; if (had) delete had.won; if (had !== p) { if (had && old) had.won = old; p.won = k; } ui.wonOpen = ''; break; }
       case 'po-enter': poEnter(+d.n); if (S.tour) tab = 'events'; break;
       case 'lg-enter': if (prepping()) runDays(PB.PREP_DAYS); lgEnter(+d.n); break;
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;

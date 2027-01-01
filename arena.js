@@ -69,7 +69,7 @@ function roster(n) {
     const p = id == null ? null : S.players.find(q => q.id === id); if (!p) return null;
     let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 }; const mk = (S.markers || []).find(m => m.pid === p.id) || null;
     try { const e = PB.effective(p, roles[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
-    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airHold(mk), gun: PB.gunTier(mk), num: p.num, ln: String(p.name || '').split(' ').slice(1).join(' ') };
+    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airOf(p, mk), gun: PB.gunTier(mk), won: p.won, num: p.num, ln: String(p.name || '').split(' ').slice(1).join(' ') };
   });
   const real = out.filter(Boolean), avg = k => real.length ? Math.round(real.reduce((t, p) => t + (p.st[k] || 50), 0) / real.length) : 50, base = { spd: avg('spd'), acc: avg('acc'), sta: avg('sta') };
   const air = real.length ? real.reduce((t, p) => t + p.air, 0) / real.length : 0.2, gun = real.length ? Math.round(real.reduce((t, p) => t + p.gun, 0) / real.length) : 1;
@@ -87,7 +87,7 @@ try {
 } catch (e) { /* no match: practice */ }
 if (MATCH) {
   team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
-  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5), num: p.num | 0, ln: String(p.ln || '').slice(0, 16) }));
+  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5), won: PB.WON[p.won] ? p.won : null, num: p.num | 0, ln: String(p.ln || '').slice(0, 16) }));
   const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
@@ -623,20 +623,20 @@ function setFigs(n) {
 // Your own marker, in the corner of your view: body, barrel, loader, regulator, grip, tank and your two hands, from
 // plain shapes. A better marker body (tier 0 to 5) wears more of your team's colour.
 const vm = new THREE.Group(); vm.scale.setScalar(0.72); camera.add(vm);
-function buildGun(tier) {
+function buildGun(tier, won) {   // won: gear from a league title that shows on the marker, the Gold Marker and the Copper Tank
   while (vm.children.length) { const o = vm.children[0]; vm.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); }); }
   const g = new THREE.Group(); g.position.set(0.3, -0.31, -0.6); g.rotation.set(0.05, 0.075, 0); vm.add(g);
-  const you = mat(team.color), body = mat(tier >= 4 ? 0x3b3f45 : 0x2b2e33), black = mat(0x15171a), rubber = mat(0x101214), glove = mat(0x23262b), steel = mat(0xb9bec4), acc = tier >= 2 ? you : mat(0x41454b);
+  const you = mat(team.color), body = mat(won === 'l5' ? 0xe0a21c : tier >= 4 ? 0x3b3f45 : 0x2b2e33), airm = mat(won === 'l1' ? 0xb8632c : 0x17191c), black = mat(0x15171a), rubber = mat(0x101214), glove = mat(0x23262b), steel = mat(0xb9bec4), acc = tier >= 2 ? you : mat(0x41454b);
   const B = (w, h, d, m, x, y, z, rx) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
   const Z = (r, len, m, x, y, z, rx, r2) => { const geo = new THREE.CylinderGeometry(r2 == null ? r : r2, r, len, 14); geo.rotateX(Math.PI / 2); const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
   const Y = (r, h, m, x, y, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), m); o.position.set(x, y, z); g.add(o); return o; };
   const E = (sx, sy, sz, m, x, y, z) => { const geo = new THREE.SphereGeometry(1, 14, 10); geo.scale(sx, sy, sz); const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
   B(0.058, 0.08, 0.26, body, 0, 0, 0); B(0.06, 0.012, 0.2, acc, 0, 0.046, -0.01); if (tier >= 3) B(0.062, 0.03, 0.12, you, 0, -0.002, -0.03); B(0.05, 0.05, 0.03, black, 0, 0.004, 0.142);      // body, rail, side plate, back cap
-  Z(0.0155, 0.4, black, 0, 0.012, -0.33); Z(0.0205, 0.09, black, 0, 0.012, -0.5); Z(0.0215, 0.014, acc, 0, 0.012, -0.452); if (tier >= 5) Z(0.0215, 0.014, steel, 0, 0.012, -0.2);   // barrel, tip, rings
+  Z(0.0155, 0.4, black, 0, 0.012, -0.33); Z(0.0205, 0.09, won === 'l5' ? body : black, 0, 0.012, -0.5); Z(0.0215, 0.014, acc, 0, 0.012, -0.452); if (tier >= 5) Z(0.0215, 0.014, steel, 0, 0.012, -0.2);   // barrel, tip, rings
   Y(0.021, 0.05, black, 0, 0.062, 0.02); E(0.054, 0.05, 0.1, mat(0x30343a), 0, 0.128, 0.045); E(0.045, 0.017, 0.074, you, 0, 0.163, 0.05); B(0.11, 0.011, 0.026, you, 0, 0.128, 0.0);   // feed neck, loader, lid, band
   Y(0.02, 0.11, mat(0x1c1e22), 0, -0.09, -0.09); Y(0.0235, 0.016, acc, 0, -0.148, -0.09);                                                  // regulator under the front
   B(0.036, 0.03, 0.12, body, 0, -0.052, 0.04); B(0.04, 0.115, 0.046, rubber, 0, -0.112, 0.088, -0.26); B(0.01, 0.01, 0.075, black, 0, -0.09, 0.02); B(0.008, 0.034, 0.01, steel, 0, -0.07, 0.036, 0.2);   // frame, grip, guard, trigger
-  Z(0.034, 0.22, mat(0x17191c), 0, -0.178, 0.215, -0.3); Z(0.0347, 0.04, acc, 0, -0.169, 0.185, -0.3); E(0.034, 0.034, 0.034, mat(0x17191c), 0, -0.211, 0.32);   // air tank behind the grip
+  Z(0.034, 0.22, airm, 0, -0.178, 0.215, -0.3); Z(0.0347, 0.04, acc, 0, -0.169, 0.185, -0.3); E(0.034, 0.034, 0.034, airm, 0, -0.211, 0.32);   // air tank behind the grip
   B(0.056, 0.064, 0.074, glove, -0.004, -0.098, -0.09); const la = B(0.056, 0.056, 0.36, you, -0.095, -0.2, 0.03, 0.46); la.rotation.y = -0.55;   // front hand and sleeve
   B(0.056, 0.085, 0.064, glove, 0.004, -0.108, 0.09, -0.26); B(0.066, 0.066, 0.32, you, 0.03, -0.215, 0.24, 0.55);                              // trigger hand and sleeve
 }
@@ -831,7 +831,7 @@ function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0, team.pl[G.slot].won); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
