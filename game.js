@@ -612,7 +612,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 168, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
+    { v: 169, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
     { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
     { v: 166, t: 'Your real team, on a real field', d: 'The Team page shows your players the way they look in the 3D match, in your uniform, standing on your own field. Upgrade Home turf and the seating at the Complex and watch it change.' },
     { v: 165, t: 'Your own record', d: 'The rankings card on HQ has a You tab: your tag ratio, tags and wins in 3D, whoever on the team you play as. Against the computer and against people are counted apart. It starts from today.' },
