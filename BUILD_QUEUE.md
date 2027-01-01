@@ -1235,3 +1235,12 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - The books category "Team gear" is renamed "Uniform, shoes, masks" and old saves are converted.
 - STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
 - Tests: labtest.js; pictures: gear5.py.
+
+## Livelier computer players in 3D (12/31 evening, released in 147)
+- His ask: CPU players are a little easy and very predictable. More movement, more communication, slightly harder in 3D, same strength in Sim. His own winning move: lane the edge runners at the break, charge the empty side, shoot down the lanes.
+- Why they were predictable: each plan sent everyone to the same bunkers, so a map had exactly three openings. They then mostly stayed put, and kept ducking even with him standing beside them.
+- Now (`PB.MIX` in engine.js, `MIX` by level in arena.js, only when `X.rt.mix` is set; off in PvP): about half break to another bunker (two in three edge runners), runners may dive out of a lane, settled players change bunkers one at a time, no steady snap-shot beat, someone fills a side left empty, one you get beside turns and shoots or runs, a shout makes the rest quicker onto you, and they are surer of you past the 50 (`DEEP`). Aim at you is up 25% at every level (`SHARP`).
+- Callouts reuse the one tag: GOT ONE, X IS OUT, X: COVER ME, MOVING LEFT, THEY SEE YOU, THEY SEE YOU COMING. At most one every three seconds, runners first.
+- Measured with scripted players: `tests/pictures/hard3d.py` (styles 0, 1, 2). Sim: 3,000 same-dice points identical (`node livelytest.js <old engine.js>`).
+- On 145's big maps, 5 v 5, 90 points a level: the scripted player wins 45% (was 51%) with lane-and-charge and 35% (was 42%) peeking. At 3 v 3 and the old small 5 v 5, his charge move at State won 85% of the time it got going (was 90%), and he was tagged doing it 34% (was 19%). On the big maps the charge almost never got going in the test, so it is not measured there.
+- Full `runall.sh` (65) and `opentest` pass. Not played by a person. If they feel jumpy on big maps, raise `move` in `MIX` (arena.js).
