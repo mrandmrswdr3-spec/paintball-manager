@@ -1377,6 +1377,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
 
+## Your own record (1/1, released in 165)
+- His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
+- HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
+- 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.
+- It starts at zero: results before this never said who was played by hand.
+- Not on the leaderboard: that needs a database change and his yes.
+- Tests: recordtest.js, and the President part of pvptest.js.
+
 ## Stuck on the first screen, and signing out everywhere (1/1, his report)
 - A new player could not get past "Before you play". Reproduced: if the browser blocks storage (private window, blocked cookies, some in-app browsers), both buttons redrew the same screen. Now the answer is held for the visit and the screen says the team will not be kept. NOT confirmed that this was that phone's cause.
 - Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.

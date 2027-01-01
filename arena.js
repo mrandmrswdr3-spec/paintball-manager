@@ -3,16 +3,16 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798815627';
-import { makeWarehouse } from './warehouse3d.js?v=1798815627';
-import { makeWest } from './west3d.js?v=1798815627';
-import { makeArmy } from './army3d.js?v=1798815627';
-import { makeRuin } from './ruin3d.js?v=1798815627';
-import { makeFigures } from './figure3d.js?v=1798815627';
-import { makeTimber } from './timber3d.js?v=1798815627';
-import { makeYard } from './yard3d.js?v=1798815627';
-import { makeAir } from './air3d.js?v=1798815627';
-import { buildComplex } from './stadium.js?v=1798815627';
+import { makeKit } from './kit3d.js?v=1798817304';
+import { makeWarehouse } from './warehouse3d.js?v=1798817304';
+import { makeWest } from './west3d.js?v=1798817304';
+import { makeArmy } from './army3d.js?v=1798817304';
+import { makeRuin } from './ruin3d.js?v=1798817304';
+import { makeFigures } from './figure3d.js?v=1798817304';
+import { makeTimber } from './timber3d.js?v=1798817304';
+import { makeYard } from './yard3d.js?v=1798817304';
+import { makeAir } from './air3d.js?v=1798817304';
+import { buildComplex } from './stadium.js?v=1798817304';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -651,7 +651,7 @@ function endPoint() {
   if (PVP) { PVP.over(); return; }
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
-  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
+  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), me: G.slot, pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   if (X.horn) { G.pt++; show(X.reason === 'horn' ? 'HORN!' : X.reason === 'defuse' ? 'SHUT OFF' : X.reason === 'time' ? 'TIME' : won ? 'POINT' : 'THEIR POINT', (won ? 'Your point' : 'Their point') + ' · ' + G.score[0] + ' – ' + G.score[1], 2400); hornHud(); hud(true); return; }
   show(won ? 'POINT' : 'THEIR POINT', (X.reason === 'flag' ? (X.fl.mode === 'ctf2' ? 'Flag brought home · ' : 'Flag hung · ') : X.reason === 'held' ? 'Holding the flag · ' : '') + G.score[0] + ' – ' + G.score[1], 2400); hud(true); $('#flag').hidden = true;
 }
@@ -1133,4 +1133,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798815627').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798817304').then(m => { PVP = m.start(window.__arena); }); }
