@@ -169,3 +169,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 161 | Jan 01 01:13 | See who is on: green dot, and Play live from Challenge a team and World rankings |
 | 162 | Jan 01 01:26 | Players look real in the 3D match |
 | 163 | Jan 01 08:51 | All thirteen 3D maps look real, with moving effects |
+| 164 | Jan 01 09:00 | Players online or offline with one Challenge button, no links; joiners no longer get stuck |
