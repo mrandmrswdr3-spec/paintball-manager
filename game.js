@@ -581,6 +581,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
     { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
     { v: 166, t: 'Your real team, on a real field', d: 'The Team page shows your players the way they look in the 3D match, in your uniform, standing on your own field. Upgrade Home turf and the seating at the Complex and watch it change.' },
     { v: 165, t: 'Your own record', d: 'The rankings card on HQ has a You tab: your tag ratio, tags and wins in 3D, whoever on the team you play as. Against the computer and against people are counted apart. It starts from today.' },

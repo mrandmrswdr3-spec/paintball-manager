@@ -1360,6 +1360,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
+## 1/1/27: lighter 3D, same look (released in 168)
+- His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
+- Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).
+- A slow device now gets a slightly softer picture in steps (`pace` in arena.js) and keeps its shadows. Pretend older phone: 37 to 53 frames a second. A step that does not help is taken back (phones held at 30). Shadows go only below 24.
+- A map's pictures leave memory when you change map: before, six maps in a row held 116 on the graphics chip and it kept growing.
+- Players near you are drawn finer and far ones coarser (`nearFigs`). Weld shares points and drops faces flat on the ground. Ground and sky are painted last.
+- All 3D files are asked for at once (arena.html). No waiting on the graphics error report unless the page has `?check=1`: test scripts that look for shader errors need it.
+- Tried and dropped: cutting the field into sections to skip what is behind you (7% fewer triangles, half as many draws again). Nothing on any map stands out as the slow part.
+- Not checked: a real phone.
+
 ## 1/1/27: players look more realistic in the 3D match (released in 162)
 - His ask: "can you make the players look more realistic?" New file `figure3d.js` replaces the box figures in `arena.js`. Looks only: hit size, speed and the engine are unchanged.
 - One jointed mesh a player. Poses: aiming, running (legs follow his real speed), leaning, marker up when out.
