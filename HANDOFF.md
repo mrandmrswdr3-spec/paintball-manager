@@ -88,6 +88,9 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## Queued ideas, not ordered
 Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; budgets that buy something; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; invite codes (on hold).
 
+## Big maps (released 12/31, 145)
+The 3D game at 5 a side and up plays on big maps: `PB.bigField`, `PB.BIG` in `engine.js`; `plan` and `lay` on each map in `arena.js`. 3 v 3, Sim it and 2D Coach use the old fields. Not checked by a person: how it plays, difficulty by level, 10 v 10 speed on a phone.
+
 ## Game modes (released 12/31)
 - **Flag games** (`PB.MODES`, `PB.FLAG`): Center flag and Capture the flag. In Sim it, Coach it, 3D and 3D practice. Tri-County Classic, Border Clash and Coast Invitational play them (`mode` on `TSTEPS`).
 - **Horn Run** (`PB.HORN`), his bomb squad: 3D practice only, always 5 v 5. No tournament and no PvP yet.
