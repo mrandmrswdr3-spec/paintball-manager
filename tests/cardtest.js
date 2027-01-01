@@ -7,7 +7,7 @@ const KEY='paintball-manager-v1';const errs=[];const sleep=ms=>new Promise(r=>se
  console.log('practice match not counted:',S().players.every(p=>!p.car));
  click('.namebtn');console.log('card before any match:',d.querySelector('.bcard').textContent.replace(/\s+/g,' ').slice(0,80));
  let matches=0,pts=0,outsUs=0,tagsUs=0;
- for(let k=0;k<4;k++){click('[data-tab=hq]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');click('[data-tab=events]');if(d.querySelector('[data-act=enter]'))click('[data-act=enter]');let g=0;while(d.querySelector('[data-act=sim]')&&g++<6){click('[data-act=sim]');matches++;click('[data-act=match-close]')}click('[data-tab=hq]');}
+ for(let k=0;k<4;k++){click('[data-tab=hq]');if(!d.querySelector('[data-act=runweek]'))click('[data-tab=team]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');click('[data-tab=events]');if(d.querySelector('[data-act=enter]'))click('[data-act=enter]');let g=0;while(d.querySelector('[data-act=sim]')&&g++<6){click('[data-act=sim]');matches++;click('[data-act=match-close]')}click('[data-tab=hq]');}
  const s=S();const cs=s.players.map(p=>p.car||{});
  console.log('matches played',matches,'| per player:',s.players.map(p=>p.name.split(' ')[0]+' '+JSON.stringify(p.car||'bench')).join(' | '));
  const st=s.players.filter(p=>p.car);console.log('checks: each starter matches =',st.map(p=>p.car.m).join(','),'(expect',matches+')','| wins == team wins:',st.every(p=>p.car.w===s.wins),s.wins,'| pts = surv+outs:',st.every(p=>p.car.pts===p.car.surv+p.car.outs));

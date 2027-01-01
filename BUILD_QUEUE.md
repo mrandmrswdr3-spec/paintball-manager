@@ -1413,3 +1413,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
 - Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
 - Tests: blockedtest.js (new), authtest2.js.
+
+## HQ, his walk-through (1/1, branch hq-staff)
+- From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
+- Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone). His own 3D record moved there from the You tab, which is gone.
+- Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
+- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.

@@ -4,6 +4,7 @@ const html=src('index.html').replace(/<script src="([a-z]+)\.js(\?v=\d+)?"><\/sc
 const store={};let skew=0;
 function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));for(const k in store)w.localStorage.setItem(k,store[k]);w.HTMLMediaElement.prototype.play=()=>Promise.resolve();const real=w.Date.now.bind(w.Date);w.Date.now=()=>real()+skew;}});
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
+const deskSay=g=>{let o='';const n=g.d.querySelectorAll('#staffdesk .dk').length;for(let i=0;i<n;i++){const b=g.d.querySelectorAll('#staffdesk .dk')[i];if(b.getAttribute('aria-expanded')==='false')b.click();o+=g.d.querySelector('.dkopen').textContent+' '}return o};
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let g=boot();const PB=g.w.PB;g.d.querySelector('#team-name').value='Mask Crew';g.click('[data-act=start]');
@@ -36,7 +37,7 @@ const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-se
  const k=PB.kitOf(S()).mask;ok(k.st===3&&k.c1==='#ffffff'&&k.name==='Splat Shield'&&/Splat Shield/.test(g.text()),'a white jaw mask called Splat Shield');ok(PB.kitOf(S()).shoe.name==='','the shoe was left alone');}
 // finished, sold, on the books
 const week=()=>{g.click('[data-tab=events]');tips();if(g.has('[data-act=lg-enter]')){g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');tips()};
-{let st=S();st.day=6;st.fans=5000;st.merch=2;st.gear.deal.shoe=1;st.gear.lab={shoe:1};st.gear.sig={shoe:st.players[0].id};reboot(st);tips();week();ok(S().gear.lab.air===1,'airflow v1 is done');g.click('[data-tab=hq]');tips();ok(/Masks v1 is ready: cooler heads in the heat/.test(g.text()),'HQ says so');
+{let st=S();st.day=6;st.fans=5000;st.merch=2;st.gear.deal.shoe=1;st.gear.lab={shoe:1};st.gear.sig={shoe:st.players[0].id};reboot(st);tips();week();ok(S().gear.lab.air===1,'airflow v1 is done');g.click('[data-tab=hq]');tips();ok(/Masks v1 is ready: cooler heads in the heat/.test(deskSay(g)),'HQ says so');
  gearPage('mask');g.click('[data-act=mask-sig]');tips();ok(S().gear.sig.mask&&S().gear.sig.shoe&&/a week/.test(g.d.querySelector('#masksell').textContent),'on sale, and the shoe still is too');
  st=S();st.day=6;reboot(st);tips();week();const it=(S().pnl.items||[]).filter(x=>x.c==='Merchandise'&&x.d==='in');ok(it.length===3&&it.some(x=>/Splat Shield/.test(x.l)&&x.v>0),'merchandise, shoe and mask each have a line');}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));

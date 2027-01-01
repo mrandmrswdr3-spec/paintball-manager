@@ -24,7 +24,7 @@ async function boot(cols,save){const log=[],errs=[];
 (async()=>{
   let g=await boot(true);let s=g.S();s.best={tg:463};s.wins=2;s.losses=1;s.ob=0;s.t=Date.now()+5000;
   g=await boot(true,JSON.stringify(s));
-  g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(200);
+  g.click('[data-tab=hq]');await wait(200);
   ok(g.names()[0]==='Steady','titles: the biggest title is first, as before');
   ok(g.d.querySelectorAll('.lbhead button').length===6&&/310/.test(g.card())&&/520/.test(g.card())&&/900/.test(g.card())&&/75%/.test(g.card()),'every score of every team is on the page with no tap');
   g.click('[data-act=board-by][data-k=win]');
@@ -45,7 +45,7 @@ async function boot(cols,save){const log=[],errs=[];
   const b2=g.d.createElement('button');b2.dataset.act='prac';b2.dataset.k='tg';g.d.querySelector('#app').appendChild(b2);b2.click();end(2,{level:3,hits:16});
   ok(g.S().best.tg===521&&/best 521/.test(g.d.querySelector('#prac-stage').textContent),'a worse run does not replace it');
   // a server without the columns
-  g=await boot(false,JSON.stringify(s));g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(200);
+  g=await boot(false,JSON.stringify(s));g.click('[data-tab=hq]');await wait(200);
   ok(g.names().length===5,'without the score columns the rest of the leaderboard still works');
   g.click('[data-act=board-by][data-k=tg]');ok(g.names()[0]==='Mine'&&/not switched on yet/.test(g.card()),'and mini-games shows your own best and says why');
   ok(g.log.some(x=>x[0]==='POST')&&!g.log.some(x=>x[0]==='POST'&&'g_tg' in x[1]),'the team line never carries the new columns, so it cannot be refused over them');

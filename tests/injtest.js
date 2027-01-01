@@ -5,6 +5,7 @@ const store={};let skew=0;
 let force=null;
 function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));for(const k in store)w.localStorage.setItem(k,store[k]);w.HTMLMediaElement.prototype.play=()=>Promise.resolve();const real=w.Math.random.bind(w.Math);w.Math.random=()=>force!=null?force:real();}});
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent}}
+const deskSay=g=>{let o='';const n=g.d.querySelectorAll('#staffdesk .dk').length;for(let i=0;i<n;i++){const b=g.d.querySelectorAll('#staffdesk .dk')[i];if(b.getAttribute('aria-expanded')==='false')b.click();o+=g.d.querySelector('.dkopen').textContent+' '}return o};
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let g=boot();const PB=g.w.PB;
@@ -45,7 +46,7 @@ const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toas
  const k4=['L','L','C','L','L','S','L','L','T','L','L','G'][S().lg.wk-1];
  if(k4==='L'){g.click('[data-act=lg-enter][data-n="3"]');force=0.999;g.click('[data-act=sim]');force=null;if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');
  tips();const s5=S();ok(s5.players.every(p=>!p.inj)&&(s5.fit||[]).length===3,'a week later all three are fit again: '+(s5.fit||[]).join(', '));
- g.click('[data-tab=hq]');tips();ok(/Fit again: /.test(g.text()),'HQ says who is fit again');}
+ g.click('[data-tab=hq]');tips();ok(/Fit again: /.test(deskSay(g)),'HQ says who is fit again');}
 // a longer one: shown on the squad and the player card, rest heals it faster, playing on it can make it worse
 {let st=S();const id=st.lineup[0];st.players.find(p=>p.id===id).inj={n:'Tweaked knee',k:'spd',w:3};st.day=1;reboot(st);tips();
  g.click('[data-tab=hq]');tips();ok(/1 player needs rest/.test(g.text())&&!!g.d.querySelector('#todayhq [data-act=day-rest]'),'HQ says one player needs rest, with a button for it');
