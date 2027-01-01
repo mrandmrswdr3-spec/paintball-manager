@@ -147,3 +147,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 139 | Dec 31 08:43 | Protect the President: live match against a friend with paint, tags and score; privacy page updated |
 | 140 | Dec 31 18:55 | Player ages: fast learners through 27, fade from 31, retire at 40, retired cards in the trophy room |
 | 141 | Dec 31 19:16 | World rankings by win %, strength and mini-game high score |
+| 142 | Dec 31 19:32 | The trophy room: 13 trophies, lit wood cases, one room and one coach's office |
