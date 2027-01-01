@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14171a">
-<title>Paintball: play a friend (test)</title>
+<title>Paintball: challenge a friend</title>
 <link rel="icon" href="icon-192.png">
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url("fonts/bungee-latin-400-normal.woff2") format("woff2")}
@@ -21,12 +21,16 @@ h1{margin:0;font:400 23px/1.1 "Bungee","Arial Black",sans-serif}
 input{font:700 22px/1 "Barlow Condensed",sans-serif;border:3px solid #14171a;border-radius:10px;padding:12px;width:100%;text-align:center;background:#fff;color:#14171a}
 #link{font-size:15px}
 section{display:grid;gap:12px}
+.pick{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:8px 10px;text-align:left}
+select{font:700 19px/1.1 "Barlow Condensed",sans-serif;border:3px solid #14171a;border-radius:10px;padding:10px 8px;width:100%;min-height:46px;background:#fff;color:#14171a}
+select:disabled{background:#ddd6c4;color:#4a4f55}
+.back{color:#14171a;font-size:17px}
 .bad{color:#b3123f}
 </style>
 </head>
 <body>
 <main class="box">
-  <div class="eye">PLAY A FRIEND · TEST</div>
+  <div class="eye">CHALLENGE A FRIEND</div>
   <section id="gate">
     <h1>Grown-up check</h1>
     <div>A parent answers this one, and says yes to playing online with this friend.</div>
@@ -36,33 +40,62 @@ section{display:grid;gap:12px}
     <button class="btn go" id="yes" type="button">Parent says yes</button>
   </section>
   <section id="make" hidden>
-    <h1>Send the link to one friend</h1>
+    <h1>Set up the match</h1>
+    <div class="pick">
+      <label for="p-map">Map</label><select id="p-map"></select>
+      <label for="p-n">Team count</label><select id="p-n"></select>
+      <label for="p-g">Mode</label><select id="p-g"></select>
+      <label for="p-wx">Weather</label><select id="p-wx"></select>
+      <label for="p-bo">Length</label><select id="p-bo"></select>
+    </div>
+    <div id="about" aria-live="polite"></div>
     <input id="link" readonly aria-label="Your private link">
-    <button class="btn" id="copy" type="button">Copy link</button>
-    <a class="btn go" id="vip">Protect the President</a>
-    <div>One of you is the President. Reach the gold zone. Swap every point.</div>
-    <a class="btn" id="open">Just run around</a>
-    <div>Only someone you know, whose parent said yes.</div>
+    <button class="btn" id="copy" type="button">1. Copy link</button>
+    <a class="btn go" id="open">2. Open the field</a>
+    <div>Send the link to one friend you know, whose parent said yes. Then wait on the field.</div>
   </section>
   <section id="join" hidden>
     <h1>Your friend is waiting</h1>
     <a class="btn go" id="in">Join</a>
   </section>
+  <a class="back" href="index.html">Back to the game</a>
 </main>
 <script type="module">
-/* The door to live PvP. Not linked from the game yet. It never opens the manager or touches a saved team. */
+/* The door to live PvP, opened from Challenge a friend on the Events page. It never touches a saved team. The lists here
+   must match pvp.js and the maps in arena.js: tests/pvptest.js checks that they do. */
 import { newCode, goodCode } from './net.js?v=1798728231';
 const $ = s => document.querySelector(s), via = new URLSearchParams(location.search).get('via') === 'local' ? 'local' : '', K = 'paintball-pvp-ok';
-const field = (s, code) => 'arena.html?pvp=1&s=' + s + (via ? '&via=local' : '') + '#' + code;
+const field = (s, code, set) => 'arena.html?pvp=1&s=' + s + (set ? '&' + new URLSearchParams(set) : '') + (via ? '&via=local' : '') + '#' + code;
+/*lists*/
+const LIST = {
+  map: [['home', 'Home field'], ['warehouse', 'Warehouse'], ['woods', 'Woods'], ['boneyard', 'Boneyard'], ['army', 'Army'], ['apocalypse', 'Apocalypse'], ['west', 'Old West'], ['tires', 'Tire Yard'], ['airlow', 'Rec Ball'], ['pipes', 'Pipe Works'], ['fort', 'Timber Fort'], ['arena', 'The Arena'], ['worldair', 'World Stage']],
+  n: [['1', '1 v 1 · just you two'], ['3', '3 v 3'], ['5', '5 v 5'], ['7', '7 v 7'], ['10', '10 v 10']],
+  g: [['tdm', 'Team Death Match'], ['vip', 'Protect the President'], ['', 'Center flag · coming'], ['', 'Capture the flag · coming'], ['', 'Horn Run · coming']],
+  wx: [['clear', 'Sunny and 65'], ['rain', 'Rain'], ['wind', 'Windy'], ['hot', 'Hot'], ['cold', 'Cold']],
+  bo: [['3', 'Best of 3'], ['5', 'Best of 5'], ['7', 'Best of 7']]
+}, START = { map: 'home', n: '3', g: 'tdm', wx: 'clear', bo: '3' }, INDOOR = ['warehouse', 'arena'];
+/*end*/
+const PICK = 'paintball-pvp-pick', pick = Object.assign({}, START);
+try { const v = JSON.parse(localStorage.getItem(PICK) || '{}'); for (const k in START) if (LIST[k].some(o => o[0] && o[0] === v[k])) pick[k] = v[k]; } catch (e) { /* the usual match */ }
+function picks(code) {
+  if (pick.g === 'vip' && pick.n === '1') pick.n = '3';                                        // a President needs bodyguards
+  const roof = INDOOR.includes(pick.map);
+  for (const k in LIST) { const el = $('#p-' + k); el.innerHTML = LIST[k].map(o => `<option value="${o[0]}"${!o[0] || (k === 'n' && o[0] === '1' && pick.g === 'vip') || (k === 'g' && o[0] === 'vip' && pick.n === '1') ? ' disabled' : ''}>${o[1]}</option>`).join(''); el.value = pick[k];
+    el.onchange = () => { pick[k] = el.value; try { localStorage.setItem(PICK, JSON.stringify(pick)); } catch (e) { /* not kept */ } picks(code); $('#p-' + k).focus(); }; }
+  $('#p-wx').disabled = roof; if (roof) $('#p-wx').value = 'clear';
+  const bots = pick.n === '1' ? '' : ' Computer players fill the other places.';
+  $('#about').textContent = (pick.g === 'vip' ? 'One of you is the President. Reach the gold zone. Swap every point.' : 'Tag everyone on the other team.') + bots + (roof ? ' Indoors, so no weather.' : '');
+  $('#open').href = field('a', code, Object.assign({}, pick, roof ? { wx: 'clear' } : {}));
+}
 let want = 0;
 const ask = () => { const a = 12 + Math.floor(Math.random() * 8), b = 6 + Math.floor(Math.random() * 4); want = a * b; $('#sum').textContent = a + ' × ' + b + ' ='; $('#ans').value = ''; };
 function door() {
   $('#gate').hidden = true; const c = location.hash.slice(1);
   if (goodCode(c)) { $('#join').hidden = false; $('#in').href = field('b', c); return; }
   const code = newCode(), link = location.href.split(/[?#]/)[0] + (via ? '?via=local' : '') + '#' + code;
-  $('#make').hidden = false; $('#link').value = link; $('#open').href = field('a', code); $('#vip').href = field('a', code).replace('&s=a', '&vip=1&s=a');
-  if (navigator.share) $('#copy').textContent = 'Send link';
-  $('#copy').onclick = async () => { try { if (navigator.share) await navigator.share({ url: link }); else { await navigator.clipboard.writeText(link); $('#copy').textContent = 'Copied'; } } catch (e) { $('#link').focus(); $('#link').select(); } };
+  $('#make').hidden = false; $('#link').value = link; picks(code);
+  if (navigator.share) $('#copy').textContent = '1. Send link';
+  $('#copy').onclick = async () => { try { if (navigator.share) await navigator.share({ url: link }); else { await navigator.clipboard.writeText(link); $('#copy').textContent = '1. Copied'; } } catch (e) { $('#link').focus(); $('#link').select(); } };
 }
 const check = () => { if (+$('#ans').value === want && $('#ans').value.trim()) { try { sessionStorage.setItem(K, '1'); } catch (e) { /* asked again next time */ } door(); } else { $('#no').hidden = false; ask(); $('#ans').focus(); } };
 $('#yes').onclick = check; $('#ans').onkeydown = e => { if (e.key === 'Enter') check(); };

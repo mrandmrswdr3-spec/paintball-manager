@@ -496,6 +496,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 91, t: 'Challenge a friend', d: 'Play a real person, live. On the Events page, tap Challenge, pick the map, team count, mode, weather and length, and send the link to a friend. A parent says yes first. It does not count for your team.', go: 'pvp.html' },
     { v: 90, t: 'Flag games', d: 'Three tournaments are flag games now, marked with a flag: Center flag (grab it on the 50 and hang it at their base) and Capture the flag (take theirs and bring it home). Tagging everyone out still wins the point. Sim it, Coach it and 3D all play them.' },
     { v: 89, t: 'Horn Run', d: 'A new game in the 3D practice match: carry the box to the gold ring, set it, and keep them off it until the horn. Five a side, and the sides swap every point.' },
     { v: 88, t: 'Snap shots: true hits', d: 'Paint has to land on the player, not near him. You have 3 lives and do not win them back: a getaway costs one, and so does the lady.' },
@@ -2823,6 +2824,8 @@
   // The server keeps a team's name and rating, not its players, so the squad is built to that team's strength.
   function chalRows() { const u = window.PBAuth && window.PBAuth.user && window.PBAuth.user(); const mine = r => u && r.user_id === u.id;
     return board.rows.filter(r => !mine(r)).concat(CPU).filter(r => r && r.name).sort((a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating())).slice(0, 4); }
+  // A real person, live, by private link. The match is set up on pvp.html, after a parent check; it never touches the team.
+  const liveCard = () => `<div class="card" id="livecard"><div class="row"><div><div class="eyebrow">Live · real person</div><b>Challenge a friend</b><div class="muted">Pick the match, then send the link. Just for fun: it does not count.</div></div><a class="btn small go" href="pvp.html" style="text-decoration:none">Challenge</a></div></div>`;
   function chalCard() {
     if ((S.week || 1) < 2) return '';
     const left = daysLeft(), rows = chalRows();
@@ -2911,7 +2914,7 @@
     // One team size for the week, picked once. Every entry button below is for that size.
     const sizes = `<div class="hostrow sizepick"><span class="eyebrow">Size for league, hosting, challenges</span><div class="hostopts n4">${PB.SIZES.map(k => { const why = sizeWhy(k); return `<button data-act="ev-n" data-n="${k}" aria-pressed="${nSel === k}" ${why ? 'disabled' : ''}><b>${k} v ${k}</b>${why ? `<small>${why}</small>` : ''}</button>`; }).join('')}</div></div>`;
     const cap = (L ? '' : 'Win one to unlock the next. ') + (prep ? '<b>' + left + ' day' + (left === 1 ? '' : 's') + ' free this week.</b> A tournament uses days.' : '');
-    return (L ? lgCard() : '') + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + (S.unlocked >= TRIP_FROM ? travelCard() : '') + PB.TIERS.map((t, i) => {
+    return (L ? lgCard() : '') + liveCard() + `<h2>Tournaments${info('tourn')}</h2>${cap ? '<p class="muted" style="margin:0">' + cap + '</p>' : ''}` + (S.unlocked >= TRIP_FROM ? travelCard() : '') + PB.TIERS.map((t, i) => {
 
       const grand = L && i >= GRAND, invited = L && kind === 'G' && L.invite === i, side = prep && sideOpen(i), cost = DAY_COST[i] || 0, shut = !side && (prep || (L && (kind === 'L' || (grand && !invited))));
       const gated = i > 0 && i < GRAND && !majorOpen(i), locked = gated || (L ? (grand ? !invited : i > S.unlocked) : i > S.unlocked);

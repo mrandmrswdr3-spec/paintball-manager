@@ -1,5 +1,14 @@
 # Live PvP: where it stands
 
+## Challenge a friend (branch `challenge`, built 12/31, NOT released: waits for his two-phone test)
+- Events page: "Challenge a friend" opens `pvp.html`. After the parent check: Map, Team count (1, 3, 5, 7, 10), Mode, Weather, Length (best of 3, 5, 7). It starts on home field, 3 v 3, Team Death Match, sunny, best of 3, and remembers the last picks on the device.
+- The settings are in the first device's address (`map n g wx bo`) and go to the friend with every message (`d.g`); the friend's device refuses anything not on its lists. Wind is sent too, so it blows the same way on both.
+- Modes that work live: Team Death Match and Protect the President. Center flag, Capture the flag and Horn Run are shown greyed out until built for PvP. President is greyed out at 1 v 1.
+- Time runs out in Team Death Match: more players left wins; level, nobody scores and the point is played again.
+- Practice only. Ranked would need sign-in, a table and protection against cheating: today the first device decides the score.
+- Agreed next (he said yes to all three, 12/31): step 2, a friends list by private code that both accept (database change: show him before turning it on; needs sign-in to stay put first); step 3, an online light between friends and a Challenge that pops up on the friend's screen. Only accepted friends see each other, parent check before adding, light can be turned off, no chat.
+- Look at it: `tests/pictures/challenge.py`.
+
 Released in 136 at his word (12/31: friends only). NOT linked from the game: the address is `pvp.html`. This file is public: no names, emails or secret keys.
 
 ## Step 1, built: two people on one field, 3 v 3, seeing each other move

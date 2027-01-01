@@ -372,7 +372,7 @@ function setWeather(wx, K, ground) {
   if (w.fog) { scene.fog.near = K.fog[0] * w.fog[0]; scene.fog.far = K.fog[1] * w.fog[1]; }
   hemi.intensity = K.hemi[2] * w.hemi; sun.intensity = K.sun[0] * w.sun; if (w.clouds === 0) CLOUDS.visible = false;
   if (w.ground && ground) ground.material.color.lerp(new THREE.Color(w.ground[0]), w.ground[1]);
-  if (wx === 'wind') { const s = Math.random() < 0.5 ? -1 : 1, a = rnd(-0.4, 0.4); G.wind = { x: s * Math.cos(a) * WIND, z: Math.sin(a) * WIND }; }   // mostly across the field, one way all match
+  if (wx === 'wind') { const s = Math.random() < 0.5 ? -1 : 1, a = rnd(-0.4, 0.4); G.wind = G.windIs || { x: s * Math.cos(a) * WIND, z: Math.sin(a) * WIND }; }   // mostly across the field, one way all match
   const n = w.n[Q]; if (!n) return;
   const v = w.v.slice(); if (G.wind) { v[0] = G.wind.x / WIND * 11; v[2] = G.wind.z / WIND * 11; }
   const sp = Math.hypot(v[0], v[1], v[2]) || 1; Object.assign(WXS, { n, vx: v[0], vy: v[1], vz: v[2], top: w.top, sway: w.sway || 0, dots: !!w.dots, lx: v[0] / sp * (w.len || 0), ly: v[1] / sp * (w.len || 0), lz: v[2] / sp * (w.len || 0), t: 0 });
@@ -738,7 +738,7 @@ function setup(mapI, n) {
     if (mi > 0) { mapI = mi; G.field = Object.assign({}, f, { wx: LOOK[MAPS[mi].look].indoor ? 'clear' : wx }); }
     else G.field = isPlain(f) ? (wx === 'clear' ? PB.FIELD0 : Object.assign({}, PB.FIELD0, { wx, home: 1 })) : Object.assign({}, f, { wx }); }
   else {
-    n = G.horn ? PB.HORN.size : [3, 5, 7, 10].indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
+    n = G.horn ? PB.HORN.size : (PVP_ON ? [1, 3, 5, 7, 10] : [3, 5, 7, 10]).indexOf(n) < 0 ? 3 : n; mapI = clamp(mapI | 0, 0, MAPS.length - 1);
     const f = MAPS[mapI].field; G.field = n > 5 && f !== PB.FIELD0 && f.wid > 1 ? Object.assign({}, f, { wid: 1 }) : f;   // big games are already on a wider field
     const wx = LOOK[MAPS[mapI].look].indoor || !WX[G.wxPick] ? 'clear' : G.wxPick;                                          // practice: the weather you picked, unless there is a roof
     if (wx !== 'clear') G.field = Object.assign({}, G.field, { wx, home: G.field === PB.FIELD0 ? 1 : 0 });
@@ -864,6 +864,7 @@ function endMatch() {
   $('#e-title').textContent = won ? 'You win' : 'You lose'; $('#end').hidden = false;
   const nx = $('#e-next'), up = !MATCH && won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
   $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : (G.horn ? 'HORN RUN · ' + MAPS[G.map].name.toUpperCase() + ' · ' : G.map || N !== 3 ? MAPS[G.map].name.toUpperCase() + ' · ' + N + ' V ' + N + ' · ' : '') + LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
+  if (PVP) $('#e-eye').textContent = PVP.title.toUpperCase() + ' · ' + G.score[0] + ' – ' + G.score[1];
   if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'), more = won && !!MATCH.more; bk.classList.add('go'); bk.textContent = more ? 'Next match' : 'Back to the manager'; bk.href = more ? 'index.html?next=1' : 'index.html'; }
 }
 
@@ -1185,7 +1186,7 @@ function advance(dt) {
     if (H.alive) human(dt);
     G.acc += dt * (H.alive || PVP ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
-  } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= (G.horn ? PB.HORN.toWin : TO_WIN)) endMatch(); else newPoint(); }
+  } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= (PVP ? PVP.need : G.horn ? PB.HORN.toWin : TO_WIN)) endMatch(); else newPoint(); }
   balls(dt); figs(dt); flags3d(); hud(); if (G.horn) hornDraw(dt);
   if (G.now >= RAD.at) { RAD.at = G.now + 0.06; radar(); }
   if (!CALL.hidden && (G.now >= RAD.callEnd || !H.alive)) CALL.hidden = true;
@@ -1284,5 +1285,5 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   if (MATCH && RES.done) { G.score = [RES.sa, RES.sb]; $('#menu').hidden = true; endMatch(); }   // this match is already over: only the way back is left
 })();
 requestAnimationFrame(frame);
-window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
+window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, WX, hud, indoor: i => !!LOOK[MAPS[i].look].indoor, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
 if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798728231').then(m => { PVP = m.start(window.__arena); }); }

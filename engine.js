@@ -37,6 +37,7 @@
   PB.MAX_TICKS = 55;
   // Team sizes. Each slot has a role and a lane across the field (0 = snake side, 1 = dorito side).
   PB.FORMATS = {
+    1: { roles: ['M'], x: [0.5] },                                       // you against a friend, nobody else (live PvP only)
     3: { roles: ['F', 'M', 'B'], x: [0.2, 0.8, 0.5] },
     5: { roles: ['F', 'F', 'M', 'B', 'B'], x: [0.1, 0.9, 0.5, 0.3, 0.7] },
     // Big pick-up games, played in the 3D game only. k is how much wider the field is than a 5-player field: the
@@ -44,7 +45,7 @@
     7: { roles: ['F', 'F', 'M', 'M', 'M', 'B', 'B'], x: [0.08, 0.92, 0.5, 0.22, 0.78, 0.36, 0.64], k: 1.3 },
     10: { roles: ['F', 'F', 'F', 'M', 'M', 'M', 'B', 'B', 'B', 'B'], x: [0.05, 0.95, 0.65, 0.45, 0.25, 0.85, 0.15, 0.35, 0.55, 0.75], k: 1.75 }
   };
-  const fmtOf = n => (n === 5 || n === 7 || n === 10) ? PB.FORMATS[n] : PB.FORMATS[3];
+  const fmtOf = n => (n === 1 || n === 5 || n === 7 || n === 10) ? PB.FORMATS[n] : PB.FORMATS[3];
   PB.fmtOf = fmtOf;
   PB.rolesFor = n => fmtOf(n).roles;
 

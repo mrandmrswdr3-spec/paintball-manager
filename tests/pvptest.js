@@ -10,7 +10,7 @@ const CODE = 'abcdefgh2345', sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!isMainThread) page(workerData); else main().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });
 
 /* ---- One page: just enough of a browser for arena.js to run ---- */
-async function page({ side, via, host, code, id, gate, vip }) {
+async function page({ side, via, host, code, id, gate, vip, set }) {
   const log = { errs: [], stored: [], read: [], went: null };
   const any = extra => { const f = function () { return p; }, own = Object.assign(Object.create(null), extra); const p = new Proxy(f, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : (own[k] = any()), set: (t, k, v) => { own[k] = v; return true; } }); return p; };
   const ctx = () => any({ measureText: () => ({ width: 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) });
@@ -19,7 +19,7 @@ async function page({ side, via, host, code, id, gate, vip }) {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}, append() {}, appendChild() {}, querySelectorAll: () => [], querySelector: () => el(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 92, height: 92 }), getContext: () => ctx() }; e.firstElementChild = { style: {} }; return e; };
   const els = {}, w = globalThis; w.window = w; w.self = w; w.top = w;
   w.document = Object.assign(el('document'), { body: el('body'), documentElement: el('html'), querySelector: s => els[s] || (els[s] = el(s)), createElement: t => el(t), createElementNS: (n, t) => el(t), pointerLockElement: null });
-  const loc = { search: '?pvp=1' + (vip ? '&vip=1' : '') + '&s=' + side + (via ? '&via=' + via : ''), hash: '#' + code, hostname: 'test', replace: u => { log.went = u; } }; w.location = loc;
+  const loc = { search: '?pvp=1' + (vip ? '&vip=1' : '') + (set ? '&' + set : '') + '&s=' + side + (via ? '&via=' + via : ''), hash: '#' + code, hostname: 'test', replace: u => { log.went = u; } }; w.location = loc;
   Object.defineProperty(w, 'navigator', { value: { userAgent: 'test' }, configurable: true });
   const store = (init, watch) => { const m = new Map(Object.entries(init)); return { getItem: k => { if (watch) log.read.push(k); return m.has(k) ? m.get(k) : null; }, setItem: (k, v) => { if (watch) log.stored.push(k); m.set(k, String(v)); }, removeItem: k => { if (watch) log.stored.push(k); m.delete(k); } }; };
   Object.defineProperty(w, 'localStorage', { value: store({ 'paintball-manager-v1': JSON.stringify({ name: 'SAVED TEAM', color: '#00ff00', lineup: [], players: [] }) }, true), configurable: true });
@@ -38,8 +38,8 @@ async function page({ side, via, host, code, id, gate, vip }) {
   const A = () => w.__arena;
   parentPort.on('message', m => {
     if (m.keys) { for (const k in A().IN.keys) delete A().IN.keys[k]; m.keys.forEach(k => { A().IN.keys[k] = true; }); }
-    if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
-      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
+    if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.tag != null) w.PB.tagOut(A().X, m.tag, 0); if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
+      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, cfg: a && { map: a.MAPS[a.G.map].id, wx: a.G.wx, wind: a.G.wind, n: a.N }, count: a && a.F.length, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
   });
   parentPort.postMessage({ ready: 1 });
 }
@@ -118,6 +118,32 @@ async function main() {
     ok(zone[0] + zone[1] > 0, name + ': a President who reaches the gold zone wins the point (first device ' + zone[0] + ', friend ' + zone[1] + ')');
     ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(!A.stored.length && !B.stored.length, name + ': nothing was written'); a.shut(); b.shut();
   }
+  /* Team Death Match with settings picked by the first device: his friend gets the same field, size, weather and length. */
+  async function team(name, o, set, want, need) {
+    const a = await open(Object.assign({ side: 'a', set }, o)); await sleep(300); const b = await open(Object.assign({ side: 'b' }, o));
+    await until(a, q => q.state === 'play', 15000); await until(b, q => q.state === 'play', 15000); let [A, B] = await Promise.all([a.ask(), b.ask()]);
+    ok(A.cfg.map === want.map && B.cfg.map === want.map && A.cfg.n === want.n && B.cfg.n === want.n && A.cfg.wx === want.wx && B.cfg.wx === want.wx, name + ': both play ' + want.map + ', ' + want.n + ' v ' + want.n + ', ' + want.wx);
+    if (want.wx === 'wind') ok(Math.abs(A.cfg.wind.x - B.cfg.wind.x) < 0.02 && Math.abs(A.cfg.wind.z - B.cfg.wind.z) < 0.02, name + ': the wind blows the same way on both');
+    ok(A.alive.length === 2 * want.n && B.alive.length === 2 * want.n && A.h[1] > 0 && B.h[1] < 0, name + ': everyone is there, at opposite ends');
+    // level on time: nobody scores and the point is played again
+    if (want.n === 1) { a.go({ end: 1 }); await until(b, q => q.state === 'over', 4000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(!(A.score[0] + A.score[1]) && !(B.score[0] + B.score[1]), name + ': level when time runs out, nobody scores');
+      await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 12000); }
+    const x = A.W / 2 - 0.8; let hits = 0, shotAt = 0;
+    for (let i = 0; i < 1600; i++) { [A, B] = await Promise.all([a.ask(), b.ask()]); if (A.state === 'end' && B.state === 'end') break;
+      if (want.n === 1 && A.state === 'play' && B.state === 'play') { if (A.me && B.me) { a.go({ h: [x, 6], yaw: 0 }); b.go({ h: [x, -6], yaw: Math.PI, fire: 1 }); shotAt = 1; } } else { b.go({ fire: 0 }); if (want.n > 1 && A.state === 'play' && i % 40 === 39) a.go({ tag: want.n, end: 1 }); }
+      await sleep(50); }
+    ok(A.state === 'end' && B.state === 'end' && Math.max(...A.score) === need && A.score[0] === B.score[1] && A.score[1] === B.score[0], name + ': first to ' + need + ', and both devices agree (' + A.score.join('-') + ')');
+    if (want.n === 1) ok(A.score[1] === need, name + ': the friend tags him and wins every point');
+    ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(!A.stored.length && !B.stored.length, name + ': nothing was written'); a.shut(); b.shut();
+  }
+  // The door's lists are the ones the match knows.
+  { const h = fs.readFileSync(ROOT + '/pvp.html', 'utf8'), L = new Function(h.slice(h.indexOf('/*lists*/'), h.indexOf('/*end*/')) + ';return { LIST, START, INDOOR }')(), ar = fs.readFileSync(ROOT + '/arena.js', 'utf8'), pv = fs.readFileSync(ROOT + '/pvp.js', 'utf8');
+    const maps = [...ar.matchAll(/\{ id: '(\w+)', name: '[^']+', look: '(\w+)'/g)], roof = [...ar.matchAll(/^  (\w+): \{ indoor: 1/gm)].map(m => m[1]);
+    ok(L.LIST.map.map(m => m[0]).join() === maps.map(m => m[1]).join() && L.INDOOR.join() === maps.filter(m => roof.includes(m[2])).map(m => m[1]).join(), 'the door offers every map, and knows which have a roof');
+    ok(L.LIST.n.map(m => m[0]).join() === /SIZES = \[([^\]]+)/.exec(pv)[1].replace(/ /g, '') && L.LIST.bo.map(m => m[0]).join() === /BEST = \[([^\]]+)/.exec(pv)[1].replace(/ /g, '') && L.LIST.g.filter(m => m[0]).every(m => pv.includes(m[0] + ": '" + m[1] + "'")), 'and the sizes, lengths and modes the match can play');
+    ok(JSON.stringify(L.START) === '{"map":"home","n":"3","g":"tdm","wx":"clear","bo":"3"}', 'it starts on the home field, 3 v 3, Team Death Match, sunny, best of 3'); }
+  if (process.env.ONLY !== 'old' && process.env.ONLY !== 'vip') { const s3 = await standIn(40); await team('1 v 1', { host: s3.url, code: 'tttttttt2222' }, 'map=woods&n=1&g=tdm&wx=wind&bo=3', { map: 'woods', n: 1, wx: 'wind' }, 2);
+    await team('5 v 5', { host: s3.url, code: 'tttttttt3333' }, 'map=army&n=5&g=tdm&wx=rain&bo=5', { map: 'army', n: 5, wx: 'rain' }, 3); await team('10 v 10 President', { via: 'local', code: 'tttttttt4444' }, 'map=arena&n=10&g=vip&wx=rain&bo=3', { map: 'arena', n: 10, wx: 'clear' }, 2); s3.close(); }
   if (process.env.ONLY !== 'old') { const s2 = await standIn(40); await president('president, one browser', { via: 'local', code: 'pppppppp2222' }); await president('president, over a connection', { host: s2.url, code: 'pppppppp3333' }, s2); s2.close(); if (process.env.ONLY === 'vip') { await Promise.all(all.map(w => w.terminate())); console.log('PASS'); process.exit(0); } }
   const srv = await standIn(40), t = Date.now();
   await Promise.all([match('one browser', { via: 'local' }), match('over a connection', { host: srv.url, code: 'mnpqrstu6789' }, srv)]);
