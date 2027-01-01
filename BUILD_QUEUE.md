@@ -1288,3 +1288,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - A rival's card (`clubCard`): tap a name in the standings, or His team in Top players. Scout 1 best player, 2 the team, 3 its money. World news is in the Sunday Splat for three weeks after a season ends (`S.wnews`).
 - **For contracts:** swap a player in `PB.WORLD[i].players[k]`, set his `team` and `wid`, then `worldKeep()`. The rookie code in `PB.worldSeason` shows how to make a fill-in.
 - Tests: `tests/toptest.js`. Pictures: `tests/pictures/club.py`.
+
+## The scout's desk (12/31 night, on branch `living-rivals`, NOT released)
+- His words: the tab looked JV; the scout should own it, with recommendations and more on each player by scout level; free agents start open; Top players needs sort by team and position, stats, buyout, and no clicking between rating, ratio and fame.
+- `scoutDesk` and `scoutPicks`: three picks on each page, one for each scout level. Free agents: Sign today, One to grow, Best value. Top players: a rival to go after for each spot, weakest spot first.
+- `viewTop` is one table, every stat a column. Skills of rivals are a guess (off by up to 8, 5, 2, then exact at level 3: `scoutSees`). Records, age and fame are public. A name opens `topReport`.
+- `PB.buyout` is a FIRST DRAFT of a price and nothing charges it: contracts should use it or change it.
+- He asked to see other human players. NOT possible today: the server holds one line a team, no players. Needs a database change, a privacy page change and his yes. Player names are typed by kids, so names need care.
+- Pictures: `tests/pictures/recruit.py`.

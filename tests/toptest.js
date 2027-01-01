@@ -17,15 +17,24 @@ const fake=i=>({name:'Old '+i,style:'rush',players:PB.genOpponents(PB.rng(i),PB.
 s.lg={yr:1,div:2,wk:2,rivals:[0,1,2,3].map(fake),sched:[0,1,2,3,1,2,3,0],w:1,l:0,sp:null,invite:null,champ:0,res:[1]};
 g=boot(s);tips(g);g.click('[data-tab=team]');tips(g);
 g.click('[data-act=team-tab][data-k=recruits]');ok(g.has('.agent')&&!g.has('#topcard'),'the Recruit tab opens on the free agents');g.click('[data-act=rec-tab][data-k=top]');
-const rows=()=>[...g.d.querySelectorAll('.tprow')],num=r=>+r.querySelector('.ovr').textContent.replace(/,/g,''),nm=r=>r.querySelector('.pname b').textContent;
-ok(rows().length>=10&&rows().slice(0,10).every((r,i,a)=>!i||num(a[i-1])>=num(r)),'the top ten Fronts, best first');
-ok(/Signing him opens with contracts/.test(rows()[0].textContent),'a computer team\'s player has a padlock');
-g.click('[data-act=top-by][data-k=kd]');ok(rows().slice(0,10).every((r,i,a)=>!i||num(a[i-1])>=num(r)),'sorted by tag ratio');
-g.click('[data-act=top-by][data-k=fame]');ok(rows().slice(0,10).every((r,i,a)=>!i||num(a[i-1])>=num(r)),'sorted by fame');
-g.click('[data-act=top-all]');const S1=g.S(),f=S1.players.filter(p=>p.pref==='F').length;
-ok(rows().length===48+f+(S1.market||[]).filter(p=>p.pref==='F').length,'See all shows every Front: world, yours and free agents');
-ok(g.d.querySelectorAll('.tprow.me').length===f,'yours are marked');
-const fa=(S1.market||[])[0];g.click('[data-act=top-pos][data-k='+fa.pref+']');g.click('[data-act=top-sign][data-id="'+fa.id+'"]');ok(g.d.querySelector('details.agent[open][data-id="'+fa.id+'"]'),'a free agent opens on his offer');
+const rows=()=>[...g.d.querySelectorAll('.tptab tbody tr:not(.tprep)')],heads=[...g.d.querySelectorAll('.tptab thead button')].map(b=>b.dataset.k),col=(r,k)=>r.children[heads.indexOf(k)].textContent,nv=(r,k)=>{const t=col(r,k).replace(/[~,$]/g,'');return /K$/.test(t)?parseFloat(t)*1e3:t==='–'?-1:parseFloat(t)};
+const down=k=>rows().every((r,i,a)=>!i||nv(a[i-1],k)>=nv(r,k));
+ok(heads.join()==='name,team,pos,age,ovr,spd,acc,sta,m,tags,kd,fame,cost','every stat is a column on one page');const S1=g.S();
+ok(rows().length===168+S1.players.length+S1.market.length&&down('ovr'),'everyone is there, best first ('+rows().length+')');
+['kd','fame','tags','spd'].forEach(k=>{g.click('.tptab [data-act=top-by][data-k='+k+']');ok(down(k),'a tap on '+k+' sorts by it')});
+g.click('.tptab [data-act=top-by][data-k=team]');ok(rows().every((r,i,a)=>!i||col(a[i-1],'team').localeCompare(col(r,'team'))<=0),'sorted by team');
+g.click('.tptab [data-act=top-by][data-k=pos]');ok(/^(Front)+(Mid)+(Back)+$/.test(rows().map(r=>col(r,'pos')).join('')),'sorted by spot: Front, Mid, Back');
+g.click('.tptab [data-act=top-by][data-k=pos]');ok(col(rows()[0],'pos')==='Back','a second tap turns it round');
+g.click('[data-act=top-pos][data-k=F]');ok(rows().every(r=>col(r,'pos')==='Front'),'or only the Fronts');g.click('[data-act=top-pos][data-k=""]');
+ok(g.d.querySelectorAll('.tptab tr.me').length===S1.players.length,'yours are marked');
+g.click('.tptab [data-act=top-by][data-k=ovr]');g.click('.tptab [data-act=top-open][data-k=w60]');ok(/Signing him opens with contracts/.test(g.d.querySelector('.tprep').textContent)&&/his skills are a guess/.test(g.d.querySelector('.tprep').textContent)&&/~/.test(col(rows().find(r=>/^~/.test(col(r,'ovr'))),'ovr')),'a rival has a report and a padlock; with no scout his skills are a guess');
+ok(!/NaN|undefined/.test(g.d.querySelector('#view').textContent),'nothing blank in the table');
+const fa=(S1.market||[])[0];g.click('.tptab [data-act=top-open][data-k="'+fa.id+'"]');g.click('[data-act=top-sign][data-id="'+fa.id+'"]');ok(g.d.querySelector('details.agent.pick[data-id="'+fa.id+'"]')&&g.d.querySelectorAll('details.agent:not([open])').length===0,'a free agent opens on his offer, and every card starts open');
+ok(g.d.querySelectorAll('.sdpick.shut').length===3&&/State Cup/.test(g.d.querySelector('#sdesk').textContent),'no scout: his desk is there, locked, and says what opens it');
+// the scout by level
+{const S0=g.S();[1,2,3].forEach(lv=>{const z=JSON.parse(JSON.stringify(S0));z.trophies[2]=1;z.t=Date.now()+lv*9e5;z.hired.scout=z.staff.scout=lv;z.crew={scout:{n:'Dana Field',lv,xp:0}};const h=boot(z);tips(h);h.click('[data-tab=team]');tips(h);h.click('[data-act=team-tab][data-k=recruits]');const D=h.d.querySelector('#sdesk');
+ ok(/Dana Field/.test(D.textContent)&&D.querySelectorAll('.sdpick:not(.shut)').length===lv&&!/NaN|undefined/.test(D.textContent),'a level '+lv+' scout runs the page and has '+lv+' of his three picks');
+ h.click('[data-act=rec-tab][data-k=top]');{const E=h.d.querySelector('#sdesk');ok(E.querySelectorAll('.sdpick:not(.shut)').length===lv&&/to go after/.test(E.textContent)&&!/NaN|undefined/.test(E.textContent),'  and '+lv+' of three rivals to go after')}const tilde=(h.d.querySelector('.tptab').textContent.match(/~/g)||[]).length;ok(lv<3?tilde>168:tilde===0,lv<3?'  his numbers on rivals are marked as guesses':'  and level 3 is exact');if(lv===3){if(h.d.querySelector('[data-act=top-see]')){h.click('[data-act=top-see]');ok(h.d.querySelector('.tprep'),'  his target opens on its report')}}ok(!h.errs.length,'  no page errors '+h.errs.join())})}
 // play the league match
 g.click('[data-tab=events]');tips(g);ok(!/Old [0-3]/.test(g.d.querySelector('#view').textContent)&&/Gravel Gators|Tarp City|Neon Possums|Kneepad Kings/.test(g.d.querySelector('#view').textContent),'the old made-up rivals became the State four');
 g.click('[data-act=lg-enter]');tips(g);

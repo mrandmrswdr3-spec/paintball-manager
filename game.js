@@ -526,6 +526,7 @@
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
     { v: 150, t: 'Rivals are alive', d: 'Computer players learn, age and retire, and rookies take their place. Their teams earn money and buy gear, staff and a complex. One team goes up and one comes down in every league each season. Tap a rival in the standings to see its card.' },
+    { v: 150, t: 'The scout runs Recruit', d: 'Your scout has a desk on the Recruit tab, with names to sign and rivals to go after. Top players is one table with every stat: tap a heading to sort, a name for his report. A better scout sees more.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
     { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
     { v: 147, t: 'Smarter opponents in 3D', d: 'Computer players no longer open every point the same way. They change bunkers, shout to each other, fill an empty side and turn on you when you charge. A little harder in 3D. Sim it is the same.' },
@@ -2163,33 +2164,74 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       <span id="teamend"></span>`;
   }
 
-  /* ---- Top players (12/31): everyone in the world at one spot, ranked. Your players, the free agents and the 168 on computer
-     teams. Ranked inside a spot only: a Front runs at the guns and is tagged more, so his tag ratio is not a Back's. ---- */
-  const TOP_MIN = 5, TOP_N = 10;
-  function topRows(pos) {
-    const mine = S.players.filter(p => p.pref === pos).map(p => ({ p, me: 1, id: p.id, team: S.name, color: S.color, age: ageOf(p), c: car(p), fame: PB.fame(car(p), lg() ? lg().div : 0, p.soc) }));
-    const free = (S.market || []).filter(p => p.pref === pos).map(p => ({ p, fa: 1, id: p.id, team: 'Free agent', color: '#fff', age: ageOf(p), c: car(p), fame: 0 }));
-    const cpu = []; PB.WORLD.forEach(t => t.players.forEach(p => { if (p.pref === pos) { const c = p.car; cpu.push({ p, id: 'w' + p.wid, team: t.name, div: t.div, color: t.color, age: p.age, c, fame: PB.fame(c, t.div, 0) }); } }));
+  /* ---- The scout's desk (12/31): the scout runs the Recruit tab. He has up to three names for you, one for each of his first
+     three levels, and how well he knows a rival's player depends on him too: a record is public, skills are his guess. ---- */
+  const scoutLv = () => S.staff.scout || 0, SCOUT_OFF = [8, 5, 2, 0];
+  // What the scout thinks a rival's skill is. The same guess every time you look; exact from level 3.
+  const scoutSees = (p, k) => { const m = SCOUT_OFF[Math.min(3, scoutLv())]; return p.wid == null || !m ? Math.round(p[k]) : PB.clamp(Math.round(p[k] + (u01('sees:' + (S.gid || '') + ':' + p.name + k) * 2 - 1) * m), 15, 97); };
+  const TOP_MIN = 5;
+  function topRows() {
+    const row = (p, x) => { const c = x.c, sk = ['spd', 'acc', 'sta'].map(k => scoutSees(p, k)); return Object.assign({ p, name: p.name, pos: p.pref, spd: sk[0], acc: sk[1], sta: sk[2], ovr: Math.round((sk[0] + sk[1] + sk[2]) / 3), m: c.m, tags: c.tags, kd: c.m >= TOP_MIN ? ratioOf(c) : -1 }, x); };
+    const mine = S.players.map(p => row(p, { me: 1, id: '' + p.id, team: S.name, color: S.color, age: ageOf(p), c: car(p), fame: PB.fame(car(p), lg() ? lg().div : 0, p.soc), cost: -1 }));
+    const free = (S.market || []).map(p => row(p, { fa: 1, id: '' + p.id, team: 'Free agent', color: '#fff', age: ageOf(p), c: car(p), fame: 0, cost: p.free ? 0 : PB.recruitCost(p) }));
+    const cpu = []; PB.WORLD.forEach(t => t.players.forEach(p => { const fame = PB.fame(p.car, t.div, 0); cpu.push(row(p, { id: 'w' + p.wid, team: t.name, div: t.div, color: t.color, age: p.age, c: p.car, fame, cost: PB.buyout(p, t.div, fame) })); }));
     return mine.concat(free, cpu);
   }
-  function viewTop() {
-    const pos = PB.SLOTS.includes(ui.topPos) ? ui.topPos : 'F', by = ui.topBy || 'ovr', rk = r => r.c.m >= TOP_MIN;
-    const val = { ovr: r => PB.ovr(r.p), kd: r => rk(r) ? ratioOf(r.c) : -1, fame: r => r.fame }[by], txt = r => by === 'kd' ? (rk(r) ? val(r).toFixed(2) : '–') : by === 'fame' ? val(r).toLocaleString('en-US') : val(r);
-    const all = topRows(pos).sort((a, b) => val(b) - val(a) || PB.ovr(b.p) - PB.ovr(a.p)), open = !!ui.topAll;
-    const pick = (act, cur, list) => `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${list.map(([v, l]) => `<button data-act="${act}" data-k="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
-    const stat = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
-    const end = r => r.me ? `<button class="btn small" data-act="open-player" data-id="${r.id}">His card</button>` : r.fa ? `<button class="btn small go" data-act="top-sign" data-id="${r.id}">See his offer</button>` : `<button class="btn small ghost" data-act="club" data-go="1" data-k="${r.p.team}" style="justify-self:start">His team</button><span class="muted">🔒 Signing him opens with contracts.</span>`;
-    const row = (r, i) => `<details class="agent tprow${r.me ? ' me' : ''}"><summary><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span><span class="pname"><b>${esc(r.p.name)}</b><small>${esc(r.team)}${r.div != null ? ' · ' + DIV_NAME[r.div] : ''} · age ${r.age}</small></span><span class="ovr">${txt(r)}</span></summary>
-      <div class="tpstats">${stat('Speed', Math.round(r.p.spd)) + stat('Accuracy', Math.round(r.p.acc)) + stat('Stamina', Math.round(r.p.sta)) + stat('Fame', r.fame.toLocaleString('en-US')) + stat('Matches', r.c.m) + stat('Wins', r.c.w) + stat('Tags', r.c.tags) + stat('Tag ratio', r.c.m ? ratioOf(r.c).toFixed(2) : '–')}</div>${end(r)}</details>`;
-    const shown = all.map((r, i) => open || i < TOP_N || r.me ? row(r, i) : '').join('');
-    const say = { ovr: 'Skill, without gear.', kd: `Tags for each time tagged out. ${TOP_MIN} matches to be ranked.`, fame: 'Tags, wins and titles. Worth more in a higher division.' }[by];
-    return `${clubCard()}<div class="card" id="topcard">${pick('top-pos', pos, PB.SLOTS.map(k => [k, PB.SLOT_NAME[k]]))}${pick('top-by', by, [['ovr', 'Rating'], ['kd', 'Tag ratio'], ['fame', 'Fame']])}
-      <div class="muted">${say}</div>${shown}<button class="btn small ghost" data-act="top-all" style="align-self:flex-start">${open ? 'Top ' + TOP_N : 'See all ' + all.length}</button></div>`;
+  const TCOL = [['name', 'Player'], ['team', 'Team'], ['pos', 'Spot'], ['age', 'Age'], ['ovr', 'Rating'], ['spd', 'Speed'], ['acc', 'Acc'], ['sta', 'Stam'], ['m', 'Matches'], ['tags', 'Tags'], ['kd', 'Ratio'], ['fame', 'Fame'], ['cost', 'Price']];
+  const about = v => v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
+  // The report under a row: public record for anyone, then what this scout has worked out.
+  function topReport(r) {
+    const p = r.p, c = r.c, lv = scoutLv(), who = lv ? esc(first((crewOf('scout') || { n: 'Your scout' }).n)) : '', star = ['spd', 'acc', 'sta'].sort((a, b) => p[b] - p[a])[0];
+    const rec = `${c.m} matches · ${c.w} won · ${c.tags} tags · tagged out ${c.outs}${c.tw ? ' · ' + c.tw + ' title' + (c.tw === 1 ? '' : 's') : ''}`;
+    if (r.me) return `<div>${rec}</div><button class="btn small" data-act="open-player" data-id="${p.id}">His card</button>`;
+    if (r.fa) return `<div>${esc(scoutSays(p))}</div><button class="btn small go" data-act="top-sign" data-id="${p.id}">See his offer</button>`;
+    const same = S.players.filter(q => q.pref === p.pref).sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], reach = Math.round(Math.max(PB.ovr(p), Math.min(96, PB.clubLevel(PB.WORLD[p.team]) + p.tal)));
+    const say = [lv ? 'Best at ' + STAT_LONG[star] + '.' : '', lv >= 2 ? (p.age >= PB.AGE.fade ? 'Past his best. He loses a little every year.' : reach > PB.ovr(p) + 1 ? 'Still climbing.' + (lv >= 3 ? ' He could reach ' + reach + ' where he is.' : '') : 'About as good as he gets there.') : '',
+      lv && same ? (r.ovr > PB.ovr(same) + 1 ? `Better than ${first(same.name)}, your best ${PB.SLOT_NAME[p.pref]}.` : `No better than ${first(same.name)}.`) : ''].filter(Boolean).join(' ');
+    return `<div>${rec}</div><div>${lv ? `<b>${who}:</b> ${esc(say)}` : '<span class="muted">No scout, so his skills are a guess.</span>'}</div><div class="tpbtns"><button class="btn small ghost" data-act="club" data-go="1" data-k="${p.team}">His team</button><span class="muted">🔒 Signing him opens with contracts.</span></div>`;
   }
-  // Recruit (12/31): everything about finding players. Free agents to sign today, and who is out there. Contract offers come here later.
+  function viewTop() {
+    const f = ['F', 'M', 'B'].includes(ui.topPos) ? ui.topPos : '', k = ui.topBy || 'ovr', up = ui.topUp == null ? 0 : ui.topUp, txt = ['name', 'team', 'pos'].includes(k), ord = { F: 0, M: 1, B: 2 };
+    const cmp = (a, b) => (k === 'pos' ? ord[a.pos] - ord[b.pos] : txt ? a[k].localeCompare(b[k]) : a[k] - b[k]) * (up ? 1 : -1) || b.ovr - a.ovr;
+    const all = topRows(), L = all.filter(r => !f || r.pos === f).sort(cmp), best = {}; ['ovr', 'spd', 'acc', 'sta', 'tags', 'kd', 'fame'].forEach(c => { best[c] = Math.max(...L.map(r => r[c])); });
+    const g = r => r.p.wid != null && scoutLv() < 3 ? '~' : '', num = (r, c, t) => `<td class="${c === k ? 'by' : ''}${r[c] === best[c] ? ' top' : ''}">${t}</td>`;
+    const row = (r, i) => `<tr class="${r.me ? 'me' : ''}${ui.topOpen === r.id ? ' open' : ''}"><th scope="row"><button data-act="top-open" data-k="${r.id}" aria-expanded="${ui.topOpen === r.id}"><span class="lbrank">${i + 1}</span><b>${esc(r.name)}</b></button></th><td class="tpteam${k === 'team' ? ' by' : ''}"><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span>${esc(r.team)}</td><td class="${k === 'pos' ? 'by' : ''}">${PB.SLOT_NAME[r.pos]}</td><td class="${k === 'age' ? 'by' : ''}">${r.age}</td>${['ovr', 'spd', 'acc', 'sta'].map(c => num(r, c, g(r) + r[c])).join('')}<td class="${k === 'm' ? 'by' : ''}">${r.m}</td>${num(r, 'tags', r.tags)}${num(r, 'kd', r.kd < 0 ? '–' : r.kd.toFixed(2))}${num(r, 'fame', r.fame.toLocaleString('en-US'))}<td class="${k === 'cost' ? 'by' : ''}">${r.cost < 0 ? 'Yours' : r.cost === 0 ? 'Free' : r.fa || scoutLv() >= 3 ? moneyK(r.cost) : '~' + moneyK(about(r.cost))}</td></tr>${ui.topOpen === r.id ? `<tr class="tprep"><td colspan="${TCOL.length}"><div>${topReport(r)}</div></td></tr>` : ''}`;
+    return `${clubCard()}<div class="card" id="topcard"><div class="row tphead"><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['', 'Everyone'], ['F', 'Fronts'], ['M', 'Mids'], ['B', 'Backs']].map(([v, l]) => `<button data-act="top-pos" data-k="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div><span class="muted">${L.length} players. Tap a heading to sort, a name for his report.</span></div>
+      <div class="tpwrap" tabindex="0" role="region" aria-label="Top players"><table class="tptab"><thead><tr>${TCOL.map(([c, l], i) => `<${i ? 'td' : 'th scope="col"'}><button data-act="top-by" data-k="${c}" aria-pressed="${c === k}">${l}${c === k ? (up ? ' ▴' : ' ▾') : ''}</button></${i ? 'td' : 'th'}>`).join('')}</tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>
+      <div class="muted">${scoutLv() < 3 ? '~ is a guess. A better scout gets closer, and a level 3 scout is exact. ' : ''}Ratio is tags for each time tagged out, after ${TOP_MIN} matches.</div></div>`;
+  }
+  // Draw the page again without losing his place in the table.
+  const topDraw = down => { const a = $('.tpwrap'), x = a ? a.scrollLeft : 0, y = a ? a.scrollTop : 0; render(); const b = $('.tpwrap'); if (b) { b.scrollLeft = x; if (down) b.scrollTop = y; } };
+  // The names he puts in front of you: who fills your weakest spot today, who will grow the most, and who to go after.
+  function scoutPicks() {
+    const lv = scoutLv(), roles = PB.rolesFor(3), st = S.lineup.map((id, i) => ({ p: byId(id), r: roles[i] })).filter(x => x.p).sort((a, b) => PB.ovr(a.p) - PB.ovr(b.p))[0]; if (!st) return [];
+    const M = S.market || [], spot = PB.SLOT_NAME[st.r], base = PB.ovr(st.p), price = p => p.free ? 'free' : money(PB.recruitCost(p));
+    const a = M.filter(p => PB.ovr(p) > base).sort((x, y) => (y.pref === st.r) - (x.pref === st.r) || PB.ovr(y) - PB.ovr(x))[0];
+    const top = p => Math.max(...['spd', 'acc', 'sta'].map(k => capOf(p, k) || p[k])), b = M.filter(p => p !== a && ageOf(p) <= PB.AGE.fast).sort((x, y) => top(y) - top(x))[0];
+    const c = M.filter(p => p !== a && p !== b && !p.free).sort((x, y) => PB.ovr(y) ** 2 / PB.recruitCost(y) - PB.ovr(x) ** 2 / PB.recruitCost(x))[0];
+    const shut = L => L.map(x => Object.assign(x, { shut: lv < x.lv }));
+    if (ui.recTab !== 'top') return shut([{ n: 'Sign today', lv: 1, p: a, v: a && PB.ovr(a), why: a ? `${first(st.p.name)} is your weakest starter at ${base}. ${first(a.name)} costs ${price(a)}.` : 'Nobody here today beats your starters. Save the money.', act: 'top-sign' },
+      { n: 'One to grow', lv: 2, p: b, v: b && PB.ovr(b), why: b ? `Only ${ageOf(b)}, and one skill can reach ${top(b)}.` : 'No young talent today.', act: 'top-sign' },
+      { n: 'Best value', lv: 3, p: c, v: c && PB.ovr(c), why: c ? `The most player for the money, at ${price(c)}.` : 'Nothing worth the money today.', act: 'top-sign' }]);
+    // Rivals in his own league, one for each spot, the weakest spot first. A better scout has more of them.
+    const d = lg() ? lg().div : PB.clamp(S.unlocked, 0, 5), pool = [].concat(...PB.worldDiv(d).map(c2 => c2.players)), mineAt = s => Math.max(0, ...S.players.filter(p => p.pref === s).map(PB.ovr));
+    return shut(PB.SLOTS.slice().sort((x, y) => (y === st.r) - (x === st.r) || mineAt(x) - mineAt(y)).map((s, n) => {
+      const t = pool.filter(p => p.pref === s && p.age < PB.AGE.fade && PB.ovr(p) > mineAt(s)).sort((x, y) => PB.ovr(y) / Math.sqrt(y.age) - PB.ovr(x) / Math.sqrt(x.age))[0], see = t && Math.round((scoutSees(t, 'spd') + scoutSees(t, 'acc') + scoutSees(t, 'sta')) / 3), cost = t && PB.buyout(t, d, PB.fame(t.car, d, 0));
+      return { n: PB.SLOT_NAME[s] + ' to go after', lv: n + 1, p: t, v: (lv < 3 ? '~' : '') + see, why: t ? `${PB.WORLD[t.team].name}. ${lv < 3 ? 'About ' + money(about(cost)) : money(cost)} to buy him out, once contracts open.` : `Nobody in your league beats your best ${PB.SLOT_NAME[s]}.`, act: 'top-see' }; }));
+  }
+  const SCOUT_PIC = '<svg viewBox="0 0 120 120" role="img" aria-label="Your scout, looking through binoculars"><rect width="120" height="120" fill="#f2b705"/><path d="M0 84Q30 70 60 80T120 74V120H0Z" fill="#2f6b4a" stroke="#14171a" stroke-width="3"/><path d="M22 120Q24 88 60 86Q96 88 98 120Z" fill="#2b4a6b" stroke="#14171a" stroke-width="4"/><path d="M50 74h20v16q-10 8-20 0z" fill="#d29c6c" stroke="#14171a" stroke-width="3"/><path d="M38 44Q38 80 60 82Q82 80 82 44Z" fill="#d29c6c" stroke="#14171a" stroke-width="4"/><path d="M36 40Q38 16 60 16Q82 16 84 40Z" fill="#f4efe2" stroke="#14171a" stroke-width="4"/><path d="M24 42Q60 30 96 42Q92 50 60 47Q28 50 24 42Z" fill="#f4efe2" stroke="#14171a" stroke-width="4"/><path d="M38 36Q60 29 82 36" fill="none" stroke="#c2372a" stroke-width="6"/><rect x="32" y="50" width="25" height="19" rx="6" fill="#14171a"/><rect x="63" y="50" width="25" height="19" rx="6" fill="#14171a"/><rect x="55" y="54" width="10" height="8" fill="#14171a"/><circle cx="44" cy="59" r="6" fill="#a9d6ee"/><circle cx="76" cy="59" r="6" fill="#a9d6ee"/><path d="M52 76q8 4 16 0" fill="none" stroke="#14171a" stroke-width="3" stroke-linecap="round"/><path d="M26 108Q16 84 36 68M94 108Q104 84 84 68" fill="none" stroke="#14171a" stroke-width="15" stroke-linecap="round"/><path d="M26 108Q16 84 36 68M94 108Q104 84 84 68" fill="none" stroke="#2b4a6b" stroke-width="9" stroke-linecap="round"/></svg>';
+  function scoutDesk() {
+    const lv = scoutLv(), c = crewOf('scout'), open = staffOpen(), P = scoutPicks(), need = P.length;
+    const head = lv && c ? `<div class="eyebrow">${PB.staffTitle('scout', hired('scout'))} · level ${hired('scout')}</div><h2>${esc(c.n)}</h2>` : `<div class="eyebrow">Scout's desk</div><h2>${open ? 'This seat is empty' : '🔒 No scout yet'}</h2>`;
+    const sub = !open ? 'Win the State Cup to hire staff.' : !lv ? 'A scout brings you names and tells you who is worth it.' : P[0] && P[0].p ? (ui.recTab === 'top' ? 'If we could sign anyone in our league, start here.' : 'I have a name for you.') : 'Quiet day. Nobody I would rush to sign.';
+    const btn = !open ? '' : `<button class="btn small ${lv ? '' : 'go'}" data-act="team-tab" data-k="staff">${lv ? 'Send on a course' : 'Hire a scout'}</button>`;
+    return `<section class="sdesk${P.some(x => !x.shut) ? '' : ' slim'}" id="sdesk"><div class="sdtop"><div class="sdpic${lv ? '' : ' off'}">${SCOUT_PIC}</div><div class="sdsay">${head}<p>${sub}</p>${btn}</div></div>
+      ${need ? `<div class="sdpicks">${P.map(x => x.shut ? `<div class="sdpick shut"><span class="eyebrow">${x.n}</span><b>🔒 Level ${x.lv} scout</b></div>` : `<div class="sdpick"><span class="eyebrow">${x.n}</span>${x.p ? `<div class="row"><b>${esc(x.p.name)}</b><span class="ovr">${x.v}</span></div><small>${PB.SLOT_NAME[x.p.pref]} · age ${x.p.wid != null ? x.p.age : ageOf(x.p)}</small>` : ''}<p>${esc(x.why)}</p>${x.p ? `<button class="btn small ${x.act === 'top-sign' ? 'go' : ''}" data-act="${x.act}" data-id="${x.p.wid != null ? x.p.wid : x.p.id}">${x.act === 'top-sign' ? 'See his offer' : 'Read the report'}</button>` : ''}</div>`).join('')}</div>` : ''}</section>`;
+  }
+  // Recruit (12/31): everything about finding players, run by the scout. Contract offers come here later.
   function viewRecruit() {
     const k = ui.recTab === 'top' ? 'top' : 'free';
-    return `<div class="seg recseg" style="grid-template-columns:1fr 1fr">${[['free', 'Free agents'], ['top', 'Top players']].map(([v, l]) => `<button data-act="rec-tab" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>${k === 'top' ? viewTop() : `<div id="recruits">${shopPlayers()}</div>`}`;
+    return `<div class="recpage"><div class="seg recseg" style="grid-template-columns:1fr 1fr">${[['free', 'Free agents'], ['top', 'Top players']].map(([v, l]) => `<button data-act="rec-tab" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>${scoutDesk()}${k === 'top' ? viewTop() : `<div id="recruits">${shopPlayers()}</div>`}</div>`;
   }
   const topBtn = () => '<button class="btn ghost wide" data-act="top-go">🏅 Top players in the world</button>';
   // Everything about one player on one screen.
@@ -2798,15 +2840,15 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }
   function shopPlayers() {
     const full = S.players.length >= PB.MAX_ROSTER, sc = S.staff.scout || 0;
-    // Slim rows at the bottom (12/28): a face, a rating, his best spot. Tap one for the whole card.
+    // Every card starts open (his call 12/31).
     const market = S.market.map(p => {
       const cost = p.free ? 0 : PB.recruitCost(p);
       const act = full && ui.swap === p.id ? swapPick(p, cost) : full ? `<button class="btn wide" data-act="swap-open" data-id="${p.id}" ${S.cash < cost ? 'disabled' : ''}>Pick who makes room${cost ? ' · ' + money(cost) : ''}</button>` : `<button class="btn wide" data-act="sign" data-id="${p.id}" ${S.cash < cost ? 'disabled' : ''}>${p.free ? 'Sign · free' : 'Sign · ' + money(cost)}</button>`;
-      return `<details class="agent"${ui.agent === p.id ? ' open' : ''} data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : `<span class="tag line">${PB.SLOT_NAME[p.pref]} · age ${ageOf(p)}</span>`}<span class="ovr">${PB.ovr(p)}</span></summary>
+      return `<details class="agent${ui.agent === p.id ? ' pick' : ''}" open data-id="${p.id}"><summary>${moodFace(p, 24)}<span class="pname">${esc(p.name)}</span>${p.free ? '<span class="tag gold">Helper · free</span>' : `<span class="tag line">${PB.SLOT_NAME[p.pref]} · age ${ageOf(p)}</span>`}<span class="ovr">${PB.ovr(p)}</span></summary>
         <div>${ageTag(p)} ${jobTag(p)}</div>${recruitRows(p)}
         ${act}</details>`;
     });
-    const scout = sc >= 3 ? '' : !staffOpen() ? '<span>🔒 A scout finds more. Win the State Cup to hire staff.</span>' : `<span>${sc ? 'A better scout finds more, up to six.' : 'A scout finds more, and tells you their limits and what they want.'}</span><button class="btn small" data-act="team-tab" data-k="staff">${sc ? 'Staff' : 'Hire a scout'}</button>`;
+    const scout = sc >= 3 ? '' : !staffOpen() ? '<span>A scout finds more.</span>' : `<span>${sc ? 'A better scout finds more, up to six.' : 'Hire a scout: he finds more, and tells you their limits and what they want.'}</span>`;
     return `<h2>Free agents${info('agents')}</h2><div class="card soft agnote"><div class="row"><b>New players every day</b><span class="tag ${full ? 'out' : 'line'}">Roster ${S.players.length} of ${PB.MAX_ROSTER}</span></div>${scout ? `<div class="row">${scout}</div>` : ''}</div>${market.length ? market.join('') : '<p class="muted" style="margin:0">Everyone has been signed. New players come tomorrow.</p>'}`;
   }
 
@@ -4177,8 +4219,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'club': { const k = +d.k, shut = ui.club === k && !d.go; ui.club = shut ? null : k; render(); if (!shut) intoView($('#clubcard'), 'center'); return; }
       case 'rec-tab': ui.recTab = d.k; render(); return;
       case 'top-pos': ui.topPos = d.k; render(); return;
-      case 'top-by': ui.topBy = d.k; render(); return;
-      case 'top-all': ui.topAll = !ui.topAll; render(); return;
+      case 'top-by': { const same = (ui.topBy || 'ovr') === d.k; ui.topUp = same ? (ui.topUp ? 0 : 1) : ['name', 'team', 'pos'].includes(d.k) ? 1 : 0; ui.topBy = d.k; topDraw(0); return; }      // a second tap turns it round
+      case 'top-open': ui.topOpen = ui.topOpen === d.k ? '' : d.k; topDraw(1); return;
+      case 'top-see': ui.recTab = 'top'; ui.topPos = ''; ui.topOpen = 'w' + d.id; render(); intoView($('.tptab tr.open'), 'center'); return;
       case 'top-sign': ui.recTab = 'free'; ui.agent = +d.id; render(); intoView(document.querySelector('details.agent[data-id="' + d.id + '"]'), 'center'); return;
       case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; ui.marker = 0; ui.giveMk = 0; if (+d.mk && S.markers.some(x => x.id === +d.mk)) { ui.bayMk = +d.mk; if (ui.baySeg === 'new' || wearing()) ui.baySeg = ''; } else if (d.mk === '0') ui.baySeg = 'new'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'p-pickmk': ui.pickMk = !ui.pickMk; ui.slotPick = ''; break;

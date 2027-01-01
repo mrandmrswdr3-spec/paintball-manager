@@ -1768,6 +1768,11 @@
   PB.FAME = { win: 2, title: 20, div: [1, 1.3, 1.7, 2.2, 3, 4] };
   PB.fame = (c, div, soc) => Math.round(((c.tags || 0) + PB.FAME.win * (c.w || 0) + PB.FAME.title * (c.tw || 0)) * PB.FAME.div[clamp(div | 0, 0, 5)] + Math.sqrt(soc || 0));
 
+  /* What it takes to buy a player out of his club (first draft, 12/31): at least twice what he would cost as a free agent, and
+     in a higher division near what its big tournament pays. Fame adds to it, age takes away. Nothing charges this yet. */
+  PB.buyout = (p, div, fame) => { const v = PB.TIERS[div].prize * Math.pow(PB.ovr(p) / PB.TIERS[div].rating, 4) * (p.age > 28 ? Math.max(0.3, 1 - 0.09 * (p.age - 28)) : 1.15);
+    return Math.round(Math.max(2 * PB.recruitCost(p), v) * (1 + Math.min(1, (fame || 0) / 4000)) / 50) * 50; };
+
   root.PB = PB;
   if (typeof module !== 'undefined' && module.exports) module.exports = PB;
 })(typeof window !== 'undefined' ? window : globalThis);
