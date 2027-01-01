@@ -25,7 +25,7 @@ async def main():
                     for s in ['ob-skip','ob-pick','tour-skip','tip-ok','toast-ok','pop-ok','news-ok']:
                         e=await pg.query_selector('[data-act=%s]'%s)
                         if e and await e.is_visible(): await e.click()
-                await pg.evaluate("""K=>{const S=JSON.parse(localStorage.getItem(K));S.wins=26;S.losses=13;S.trophies=[1,1,0,0,0,0];S.unlocked=2;S.you={c:{m:14,w:11,pts:33,tags:48,outs:17},p:{m:5,w:3,pts:13,tags:16,outs:7}};S.best={tg:463,call:512};S.openSeen=3;S.moodSeen=1;S.seen={daylog:1,team:1,shop:1,staff:1,mood:1,events:1};localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('paintball-manager-news','999');
+                await pg.evaluate("""K=>{const S=JSON.parse(localStorage.getItem(K));S.wins=26;S.losses=13;S.trophies=[3,2,1,1,0,0];S.steps={town:1,tri:1,gate:1};S.unlocked=2;S.you={c:{m:14,w:11,pts:33,tags:48,outs:17},p:{m:5,w:3,pts:13,tags:16,outs:7}};S.best={tg:925,beat:1386};S.openSeen=3;S.moodSeen=1;S.seen={daylog:1,team:1,shop:1,staff:1,mood:1,events:1};localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('paintball-manager-news','999');
                   localStorage.setItem('paintball-manager-account',JSON.stringify({at:'x',rt:'y',exp:Date.now()+9e6,id:'me',name:'Me'}))}""",K)
                 await pg.reload(); await pg.wait_for_timeout(900)
                 for _ in range(4):
@@ -34,8 +34,10 @@ async def main():
                         if e and await e.is_visible(): await e.click()
                 await pg.click('[data-tab=hq]')
                 await pg.evaluate("document.querySelector('[data-act=rank][data-k=world]').click()"); await pg.wait_for_timeout(400)
-                await pg.evaluate("document.querySelector('[data-act=rank][data-k=you]').click()"); await pg.wait_for_timeout(200)
-                await (await pg.query_selector('#rankcard')).screenshot(path='/home/claude/game3d/you-%s.png'%nm)
+                await pg.evaluate("document.querySelector('[data-act=rank][data-k=world]').click()"); await pg.wait_for_timeout(300)
+                await pg.evaluate("document.querySelector('[data-act=board-by][data-k=kdr]').click()"); await pg.evaluate("document.querySelector('.lbrow.me .lbopen').click()"); await pg.wait_for_timeout(200)
+                await pg.evaluate("document.querySelector('#rankcard').scrollIntoView({block:'center'})"); await pg.screenshot(path='/home/claude/game3d/hq-%s.png'%nm)
+                await pg.evaluate("document.querySelector('.lbmore [data-act=room]').click()"); await pg.wait_for_timeout(900); await pg.screenshot(path='/home/claude/game3d/wall-%s.png'%nm)
                 print('errors',errs); await cx.close()
             await b.close()
     finally: srv.terminate()
