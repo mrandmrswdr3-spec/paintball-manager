@@ -353,15 +353,19 @@
   const yours = () => people().find(x => x.me) || (() => { const c = you('c'), p = you('p'), all = YOU0(); YK.forEach(k => { all[k] = c[k] + p[k]; }); return { me: 1, c, p, all }; })();
   const kdr = x => x.pts ? ratioOf(x).toFixed(2) : '–';
   /* Your wall (1/1/27, his idea): your own 3D record hangs in the trophy room, above the case. Everything at once, nothing to tap. */
+  // Your place, best first: [place, how many, the one just ahead], or null while you are not ranked.
+  const placeIn = (L, val) => { const R = L.filter(x => val(x) >= 0).sort((a, b) => val(b) - val(a)), at = R.findIndex(x => x.me); return at < 0 ? null : [at + 1, R.length, R[at - 1] || null]; };
+  const kdIn = k => x => x[k].pts >= PP_MIN ? ratioOf(x[k]) : -1;
+  // Rank first, score second (1/1/27, his words: "your rank, your score"). The place is the big thing in every frame.
   function youWall() {
-    const A = window.PBAuth; if (A && A.enabled && A.user() && !board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
-    const y = yours(), a = y.all, L = people().filter(x => x.all.pts >= PP_MIN).sort((p, q) => ratioOf(q.all) - ratioOf(p.all)), at = L.findIndex(x => x.me), b = S.best || {};
-    const rank = at >= 0 && L.length > 1 ? `${nth(at + 1)} of ${L.length} people` : a.pts < PP_MIN ? `${PP_MIN - a.pts} more point${PP_MIN - a.pts === 1 ? '' : 's'} to be ranked` : 'tags for each time out';
-    const side = (n, x, none) => `<div class="frame"><small>${n}</small><b>${kdr(x)}</b><span>${x.pts ? `${x.tags} tags · ${x.outs} out<br>${x.w}–${x.m - x.w} record` : none}</span></div>`;
-    return `<section class="youwall c${caseOf(cupsWon())}" id="youwall" aria-label="Your own record">
-      <div class="frame big"><small>Your KDR</small><b>${kdr(a)}</b><span>${a.pts ? rank : 'Play a match in 3D. Your record hangs here.'}</span></div>
-      ${side('Vs computer', y.c, 'No 3D matches yet')}${side('Vs people', y.p, 'No live matches yet')}
-      <div class="frame"><small>Mini-games</small>${['tg', 'call', 'beat'].map(k => `<div><span>${PRAC[k].b}</span><b>${b[k] || '–'}</b></div>`).join('')}</div></section>`;
+    const A = window.PBAuth, u = A && A.enabled && A.user(); if (u && !board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
+    const y = yours(), L = people(), b = S.best || {}, gm = {};
+    board.rows.forEach(r => { const g = gm[r.user_id] || (gm[r.user_id] = { me: u && r.user_id === u.id }); ['tg', 'call', 'beat'].forEach(k => { g[k] = Math.max(g[k] || 0, g.me && (+r.slot || 1) === PBStore.slot ? b[k] || 0 : r['g_' + k] || 0); }); });
+    const big = (p, x) => p ? `<b>${nth(p[0])}</b><em>of ${p[1]}</em>` : `<b class="none">${!x.pts ? 'Not played' : !u ? 'Sign in' : 'Not ranked'}</b><em>${!x.pts ? '' : !u ? 'to get your rank' : x.pts < PP_MIN ? `${PP_MIN - x.pts} more point${PP_MIN - x.pts === 1 ? '' : 's'} to go` : 'yet'}</em>`;
+    const frame = (n, k, cls) => { const x = y[k], p = placeIn(L, kdIn(k)), up = cls && p && p[2]; return `<div class="frame${cls}${p && p[0] === 1 ? ' first' : ''}"><small>${n}</small>${big(p, x)}${x.pts ? `<span class="kline">KDR ${kdr(x)}</span>` : ''}${up ? `<span>Next to beat: ${esc(up.name)}, ${kdr(up[k])}</span>` : cls && p && p[1] > 1 ? '<span>Nobody is ahead of you</span>' : cls && !x.pts ? '<span>Play a match in 3D to get on the wall.</span>' : ''}</div>`; };
+    const game = k => { const p = b[k] ? placeIn(Object.values(gm), g => g[k] || -1) : null; return `<div class="${p && p[0] === 1 ? 'first' : ''}"><span>${PRAC[k].b}</span><b>${p ? nth(p[0]) : '–'}</b><i>${b[k] || 'Not played'}</i></div>`; };
+    return `<section class="youwall c${caseOf(cupsWon())}" id="youwall" aria-label="Your rank">${frame('Your rank', 'all', ' big')}${frame('Vs computer', 'c', '')}${frame('Vs people', 'p', '')}
+      <div class="frame games"><small>Mini-games</small>${['tg', 'call', 'beat'].map(game).join('')}</div></section>`;
   }
   function rankCard() {
     if (!ui.rankTab) { try { ui.rankTab = localStorage.getItem('paintball-manager-rank') || 'league'; } catch (e) { ui.rankTab = 'league'; } }   // it opens on the one he last looked at
@@ -612,6 +616,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 171, t: 'Your rank comes first', d: 'The trophy room wall leads with your rank now: overall, against the computer, against people and in each mini-game. Your score is right under it.' },
     { v: 170, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
     { v: 169, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
     { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
@@ -1709,7 +1714,7 @@
   // HQ: a lit shelf in the space beside the day. A tap walks into the room.
   function hqShelf() {
     const won = cupsWon(), k = caseOf(won), max = deskOn ? 9 : 5, show = won.slice(-max);
-    return `<button class="hqshelf" data-act="room" data-k="trophy" aria-label="Open the trophy room, ${won.length} of ${CUPS.length} won" style="background-image:url(img/shelf-${k}.jpg)">${show.length ? show.map(c => cupPic(c, `height:${Math.min(86, c[2] * 80).toFixed(1)}%`)).join('') : '<em>Your first trophy goes here</em>'}<i>Trophies ${won.length}/${CUPS.length}${yours().all.pts ? ' · KDR ' + kdr(yours().all) : ''} ›</i></button>`;
+    return `<button class="hqshelf" data-act="room" data-k="trophy" aria-label="Open the trophy room, ${won.length} of ${CUPS.length} won" style="background-image:url(img/shelf-${k}.jpg)">${show.length ? show.map(c => cupPic(c, `height:${Math.min(86, c[2] * 80).toFixed(1)}%`)).join('') : '<em>Your first trophy goes here</em>'}<i>Trophies ${won.length}/${CUPS.length}${(p => p ? ' · Ranked ' + nth(p[0]) + ' of ' + p[1] : yours().all.pts ? ' · KDR ' + kdr(yours().all) : '')(placeIn(people(), kdIn('all')))} ›</i></button>`;
   }
   // The day he wins a new one: it drops onto its place, once, the next time he is at HQ. Never between rounds.
   function newCupCard() {
