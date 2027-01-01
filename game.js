@@ -128,7 +128,7 @@
       cloud.timer = 0;
       if (!S) return;
       cloud.writing = true; cloud.dirty = false;
-      try { await cloud.remote.write(JSON.stringify(S), { t: S.t, gid: S.gid, board: boardRow(), scores: scoreRow() }); cloud.failed = false; }
+      try { await cloud.remote.write(JSON.stringify(S), { t: S.t, gid: S.gid, board: boardRow(), scores: scoreRow(), squad: squadRow() }); cloud.failed = false; }
       catch (e) { cloud.failed = true; }
       cloud.writing = false;
       if (cloud.dirty) cloudPush();
@@ -236,8 +236,20 @@
   }
   // Best run in each mini-game, 100 points a level, so a coach's bonus or a better squad does not change it.
   const scoreRow = () => { const b = S.best || {}; return { g_tg: b.tg || null, g_call: b.call || null, g_beat: b.beat || null }; };
+  /* Your players, as other people see them in Top players (12/31). A row: name, spot, age, Speed, Accuracy, Stamina, matches,
+     wins, points, tags, tagged out, titles, fame. Nothing is sent until the note that says names are public has been read. */
+  const SQ_NEWS = 151, squadOk = () => { try { return +(localStorage.getItem('paintball-manager-news') || 0) >= SQ_NEWS; } catch (e) { return false; } };
+  const squadRow = () => S.ob || !squadOk() ? null : S.players.slice(0, 12).map(p => { const c = car(p); return [nameBad(p.name) ? 'Player' : String(p.name).slice(0, 18), p.pref, ageOf(p), Math.round(p.spd), Math.round(p.acc), Math.round(p.sta), c.m, c.w, c.pts, c.tags, c.outs, c.tw, PB.fame(c, lg() ? lg().div : 0, p.soc)]; });
+  // What comes back was written by someone else's device, so every piece of it is checked and bad names are covered up again here.
+  function squadRead(rows) {
+    const out = [], n = (v, hi) => { v = Math.round(+v); return v >= 0 ? Math.min(v, hi) : 0; };
+    (Array.isArray(rows) ? rows : []).forEach(r => { if (!r || !Array.isArray(r.squad)) return; const team = nameBad(r.name) ? 'Team' : String(r.name || 'Team').slice(0, 24);
+      r.squad.slice(0, 12).forEach((q, i) => { if (!Array.isArray(q) || !PB.SLOTS.includes(q[1])) return; const nm = String(q[0] || 'Player').slice(0, 18);
+        out.push({ uid: r.user_id, slot: +r.slot || 1, i, team, color: r.color, p: { name: nameBad(nm) ? 'Player' : nm, pref: q[1], age: PB.clamp(n(q[2], 40), 18, 40), spd: n(q[3], 120), acc: n(q[4], 120), sta: n(q[5], 120), car: { m: n(q[6], 1e5), w: n(q[7], 1e5), pts: n(q[8], 1e6), tags: n(q[9], 1e6), outs: n(q[10], 1e6), tw: n(q[11], 1e4) } }, fame: n(q[12], 1e7) }); }); });
+    return out;
+  }
   const BOARD_MIN = 10;      // matches before a win % is ranked, so 1 win and no losses is not first in the world
-  const board = { scores: '', state: '', rows: [], cpu: true };
+  const board = { people: [], squads: '', scores: '', state: '', rows: [], cpu: true };
   try { board.cpu = localStorage.getItem('paintball-manager-cpu') !== '0'; } catch (e) { /* on */ }
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
   const CPU = () => PB.WORLD.map(t => ({ cpu: true, user_id: 'cpu' + t.i, world: t.i, name: t.name, tier: t.best, titles: t.titles, wins: t.W, losses: t.L, rating: PB.worldTeam(t.i, 3).rating, color: t.color }));
@@ -245,9 +257,10 @@
     const A = window.PBAuth; if (!A || !A.user()) return;
     board.state = 'loading'; render();
     try {
+      const sq = A.squads().then(x => { board.people = squadRead(x); board.squads = 'ok'; }, e => { board.squads = e && e.status === 400 ? 'off' : 'err'; });      // 400: no squad column yet
       const got = await Promise.all([A.board(), A.scores().then(x => { board.scores = 'ok'; return x; }, e => { board.scores = e && e.status === 400 ? 'off' : 'err'; return []; })]);      // 400: the server has no score columns yet
       const at = {}; got[1].forEach(r => { at[r.user_id + ':' + r.slot] = r; });
-      board.rows = got[0].map(r => Object.assign({}, r, at[r.user_id + ':' + r.slot])); board.state = 'ok';
+      board.rows = got[0].map(r => Object.assign({}, r, at[r.user_id + ':' + r.slot])); board.state = 'ok'; await sq;
     } catch (e) { board.state = 'err'; }
     render();
   }
@@ -525,6 +538,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 151, t: 'See real players\' teams', d: 'Top players on the Recruit tab shows the players on other people\'s teams. They can see yours too: each player\'s name, age and stats. If you named a player after a real person, change it on his card first.' },
     { v: 150, t: 'Rivals are alive', d: 'Computer players learn, age and retire, and rookies take their place. Their teams earn money and buy gear, staff and a complex. One team goes up and one comes down in every league each season. Tap a rival in the standings to see its card.' },
     { v: 150, t: 'The scout runs Recruit', d: 'Your scout has a desk on the Recruit tab, with names to sign and rivals to go after. Top players is one table with every stat: tap a heading to sort, a name for his report. A better scout sees more.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
@@ -665,7 +679,7 @@
   const PRIVACY = `<div><b>Free, no ads.</b> Nothing here is sold or shared.</div>
       <div><b>Not signed in:</b> your team is saved only in this browser. No name or email is collected.</div>
       <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
-      <div><b>World rankings:</b> your team name and record are shown to other signed-in players.</div>
+      <div><b>World rankings:</b> your team name and record, and your players' names and stats, are shown to other signed-in players.</div>
       <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. You can turn this off.</div>
       <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
@@ -2058,7 +2072,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (ui.lookId !== p.id) return `<button class="btn small ghost" data-act="look-open" data-id="${p.id}" style="align-self:flex-start">Change name and look</button>`;
     const L = lookOf(p), sw = (k, arr, cur) => `<div class="swatches">${arr.map((c, i) => `<button data-act="look-set" data-id="${p.id}" data-k="${k}" data-i="${i}" aria-pressed="${cur === i}" aria-label="${k === 'sk' ? 'Skin' : 'Hair colour'} ${i + 1}" style="background:${c}"></button>`).join('')}</div>`;
     return `<div class="card" id="lookcard"><div class="row"><div class="eyebrow">Name and look</div><button class="btn small ghost" data-act="look-open" data-id="0">Done</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figure(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figure(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div><div class="muted">Other players can see this name. Do not use a real person's name.</div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
       <div class="eyebrow">Skin</div>${sw('sk', SKINS, L.sk)}<div class="eyebrow">Hair</div>${sw('hc', HAIRS, L.hc)}
       <div class="seg" style="grid-template-columns:repeat(${HAIR_STYLES},1fr)">${Array.from({ length: HAIR_STYLES }, (_, i) => `<button data-act="look-set" data-id="${p.id}" data-k="st" data-i="${i}" aria-pressed="${L.st === i}">Cut ${i + 1}</button>`).join('')}</div></div>`;
   }
@@ -2168,14 +2182,15 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
      three levels, and how well he knows a rival's player depends on him too: a record is public, skills are his guess. ---- */
   const scoutLv = () => S.staff.scout || 0, SCOUT_OFF = [8, 5, 2, 0];
   // What the scout thinks a rival's skill is. The same guess every time you look; exact from level 3.
-  const scoutSees = (p, k) => { const m = SCOUT_OFF[Math.min(3, scoutLv())]; return p.wid == null || !m ? Math.round(p[k]) : PB.clamp(Math.round(p[k] + (u01('sees:' + (S.gid || '') + ':' + p.name + k) * 2 - 1) * m), 15, 97); };
+  const scoutSees = (p, k, hu) => { const m = SCOUT_OFF[Math.min(3, scoutLv())]; return (p.wid == null && !hu) || !m ? Math.round(p[k]) : PB.clamp(Math.round(p[k] + (u01('sees:' + (S.gid || '') + ':' + p.name + k) * 2 - 1) * m), 15, 97); };
   const TOP_MIN = 5;
   function topRows() {
-    const row = (p, x) => { const c = x.c, sk = ['spd', 'acc', 'sta'].map(k => scoutSees(p, k)); return Object.assign({ p, name: p.name, pos: p.pref, spd: sk[0], acc: sk[1], sta: sk[2], ovr: Math.round((sk[0] + sk[1] + sk[2]) / 3), m: c.m, tags: c.tags, kd: c.m >= TOP_MIN ? ratioOf(c) : -1 }, x); };
+    const row = (p, x) => { const c = x.c, sk = ['spd', 'acc', 'sta'].map(k => scoutSees(p, k, x.hu)); return Object.assign({ p, name: p.name, pos: p.pref, spd: sk[0], acc: sk[1], sta: sk[2], ovr: Math.round((sk[0] + sk[1] + sk[2]) / 3), m: c.m, tags: c.tags, kd: c.m >= TOP_MIN ? ratioOf(c) : -1 }, x); };
     const mine = S.players.map(p => row(p, { me: 1, id: '' + p.id, team: S.name, color: S.color, age: ageOf(p), c: car(p), fame: PB.fame(car(p), lg() ? lg().div : 0, p.soc), cost: -1 }));
     const free = (S.market || []).map(p => row(p, { fa: 1, id: '' + p.id, team: 'Free agent', color: '#fff', age: ageOf(p), c: car(p), fame: 0, cost: p.free ? 0 : PB.recruitCost(p) }));
     const cpu = []; PB.WORLD.forEach(t => t.players.forEach(p => { const fame = PB.fame(p.car, t.div, 0); cpu.push(row(p, { id: 'w' + p.wid, team: t.name, div: t.div, color: t.color, age: p.age, c: p.car, fame, cost: PB.buyout(p, t.div, fame) })); }));
-    return mine.concat(free, cpu);
+    const u = window.PBAuth && window.PBAuth.user && window.PBAuth.user(), ppl = board.people.filter(h => !(u && h.uid === u.id && h.slot === PBStore.slot)).map(h => row(h.p, { hu: 1, id: 'h' + h.uid + ':' + h.slot + ':' + h.i, team: h.team, color: h.color, age: h.p.age, c: h.p.car, fame: h.fame, cost: -2 }));
+    return mine.concat(ppl, free, board.cpu ? cpu : []);
   }
   const TCOL = [['name', 'Player'], ['team', 'Team'], ['pos', 'Spot'], ['age', 'Age'], ['ovr', 'Rating'], ['spd', 'Speed'], ['acc', 'Acc'], ['sta', 'Stam'], ['m', 'Matches'], ['tags', 'Tags'], ['kd', 'Ratio'], ['fame', 'Fame'], ['cost', 'Price']];
   const about = v => v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
@@ -2184,6 +2199,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const p = r.p, c = r.c, lv = scoutLv(), who = lv ? esc(first((crewOf('scout') || { n: 'Your scout' }).n)) : '', star = ['spd', 'acc', 'sta'].sort((a, b) => p[b] - p[a])[0];
     const rec = `${c.m} matches · ${c.w} won · ${c.tags} tags · tagged out ${c.outs}${c.tw ? ' · ' + c.tw + ' title' + (c.tw === 1 ? '' : 's') : ''}`;
     if (r.me) return `<div>${rec}</div><button class="btn small" data-act="open-player" data-id="${p.id}">His card</button>`;
+    if (r.hu) return `<div>${rec}</div><div class="muted">He plays for ${esc(r.team)}, a real player's team. Not for sale.</div>`;
     if (r.fa) return `<div>${esc(scoutSays(p))}</div><button class="btn small go" data-act="top-sign" data-id="${p.id}">See his offer</button>`;
     const same = S.players.filter(q => q.pref === p.pref).sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], reach = Math.round(Math.max(PB.ovr(p), Math.min(96, PB.clubLevel(PB.WORLD[p.team]) + p.tal)));
     const say = [lv ? 'Best at ' + STAT_LONG[star] + '.' : '', lv >= 2 ? (p.age >= PB.AGE.fade ? 'Past his best. He loses a little every year.' : reach > PB.ovr(p) + 1 ? 'Still climbing.' + (lv >= 3 ? ' He could reach ' + reach + ' where he is.' : '') : 'About as good as he gets there.') : '',
@@ -2194,11 +2210,13 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const f = ['F', 'M', 'B'].includes(ui.topPos) ? ui.topPos : '', k = ui.topBy || 'ovr', up = ui.topUp == null ? 0 : ui.topUp, txt = ['name', 'team', 'pos'].includes(k), ord = { F: 0, M: 1, B: 2 };
     const cmp = (a, b) => (k === 'pos' ? ord[a.pos] - ord[b.pos] : txt ? a[k].localeCompare(b[k]) : a[k] - b[k]) * (up ? 1 : -1) || b.ovr - a.ovr;
     const all = topRows(), L = all.filter(r => !f || r.pos === f).sort(cmp), best = {}; ['ovr', 'spd', 'acc', 'sta', 'tags', 'kd', 'fame'].forEach(c => { best[c] = Math.max(...L.map(r => r[c])); });
-    const g = r => r.p.wid != null && scoutLv() < 3 ? '~' : '', num = (r, c, t) => `<td class="${c === k ? 'by' : ''}${r[c] === best[c] ? ' top' : ''}">${t}</td>`;
-    const row = (r, i) => `<tr class="${r.me ? 'me' : ''}${ui.topOpen === r.id ? ' open' : ''}"><th scope="row"><button data-act="top-open" data-k="${r.id}" aria-expanded="${ui.topOpen === r.id}"><span class="lbrank">${i + 1}</span><b>${esc(r.name)}</b></button></th><td class="tpteam${k === 'team' ? ' by' : ''}"><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span>${esc(r.team)}</td><td class="${k === 'pos' ? 'by' : ''}">${PB.SLOT_NAME[r.pos]}</td><td class="${k === 'age' ? 'by' : ''}">${r.age}</td>${['ovr', 'spd', 'acc', 'sta'].map(c => num(r, c, g(r) + r[c])).join('')}<td class="${k === 'm' ? 'by' : ''}">${r.m}</td>${num(r, 'tags', r.tags)}${num(r, 'kd', r.kd < 0 ? '–' : r.kd.toFixed(2))}${num(r, 'fame', r.fame.toLocaleString('en-US'))}<td class="${k === 'cost' ? 'by' : ''}">${r.cost < 0 ? 'Yours' : r.cost === 0 ? 'Free' : r.fa || scoutLv() >= 3 ? moneyK(r.cost) : '~' + moneyK(about(r.cost))}</td></tr>${ui.topOpen === r.id ? `<tr class="tprep"><td colspan="${TCOL.length}"><div>${topReport(r)}</div></td></tr>` : ''}`;
-    return `${clubCard()}<div class="card" id="topcard"><div class="row tphead"><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['', 'Everyone'], ['F', 'Fronts'], ['M', 'Mids'], ['B', 'Backs']].map(([v, l]) => `<button data-act="top-pos" data-k="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div><span class="muted">${L.length} players. Tap a heading to sort, a name for his report.</span></div>
+    if (window.PBAuth && window.PBAuth.enabled && window.PBAuth.user() && !board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
+    const inn = window.PBAuth && window.PBAuth.enabled ? (!window.PBAuth.user() ? 'Sign in to see real players\' teams here too.' : board.squads === 'off' ? 'Real players\' teams are not switched on yet.' : board.squads === 'err' || board.state === 'err' ? 'Could not load real players\' teams.' : board.squads === 'ok' && !board.people.length ? 'No other real teams to show yet.' : '') : '';
+    const g = r => (r.p.wid != null || r.hu) && scoutLv() < 3 ? '~' : '', num = (r, c, t) => `<td class="${c === k ? 'by' : ''}${r[c] === best[c] ? ' top' : ''}">${t}</td>`;
+    const row = (r, i) => `<tr class="${r.me ? 'me' : ''}${ui.topOpen === r.id ? ' open' : ''}"><th scope="row"><button data-act="top-open" data-k="${r.id}" aria-expanded="${ui.topOpen === r.id}"><span class="lbrank">${i + 1}</span><b>${esc(r.name)}</b></button></th><td class="tpteam${k === 'team' ? ' by' : ''}"><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span>${esc(r.team)}${r.hu ? ' <span class="tag gold">Real</span>' : ''}</td><td class="${k === 'pos' ? 'by' : ''}">${PB.SLOT_NAME[r.pos]}</td><td class="${k === 'age' ? 'by' : ''}">${r.age}</td>${['ovr', 'spd', 'acc', 'sta'].map(c => num(r, c, g(r) + r[c])).join('')}<td class="${k === 'm' ? 'by' : ''}">${r.m}</td>${num(r, 'tags', r.tags)}${num(r, 'kd', r.kd < 0 ? '–' : r.kd.toFixed(2))}${num(r, 'fame', r.fame.toLocaleString('en-US'))}<td class="${k === 'cost' ? 'by' : ''}">${r.cost === -2 ? '–' : r.cost < 0 ? 'Yours' : r.cost === 0 ? 'Free' : r.fa || scoutLv() >= 3 ? moneyK(r.cost) : '~' + moneyK(about(r.cost))}</td></tr>${ui.topOpen === r.id ? `<tr class="tprep"><td colspan="${TCOL.length}"><div>${topReport(r)}</div></td></tr>` : ''}`;
+    return `${clubCard()}<div class="card" id="topcard"><div class="row tphead"><div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['', 'Everyone'], ['F', 'Fronts'], ['M', 'Mids'], ['B', 'Backs']].map(([v, l]) => `<button data-act="top-pos" data-k="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div><button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button></div>${inn ? `<div class="muted">${inn}</div>` : ''}
       <div class="tpwrap" tabindex="0" role="region" aria-label="Top players"><table class="tptab"><thead><tr>${TCOL.map(([c, l], i) => `<${i ? 'td' : 'th scope="col"'}><button data-act="top-by" data-k="${c}" aria-pressed="${c === k}">${l}${c === k ? (up ? ' ▴' : ' ▾') : ''}</button></${i ? 'td' : 'th'}>`).join('')}</tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>
-      <div class="muted">${scoutLv() < 3 ? '~ is a guess. A better scout gets closer, and a level 3 scout is exact. ' : ''}Ratio is tags for each time tagged out, after ${TOP_MIN} matches.</div></div>`;
+      <div class="muted">${L.length} players. Tap a heading to sort, a name for his report. ${scoutLv() < 3 ? '~ is a guess. A better scout gets closer, and a level 3 scout is exact. ' : ''}Ratio is tags for each time tagged out, after ${TOP_MIN} matches.</div></div>`;
   }
   // Draw the page again without losing his place in the table.
   const topDraw = down => { const a = $('.tpwrap'), x = a ? a.scrollLeft : 0, y = a ? a.scrollTop : 0; render(); const b = $('.tpwrap'); if (b) { b.scrollLeft = x; if (down) b.scrollTop = y; } };
@@ -4221,7 +4239,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'top-pos': ui.topPos = d.k; render(); return;
       case 'top-by': { const same = (ui.topBy || 'ovr') === d.k; ui.topUp = same ? (ui.topUp ? 0 : 1) : ['name', 'team', 'pos'].includes(d.k) ? 1 : 0; ui.topBy = d.k; topDraw(0); return; }      // a second tap turns it round
       case 'top-open': ui.topOpen = ui.topOpen === d.k ? '' : d.k; topDraw(1); return;
-      case 'top-see': ui.recTab = 'top'; ui.topPos = ''; ui.topOpen = 'w' + d.id; render(); intoView($('.tptab tr.open'), 'center'); return;
+      case 'top-see': board.cpu = true; ui.recTab = 'top'; ui.topPos = ''; ui.topOpen = 'w' + d.id; render(); intoView($('.tptab tr.open'), 'center'); return;
       case 'top-sign': ui.recTab = 'free'; ui.agent = +d.id; render(); intoView(document.querySelector('details.agent[data-id="' + d.id + '"]'), 'center'); return;
       case 'go-shop': ui.shopTab = 'markers'; ui.player = 0; ui.marker = 0; ui.giveMk = 0; if (+d.mk && S.markers.some(x => x.id === +d.mk)) { ui.bayMk = +d.mk; if (ui.baySeg === 'new' || wearing()) ui.baySeg = ''; } else if (d.mk === '0') ui.baySeg = 'new'; tab = 'shop'; render(); $('#view').scrollTop = 0; return;
       case 'p-pickmk': ui.pickMk = !ui.pickMk; ui.slotPick = ''; break;

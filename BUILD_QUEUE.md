@@ -1296,3 +1296,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - `PB.buyout` is a FIRST DRAFT of a price and nothing charges it: contracts should use it or change it.
 - He asked to see other human players. NOT possible today: the server holds one line a team, no players. Needs a database change, a privacy page change and his yes. Player names are typed by kids, so names need care.
 - Pictures: `tests/pictures/recruit.py`.
+
+## Real players' teams in Top players (12/31 night, on branch `human-players`, on top of `living-rivals`, NOT released)
+- His call: show the names, with the bad-word filter, knowing it cannot catch a real person's name.
+- `squadRow` sends up to 12 players a team to a `squad` column on `board`; `squadRead` checks and re-filters what comes back. Cards in Top players, marked Real, not for sale. The CPU teams switch hides the computer teams.
+- Nothing is sent until the What's new note that names are public (`SQ_NEWS`) has been dismissed. **Keep `SQ_NEWS` equal to that note's version number when releasing.**
+- Privacy page is now version 3; the name box on a player's card says others can see it.
+- Needs this in Supabase, NOT run yet. Until then the page says it is not switched on:
+  `alter table public.board add column if not exists squad jsonb check (squad is null or (jsonb_typeof(squad) = 'array' and octet_length(squad::text) < 6000));`
+- Check that only signed-in players can read `board` before turning it on.
+- Tests: `tests/peopletest.js`. Not tested: the real server, two real accounts.

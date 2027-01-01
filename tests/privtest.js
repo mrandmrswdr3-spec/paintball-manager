@@ -54,7 +54,8 @@ const useFlush=game.slice(game.indexOf('function useFlush()'),game.indexOf('let 
 ok(/only if you said yes/.test(txt)&&/!\(consent\(\) \|\| \{\}\)\.track\) return;/.test(useFlush)&&/\(consent\(\) \|\| \{\}\)\.track\)/.test(playClock),'nothing is counted without a yes');
 ok(/for signed-in players/.test(txt)&&/!A\.user\(\)/.test(playClock),'minutes a day are kept for signed-in players only');
 ok(/which invitation it was, that tag/.test(txt)&&/\[\?&\]from=/.test(game),'the link tag is the ?from= one');
-ok(/removes its save and its leaderboard line/.test(txt)&&/method: 'DELETE'/.test(cloud)&&/rest\/v1\/board\?user_id=eq\./.test(cloud),'deleting a team removes its save and its leaderboard line');
+ok(/up to 12, with the name you gave each one, his spot, age, skills, match record and fame/.test(txt)&&/squadRow = [^\n]*slice\(0, 12\)/.test(game),'the players other people see are what the policy lists');
+ok(/removes its save, its leaderboard line and its players/.test(txt)&&/method: 'DELETE'/.test(cloud)&&/rest\/v1\/board\?user_id=eq\./.test(cloud),'deleting a team removes its save and its leaderboard line');
 ok(/No location, no contacts, no advertising ID, and no chat/.test(txt)&&!/geolocation|navigator\.contacts|getCurrentPosition/.test(all),'no code asks for location or contacts');
 ok(/up to three minutes/.test(txt)&&/handoff_put/.test(cloud),'the sign-in hand-off the policy describes exists');
 console.log('ALL OK');
