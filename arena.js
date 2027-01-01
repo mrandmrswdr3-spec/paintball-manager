@@ -12,7 +12,13 @@ let W = W0, L = L0, N = 3;                              // this game's field and
 const EYE = 1.6, R_BODY = 0.36, H_BODY = 1.8;
 const OUT_X = 1.3, OUT_Z = 1.6;                           // how far outside the painted lines the net, fence or tape stands
 const RT = { m: 2, T: 14 }, TICK = 0.19;                // engine real-time mode: about five engine ticks a second
-const GRAV = 3, MY_GRAV = 4.5, MY_SPEED = 55, AI_SPEED = 42, RATE = 8, HOPPER = 200;
+const GRAV = 3, AI_SPEED = 42, RATE = 8, HOPPER = 200;
+/* Your paint flies like a real paintball: it leaves at 85 m/s (about 280 feet a second), the air slows it hard, and gravity
+   is real. DRAG is the share of its speed it loses each metre. The crosshair is sighted in to ZERO metres: up to there the
+   paint lands on it, past there it falls away below it. SCAT is how far off line a ball leaves the barrel (radians, at
+   Accuracy 0 and how much 99 takes off); CURVE is how hard a ball can bend in the air, which only shows from long range. */
+const BALL = { speed: 85, g: 9.8, drag: 0.022, zero: 20, scat: [0.024, 0.0135], least: 0.004, curve: 4, run: 1.1, settle: 0.35 };
+function sag(d) { let x = 0, y = 0, v = BALL.speed, vy = 0; const h = 0.01; while (x < d) { const q = Math.min(h, (d - x) / v); vy += BALL.g * q; y += vy * q; x += v * q; const k = 1 / (1 + BALL.drag * v * q); v *= k; vy *= k; if (q < 1e-5) break; } return y; }   // how far a ball drops in d metres
 const TUCK = 0.32;                                       // how much of a leaning player stays behind the edge of his bunker, in metres
 const STILL = 4, MOVING = 0.7;                          // how much easier you are to hit than the engine's bunkered player: standing in the open, and on the run
 /* Opponent levels, named after the manager's divisions. Each level sets the three opponents' stats (the division's
@@ -681,9 +687,9 @@ function fireBall(from, aim, speed, t, kind, by, hitWho) {
   const b = BALLS.find(q => !q.on); if (!b) return;
   const fl = Math.max(0.02, from.distanceTo(aim) / speed);
   b.vel.copy(aim).sub(from).divideScalar(fl); b.vel.y += 0.5 * GRAV * fl;
-  b.pos.copy(from); b.on = true; b.m.visible = true; b.m.material = M.ball[t]; b.t = t; b.kind = kind; b.by = by; b.life = 0; b.hitWho = hitWho; b.max = hitWho >= 0 ? fl : 3; b.g = GRAV;
+  b.pos.copy(from); b.on = true; b.m.visible = true; b.m.material = M.ball[t]; b.t = t; b.kind = kind; b.by = by; b.life = 0; b.hitWho = hitWho; b.max = hitWho >= 0 ? fl : 3; b.g = GRAV; b.drag = 0;
 }
-function netBall(p, v) { const b = BALLS.find(q => !q.on); if (!b) return; b.pos.set(p[0], p[1], p[2]); b.vel.set(v[0], v[1], v[2]); b.on = true; b.m.visible = true; b.m.material = M.ball[1]; b.t = 1; b.kind = 'fx'; b.by = -1; b.life = 0; b.hitWho = -1; b.max = 3; b.g = MY_GRAV; sound('far', dist2me(b.pos)); }
+function netBall(p, v) { const b = BALLS.find(q => !q.on); if (!b) return; b.pos.set(p[0], p[1], p[2]); b.vel.set(v[0], v[1], v[2]); b.on = true; b.m.visible = true; b.m.material = M.ball[1]; b.t = 1; b.kind = 'fx'; b.by = -1; b.life = 0; b.hitWho = -1; b.max = 3; b.g = BALL.g; b.drag = BALL.drag; b.cx = b.cy = b.cz = 0; sound('far', dist2me(b.pos)); }
 function killBall(b) { b.on = false; b.m.visible = false; }
 function balls(dt) {
   drops(dt);
@@ -691,7 +697,7 @@ function balls(dt) {
     if (!b.on) continue;
     const n = Math.max(1, Math.ceil(b.vel.length() * dt / 0.22)), h = dt / n;
     for (let i = 0; i < n && b.on; i++) {
-      tmpA.copy(b.pos); b.vel.y -= b.g * h; if (G.wind && b.kind === 'me') { b.vel.x += G.wind.x * h; b.vel.z += G.wind.z * h; } b.pos.addScaledVector(b.vel, h); b.life += h;
+      tmpA.copy(b.pos); b.vel.y -= b.g * h; if (b.drag) { b.vel.x += b.cx * h; b.vel.y += b.cy * h; b.vel.z += b.cz * h; b.vel.multiplyScalar(1 / (1 + b.drag * b.vel.length() * h)); } if (G.wind && b.kind === 'me') { b.vel.x += G.wind.x * h; b.vel.z += G.wind.z * h; } b.pos.addScaledVector(b.vel, h); b.life += h;
       const p = b.pos;
       if (b.hitWho >= 0 && b.life >= b.max) { burst(p, b.t, 8); killBall(b); break; }                                  // the engine already decided this one lands
       if (p.y <= 0.03) { lp.set(p.x, 0.014, p.z); splat(lp, UP, b.t); killBall(b); break; }
@@ -749,7 +755,7 @@ if (!MATCH && !PVP_ON) try { const v = localStorage.getItem('paintball-arena-lev
 // The game being played: plain, or one of the flag games. A real match plays its tournament's; practice plays the one picked on the first screen.
 G.mode = MATCH ? (MATCH.opts && PB.MODES[MATCH.opts.mode] ? MATCH.opts.mode : null) : null;
 if (!MATCH && !PVP_ON) try { const v = localStorage.getItem('paintball-arena-mode'); if (PB.MODES[v] && !G.horn) G.mode = v; } catch (e) { /* the plain game */ }
-const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1 };
+const H = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, speed: 5.4, kick: 0, air: 1, shake: 0 };
 let F_NAME = [];
 const OPP = ['Ace', 'Blitz', 'Cruz', 'Dax', 'Echo', 'Finn', 'Gage', 'Hawk', 'Ivy', 'Jett'];
 const isPlain = f => !f || (f.len === 1 && f.wid === 1 && f.cover === 1 && f.gaps === 1 && f.snake === 1 && !(f.extra && f.extra.length) && !f.kinds);
@@ -817,7 +823,7 @@ function newPoint() {
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall); setFlags();
-  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
+  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, shake: 0, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.tk = 0; G.ot = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; RAD.talkAt = 0; CALL.hidden = true;
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
 }
@@ -929,7 +935,8 @@ function human(dt) {
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * spd, tvz = (-cy * f - sy * s) * spd, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
   H.x += H.vx * dt; H.z += H.vz * dt; pushOut(H, R_BODY + 0.04);
-  // shooting
+  // shooting. Running shakes your aim, and it takes a moment to settle once you stop (sooner with Accuracy).
+  const mv = clamp(Math.hypot(H.vx, H.vz) / 4, 0, 1); H.shake = mv > H.shake ? mv : Math.max(mv, H.shake - dt / (BALL.settle * (1.4 - 0.8 * clamp(team.pl[G.slot].st.acc || 50, 1, 99) / 99)));
   H.cool -= dt;
   const cp = Math.cos(H.pitch), dir = tmpA.set(-sy * cp, Math.sin(H.pitch), -cy * cp);
   // An opponent who is watching you does not stand there while you line him up: hold the crosshair on him too long and he ducks.
@@ -945,16 +952,18 @@ function human(dt) {
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
     const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
-    // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on: it lands
-    // there at two metres or at thirty. Past that, each ball wanders (less with Accuracy, more on the run) and drops.
-    const acc = team.pl[G.slot].st.acc || 50, sd = (0.03 - 0.018 * clamp(acc, 1, 150) / 99) * (Math.hypot(H.vx, H.vz) > 1.5 ? 1.6 : 1) * (1 + 2.2 * Math.pow(1 - air, 1.5)) * (G.pg ? PB.PAINT[G.pg].wob : 1), dist = aimDist(dir);
-    const far = 1 + Math.max(0, dist - 15) / 25;                             // past 15 m a paintball starts to wander: at 40 m it is twice as wild
-    const wob = () => (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)) * sd * far * dist;   // roughly bell-shaped: most balls near the middle, a few well wide
-    const aim = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(dir, dist); aim.x += wob(); aim.y += wob(); aim.z += wob();
+    // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on, and it is
+    // sighted in: on full air it lands on the crosshair out to BALL.zero metres. Over that it drops. Nothing under the
+    // crosshair (you are aiming over a far player's head to allow for the drop) sights it at 25 m, and never makes it wilder.
+    const acc = team.pl[G.slot].st.acc || 50, pw = G.pg ? PB.PAINT[G.pg].wob : 1, dist = Math.min(25, aimDist(dir));
+    const sd = Math.max(BALL.least, BALL.scat[0] - BALL.scat[1] * clamp(acc, 1, 150) / 99) * (1 + BALL.run * H.shake) * (1 + 2.2 * Math.pow(1 - air, 1.5)) * pw;
+    const bell = () => rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1);                 // roughly bell-shaped: most balls near the middle, a few well wide
     const chop = Math.random() < (G.wx === 'hot' ? CHOP : 0) + (G.pg ? PB.PAINT[G.pg].chop : 0);                       // heat: this one burst in the marker and never left it
     if (chop) { G.chops = (G.chops || 0) + 1; sound('splat', 0); if (!G.chopTold) { G.chopTold = 1; show('BURST', G.wx === 'hot' ? 'Paint breaks in the heat' : 'A ball broke in your marker', 1300); } }
     const b0 = chop ? null : BALLS.find(q => !q.on);
-    if (b0) { const fl = Math.max(0.02, from.distanceTo(aim) / (MY_SPEED * (0.7 + 0.3 * air))); b0.vel.copy(aim).sub(from).divideScalar(fl); b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = MY_GRAV; if (PVP) PVP.fired(b0); }
+    if (b0) { const z = Math.min(dist, BALL.zero), up = bell() * sd + sag(z) / z, side = bell() * sd, c = BALL.curve * pw, bend = bell() * c;
+      b0.vel.set(H.x, EYE, H.z).addScaledVector(dir, dist).sub(from).normalize(); b0.vel.addScaledVector(right, side); b0.vel.y += up; b0.vel.normalize().multiplyScalar(BALL.speed * (0.7 + 0.3 * air));
+      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
 }
@@ -1233,6 +1242,7 @@ function advance(dt) {
   if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
     const sp = Math.min(1, Math.hypot(H.vx, H.vz) / 3); G.bob = (G.bob || 0) + dt * (3 + sp * 9); const turn = H.yaw - (G.yaw0 == null ? H.yaw : G.yaw0); G.yaw0 = H.yaw; G.sway = clamp((G.sway || 0) * Math.pow(0.002, dt) + clamp(turn, -0.15, 0.15) * 0.4, -0.05, 0.05);
     vm.position.set(Math.sin(G.bob * 0.5) * 0.005 * sp, -Math.abs(Math.sin(G.bob)) * 0.007 * sp, H.kick); vm.rotation.set(H.kick * 0.9, G.sway, 0);
+    const gap = Math.round(7 * H.shake + 14 * Math.pow(1 - H.air, 1.5)); if (gap !== G.gap) { G.gap = gap; $('#cross').style.setProperty('--g', gap + 'px'); }   // the crosshair opens when your paint will spray
     const av = Math.round(H.air * 50) / 50; if (av !== G.airShown) { G.airShown = av; const ab = $('#airbar'); ab.style.transform = 'scaleX(' + av + ')'; ab.className = av < 0.45 ? 'out' : av < 0.7 ? 'low' : ''; } }
   else { camera.position.lerp(SPEC, Math.min(1, dt * 2)); camera.lookAt(0, 0, -2); vm.visible = false; }
 }
