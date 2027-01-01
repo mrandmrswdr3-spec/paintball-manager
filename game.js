@@ -525,6 +525,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 151, t: 'Shooting past an edge in 3D', d: 'Paint now leaves from the tip of the barrel. If your crosshair is clear of the bunker, your paint is too.' },
     { v: 150, t: 'Real paint flight in 3D', d: 'Paint leaves faster, slows in the air and drops. It lands on your crosshair out to 20 meters. Past that, aim above him. The crosshair opens when you run or your air is low: stop, let it close, then shoot.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
     { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
