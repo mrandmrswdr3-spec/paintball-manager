@@ -16,13 +16,15 @@
   const ri = (rand, lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
   const pick = (rand, arr) => arr[Math.floor(rand() * arr.length)];
   PB.clamp = clamp;
+  const aliveOn = (ps, t) => { let n = 0; for (const p of ps) if (p.alive && p.team === t) n++; return n; };
+  const insideAny = (bk, x, y) => bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006);   // is that spot inside something solid
+  // How many of the other side could shoot at one of this team's standing at x, y. skip: one of them not to count.
+  const eyesOn = (X, team, x, y, skip) => { const d = { x, y, team, moving: false }; let n = 0; for (const o of X.ps) if (o.alive && o.team !== team && o !== skip && PB.canSee(o, d, X.bk)) n++; return n; };
 
   /* ---------- Field ---------- */
   // x: 0 (snake side) to 1 (dorito side). y: 1 = your start gate, 0 = their start gate.
-  PB.LANES = [0.2, 0.5, 0.8];
   PB.SLOTS = ['F', 'M', 'B'];
   PB.SLOT_NAME = { F: 'Front', M: 'Mid', B: 'Back' };
-  PB.LANE_OF = { F: 0, B: 1, M: 2 };
   PB.DEPTH = { start: 0.95, back: 0.85, mid: 0.70, front: 0.57, deep: 0.44 };
   PB.PLANS = {
     hold: { F: 'mid', M: 'back', B: 'back' },
@@ -131,7 +133,7 @@
   const mixSpots = (X, p, x0, y0, reach) => { const kx = X.kx || 1, asp = X.asp || PB.GEO.asp, big = X.bk && X.bk.big, dir = p.team === 0 ? 1 : -1, out = [], FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp);
     (big ? X.bk.posts[p.team] : X.bk || []).forEach(b => { const x = b.x, y = big ? b.y : clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97), d = FD(x0, y0, x, y);
       if (d < 0.05 || d > reach || (p.team === 0 ? y < 0.5 : y > 0.5)) return;                                       // his own half: going past the 50 is the flank's job, or the push's
-      if (X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006)) return;
+      if (insideAny(X.bk, x, y)) return;
       if (X.ps.some(o => o !== p && o.alive && o.team === p.team && (FD(o.x, o.y, x, y) < 0.06 || (o.moving && FD(o.tx, o.ty, x, y) < 0.06)))) return;
       out.push({ x, y, d }); }); return out; };
   // At the break: some players go somewhere else than last time, and everyone gets his own nerve for the point (how long he stays out and how long he hides).
@@ -178,7 +180,7 @@
         if (mixBusy(X, p, i)) return;
         if (ps.some(o => o !== p && o.alive && o.team === team && !o.free && o.moving)) { p.mvAt = t + 3; return; }     // one at a time
         p.mvAt = null;
-        const eyes = s => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && PB.canSee(o, d, X.bk)) n++; }); return n; };
+        const eyes = s => eyesOn(X, team, s.x, s.y);
         const fwd = s => (team === 0 ? p.y - s.y : s.y - p.y), list = mixSpots(X, p, p.x, p.y, M.hop).filter(s => eyes(s) <= M.eyes); if (!list.length) return;
         let tot = 0; list.forEach(s => { s.w = fwd(s) > 0.03 ? 3 : fwd(s) > -0.03 ? 2 : 0.7; tot += s.w; });
         let r = rand() * tot, q = list[0]; for (const s of list) { r -= s.w; if (r <= 0) { q = s; break; } }
@@ -333,7 +335,7 @@
   function ownBk(p, B) {
     let own = null, best = PB.LOS.own;
     if (B.big) { best = 1.9; for (let i = 0; i < B.length; i++) { const q = B[i], f = p.team === 0 ? p.y - q.y : q.y - p.y; if (f <= 0 || Math.abs(p.x - q.x) > q.hw + 0.3 / B.W) continue; const d = (f - q.hh) * B.L; if (d < best) { best = d; own = q; } } return own; }
-    for (let i = 0; i < B.length; i++) { const q = B[i], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < best && (p.team === 0 ? q.y <= p.y : q.y >= p.y)) { best = d; own = q; } }
+    for (let i = 0; i < B.length; i++) { const q = B[i], dx = q.x - p.x, dy = q.y - p.y; if ((p.team === 0 ? dy > 0 : dy < 0) || Math.abs(dx) >= best || Math.abs(dy) >= best) continue; const d = Math.hypot(dx, dy); if (d < best) { best = d; own = q; } }
     return own;
   }
   // Tucked in, the player you control sits tight against the back of his bunker: only someone beside or behind it has a line.
@@ -480,7 +482,7 @@
       const ai = p => p.alive && p.team === team && !p.you && !p.free && !p.dug;
       const go = (p, x, y) => { if (D(p.x, p.y, x, y) < 0.012) return; if (p.moving && Math.abs(p.tx - x) < 1e-6 && Math.abs(p.ty - y) < 1e-6) return;
         p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; p.wide = false; };
-      const spotOk = (p, x, y) => !X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006) && !ps.some(o => o.alive && o !== p && D(o.x, o.y, x, y) < 0.05);
+      const spotOk = (p, x, y) => !insideAny(X.bk, x, y) && !ps.some(o => o.alive && o !== p && D(o.x, o.y, x, y) < 0.05);
       // Behind the nearest bunker that is not further up the field than he is.
       const hide = p => { let q = null, bd = 9; stands(X.bk, sg).forEach(b => { const x = b.x, y = clamp(b.y + sg * behind(X.bk), 0.03, 0.97); if ((y - p.y) * sg < -0.02 || !spotOk(p, x, y)) return; const d = D(p.x, p.y, x, y); if (d < bd) { bd = d; q = { x, y }; } });
         if (q) go(p, q.x, q.y); };
@@ -489,7 +491,7 @@
         let q = null, bs = 99;
         stands(X.bk, sg).forEach(b => { const x = b.x, y = clamp(b.y + sg * behind(X.bk), 0.03, 0.97), r = D(p.x, p.y, x, y); if (r < 0.04 || r > K.hop || !spotOk(p, x, y)) return; const d = D(x, y, gx, gy); if (d > dg - 0.03) return; const sc = d + K.eyes * eyes(p, x, y); if (sc < bs) { bs = sc; q = { x, y }; } });
         if (q) go(p, q.x, q.y); else go(p, clamp(p.x + (gx - p.x) * K.hop / dg, 0.03, 0.97), clamp(p.y + (gy - p.y) * K.hop / dg, 0.03, 0.97)); };
-      const eyes = (p, x, y) => { if (!PB.LOS.on) return 0; const d = { x, y, team, moving: false, alive: true }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && PB.canSee(o, d, X.bk)) n++; }); return n; };
+      const eyes = (p, x, y) => PB.LOS.on ? eyesOn(X, team, x, y) : 0;
       const rested = p => !p.moving && p.settled >= K.rest * rT;
       const drop = () => { const r = FL.run[team]; if (r >= 0) ps[r].fr = false; FL.run[team] = -1; };
       if (f.by >= 0 && ps[f.by].team === team) {                      // one of ours has it
@@ -554,7 +556,7 @@
   }
   PB.pointRun = function (X, rand, stop) {
     const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
-    const count = t => ps.filter(p => p.alive && p.team === t).length, LOS = PB.LOS.on && !!X.bk;
+    const count = t => aliveOn(ps, t), LOS = PB.LOS.on && !!X.bk;
     /* Real-time mode (the 3D game). X.rt = { m, T }: a tick is a short slice of real time, so each tick moves a player
        1/m as far, and everything counted in ticks (hit chances, the wait before a push, patience) is stretched by T.
        A player marked free moves himself: the engine never moves him or fires for him, and paint aimed at him is not
@@ -638,11 +640,11 @@
         const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp), dir = team === 0 ? 1 : -1;
         // Where this player could stand: his side of any bunker nobody is at (or running to), and not on top of one of them.
         const spots = q => { const out = []; stands(X.bk, dir).forEach(b => { const x = b.x, y = clamp(b.y + dir * behind(X.bk), 0.03, 0.97);
-          if (X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006)) return;   // that spot is inside something solid (the next bunker along, or one against the back line)
+          if (insideAny(X.bk, x, y)) return;   // that spot is inside something solid (the next bunker along, or one against the back line)
           if (ps.some(o => o.alive && o !== q && (FD(o.x, o.y, x, y) < (o.team === team ? 0.05 : FL.clear) || (o.moving && o.team === team && FD(o.tx, o.ty, x, y) < 0.05)))) return;
           out.push({ x, y }); }); return out; };
         // How many of the other side, besides the man he is after, could shoot at someone standing there: a spot half their team covers is a bad one.
-        const eyes = (s, him) => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && (him || o !== fr) && PB.canSee(o, d, X.bk)) n++; }); return n; };
+        const eyes = (s, him) => eyesOn(X, team, s.x, s.y, him ? null : fr);
         let best = null, bs = 1e9;
         (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && !q.job && q.mark == null && q.settled >= 2 && !q.fr && q.carry == null)).forEach(q => spots(q).forEach(s => {
           const reach = FD(q.x, q.y, s.x, s.y); if (reach < 0.04 || reach > FL.far) return;         // he is there already, or it is the far end of the field
@@ -763,12 +765,12 @@
   PB.tagOut = function (X, who, by) {
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
     g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--; if (X.fl) flagDrop(X, who);
-    const a = X.ps.filter(p => p.alive && p.team === 0).length, b = X.ps.filter(p => p.alive && p.team === 1).length;
+    const a = aliveOn(X.ps, 0), b = aliveOn(X.ps, 1);
     if ((a === 0 || b === 0) && !hornHolds(X, a > 0 ? 0 : 1)) X.winner = a > 0 ? 0 : 1;
     return true;
   };
   PB.pointEnd = function (X, rand) {
-    const ps = X.ps, count = t => ps.filter(p => p.alive && p.team === t).length;
+    const ps = X.ps, count = t => aliveOn(ps, t);
     if (X.winner < 0) {
       X.reason = 'time';
       const a = count(0), b = count(1), has = t => !!X.fl && X.fl.f.some(f => f.by >= 0 && ps[f.by].team === t);
@@ -902,12 +904,12 @@
   // opts.dropA / opts.dropB: stat points a team loses for every point already played (tired, low on paint, dirty
   // markers). A pit crew brings that down.
   PB.FATIGUE = 3;
+  // Stamina decides how much of that a player actually feels, and the Front feels the most. d: points lost for each of the k already played.
+  const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
   PB.simulateMatch = function (A, B, planA, planB, rand, opts) {
     const points = [];
     const score = [0, 0];
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
-    // Stamina decides how much of that a player actually feels, and the Front feels the most.
-    const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     while (score[0] < 2 && score[1] < 2) {
       const k = points.length;
       const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field, opts && opts.paintA, opts && opts.mode);
@@ -915,18 +917,11 @@
     }
     return { points, score, won: score[0] > score[1] };
   };
-  // One point of a match, the k-th (0 first), with the same tiring a full match applies. Lets a coach change the
-  // plan between points.
-  PB.simPointK = function (A, B, planA, planB, rand, opts, k) {
-    const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
-    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
-    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field, opts && opts.paintA, opts && opts.mode);
-  };
-  // The same k-th point, but opened for a coach: returns the paused-able state instead of a finished point.
+  // The k-th point of a match (0 first), with the same tiring a full match applies, opened for a coach: returns the
+  // state, which can be paused, instead of a finished point. Lets a coach change the plan between points.
   PB.pointInitK = function (A, B, planA, planB, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
-    const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
-    const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field, opts && opts.mode);
+    const X = PB.pointInit(tire(A, dA, k), tire(B, dB, k), planA, planB, opts && opts.field, opts && opts.mode);
     if (opts && opts.openA) PB.setOpens(X, 0, opts.openA);
     if (opts && opts.paintA) X.C.paint = [opts.paintA, 1];
     return X;
@@ -1168,7 +1163,7 @@
 
   // Day jobs: each player has a skill outside paintball, so a day of work pays differently.
   PB.JOBS = [['Dog walker', 0.6], ['Lawn mowing', 0.7], ['Grocery bagger', 0.8], ['Pizza delivery', 0.9], ['Lifeguard', 1.0], ['Barista', 1.0], ['Field referee', 1.1], ['Bike mechanic', 1.2], ['Carpenter helper', 1.4], ['Apprentice electrician', 1.6], ['Welder', 1.8], ['Web coder', 2.0]];
-  PB.RAISE_EVERY = 5; PB.RAISE_STEP = 0.1; PB.MAX_RAISES = 5;
+  PB.RAISE_EVERY = 5; PB.RAISE_STEP = 0.1;
   // Careers. Every player is in a career field and can be promoted up its seven steps. The first two small raises
   // still come from steady work; every step up after that is paid for by the team. Changing field costs a fee,
   // drops him one step, and halves his pay while he learns the new job.
@@ -1338,8 +1333,6 @@
     return others[Math.floor(rand() * 2)];
   };
   PB.PREP_DAYS = 5;
-  PB.trainCost = v => Math.round((30 + v * v / 8) / 10) * 10;
-  PB.TRAIN_STEP = 2;
 
   PB.TIERS = [
     { name: 'Backyard Brawl', size: 4, fee: 0, prize: 400, rating: 38 },

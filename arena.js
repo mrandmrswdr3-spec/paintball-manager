@@ -126,7 +126,7 @@ const GEO = { shade: new THREE.CircleGeometry(0.46, 16), ball: new THREE.SphereG
 
 const COL = [];   // everything solid: { x, z, hx, hz, h, kind: 'box' | 'cyl' | 'pyr', top }
 // Surfaces and shape builders come from the shared kit (kit3d.js); the complex uses the same ones.
-const KIT = makeKit(THREE), { TEX, MAT, tex, mat, tm, signMat, planeUV, part, bx, cy, tube, wheels, blob, prism, weld } = KIT;
+const KIT = makeKit(THREE), { seeded, TEX, MAT, tex, mat, tm, signMat, planeUV, part, bx, cy, tube, wheels, blob, prism, weld } = KIT;
 /* ---- Maps. A map is a field for the match engine (so cover is real for both teams and for line of sight) plus a
    look. kinds are footprints in bunker units and skins says what stands on each; the last two skins are the big
    pieces in the corners. plan is where the landmarks stand on the big version, used from 5 a side up (PB.bigField).
@@ -244,7 +244,7 @@ const SKIN = {
   tote: (g, hx, hz) => { const cage = 0x9aa2a8; bx(g, 2 * hx, 0.15, 2 * hz, tm('planks', 0x8a6540, 1), 0, 0.075, 0); bx(g, 1.84 * hx, 1.7, 1.84 * hz, mat(0xe9eef0), 0, 1.0, 0); [-1, 1].forEach(a => [-1, 1].forEach(b => bx(g, 0.07, 1.8, 0.07, cage, a * hx * 0.96, 1.05, b * hz * 0.96))); [0.6, 1.2, 1.85].forEach(y => { bx(g, 2 * hx, 0.05, 0.05, cage, 0, y, hz * 0.96); bx(g, 2 * hx, 0.05, 0.05, cage, 0, y, -hz * 0.96); bx(g, 0.05, 0.05, 2 * hz, cage, hx * 0.96, y, 0); bx(g, 0.05, 0.05, 2 * hz, cage, -hx * 0.96, y, 0); }); cy(g, 0.16, 0.08, 0x1b6fb8, 0, 1.9, 0, null, 10); return { h: 1.95 }; },
   totes2: (g, hx, hz) => { SKIN.tote(g, hx, hz); bx(g, 1.84 * hx, 0.7, 1.84 * hz, mat(0xdfe6e9), 0, 2.3, 0); bx(g, 1.9 * hx, 0.05, 1.9 * hz, 0x9aa2a8, 0, 2.66, 0); return { h: 2.65 }; },
   toterow: (g, hx, hz) => { [-0.66, 0, 0.66].forEach(k => { const c = new THREE.Group(); c.position.x = k * hx; g.add(c); SKIN.tote(c, hx * 0.31, hz * 0.9); }); return { h: 1.95 }; },
-  tyrepile: (g, hx, hz, q, i) => { let sd = 5 + i; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 16; k++) { const geo = new THREE.TorusGeometry(0.42, 0.22, TY[0], TY[1]); const t = part(g, geo, k % 3 ? 0x24272a : 0x303438, (r() - 0.5) * 1.6 * hx, 0.24 + (k % 4) * 0.42, (r() - 0.5) * 1.2 * hz); t.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5); } bx(g, 1.7 * hx, 1.5, 1.4 * hz, 0x1f2225, 0, 0.75, 0); return { h: 1.9 }; },
+  tyrepile: (g, hx, hz, q, i) => { const r = seeded(5 + i); for (let k = 0; k < 16; k++) { const geo = new THREE.TorusGeometry(0.42, 0.22, TY[0], TY[1]); const t = part(g, geo, k % 3 ? 0x24272a : 0x303438, (r() - 0.5) * 1.6 * hx, 0.24 + (k % 4) * 0.42, (r() - 0.5) * 1.2 * hz); t.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5); } bx(g, 1.7 * hx, 1.5, 1.4 * hz, 0x1f2225, 0, 0.75, 0); return { h: 1.9 }; },
   // pipe works: concrete pipe, lying, stacked and standing
   pipe: (g, hx, hz) => { const r = Math.min(hz, 1.0); tube(g, r, 2 * hx, tm('noise', 0xb9bbb5, 2), 0, r, 0, 'x'); [-1, 1].forEach(a => part(g, new THREE.CircleGeometry(r * 0.78, 14), 0x23262a, a * (hx + 0.01), r, 0).rotation.y = a * Math.PI / 2); return { h: 2 * r }; },
   pipelow: (g, hx, hz) => { const r = Math.min(hz, 0.6); tube(g, r, 2 * hx, tm('noise', 0xa9aca6, 2), 0, r, 0, 'x'); return { h: 2 * r }; },
@@ -460,7 +460,7 @@ function buildField(MAP, FIELD, n) {
   const posts = (h, m, t) => { const nx = Math.max(2, Math.round(NX / 3.6)), nz = Math.max(3, Math.round(NZ / 3.6)); t = t || 0.16;
     for (let i = -nz; i <= nz; i++) [-NX, NX].forEach(x => bx(FG, t, h, t, m, x, h / 2, i * NZ / nz)); for (let i = -nx + 1; i < nx; i++) [-NZ, NZ].forEach(z => bx(FG, t, h, t, m, i * NX / nx, h / 2, z)); };
   const rails = (ys, m, t, hgt) => ys.forEach(y => { [-NZ, NZ].forEach(z => bx(FG, NX * 2, hgt || t, t, m, 0, y, z)); [-NX, NX].forEach(x => bx(FG, t, hgt || t, NZ * 2, m, x, y, 0)); });
-  let seed = 7 + look.length; const r01 = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const r01 = seeded(7 + look.length);
   const edge = (i, out) => { const side = i % 4, t = r01() * 2 - 1; return side < 2 ? [(side ? 1 : -1) * (NX + out), t * (NZ + 4)] : [t * (NX + 4), (side === 2 ? 1 : -1) * (NZ + out)]; };   // a spot outside the field, on one of its four sides
   if (look === 'turf') { ring(5, M.net); posts(5, M.dark);
     if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
@@ -893,8 +893,7 @@ function endMatch() {
 }
 
 // On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.
-function onTarget(dir) { return aimedAt(dir) >= 0; }
-// Which opponent the crosshair is on, with nothing solid in between: his number, or -1.
+// This says which opponent the crosshair is on, with nothing solid in between: his number, or -1.
 function aimedAt(dir) {
   for (let i = N; i < 2 * N; i++) {
     const f = F[i]; if (!X.ps[i].alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;

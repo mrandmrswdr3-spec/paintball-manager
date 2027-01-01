@@ -1,5 +1,7 @@
 /* The 3D building kit, shared by the 3D game (arena.js) and the complex (stadium.js, which the manager shows too).
    Surfaces are drawn here in code and every shape is a plain box, cylinder, cone or blob. Nothing is downloaded or copied. */
+// Repeatable random numbers, 0 to 1: the same seed always draws the same thing.
+export const seeded = sd => () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 export function makeKit(THREE) {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---- Surfaces. Small tiling pictures drawn here in code (speckle, boards, corrugated sheet, brick, sandbags, bark,
@@ -8,7 +10,7 @@ const TEX = {}, MAT = {};
 function tex(name) {
   if (TEX[name]) return TEX[name];
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-  let sd = 7 + name.charCodeAt(0) * 131 + name.length * 977; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const r = seeded(7 + name.charCodeAt(0) * 131 + name.length * 977);
   const grey = v => { const k = Math.round(clamp(v, 0, 1) * 255); return 'rgb(' + k + ',' + k + ',' + k + ')'; };
   const dots = (n, lo, hi, s0, s1) => { for (let i = 0; i < n; i++) { g.fillStyle = grey(lo + r() * (hi - lo)); const s = s0 + r() * (s1 - s0); g.fillRect(r() * S, r() * S, s, s); } };
   const seg = (x0, y0, x1, y1, w, v) => { g.strokeStyle = grey(v); g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
@@ -68,5 +70,5 @@ function weld(root) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     const m = new THREE.Mesh(geo, S0.m); m.castShadow = S0.cast; m.receiveShadow = S0.recv; root.add(m); });
 }
-return { TEX, MAT, tex, mat, tm, signMat, boxUV, cylUV, planeUV, part, bx, cy, tube, wheels, blob, prism, weld };
+return { seeded, TEX, MAT, tex, mat, tm, signMat, boxUV, cylUV, planeUV, part, bx, cy, tube, wheels, blob, prism, weld };
 }

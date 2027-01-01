@@ -12,9 +12,9 @@
         box           true to draw the coach's office, up high at your end (the manager's page only)
         field         true to draw the field itself too (the manager's page); the 3D game draws its own } */
 export function buildComplex(THREE, K, o) {
-  const { tm, mat, signMat, bx, cy, prism, part, MAT } = K, g = new THREE.Group();
+  const { seeded, tm, mat, signMat, bx, cy, prism, part, MAT } = K, g = new THREE.Group();
   const W = o.W, L = o.L, lv = o.lv || {}, col = o.color || '#e0245e', jobs = o.jobs || {}, fans = o.fans || 0, name = String(o.name || 'Home').toUpperCase().slice(0, 18);
-  let seed = 4242; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const r = seeded(4242);
   const at = (x, z, ry) => { const q = new THREE.Group(); q.position.set(x, 0, z); if (ry) q.rotation.y = ry; g.add(q); return q; };
   const lamp = MAT.lamp || (MAT.lamp = new THREE.MeshBasicMaterial({ color: 0xfff7d6 })), steel = mat(0x8a9198), dark = mat(0x2a2d30), cream = mat(0xe8e2d0), you = mat(col);
   const SHIRTS = [0xe8e2d0, 0x2f6fb0, 0xd1a521, 0x3a3f44, 0xb5452c, 0x4e8a55].map(c => mat(c));
