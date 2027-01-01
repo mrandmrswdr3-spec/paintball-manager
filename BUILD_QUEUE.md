@@ -1294,3 +1294,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - In 3D play the owner's own player gets airflow (legs tire slower in heat). Lens and anti-fog help computer team-mates only; he does his own aiming.
 - The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
 - Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).
+
+## 12/31: the team uniform (branch `uniform`, not released)
+- Third piece on the shared page (`WORN.kit`, actions `kit-*`, model `uni3d.js`, rules `PB.UNI` and `PB.uniFx`). Its own look sits at the top of `S.kit` (name, st, pat, c2, c3), where it always has; `wornKit(q)` and `wearSet` hide that.
+- New: `S.gear.jersey` (heat and cold, on top of the mask), `pants` (rain, on top of the spikes), `pads` (upper-body injuries; legs belong to the shoe). `lab.kit` is still the design research (+5% merchandise and patterns) and is started on the Look tab.
+- The jersey shown carries the number and name of the player it is sold under. Front and Back buttons turn it (`kit-turn`).
+- Heat bug fixed (was live in 151): cooling gear shrank the bonus fit teams get in heat. Now it only spares tired legs.
+- Even 3 v 3 teams, 9,000 matches, stock to partner part: jersey in heat 51.7 to 53.0, in cold 49.8 to 52.9, pants in rain 52.2 to 55.3. Every weather part together in rain: 61.2.
+- Tests: unitest.js; pictures: uni1.py.
+- His next ask (12/31 22:49): the gear specialist should OWN the gear room. The room gets better as he does, and he makes recommendations. Aim: staff are used, not passive in the background.
