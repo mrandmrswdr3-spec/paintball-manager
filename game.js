@@ -74,6 +74,7 @@
       const o = Object.assign({}, s.cx.lv); (s.cx.jobs || (s.cx.job ? [s.cx.job] : [])).forEach(j => { o[j.k] = Math.max(o[j.k] || 0, j.lv || 0); });
       s.cx.old = o; s.cx.oldCrew = s.cx.crew || 1; if (s.cx.surface === 'turf') s.cx.turf = 'kept'; s.cx.v = 2;
     }
+    if (s.cx && s.cx.chef && s.cx.chefOld == null) s.cx.chefOld = s.cx.chef;   // 12/31: training a chef got cheaper; what he already paid stays on the balance sheet
     if (!s.wk) s.wk = { work: 0, prize: 0, ach: 0, fee: 0, start: s.cash };
     if (!s.sponsors) s.sponsors = [];
     if (!s.week) s.week = 1;
@@ -524,7 +525,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 147, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
+    { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
+    { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
+    { v: 147, t: 'Smarter opponents in 3D', d: 'Computer players no longer open every point the same way. They change bunkers, shout to each other, fill an empty side and turn on you when you charge. A little harder in 3D. Sim it is the same.' },
     { v: 146, t: 'A tab for every piece of gear', d: 'Uniform, Shoes and Masks have their own tabs beside Markers in the Gear room. Each piece has its own research lab now, so they can all work at once.' },
     { v: 145, t: 'Bigger maps', d: 'At 5 v 5 and up, every 3D map is a full-size field now: more ground, cover that breaks up the view, and a few long angled lanes worth holding. No lane runs from one end to the other, so losing one player on the end no longer opens the whole side. 3 v 3 maps are the same as before.' },
     { v: 144, t: 'One leaderboard', d: 'World rankings on HQ show every score for every team on one page: titles, win %, rating and all three mini-games. Gold is the best in the world. Tap a heading to sort by it.' },
@@ -807,7 +810,7 @@
     paint: { t: 'Paint', d: ['Every shot uses paint, so more shooting means more to buy. Practice paint is free and never runs out.', 'Real cheap paint has a thick shell and is not quite round: it flies wide and bounces off without breaking. A bounce is not a hit.', 'Run out and the team shoots practice paint until you buy more.', 'Spray burns more paint for more hits. Save paint does the opposite. In 3D it sets your teammates; your own trigger is yours.'] },
     league: { t: 'The league', d: ['A season is twelve weeks: eight league matches, a camp, a sponsor week, tryouts and finals week.', 'The top two go up a division and are invited to a grand tournament. Winning the County Open also puts you in the State League.', 'Winning the State Cup during the season is a wild card into that grand tournament.'] },
     host: { t: 'Hosting', d: ['Your team plays in its own tournament, at home.', 'You pay the costs and the purse when you announce it. Entry fees, tickets and food come in when it ends.', 'Your seating caps the crowd. Win it yourself and the purse comes back.'] },
-    food: { t: 'Food stands', d: ['Slide the price. The higher it is, the fewer people buy. A cheap dish also brings fans.', 'More fans and better seating mean a bigger crowd, so more chances to sell.', 'Try a price, play a week, and see what it made. Tap a dish to swap it. A chef sells more of everything.'] },
+    food: { t: 'Food stands', d: ['Slide the price and watch what fans say. Fair makes the most money. Bargain and Good deal make less but bring new fans. Pricey sells too few. A Rip-off loses fans.', 'You keep the price less what the food costs you. A dish nobody buys makes nothing, however much you charge.', 'A better chef makes every dish worth 6% more to fans. Keep your prices and more people buy, or raise them and sell the same.', 'More fans and better seating mean a bigger crowd. Tap a dish to swap it.'] },
     complex: { t: 'Your complex', d: ['Buildings take real time to finish. Each builder does one job at a time.', 'This is the home field you play on in 3D.', 'Seating brings more fans for every win and sets the crowd when you host.', 'The field, the food stand, the gym and the pro shop each pay their own way.'] }
   };
   const info = k => S && S.noHelp ? '' : `<button class="infob" data-act="info" data-k="${k}" aria-label="How ${INFO[k] ? INFO[k].t.toLowerCase() : 'this'} works">?</button>`;
@@ -1133,7 +1136,7 @@
   const FANEV = [
     { k: 'meet', n: 'Meet and greet', c: 0, f: () => 8 + 2 * S.players.length },
     { k: 'clinic', n: 'Kids clinic', c: 300, mood: 4, f: () => 14 + 3 * S.players.length },
-    { k: 'open', n: 'Open practice', c: 0, f: () => 10 + [0, 10, 25, 60][cxLv('stands')], need: () => cxLv('stands') ? '' : 'Needs seating' }];
+    { k: 'open', n: 'Open practice', c: 0, f: () => 10 + lvNum([0, 10, 25, 60], 20, cxLv('stands')), need: () => cxLv('stands') ? '' : 'Needs seating' }];
   const fanEvCost = e => Math.round(e.c * fanCostK() / 10) * 10, fanEvFans = e => Math.round(e.f() * fanK());
   const fanEvWhy = e => (S.fanEvWk === (S.week || 0) ? 'One a week' : !prepping() || S.day > PB.PREP_DAYS ? 'No prep day left' : e.need && e.need() ? e.need() : S.cash < fanEvCost(e) ? 'Need ' + money(fanEvCost(e)) : '');
   function fanGrow() {
@@ -1230,12 +1233,20 @@
   }
 
   /* ---------- The complex: buildings he owns. Each one takes real time to build, one crew at a time. ---------- */
+  /* No building has a top level (his call 12/31: "Nothing ever needs to max out"). Levels 1 to 3 have their own names and
+     numbers; each one after that costs 35% more than the last, takes an hour longer (a day at most) and adds a set amount. */
+  const lvNum = (arr, step, l) => l < arr.length ? arr[l] : arr[arr.length - 1] + step * (l - arr.length + 1);
+  const turnout = l => l < 4 ? [0.08, 0.1, 0.13, 0.16][l] : 0.16 + 0.44 * (1 - Math.pow(0.95, l - 3));   // the share of the fans who come in a week
+  const slotsAt = l => Math.min(FOOD_ORDER.length, lvNum([0, 2, 3, 4], 1, l));
+  const cxName = (k, l) => l <= 3 ? CX[k].lv[l - 1] : CX[k].lv[2] + ' · Level ' + l;
+  const cxCost = (k, l) => l < 3 ? CX[k].cost[l] : Math.round(CX[k].cost[2] * Math.pow(1.35, l - 2) / 1000) * 1000;   // from level l to the next
+  const cxMin = (k, l) => l < 3 ? CX[k].min[l] : Math.min(1440, CX[k].min[2] + 60 * (l - 2));
   const CX = {
-    field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [2500, 20000, 200000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${[0, 4, 12, 30][l]} fans a week` },
-    stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [5000, 45000, 650000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `Wins bring ${[0, 25, 50, 100][l]}% more fans` },
-    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [2000, 15000, 130000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by your fans, your menu and your prices.', fx: l => `${[0, 2, 3, 4][l]} dishes on the menu` },
-    gym: { name: 'Gym', lv: ['Weight shed', 'Team gym', 'Performance center'], cost: [3000, 22000, 210000], min: [10, 60, 360], what: 'Players recover faster during prep week.', fx: l => `+${[0, 2, 4, 6][l]} energy back per player each day` },
-    shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [3000, 22000, 210000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${[0, 20, 40, 60][l]}% more` }
+    field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [2500, 20000, 200000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${lvNum([0, 4, 12, 30], 10, l)} fans a week` },
+    stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [5000, 45000, 650000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `${PB.hostSeats(l).toLocaleString('en-US')} seats · ${Math.round(turnout(l) * 100)}% of fans come each week · wins bring ${lvNum([0, 25, 50, 100], 20, l)}% more fans` },
+    conc: { name: 'Concessions', lv: ['Snack table', 'Concession stand', 'Food court'], cost: [2000, 15000, 130000], min: [5, 45, 300], what: 'Feeds the crowd. Pays every week by your fans, your menu and your prices.', fx: l => `${slotsAt(l)} dishes on the menu${l > 3 ? ', and faster lines: ' + 5 * (l - 3) + '% more sold' : ''}` },
+    gym: { name: 'Gym', lv: ['Weight shed', 'Team gym', 'Performance center'], cost: [3000, 22000, 210000], min: [10, 60, 360], what: 'Players recover faster during prep week.', fx: l => `+${lvNum([0, 2, 4, 6], 1, l)} energy back per player each day` },
+    shop: { name: 'Pro shop', lv: ['Merch window', 'Pro shop', 'Flagship store'], cost: [3000, 22000, 210000], min: [10, 60, 360], what: 'A real store on site. Merchandise pays more.', fx: l => `Merchandise pays ${lvNum([0, 20, 40, 60], 15, l)}% more` }
   };
   // What the buildings cost before 12/30: a team that built at those prices keeps them "at cost" on its balance sheet.
   const CX_OLD = { field: [1500, 9000, 45000], stands: [4000, 22000, 100000], conc: [1500, 9000, 40000], gym: [2500, 12000, 50000], shop: [2500, 12000, 50000], crew: [0, 6000, 30000] };
@@ -1243,73 +1254,82 @@
   const CX_ORDER = ['field', 'stands', 'conc', 'gym', 'shop'];
   const cx = () => (S.cx || (S.cx = { lv: {}, jobs: [], crew: 1, v: 2 }));
   // Builders. Each builder does one job at a time; hire more to build more than one thing at once.
-  const BUILDER_COST = [0, 10000, 60000], MAX_BUILDERS = 3;
+  const BUILDER_COST = [0, 10000, 60000, 150000, 350000], MAX_BUILDERS = 5;   // one for each building: a sixth would have nothing to do
   const cxCrew = () => Math.max(1, Math.min(MAX_BUILDERS, (S && S.cx && S.cx.crew) || 1));
   const cxJobs = () => { const c = S && S.cx; if (!c) return []; if (!c.jobs) { c.jobs = c.job ? [c.job] : []; delete c.job; } return c.jobs; };
   const cxJob = k => cxJobs().find(j => j.k === k) || null;
   const cxLv = k => (S && S.cx && S.cx.lv[k]) || 0;
   const cxOpen = () => (late() ? rung('t0') : (S.trophies || []).some(n => n > 0)) || CX_ORDER.some(k => cxLv(k) > 0) || cxJobs().length > 0;
   const turfOn = () => cxLv('field') > 0 && !!(S.cx && S.cx.turf) && S.cx.surface === 'turf';
-  const cxFans = () => [0, 4, 12, 30][cxLv('field')] + (turfOn() ? TURF_FANS : 0);
-  const cxWinFans = () => 1 + [0, 0.25, 0.5, 1][cxLv('stands')];
+  const cxFans = () => lvNum([0, 4, 12, 30], 10, cxLv('field')) + (turfOn() ? TURF_FANS : 0);
+  const cxWinFans = () => 1 + lvNum([0, 0.25, 0.5, 1], 0.2, cxLv('stands'));
   /* Food: a menu, prices and a chef. A share of the fans turns up each week, more with better seating. Each person in the
-     crowd may buy each dish: the higher the price, the lower the odds. t is where a dish's odds fall to half of their
-     best, as a part of its usual price p; nobody is told it, so the best price is his to find. A cheap dish also brings
-     fans. A chef sells more of everything and people will pay a little more for it. Dearer dishes open at levels 2 and 3. */
+     crowd may buy each dish: the higher the price, the lower the odds. Every dish has a price fans think is right
+     (foodWorth). What they say goes by the price against that: Bargain, Good deal, Fair, Pricey, Rip-off. Fair is where the
+     money is best; cheaper brings fans; a rip-off loses them. The chef makes the food better, with no top level: fans think
+     every dish is worth 6% more for each of his levels, so more buy at the same price, or the same number pay more. */
   const FOOD = {
     dog: { n: 'Hot dog', c: 1, p: 4, t: 1.1, a: 1 }, soda: { n: 'Soda', c: 0.4, p: 3, t: 0.95, a: 1.2 }, nachos: { n: 'Nachos', c: 1.2, p: 5, t: 1.2, a: 0.9 }, pizza: { n: 'Pizza slice', c: 1.5, p: 5, t: 1.05, a: 1 },
     corn: { n: 'Popcorn', c: 0.5, p: 3, t: 1.3, a: 0.85 }, lemon: { n: 'Lemonade', c: 0.6, p: 4, t: 0.9, a: 0.9 }, ice: { n: 'Ice cream', c: 1, p: 4.5, t: 1.15, a: 0.9 },
     burger: { n: 'Burger', c: 2.5, p: 8, t: 1.1, a: 0.75, lv: 2 }, wings: { n: 'Wings', c: 3, p: 9, t: 1.2, a: 0.65, lv: 2 }, bbq: { n: 'BBQ plate', c: 4.5, p: 13, t: 0.95, a: 0.5, lv: 3 }
   };
   const FOOD_ORDER = ['dog', 'soda', 'nachos', 'pizza', 'corn', 'lemon', 'ice', 'burger', 'wings', 'bbq'], FOOD_START = ['dog', 'soda', 'nachos', 'pizza'];
-  const FOOD_OLD = [0.75, 1, 1.3], TURNOUT = [0.08, 0.1, 0.13, 0.16];   // FOOD_OLD: the three prices there used to be
-  const foodSlots = () => [0, 2, 3, 4][cxLv('conc')];
+  const FOOD_OLD = [0.75, 1, 1.3];   // FOOD_OLD: the three prices there used to be
+  const foodSlots = () => slotsAt(cxLv('conc'));
   const chefLv = () => (S && S.cx && S.cx.chef) || 0;
   const chefBoost = l => 1 + 0.4 * (1 - Math.pow(0.8, l));
-  const chefCost = l => Math.round(1500 * Math.pow(1.8, l) / 100) * 100;
+  const chefCost = l => Math.round(1500 * Math.pow(1.4, l) / 100) * 100, chefOldCost = l => Math.round(1500 * Math.pow(1.8, l) / 100) * 100;   // chefOldCost: before 12/31
+  const CHEF_STEP = 0.06;
   const CHEF_NAME = ['No chef', 'Line cook', 'Grill cook', 'Sous chef', 'Head chef', 'Executive chef'];
   const chefName = l => l < CHEF_NAME.length ? CHEF_NAME[l] : 'Executive chef ★' + (l - CHEF_NAME.length + 1);
-  const foodTop = k => Math.round(FOOD[k].p * 2.5 * 4) / 4, foodClamp = (k, d) => Math.round(PB.clamp(+d || 0, 0.5, foodTop(k)) * 4) / 4;   // quarters
+  const foodTop = k => Math.round(FOOD[k].p * 2.5 * (1 + CHEF_STEP * chefLv()) * 4) / 4, foodClamp = (k, d) => Math.round(PB.clamp(+d || 0, 0.5, foodTop(k)) * 4) / 4;   // quarters
   function foodMenu() {   // the menu as it stands: the saved one, cut or filled to the stand's number of dishes
     const n = foodSlots(), m = ((S.cx && S.cx.menu) || []).filter(x => x && FOOD[x.k] && (FOOD[x.k].lv || 1) <= cxLv('conc')).slice(0, n).map(x => ({ k: x.k, d: foodClamp(x.k, x.d > 0 ? x.d : FOOD[x.k].p * (FOOD_OLD[x.p] || 1)) }));
     FOOD_START.forEach(k => { if (m.length < n && !m.some(x => x.k === k)) m.push({ k, d: FOOD[k].p }); });
     return m;
   }
-  const crowd = () => Math.round((S.fans || 0) * TURNOUT[cxLv('stands')]);   // how many come to the ground in a week
-  const foodOdds = x => { const f = FOOD[x.k], v = f.p * f.t * (1 + (chefBoost(chefLv()) - 1) / 2); return Math.min(0.95, 0.6 * f.a * chefBoost(chefLv()) / (1 + Math.exp(3 * (x.d / v - 1)))); };   // the odds that one person buys it
-  const foodUnits = x => crowd() * foodOdds(x);
-  const foodItemPay = x => foodUnits(x) * (x.d - FOOD[x.k].c);
+  const crowd = () => Math.round((S.fans || 0) * turnout(cxLv('stands')));   // how many come to the ground in a week
+  const foodWorth = (k, c) => FOOD[k].p * FOOD[k].t * (1 + CHEF_STEP * (c == null ? chefLv() : c));   // the price fans think is right
+  const foodOdds = (x, c) => { const q = c == null ? chefLv() : c; return Math.min(0.95, 0.6 * FOOD[x.k].a * chefBoost(q) / (1 + Math.exp(3 * (x.d / foodWorth(x.k, q) - 1)))); };   // the odds that one person buys it
+  const foodServe = () => 1 + 0.05 * Math.max(0, cxLv('conc') - 3);   // faster lines past level 3
+  const foodUnits = (x, c) => crowd() * foodOdds(x, c) * foodServe();
+  // What fans say about a price. hi: the most it can be, as a part of what the dish is worth to them.
+  const FOOD_SAY = [{ hi: 0.6, n: 'Bargain', c: 'good', d: 'brings fans' }, { hi: 0.85, n: 'Good deal', c: 'good', d: 'brings fans' }, { hi: 1.05, n: 'Fair', c: 'good', d: 'best money' }, { hi: 1.35, n: 'Pricey', c: 'warn', d: 'sales drop' }, { hi: 1e9, n: 'Rip-off', c: 'bad', d: 'loses fans' }];
+  const foodRatio = x => x.d / foodWorth(x.k), foodSay = x => { const r = foodRatio(x); return FOOD_SAY.find(q => r <= q.hi); };
+  const foodHappy = m => m.length ? Math.round(100 * m.reduce((a, x) => a + 1 / (1 + Math.exp(4 * (foodRatio(x) - 1.25))), 0) / m.length) : 0;   // how many in 100 are happy with the menu
+  const foodItemPay = (x, c) => foodUnits(x, c) * (x.d - FOOD[x.k].c);
+  const foodHead = () => cxLv('conc') ? foodMenu().reduce((a, x) => a + foodOdds(x) * foodServe() * (x.d - FOOD[x.k].c), 0) : 0;   // what one person in the crowd is worth at the stands
   const cxConc = () => cxLv('conc') ? Math.round(foodMenu().reduce((s, x) => s + foodItemPay(x), 0) / 10) * 10 : 0;   // what the stands clear: sales less what the food cost to make
   const foodSales = () => cxLv('conc') ? Math.max(cxConc(), Math.round(foodMenu().reduce((s, x) => s + foodUnits(x) * x.d, 0) / 10) * 10) : 0;   // what they took at the till 
-  const foodFans = () => cxLv('conc') ? Math.round(foodMenu().reduce((a, x) => a + PB.clamp((1 - x.d / FOOD[x.k].p) / 0.25, 0, 1), 0) * (S.fans || 0) * 0.004) : 0;
-  const cxRest = () => [0, 2, 4, 6][cxLv('gym')];
-  const cxMerch = () => 1 + [0, 0.2, 0.4, 0.6][cxLv('shop')];
+  const foodFans = () => { const m = foodMenu(); if (!m.length) return 0;   // good deals bring fans, rip-offs lose them, everything between does neither
+    return Math.round(m.reduce((a, x) => { const r = foodRatio(x); return a + PB.clamp((0.85 - r) / 0.25, 0, 1) - PB.clamp((r - 1.35) / 0.5, 0, 1); }, 0) / m.length * Math.min(4, m.length) * (S.fans || 0) * 0.004); };
+  const cxRest = () => lvNum([0, 2, 4, 6], 1, cxLv('gym'));
+  const cxMerch = () => 1 + lvNum([0, 0.2, 0.4, 0.6], 0.15, cxLv('shop'));
   const clock = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); if (ms <= 0) return 'done'; if (ms < 60000) return Math.ceil(ms / 1000) + ' sec'; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
   const span = min => min < 60 ? min + ' min' : (min / 60) + ' h';
   // A finished build is collected the next time the game draws, even if he was away.
   function cxTick() {
     const due = cxJobs().filter(j => Date.now() >= j.to); if (!due.length) return false;
-    due.forEach(j => { S.cx.lv[j.k] = j.lv; ui.cxDone = CX[j.k].lv[j.lv - 1]; ui.cxSel = j.k; });
+    due.forEach(j => { S.cx.lv[j.k] = j.lv; ui.cxDone = cxName(j.k, j.lv); ui.cxSel = j.k; });
     S.cx.jobs = cxJobs().filter(j => due.indexOf(j) < 0); return true;
   }
   function cxWhyNot(k) {
     const l = cxLv(k);
-    if (l >= 3) return 'Fully built';
     if (!cxOpen()) return late() ? 'Win the Tri-County Classic first' : 'Win a tournament first';
     if (cxJob(k)) return 'Building now';
     if (cxJobs().length >= cxCrew()) return cxCrew() > 1 ? 'All builders are busy' : 'Your builder is busy';
     if (k !== 'field' && !cxLv('field')) return 'Needs the practice field first';
     if (k !== 'field' && l >= cxLv('field')) return 'Upgrade the field first';
     if (l === 1 && !rung('t2')) return 'Win the State Cup';
-    if (l === 2 && !rung('t4')) return 'Win the Champions Series';
-    if (S.cash < CX[k].cost[l]) return 'Need ' + money(CX[k].cost[l]);
+    if (l >= 2 && !rung('t4')) return 'Win the Champions Series';
+    if (S.cash < cxCost(k, l)) return 'Need ' + money(cxCost(k, l));
     return '';
   }
   function cxBuild(k) {
     if (!CX[k] || cxWhyNot(k)) return;
-    const l = cxLv(k), c = CX[k].cost[l];
-    S.cash -= c; book('out', 'Complex', CX[k].lv[l], c);
-    cx(); cxJobs().push({ k, lv: l + 1, at: Date.now(), to: Date.now() + CX[k].min[l] * 60000 });
+    const l = cxLv(k), c = cxCost(k, l);
+    S.cash -= c; book('out', 'Complex', cxName(k, l + 1), c);
+    cx(); cxJobs().push({ k, lv: l + 1, at: Date.now(), to: Date.now() + cxMin(k, l) * 60000 });
     ui.cxDone = '';
   }
   // The site, drawn. Empty lots, scaffolding while the crew works, and buildings that grow with each level.
@@ -1318,7 +1338,7 @@
     const lot = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="#f4efe2" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#f4efe2" fill-opacity=".7" font-family="sans-serif">${t}</text>`;
     const scaf = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f2b705" fill-opacity=".18" stroke="#f2b705" stroke-width="1.5"/>${[.25, .5, .75].map(f => `<line x1="${x + w * f}" y1="${y}" x2="${x + w * f}" y2="${y + h}" stroke="#f2b705" stroke-width="1.2"/>`).join('')}<line x1="${x}" y1="${y + h / 2}" x2="${x + w}" y2="${y + h / 2}" stroke="#f2b705" stroke-width="1.2"/><path d="M${x + w - 6} ${y}v-26h-22m22 0l-8 9" fill="none" stroke="#f2b705" stroke-width="2"/><line x1="${x + w - 24}" y1="${y - 26}" x2="${x + w - 24}" y2="${y - 12}" stroke="#f2b705" stroke-width="1"/>`;
     const win = (x, y, n, on) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * 9}" y="${y}" width="6" height="6" fill="${on ? '#ffe9a8' : '#2a3338'}"/>`).join('');
-    const part = (k, x, y, w, h, t, draw) => (cxJob(k) ? (cxLv(k) ? draw(cxLv(k)) : '') + scaf(x, y, w, h) : cxLv(k) ? draw(cxLv(k)) : lot(x, y, w, h, t));
+    const part = (k, x, y, w, h, t, draw) => (cxJob(k) ? (cxLv(k) ? draw(Math.min(3, cxLv(k))) : '') + scaf(x, y, w, h) : cxLv(k) ? draw(Math.min(3, cxLv(k))) : lot(x, y, w, h, t));
     const field = l => `<rect x="96" y="150" width="168" height="78" rx="5" fill="${['', '#3f8f4a', '#3a9a4e', '#2fa653'][l]}" stroke="#f4efe2" stroke-width="2"/>${l >= 2 ? [0, 1, 2, 3, 4, 5].map(i => `<rect x="${96 + i * 28}" y="150" width="14" height="78" fill="#fff" fill-opacity=".06"/>`).join('') : ''}<line x1="180" y1="150" x2="180" y2="228" stroke="#f4efe2" stroke-opacity=".6"/>${[[122, 170], [122, 208], [150, 189], [210, 189], [238, 170], [238, 208]].concat(l >= 2 ? [[180, 165], [180, 213]] : []).map(([x, y], i) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="${i % 2 ? 5 : 2}" fill="${i < 3 ? C : '#f4efe2'}" stroke="${ink}"/>`).join('')}${l >= 3 ? `<rect x="92" y="146" width="176" height="86" rx="7" fill="none" stroke="${C}" stroke-width="2.5"/>` : ''}`;
     const stands = l => l === 1 ? `<path d="M120 142h120l-8-22h-104z" fill="#8d99a0" stroke="${ink}" stroke-width="2"/><path d="M124 135h112M127 128h106" stroke="${ink}"/>`
       : l === 2 ? `<path d="M104 142h152l-10-34h-132z" fill="#9aa6ad" stroke="${ink}" stroke-width="2"/><path d="M108 132h144M111 122h138M114 113h132" stroke="${ink}"/><path d="M100 108h160l-6-10h-148z" fill="${C}" stroke="${ink}" stroke-width="2"/>`
@@ -1346,7 +1366,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798770915'), import('./shoe3d.js?v=1798770915')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798773232'), import('./shoe3d.js?v=1798773232')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1426,7 +1446,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798770915'), import('./stadium.js?v=1798770915'), import('./rooms.js?v=1798770915')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798773232'), import('./stadium.js?v=1798773232'), import('./rooms.js?v=1798773232')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1466,7 +1486,7 @@
         }
         kit.weld(grp); cx3.stage = v === 'out' || v === 'office' ? cx3.scene : cx3.inside; cx3.stage.add(grp); cx3.group = grp; cx3.sig = sig; cx3.r.shadowMap.needsUpdate = true;
         if (cx3.view !== v && room) { cx3.yaw = room.yaw; cx3.goal = null; cx3.dir = 1; cx3.rest = Date.now() + 2500; }
-        cx3.view = v; cx3.room = room; cx3.R = 44 + cxLv('stands') * 8; cx3.H = 22 + cxLv('stands') * 5;
+        cx3.view = v; cx3.room = room; { const n = cxLv('stands'), q = Math.min(3, n) * 8 + Math.min(6, Math.max(0, n - 3)) * 1.5; cx3.R = 44 + q; cx3.H = 22 + q * 0.62; }
       }
       if (cx3.goCase && cx3.room && cx3.room.spots) { cx3.goal = cx3.room.spots[caseSel()]; cx3.rest = Date.now() + 12000; } cx3.goCase = false;
       if (cx3.face && !cx3.room) { const A = { conc: 0.7, shop: -0.7, gym: -2.45, field: 0.35, stands: -1.1 }[cx3.face]; if (A != null) { cx3.goal = A; cx3.rest = Date.now() + 8000; } } cx3.face = '';
@@ -1543,8 +1563,14 @@
       <div class="caseframe">${deskOn ? caseArt(now, k) : shelfArt(now, [c], k, 'tall')}</div>${now > before ? `<div><b>You moved up to ${now === 1 ? 'an oak case' : 'the champions\' case'}.</b>${now === 2 && !cupCount('t5') ? ' The big spot in the middle is for the World Cup.' : ''}</div>` : ''}
       <button class="btn go wide" data-act="cup-ok">Done</button></div></div>`;
   }
-  const shortK = n => n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
-  const foodLine = x => `<b>${Math.round(foodOdds(x) * 100)}</b> in 100 buy · costs you $${FOOD[x.k].c.toFixed(2)}`;
+  const shortK = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
+const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${q.n}</span> <small>${q.d}</small>`; };
+  const foodLine = x => { const up = x.d - FOOD[x.k].c; return `<b>${Math.round(foodOdds(x) * 100)}</b> in 100 buy · ${up >= 0 ? 'you keep $' + up.toFixed(2) + ' each' : '<b style="color:var(--bad)">you lose $' + (-up).toFixed(2) + ' each</b>'}`; };
+  const foodMood = m => { const h = foodHappy(m), f = foodFans(); return `<div class="row"><span><b>${h} in 100</b> fans like your menu</span><b class="${f < 0 ? 'bad' : ''}" style="${f < 0 ? 'color:var(--bad)' : ''}">${f ? (f > 0 ? '+' : '−') + Math.abs(f) + ' fans a week' : ''}</b></div><div class="moodbar"><i style="width:${h}%;background:${h >= 65 ? 'var(--good)' : h >= 45 ? 'var(--gold)' : 'var(--bad)'}"></i></div>`; };
+  // Who came: the open days every week, and each tournament he hosted.
+  const gatePart = () => { const G = ((S.cx && S.cx.gate) || []).slice().reverse(), n = v => v.toLocaleString('en-US'), L = (S.cx && S.cx.crowd) || 0;
+    return `<div class="gate"><div class="eyebrow">Attendance</div><div class="row"><span>This week</span><b>about ${n(crowd())}</b></div>${L ? `<div class="row"><span>Last week</span><b>${n(L)}</b></div>` : ''}
+      ${G.length ? G.slice(0, 5).map(q => `<div class="row"><span>You hosted · week ${q.w}</span><b>${n(q.c)} of ${n(q.s)} seats${q.want > q.s ? ' · full, ' + n(q.want - q.s) + ' turned away' : ''}</b></div>`).join('') : `<div class="row"><span>Hosting a tournament</span><b>${n(PB.hostSeats(cxLv('stands')))} seats to fill</b></div>`}</div>`; };
   const CX_ICON = {
     field: '<path d="M3 9h26v15H3z" fill="#3a9a4e"/><path d="M16 9v15M3 9h26v15H3z"/><path d="M8 13h3v3H8zM21 17h3v3h-3z" fill="#f2b705"/>',
     stands: '<path d="M4 26V19h7v-5h7V9h10v17z" fill="#b9c3cb"/><path d="M4 19h7M11 14h7M18 9h10"/>',
@@ -1558,38 +1584,40 @@
     const flatOnly = cx3.bad || !window.WebGLRenderingContext;
     const banner = ui.cxDone && !inRoom ? `<div class="banner" style="border-left-color:var(--good,#2e9e4f)"><div class="eyebrow">Built</div><div><b>${esc(ui.cxDone)}</b> is finished.</div></div>`
       : !open && !inRoom ? `<div class="banner"><div class="eyebrow">Not yet</div><div>${late() ? '🔒 Win the Tri-County Classic' : 'Win your first tournament'} and the land is yours to build on.</div></div>` : '';
-    const pips = l => `<span class="pips" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`;
+    const pips = l => `<span class="pips" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`, mark = l => l > 3 ? `<b class="lvtag">Level ${l}</b>` : pips(l);
     // The picture, with the doors into each room along the bottom of it.
-    const weekly = (cx().sold || []).reduce((a, x) => a + x.m, 0), fansWk = cxFans() + foodFans(), bits = [fansWk ? '+' + fansWk + ' fans a week' : '', weekly && cxLv('conc') ? 'food made ' + money(weekly) + ' last week' : ''].filter(Boolean).join(' · ');
+    const weekly = (cx().sold || []).reduce((a, x) => a + x.m, 0), fansWk = cxFans() + foodFans(), bits = [fansWk ? (fansWk > 0 ? '+' : '−') + Math.abs(fansWk) + ' fans a week' : '', weekly && cxLv('conc') ? 'food made ' + money(weekly) + ' last week' : ''].filter(Boolean).join(' · ');
     const doors = `<div class="cxdoors">${ROOMS.map(r => `<button data-act="cx-room" data-k="${r.k}" aria-pressed="${r.k === v}" class="${r.ok() ? '' : 'shut'}">${r.ok() ? '' : '🔒 '}${r.n}</button>`).join('')}</div>`, art = v === 'trophy' || (v === 'office' && rm.ok());   // the trophy room and the office are the same rooms HQ opens
     const stage = art ? `<div class="cxstage">${doors}</div>${v === 'trophy' ? caseFrame() : viewOffice(true)}` : `<div class="cxstage"><div class="site" id="cx3d">${flatOnly && shown !== 'out' ? `<div class="roomflat">${rm.t}</div>` : flatOnly ? cxArt() : '<div class="roomflat">…</div>'}</div>${doors}</div>`;
     // One tile a building: what it is, how far it has got, what is next.
     const tile = k => { const l = cxLv(k), j = jobs.findIndex(x => x.k === k), why = cxWhyNot(k), can = !why;
-      return `<button class="cxtile${k === sel ? ' on' : ''}${l ? '' : ' lot'}" data-act="cx-sel" data-k="${k}" aria-pressed="${k === sel}"><svg viewBox="0 0 32 32" fill="none" stroke="#14171a" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${CX_ICON[k]}</svg><b>${CX[k].name.replace('Concessions', 'Food').replace('Home turf', 'Field').replace('Seating', 'Seats').replace('Pro shop', 'Shop')}</b>${pips(l)}<small class="${can ? 'can' : ''}">${j >= 0 ? `<span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span>` : l >= 3 ? 'Done' : shortK(CX[k].cost[l])}</small></button>`; };
+      return `<button class="cxtile${k === sel ? ' on' : ''}${l ? '' : ' lot'}" data-act="cx-sel" data-k="${k}" aria-pressed="${k === sel}"><svg viewBox="0 0 32 32" fill="none" stroke="#14171a" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${CX_ICON[k]}</svg><b>${CX[k].name.replace('Concessions', 'Food').replace('Home turf', 'Field').replace('Seating', 'Seats').replace('Pro shop', 'Shop')}</b>${mark(l)}<small class="${can ? 'can' : ''}">${j >= 0 ? `<span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span>` : shortK(cxCost(k, l))}</small></button>`; };
     // The builders on one line: a hat each, and one more for hire.
     const hat = busy => `<svg class="bhat" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="10" fill="#e9b98f" stroke="#14171a" stroke-width="2"/><path d="M7 21a13 13 0 0 1 26 0z" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><rect x="4" y="20" width="32" height="4" rx="2" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><circle cx="16" cy="27" r="1.5" fill="#14171a"/><circle cx="24" cy="27" r="1.5" fill="#14171a"/></svg>`;
     const builders = open ? `<div class="cxcrew">${Array.from({ length: crew }, (_, i) => hat(!!jobs[i])).join('')}<span><b>${crew - jobs.length} of ${crew}</b> builder${crew === 1 ? '' : 's'} free</span>${crew < MAX_BUILDERS ? `<button class="btn small ghost" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>Hire · ${shortK(BUILDER_COST[crew])}</button>` : ''}</div>` : '';
     // The one card: the building that is picked.
     const foodPart = () => { const m = foodMenu(), cl = chefLv(), cc = chefCost(cl), last = (S.cx && S.cx.sold) || [];
-      return `<div class="row"><span class="eyebrow">Menu${info('food')}</span><span class="muted">Crowd: <b>${crowd().toLocaleString('en-US')}</b> a week</span></div>` + m.map((x, i) => { const w = last.find(q => q.k === x.k);
+      return `<div class="row"><span class="eyebrow">Menu${info('food')}</span><span class="muted">Crowd: <b>${crowd().toLocaleString('en-US')}</b> a week</span></div><div data-fmood>${foodMood(m)}</div>` + m.map((x, i) => { const w = last.find(q => q.k === x.k);
         return `<div class="dish"><div class="row"><button class="dishname" data-act="food-next" data-i="${i}" aria-label="Swap ${FOOD[x.k].n}">${FOOD[x.k].n} <span aria-hidden="true">⇄</span></button><b class="dishp" data-fp="${i}">$${x.d.toFixed(2)}</b></div>
           <input type="range" class="fprice" data-i="${i}" min="0.5" max="${foodTop(x.k)}" step="0.25" value="${x.d}" aria-label="${FOOD[x.k].n} price">
-          <div class="row"><small data-fo="${i}">${foodLine(x)}</small>${w ? `<small>Last week at $${w.d.toFixed(2)}: sold ${w.n.toLocaleString('en-US')}, made <b>${money(w.m)}</b></small>` : ''}</div></div>`; }).join('')
-        + `<div class="row"><span><b>${chefName(cl)}</b><br><span class="muted">${cl ? '+' + Math.round((chefBoost(cl) - 1) * 100) + '% food sold' : 'Sells more of everything'}</span></span><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="chef-hire" ${S.cash < cc ? 'disabled' : ''}>${cl ? 'Train' : 'Hire'} · ${money(cc)}</button></div>`; };
+          <div data-ft="${i}">${foodTag(x)}</div><div class="row"><small data-fo="${i}">${foodLine(x)}</small>${w ? `<small>Last week at $${w.d.toFixed(2)}: sold ${w.n.toLocaleString('en-US')}, made <b>${money(w.m)}</b></small>` : ''}</div></div>`; }).join('')
+        + (() => { const pay = c => m.reduce((a, x) => a + foodItemPay(x, c), 0), up = Math.round((pay(cl + 1) - pay(cl)) / 10) * 10, o = m.map(x => [x, Math.round(foodOdds(x, cl) * 100), Math.round(foodOdds(x, cl + 1) * 100)]).sort((a, b) => (b[2] - b[1]) - (a[2] - a[1]))[0];   // what the next level is worth at today's prices
+          return `<div class="dish"><div class="row"><b>${chefName(cl)}</b><span class="muted">${cl ? 'Food is worth ' + Math.round(cl * CHEF_STEP * 100) + '% more to fans' : 'Better food: fans will pay more'}</span></div>
+          <div class="row"><small>${cl ? 'Train him' : 'Hire one'}: ${o[2] > o[1] ? `${FOOD[o[0].k].n} goes from <b>${o[1]}</b> to <b>${o[2]}</b> in 100 at the same price.${up > 0 ? ` The whole menu makes about <b>${money(up)}</b> more a week.` : ''} Or charge ${Math.round(((1 + CHEF_STEP * (cl + 1)) / (1 + CHEF_STEP * cl) - 1) * 100)}% more and sell the same.` : 'your prices are so low that it changes little. Raise them to cash in.'}</small><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="chef-hire" ${S.cash < cc ? 'disabled' : ''}>${cl ? 'Train' : 'Hire'} · ${money(cc)}</button></div></div>`; })(); };
     const turfPart = () => cx().turf ? `<div class="row"><b>Surface</b><span style="display:flex;gap:6px">${['grass', 'turf'].map(q => `<button class="btn small ${(cx().surface || 'grass') === q ? 'go' : ''}" data-act="cx-surface" data-s="${q}">${q === 'grass' ? 'Grass' : 'Turf'}</button>`).join('')}</span></div>`
       : `<div class="cxnext"><div><small>Upgrade</small><b>Turf</b><span>+${TURF_FANS} fans a week</span></div><button class="btn ${S.cash >= TURF_COST ? 'go' : ''}" data-act="cx-turf" ${S.cash < TURF_COST ? 'disabled' : ''}>${S.cash < TURF_COST ? 'Need ' : ''}${money(TURF_COST)}</button></div>`;
     const card = k => { const l = cxLv(k), b = CX[k], why = cxWhyNot(k), j = jobs.findIndex(x => x.k === k);
-      return `<div class="card cxcard"><div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[l - 1] : 'Empty lot'}</h3></div>${pips(l)}</div>
+      return `<div class="card cxcard"><div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[Math.min(3, l) - 1] : 'Empty lot'}</h3></div>${mark(l)}</div>
         <div class="${l ? '' : 'muted'}">${l ? (k === 'field' && turfOn() ? `+${cxFans()} fans a week` : b.fx(l)) : b.what}</div>
-        ${j >= 0 ? `<div class="cxnext busy"><div style="flex:1"><small>Building</small><b>${b.lv[l]}</b><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div></div>`
-        : l < 3 ? `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(b.min[l])}</small><b>${b.lv[l]}</b><span>${b.fx(l + 1)}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(b.cost[l])}</button></div>` : ''}
-        ${k === 'field' && l ? turfPart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
+        ${j >= 0 ? `<div class="cxnext busy"><div style="flex:1"><small>Building</small><b>${cxName(k, l + 1)}</b><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div></div>`
+        : `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(cxMin(k, l))}</small><b>${cxName(k, l + 1)}</b><span>${b.fx(l + 1)}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button></div>`}
+        ${k === 'field' && l ? turfPart() : ''}${k === 'stands' ? gatePart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
     const lock = r => `<div class="lockbox"><b>🔒 ${r.t}</b><span>${r.why}</span></div>`;
     const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? caseBelow()
       : v === 'gym' ? card('gym')
       : v === 'locker' ? `<div class="card cxcard"><div class="row"><h3>Locker room</h3><span class="muted">${S.players.length} of ${PB.MAX_ROSTER} lockers</span></div><div class="lockers">${S.players.map(p => `<button data-act="open-player" data-id="${p.id}"><b>${p.num || ''}</b>${esc(lastName(p.name))}</button>`).join('')}</div></div>`
       : '';
-    const head = `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((a, k) => a + cxLv(k), 0)} of 15 built</span></div>`;
+    const head = `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${(n => n + (n === 1 ? ' level' : ' levels') + ' built')(CX_ORDER.reduce((a, k) => a + cxLv(k), 0))}</span></div>`;
     const grounds = `<div class="cxtiles">${CX_ORDER.map(tile).join('')}</div>${builders}${banner}${card(sel)}`, foot = bits && !inRoom ? `<div class="muted" style="text-align:center">${bits}</div>` : '';
     if (deskOn && art && v === 'office') return `${head}<div class="cxwide">${stage}</div>`;
     if (deskOn) return `${head}<div class="drow"><div class="dcol dmain">${stage}${foot}</div><div class="dcol dside">${inRoom ? below : grounds}</div></div>`;
@@ -2077,7 +2105,7 @@
     const splat = (x, y, r, col) => `<g fill="${col}" fill-opacity=".85"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * 1.1}" cy="${y - r * 0.5}" r="${r * 0.42}"/><circle cx="${x - r * 0.9}" cy="${y + r * 0.8}" r="${r * 0.36}"/><circle cx="${x + r * 0.3}" cy="${y + r * 1.3}" r="${r * 0.28}"/></g>`;
     // The home field grows with the complex: a backyard with pallets and barrels, then a marked practice field,
     // then a tournament field in team colours, then a showcase field with banners and lights. Seating adds a crowd.
-    const fl = cxLv('field'), sl = cxLv('stands'), foe = '#3d4650', mid = '#f4efe2', P1 = '#ff5fa2', P2 = '#35c2ff', P3 = '#ffe14d', Y = '#f2b705', wood = '#a9753f', drum = '#4f7fb0';
+    const fl = Math.min(3, cxLv('field')), sl = Math.min(3, cxLv('stands')), foe = '#3d4650', mid = '#f4efe2', P1 = '#ff5fa2', P2 = '#35c2ff', P3 = '#ffe14d', Y = '#f2b705', wood = '#a9753f', drum = '#4f7fb0';
     const junk = (x, y, kind) => kind === 'pallet' ? `<rect x="${x - 26}" y="${y - 12}" width="52" height="24" fill="${wood}" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 26} ${y - 4}h52M${x - 26} ${y + 4}h52" stroke="${ink}" stroke-opacity=".5" stroke-width="1.5"/>`
       : kind === 'tires' ? `<circle cx="${x - 9}" cy="${y}" r="13" fill="#2b2f33" stroke="${ink}" stroke-width="2.5"/><circle cx="${x - 9}" cy="${y}" r="5" fill="#5d8a4a"/><circle cx="${x + 12}" cy="${y + 3}" r="12" fill="#2b2f33" stroke="${ink}" stroke-width="2.5"/><circle cx="${x + 12}" cy="${y + 3}" r="4.5" fill="#5d8a4a"/>`
       : kind === 'spool' ? `<circle cx="${x}" cy="${y}" r="19" fill="${wood}" stroke="${ink}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="6" fill="#6b4a26" stroke="${ink}" stroke-width="1.5"/>`
@@ -2309,8 +2337,8 @@
     const gear = S.markers.reduce((a, m) => a + sell(m.model) + PB.PART_SLOTS.reduce((b, k) => b + (m[k] !== PB.STOCK[k] ? sell(m[k]) : 0), 0), 0) + Object.keys(S.bag || {}).reduce((a, id) => a + (S.bag[id] > 0 ? sell(id) * S.bag[id] : 0), 0);
     const upTo = (arr, lv) => arr.slice(0, lv).reduce((a, v) => a + v, 0), sumF = (f, lv) => { let t = 0; for (let i = 0; i < lv; i++) t += f(i); return t; };
     const team = upTo(PB.GEAR_COST, S.gear.cleats) + upTo(PB.GEAR_COST, S.gear.mask) + ['grip', 'sup'].reduce((a, k) => a + upTo(PB.SHOE[k].map(x => x.cost), (S.gear[k] || 0) + 1), 0);
-    const build = CX_ORDER.reduce((a, k) => { const l = cxLv(k), o = Math.min(l, ((S.cx && S.cx.old) || {})[k] || 0); return a + upTo(CX_OLD[k], o) + upTo(CX[k].cost, l) - upTo(CX[k].cost, o); }, 0)
-      + (() => { const n = cxCrew(), o = Math.min(n, (S.cx && S.cx.oldCrew) || 0); return upTo(CX_OLD.crew, o) + upTo(BUILDER_COST, n) - upTo(BUILDER_COST, o); })() + (S.cx && S.cx.turf === 'paid' ? TURF_COST : 0) + sumF(chefCost, chefLv()) + upTo(MERCH.map(m => m.cost), (S.merch || 0) + 1);
+    const build = CX_ORDER.reduce((a, k) => { const l = cxLv(k), o = Math.min(l, ((S.cx && S.cx.old) || {})[k] || 0); return a + upTo(CX_OLD[k], o) + sumF(i => cxCost(k, i), l) - sumF(i => cxCost(k, i), o); }, 0)
+      + (() => { const n = cxCrew(), o = Math.min(n, (S.cx && S.cx.oldCrew) || 0); return upTo(CX_OLD.crew, o) + upTo(BUILDER_COST, n) - upTo(BUILDER_COST, o); })() + (S.cx && S.cx.turf === 'paid' ? TURF_COST : 0) + (() => { const n = chefLv(), o = Math.min(n, (S.cx && S.cx.chefOld) || 0); return sumF(chefOldCost, o) + sumF(chefCost, n) - sumF(chefCost, o); })() + upTo(MERCH.map(m => m.cost), (S.merch || 0) + 1);
     const labs = PB.LAB_ORDER.reduce((a, k) => a + sumF(PB.labCost, PB.labVer(S.gear, k) + (labJob(k) ? 1 : 0)), 0);
     const held = S.tour && S.tour.host && !S.tour.done ? S.tour.host.plan.purse : 0;
     const A = [{ l: 'Cash', v: S.cash, how: '' }, { l: 'Markers and parts', v: gear, how: 'what they would sell for today' }, { l: WEAR, v: team, how: 'at cost' }, { l: 'Complex', v: build, how: 'at cost' }, { l: 'Partner versions', v: labs, how: 'at cost' }, { l: 'Purse set aside', v: held, how: 'yours again if you win' }].filter(x => x.v || x.l === 'Cash');
@@ -2953,7 +2981,7 @@
      your seating, so the complex is what makes hosting pay. ---- */
   const tierOf = t => t.step && stepBy(t.step) ? Object.assign({}, PB.TIERS[t.tier], { name: stepBy(t.step).name, size: stepBy(t.step).size, rating: stepBy(t.step).rating, fee: stepBy(t.step).fee, prize: stepBy(t.step).prize }) : t.host ? Object.assign({}, PB.TIERS[t.tier], { name: t.host.name, size: t.host.size, fee: 0, prize: 0 }) : PB.TIERS[t.tier];
   const hostName = () => first(S.name) + ' Invitational';
-  const hostCtx = () => ({ tier: PB.clamp(lg() ? lg().div : S.unlocked, 0, PB.TIERS.length - 1), fans: S.fans || 0, stands: cxLv('stands'), conc: cxLv('conc') });
+  const hostCtx = () => ({ tier: PB.clamp(lg() ? lg().div : S.unlocked, 0, PB.TIERS.length - 1), fans: S.fans || 0, stands: cxLv('stands'), conc: cxLv('conc'), head: foodHead() });
   const hostUsed = () => lg() ? !!lg().hosted : !!S.hostWk && (S.week || 1) - S.hostWk < 8;
   const hostWhy = () => !cxLv('field') ? 'Build a field at your complex first' : prepping() && daysLeft() < HOST_DAYS ? 'Needs ' + HOST_DAYS + ' free days' : !prepping() && lg() && lgKind() === 'L' ? 'Not on a league weekend' : lg() && lgKind() === 'G' && lg().invite != null ? 'You are invited to a grand tournament' : hostUsed() ? (lg() ? 'One a season, and this season\'s is done' : 'Wait a few weeks before the next one') : '';
   function hostCard() {
@@ -3035,7 +3063,7 @@
     if (p.gate) book('in', 'Hosting', 'Tickets · crowd of ' + p.crowd.toLocaleString('en-US'), p.gate);
     if (p.food) book('in', 'Hosting', 'Food stands', p.food);
     if (back) book('in', 'Hosting', 'Purse: your team won it', back);
-    addFans(p.fans); t.host.won = won; S.hosted = (S.hosted || 0) + 1; if (won) S.hostWins = (S.hostWins || 0) + 1;
+    addFans(p.fans); cx().gate = ((S.cx && S.cx.gate) || []).concat({ w: S.week || 1, c: p.crowd, s: p.seats, want: p.want }).slice(-8); t.host.won = won; S.hosted = (S.hosted || 0) + 1; if (won) S.hostWins = (S.hostWins || 0) + 1;
   }
   function hostReport(t) {
     const p = t.host.plan, won = t.host.won, net = p.take + (won ? 0 : -p.purse) - p.cost;
@@ -4089,7 +4117,7 @@
         S.players.forEach(p => { p.health = Math.max(0, p.health - 2); if (e.mood && moodOn()) p.mood = PB.clamp(p.mood + e.mood, 0, 100); }); S.fanEvWk = S.week || 0;
         S.dayLog = { label: 'Day ' + S.day, rows: [], note: e.n + ': the whole team met the fans. +' + n + ' fans' + (e.mood && moodOn() ? ', and spirits are up.' : '.') }; S.day++; agentDay(); break; }
       case 'food-next': { const m = foodMenu(), i = +d.i; if (!m[i]) return; const ok = FOOD_ORDER.filter(k => (FOOD[k].lv || 1) <= cxLv('conc') && !m.some((x, j) => j !== i && x.k === k)); m[i].k = ok[(ok.indexOf(m[i].k) + 1) % ok.length]; m[i].d = FOOD[m[i].k].p; cx().menu = m; ui.cxSel = 'conc'; break; }
-      case 'chef-hire': { const l = chefLv(), c = chefCost(l); if (!cxLv('conc') || S.cash < c) return; S.cash -= c; cx().chef = l + 1; book('out', 'Complex', chefName(l + 1), c); ui.cxSel = 'conc'; break; }
+      case 'chef-hire': { const l = chefLv(), c = chefCost(l); if (!cxLv('conc') || S.cash < c) return; S.cash -= c; if (cx().chefOld == null) cx().chefOld = 0; cx().chef = l + 1; book('out', 'Complex', chefName(l + 1), c); ui.cxSel = 'conc'; break; }
       case 'cx-build': ui.cxSel = d.k; cxBuild(d.k); break;
       case 'cx-hire': { const n = cxCrew(), c = BUILDER_COST[n]; if (n >= MAX_BUILDERS || !cxOpen() || S.cash < c) return; S.cash -= c; book('out', 'Complex', 'Builder ' + (n + 1), c); cx().crew = n + 1; break; }
       case 'box-open': { const t = $('#box-text'); if (t) box.text = t.value; box.open = !box.open; box.msg = ''; if (box.open && box.mine == null) boxLoad(); break; }
@@ -4313,7 +4341,7 @@
   // The food price slider: the numbers move with his thumb, and the price is saved when he lets go.
   document.addEventListener('input', e => { const el = e.target; if (!el || !el.classList || !el.classList.contains('fprice') || !S) return;
     const i = +el.dataset.i, m = foodMenu(); if (!m[i]) return; m[i].d = foodClamp(m[i].k, el.value); cx().menu = m;
-    const p = document.querySelector('[data-fp="' + i + '"]'), o = document.querySelector('[data-fo="' + i + '"]'); if (p) p.textContent = '$' + m[i].d.toFixed(2); if (o) o.innerHTML = foodLine(m[i]); });
+    const p = document.querySelector('[data-fp="' + i + '"]'), o = document.querySelector('[data-fo="' + i + '"]'); if (p) p.textContent = '$' + m[i].d.toFixed(2); if (o) o.innerHTML = foodLine(m[i]); const t = document.querySelector('[data-ft="' + i + '"]'), h = document.querySelector('[data-fmood]'); if (t) t.innerHTML = foodTag(m[i]); if (h) h.innerHTML = foodMood(m); });
   document.addEventListener('change', e => { const el = e.target; if (el && el.classList && el.classList.contains('fprice') && S) save(); });
   document.addEventListener('change', e => { if (e.target && e.target.id === 'box-file' && e.target.files && e.target.files[0]) boxPick(e.target.files[0]); });
 

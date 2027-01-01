@@ -120,6 +120,71 @@
   // hop: the longest single run. far: the furthest they will go for it. clear: how close to one of yours they will stand (field distances).
   // How long the player must keep to cover first, and the wait between tries, is the team's own skill number (X.rt.sk[team].flank).
   PB.FLANK = { after: 4, rest: 0.7, hop: 0.42, far: 1.1, clear: 0.12, eyes: 0.25, max: 1 };   // eyes: how much he minds each extra opponent who could shoot at a spot. max: more than this many and he will not go there
+  /* Livelier computer players (the 3D game only: X.rt.mix, one entry per team. Without it nothing here runs, so the
+     manager's own matches never see it). Each entry: { move: [a, b], talk } . move: how many engine ticks / rT he stays
+     put before he thinks about another bunker. talk: how often (0 to 1) the team acts on a shout.
+     bump: how often a player breaks to a different bunker than the plan's (wide: the same for an edge runner, the easy
+     one to lane). near: how far from it. hop: the longest move. side: how near an edge counts as holding that side.
+     fill: how long a side stands empty before someone shifts over to it, and bail: how often one you have got round beside
+     runs for new cover instead of turning to fight; both go with talk, so better teams do it sooner and more. */
+  PB.MIX = { bump: 0.5, wide: 0.65, near: 0.3, hop: 0.34, after: 2.5, eyes: 1, nerve: [0.65, 1.45], hold: 4, side: 0.34, fill: [0.3, 1.5], reach: 0.6, bail: 0.35, dive: 0.16 };
+  const mixSpots = (X, p, x0, y0, reach) => { const kx = X.kx || 1, asp = X.asp || PB.GEO.asp, big = X.bk && X.bk.big, dir = p.team === 0 ? 1 : -1, out = [], FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp);
+    (big ? X.bk.posts[p.team] : X.bk || []).forEach(b => { const x = b.x, y = big ? b.y : clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97), d = FD(x0, y0, x, y);
+      if (d < 0.05 || d > reach || (p.team === 0 ? y < 0.5 : y > 0.5)) return;                                       // his own half: going past the 50 is the flank's job, or the push's
+      if (X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006)) return;
+      if (X.ps.some(o => o !== p && o.alive && o.team === p.team && (FD(o.x, o.y, x, y) < 0.06 || (o.moving && FD(o.tx, o.ty, x, y) < 0.06)))) return;
+      out.push({ x, y, d }); }); return out; };
+  // At the break: some players go somewhere else than last time, and everyone gets his own nerve for the point (how long he stays out and how long he hides).
+  PB.mixInit = function (X, rand) {
+    const M = PB.MIX; X.ps.forEach(p => { if (p.free || !X.rt.mix[p.team]) return;
+      p.nerve = [M.nerve[0] + rand() * (M.nerve[1] - M.nerve[0]), M.nerve[0] + rand() * (M.nerve[1] - M.nerve[0])];
+      if (rand() >= (p.wide ? M.wide : M.bump)) return;
+      const s = mixSpots(X, p, p.tx, p.ty, M.near); if (!s.length) return; const q = s[Math.floor(rand() * s.length)];
+      p.tx = q.x; p.ty = q.y; if (p.wide && q.x > 0.15 && q.x < 0.85) p.wide = false; });
+  };
+  const mixBusy = (X, p, i) => p.dug || p.job || p.fr || p.fret || p.carry != null || p.mark != null || (X.flank && X.flank[p.team].who === i) || (X.fl && X.fl.mode === 'ctf2' && p.role === 'B');
+  const mixGo = (p, q) => { p.tx = q.x; p.ty = q.y; p.moving = true; p.settled = 0; p.mvAt = null; if (p.wide && q.x > 0.15 && q.x < 0.85) p.wide = false; };
+  // Could that man see someone standing there, leaning or not?
+  const mixSeen = (X, fr, s, team) => !!PB.canSee(fr, { x: s.x, y: s.y, team, moving: false }, X.bk);
+  // A side with nobody left on it is a free run for the other team. Someone shifts over to hold it.
+  const mixFill = (X, t, rT, rand, team, k) => { const M = PB.MIX, ps = X.ps, st = (X.fill || (X.fill = [[0, 0], [0, 0]]))[team], mates = ps.filter(p => p.alive && p.team === team);
+    if (mates.length < 2 || mates.length === X.n) return;                 // everyone still in: the plan is the plan
+    [0, 1].forEach(w => { const on = x => w ? x > 1 - M.side : x < M.side;
+      if (mates.some(p => on(p.moving ? p.tx : p.x))) { st[w] = 0; return; }
+      if (!st[w]) { st[w] = t + Math.round((M.fill[1] - (M.fill[1] - M.fill[0]) * k.talk) * (0.7 + rand() * 0.6) * rT); return; }
+      if (t < st[w]) return; st[w] = t + Math.round(rT);
+      const stays = p => mates.some(o => o !== p && (w ? (o.moving ? o.tx : o.x) < 1 - M.side : (o.moving ? o.tx : o.x) > M.side));   // not if it only opens another hole
+      let best = null, bs = 9; mates.forEach(p => { const i = ps.indexOf(p); if (p.free || p.you || p.moving || mixBusy(X, p, i) || !stays(p)) return;
+        mixSpots(X, p, p.x, p.y, M.reach).forEach(q => { if (!on(q.x)) return; const sc = q.d + rand() * 0.15; if (sc < bs) { bs = sc; best = [p, q, i]; } }); });
+      if (best) { mixGo(best[0], best[1]); st[w] = 0; (X.talk = X.talk || []).push({ t, k: 'move', who: best[2], fill: 1 }); } }); };
+  /* You have got round beside him. He is not hiding from you any more, so he stops ducking: he turns and shoots, or runs
+     for cover that does work. s.bes counts the ticks with nothing at all between him and you. */
+  const mixBeside = (X, t, rand, s, i, fr, k, react) => { const M = PB.MIX; if (s.moving || !fr) { s.bes = 0; return; }
+    if (!clearLine(s.x, s.y, fr.x, fr.y, X.bk)) { s.bes = 0; return; } s.bes = (s.bes || 0) + 1; if (s.bes <= react) return;
+    if (s.bes === react + 1 && !mixBusy(X, s, i) && rand() < M.bail * (0.4 + k.talk)) { let best = null, bd = 9; mixSpots(X, s, s.x, s.y, M.hop).forEach(q => { if (q.d < bd && !mixSeen(X, fr, q, s.team)) { bd = q.d; best = q; } });
+      if (best) { mixGo(s, best); return; } }
+    s.pkOut = true; s.pkEnd = t + 2; };
+  // Paint going past a runner: he may dive behind the nearest thing that hides him rather than run on through your lane.
+  PB.dive = function (X, who, rand) { const s = X.ps[who], k = X.rt && X.rt.mix && X.rt.mix[s.team], M = PB.MIX; if (!k || !s.alive || !s.moving || s.dove === s.tx || mixBusy(X, s, who)) return false;
+    s.dove = s.tx; if (rand() > 0.25 + 0.6 * k.talk) return false; const fr = X.ps.find(p => p.free && p.alive && p.team !== s.team); let best = null, bd = 9;
+    mixSpots(X, s, s.x, s.y, M.dive).forEach(q => { if (q.d < bd && (!fr || !clearLine(q.x, q.y, fr.x, fr.y, X.bk))) { bd = q.d; best = q; } });
+    if (!best) return false; mixGo(s, best); s.dove = s.tx; return true; };
+  // Moving about: now and then a settled player slips to another bunker near him, mostly forward, and his team covers the run.
+  const mixTick = (X, t, rT, rand) => { const M = PB.MIX, ps = X.ps;
+    for (let team = 0; team < 2; team++) { const k = X.rt.mix[team]; if (!k) continue; mixFill(X, t, rT, rand, team, k); if (t < M.after * rT) continue;
+      ps.forEach((p, i) => { if (!p.alive || p.team !== team || p.free || p.you || p.moving) return;
+        if (p.mvAt == null) p.mvAt = t + Math.round((k.move[0] + rand() * (k.move[1] - k.move[0])) * rT);
+        if (t < p.mvAt || p.settled < 4) return;
+        if (mixBusy(X, p, i)) return;
+        if (ps.some(o => o !== p && o.alive && o.team === team && !o.free && o.moving)) { p.mvAt = t + 3; return; }     // one at a time
+        p.mvAt = null;
+        const eyes = s => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && PB.canSee(o, d, X.bk)) n++; }); return n; };
+        const fwd = s => (team === 0 ? p.y - s.y : s.y - p.y), list = mixSpots(X, p, p.x, p.y, M.hop).filter(s => eyes(s) <= M.eyes); if (!list.length) return;
+        let tot = 0; list.forEach(s => { s.w = fwd(s) > 0.03 ? 3 : fwd(s) > -0.03 ? 2 : 0.7; tot += s.w; });
+        let r = rand() * tot, q = list[0]; for (const s of list) { r -= s.w; if (r <= 0) { q = s; break; } }
+        const up = fwd(q) > 0.03; mixGo(p, q);
+        const cov = rand() < k.talk; if (cov) ps.forEach(o => { if (o !== p && o.alive && o.team === team && !o.free && !o.moving && !(o.pin > t)) { o.pkOut = true; o.pkEnd = t + M.hold; } });   // "cover me!"
+        (X.talk = X.talk || []).push({ t, k: 'move', who: i, up, cov }); }); } };
   /* A field can also bring its own cover (the 3D game's maps do):
        kinds  [[half-width, half-depth], ...] in bunker units, in place of the four inflatable shapes
        rk, ck which of those kinds stand in the rows on each side, and which on the 50 (those are shared, so shallow)
@@ -597,6 +662,7 @@
         const q = best.q, first = st.who < 0; q.tx = hop.x; q.ty = hop.y; q.moving = true; q.settled = 0; st.who = ps.indexOf(q);
         (X.moves = X.moves || []).push({ t, who: st.who, on: ps.indexOf(fr), flank: 1, first, last: hop === best.s });
       }
+      if (RT && RT.mix && LOS) mixTick(X, t, rT, rand);
       C.t = RT ? t / rT : t; C.hot = {};
       const order = ps.map((_, i) => i);
       for (let i = order.length - 1; i > 0; i--) {
@@ -615,8 +681,18 @@
         const frs = [1, 0].map(tm => ps.find(p => p.free && p.alive && p.team === tm) || null);   // the free player each side is up against
         ps.forEach(s => { if (!s.alive || s.free) return; const k = RT.sk[s.team], fr = frs[s.team];
           if (s.moving) { s.pkOut = true; s.pkEnd = null; }
-          else if (s.pkEnd == null || t >= s.pkEnd) { s.pkOut = s.pkEnd == null ? true : !s.pkOut; const r = s.pkOut ? k.out : k.in; s.pkEnd = t + r[0] + Math.floor(rand() * (r[1] - r[0] + 1)); }
-          if (fr) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; } });
+          else if (s.pkEnd == null || t >= s.pkEnd) { s.pkOut = s.pkEnd == null ? true : !s.pkOut; const r = s.pkOut ? k.out : k.in; let w = r[0] + Math.floor(rand() * (r[1] - r[0] + 1));
+            if (RT.mix && s.nerve) { const q = rand(); w = Math.max(1, Math.round(w * s.nerve[s.pkOut ? 0 : 1] * (q < 0.2 ? 0.35 : q > 0.88 ? 1.7 : 1))); }   // no steady beat: a quick double look, or a long wait
+            s.pkEnd = t + w; }
+          if (fr) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; }
+          if (RT.mix && RT.mix[s.team] && LOS) mixBeside(X, t, rand, s, ps.indexOf(s), fr, RT.mix[s.team], k.react); });
+        // A shout: the first of them to get a good look at the free player tells the rest, and for a few seconds they are quicker onto him.
+        if (RT.mix) for (let tm = 0; tm < 2; tm++) { const k = RT.mix[tm], fr = frs[tm]; if (!k || !fr) continue; const T = X.told || (X.told = [0, 0]), A = X.askAt || (X.askAt = [0, 0]);
+          const deep = tm === 1 ? fr.y < 0.48 : fr.y > 0.52;                                // he has crossed the 50: whoever sees him shouts, and the ones not pinned down come out to meet him
+          if (deep && t >= T[tm] && t >= (X.pushed || (X.pushed = [0, 0]))[tm] && ps.some(s => s.alive && s.team === tm && !s.free && s.sawF > 0)) { X.pushed[tm] = t + Math.round(2 * rT);
+            if (rand() < 0.25 + 0.75 * k.talk) { T[tm] = t + Math.round(2 * rT); ps.forEach(o => { if (o.alive && o.team === tm && !o.free && !o.moving && !(o.pin > t)) { o.pkOut = true; o.pkEnd = t + PB.MIX.hold; } }); (X.talk = X.talk || []).push({ t, k: 'push', who: ps.findIndex(s => s.alive && s.team === tm && s.sawF > 0) }); continue; } }
+          if (t < T[tm] || t < A[tm] || count(tm) < 2) continue; const i = ps.findIndex(s => s.alive && s.team === tm && !s.free && s.sawF === RT.sk[tm].react + 1); if (i < 0) continue;
+          A[tm] = t + Math.round(1.2 * rT); if (rand() < k.talk) { T[tm] = t + Math.round(1.5 * rT); (X.talk = X.talk || []).push({ t, k: 'see', who: i }); } }
       }
       for (const si of order) {
         const s = ps[si];
@@ -629,7 +705,7 @@
           const g = ps[gi];
           if (!g.alive || g.team === s.team || (s.you && gi !== s.aim)) continue;
           const see = LOS ? PB.canSee(s, g, X.bk) : [0, 0];
-          if (see && g.free && RT && RT.sk && (s.sawF || 0) <= RT.sk[s.team].react) continue;   // he has seen him, but is not on him yet
+          if (see && g.free && RT && RT.sk && (s.sawF || 0) <= (X.told && t < X.told[s.team] ? Math.max(1, RT.sk[s.team].react - 2) : RT.sk[s.team].react)) continue;   // he has seen him, but is not on him yet
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
@@ -682,7 +758,7 @@
     return false;
   };
   // Paint landing close makes a computer player duck back in for a while (real-time mode).
-  PB.suppress = function (X, who, ticks) { const s = X.ps[who]; if (!s || !s.alive || s.free || s.moving) return false; s.pkOut = false; s.pkEnd = X.t + ticks; return true; };
+  PB.suppress = function (X, who, ticks) { const s = X.ps[who]; if (!s || !s.alive || s.free || s.moving) return false; s.pkOut = false; s.pkEnd = s.pin = X.t + ticks; return true; };
   // Someone outside the engine (the 3D game's paintballs) tagged a player.
   PB.tagOut = function (X, who, by) {
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
@@ -1446,20 +1522,22 @@
     tix: [{ n: 'Free', p: 0, dem: 1 }, { n: '$5', p: 5, dem: 0.75 }, { n: '$10', p: 10, dem: 0.5 }],
     seats: [60, 250, 800, 2500]                          // room for a crowd by seating level; level 0 is standing room along the netting
   };
+  PB.hostSeats = l => { const s = PB.HOST.seats, n = Math.max(0, l | 0); return n < s.length ? s[n] : s[3] + 1000 * (n - 3); };   // no top level: 1,000 more seats each
   PB.HOST_KEYS = ['size', 'inv', 'purse', 'refs', 'prep', 'tix'];
   PB.hostPick = c => { const o = {}; PB.HOST_KEYS.forEach(k => { const v = c && c[k]; o[k] = PB.HOST[k][v] ? v : (k === 'size' ? 0 : 1); }); return o; };
-  // The plan for an event: what it costs now, the crowd it should draw and what comes in. o: { tier, fans, stands, conc }.
+  // The plan for an event: what it costs now, the crowd it should draw and what comes in. o: { tier, fans, stands, conc, head }.
   PB.hostPlan = function (c, o) {
     c = PB.hostPick(c);
     const H = PB.HOST, size = H.size[c.size], inv = H.inv[c.inv], purse = H.purse[c.purse], refs = H.refs[c.refs], prep = H.prep[c.prep], tix = H.tix[c.tix];
     const base = clamp(o.tier | 0, 0, PB.TIERS.length - 1), tier = clamp(base + inv.d, 0, PB.TIERS.length - 1), T = PB.TIERS[base], r10 = v => Math.round(v / 10) * 10;
-    const stars = 1 + refs.q + prep.q, seats = H.seats[clamp(o.stands | 0, 0, 3)];
+    const stars = 1 + refs.q + prep.q, seats = PB.hostSeats(o.stands);
     const want = ((o.fans || 0) * 0.25 + 40 * (base + 1)) * size.draw * inv.draw * purse.draw * (0.7 + 0.1 * stars) * tix.dem;
     const crowd = Math.round(Math.min(seats, want)), others = size.v - 1;
     const out = { tier, size: size.v, stars, seats, want: Math.round(want), crowd,
       cost: r10(T.prize * (refs.k + prep.k)) + r10(T.prize * inv.app) * others,           // paid when you announce it
       purse: r10(T.prize * purse.k),                                                       // paid out at the end, unless your own team wins it
-      entry: r10(T.fee * inv.pays) * others, gate: crowd * tix.p, food: Math.round(crowd * 1.5 * (o.conc | 0)),
+      entry: r10(T.fee * inv.pays) * others, gate: crowd * tix.p, food: Math.max(0, Math.round(crowd * (o.head == null ? 1.5 * (o.conc | 0) : o.head))),   // head: what one person spends on his own menu, less the cost of the food
+     
       fans: Math.round(crowd * 0.15 * stars / 3) };
     out.take = out.entry + out.gate + out.food;
     return out;

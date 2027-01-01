@@ -1236,7 +1236,25 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
 - Tests: labtest.js; pictures: gear5.py.
 
-## Top players, the fixed world and the Recruit tab (12/31, on branch `top-players`, NOT released)
+## Livelier computer players in 3D (12/31 evening, released in 147)
+- His ask: CPU players are a little easy and very predictable. More movement, more communication, slightly harder in 3D, same strength in Sim. His own winning move: lane the edge runners at the break, charge the empty side, shoot down the lanes.
+- Why they were predictable: each plan sent everyone to the same bunkers, so a map had exactly three openings. They then mostly stayed put, and kept ducking even with him standing beside them.
+- Now (`PB.MIX` in engine.js, `MIX` by level in arena.js, only when `X.rt.mix` is set; off in PvP): about half break to another bunker (two in three edge runners), runners may dive out of a lane, settled players change bunkers one at a time, no steady snap-shot beat, someone fills a side left empty, one you get beside turns and shoots or runs, a shout makes the rest quicker onto you, and they are surer of you past the 50 (`DEEP`). Aim at you is up 25% at every level (`SHARP`).
+- Callouts reuse the one tag: GOT ONE, X IS OUT, X: COVER ME, MOVING LEFT, THEY SEE YOU, THEY SEE YOU COMING. At most one every three seconds, runners first.
+- Measured with scripted players: `tests/pictures/hard3d.py` (styles 0, 1, 2). Sim: 3,000 same-dice points identical (`node livelytest.js <old engine.js>`).
+- On 145's big maps, 5 v 5, 90 points a level: the scripted player wins 45% (was 51%) with lane-and-charge and 35% (was 42%) peeking. At 3 v 3 and the old small 5 v 5, his charge move at State won 85% of the time it got going (was 90%), and he was tagged doing it 34% (was 19%). On the big maps the charge almost never got going in the test, so it is not measured there.
+- Full `runall.sh` (65) and `opentest` pass. Not played by a person. If they feel jumpy on big maps, raise `move` in `MIX` (arena.js).
+
+## The complex: no top level, attendance, food opinions (released 12/31 night, in 148)
+- His words: "Nothing ever needs to max out. Attendance needs to be known for home events. We need to know how to sell and price food. What is good and bad? fan sentiment to the menu. If i train the chef and no additional people buy at the same price what does it get you?"
+  - Buildings have no top level. Past 3: +35% cost and an hour more each (a day at most). Field +10 fans, seating +1,000 seats, food +1 dish (10 in all) and 5% faster lines, gym +1 energy, shop +15%. Helpers: lvNum, cxCost, cxMin, cxName, PB.hostSeats. Builders go to 5, one for each building. The 3D stands add rows up to level 9; the other buildings look the same past 3.
+  - Attendance: on the Seats card, this week, last week and the last five hosted events (S.cx.gate, written from now on).
+  - Fan opinion: price against foodWorth gives Bargain, Good deal, Fair, Pricey, Rip-off. Fair holds the best money for all ten dishes at chef 0 to 30 (checked). Under 0.85 brings fans, over 1.35 loses them.
+  - Chef: he was right. Each level was worth less than the last and soon changed nothing on the page, while the cost grew 80% a level. Now each level makes food worth 6% more to fans, for ever, cost grows 40% a level, and the page says what the next level gets him.
+  - Hosted events: the stands earn by his own menu and prices, not a flat number.
+  - Still has a top: merchandise (Team shop is the last of four).
+
+## Top players, the fixed world and the Recruit tab (12/31, released in 149)
 - His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
 - `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
 - Your four league rivals are always your division's four. They no longer get stronger each season (they used to gain up to 6). Tournament fields still do: world teams of that strength come as themselves, and local sides (`LOCALS`) fill the rest.
