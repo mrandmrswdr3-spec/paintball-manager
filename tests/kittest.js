@@ -26,7 +26,7 @@ ok(g.d.querySelectorAll('[data-act=kit-pat]').length===8&&g.d.querySelectorAll('
 g.click('[data-act=kit-pat][data-k=sash]');tips();ok(S().kit.pat==='sash','Sash is picked');
 g.d.querySelector('[data-act=kit-pat][data-k=fade]').click();ok(S().kit.pat==='sash','a locked pattern cannot be picked');
 g.click('[data-act=kit-c2][data-c="#e7c14b"]');tips();ok(S().kit.c2==='#e7c14b','gold is the second colour');
-g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=kit-lens][data-i="1"]');tips();g.click('[data-act=kit-shell][data-i="1"]');tips();ok(S().kit.lens===1&&S().kit.shell===1,'amber lens, team-colour mask');
+g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=mask-slot][data-k=look]');tips();g.click('[data-act=kit-lens][data-i="1"]');tips();g.click('[data-act=kit-shell][data-i="1"]');tips();ok(S().kit.lens===1&&S().kit.shell===1,'amber lens, team-colour mask');
 g.click('[data-act=bay-seg][data-k=kit]');tips();ok(!g.has('[data-act=lab-go]')&&g.has('.lockbox')&&/Uniform partner/.test(g.text())&&/Opens: win the Backyard Brawl/.test(g.text()),'gear partners are one padlocked box for a new team, saying what opens it');
 gearPage('shoe');ok(!g.has('[data-act=shoe-st]')&&!g.has('[data-act=shoe-sign]'),'no shoe designer before the shoe partner opens');
 {const nums=S().players.map(p=>p.num);ok(nums.every(n=>n>=1&&n<=99)&&new Set(nums).size===nums.length,'every player has his own number: '+nums.join(', '));}
