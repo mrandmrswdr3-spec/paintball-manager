@@ -1319,3 +1319,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 ## Play online button on HQ (12/31)
 - His call: open, no padlock; he says only adult friends are playing. Everyone with the game sees it. The grown-up check on `pvp.html` stays.
 - `onlineCard` in game.js, a link to `pvp.html`, above the day card. Hidden in the opening and the first-week lesson. `pvp.html` has a Back to HQ link.
+
+## Who is on, and Play live from the game (1/1, his ask: a green dot in the rankings, and to start it "in game from one of the 2 spots")
+- `live.js` (new): a switch, "Show I'm on", off to start, per device and account, behind the grown-up check. Only teams with it on are seen, and only they see others. Dot in Challenge a team and in World rankings.
+- Ask, then Play or Not now. On a yes both open `arena.html?pvp=1&lobby=1` with a fresh private code: Protect the President, 3 v 3. Leave goes back to the game. Costs no day, pays nothing.
+- Supabase Realtime presence on one public channel, `lobby`. No table, nothing stored, no database change. What is sent: leaderboard key (account id and slot), never a name.
+- Known limits: anyone who signs up and turns it on can be seen and can ask (not a friends list). The channel is public, so who is asking is taken on trust. Closing that needs a database rule: ask him first.
+- Not checked: the real Supabase server with presence, and two real phones.
+- Tests: livetest.js (stand-in server). Pictures: live2.py.
