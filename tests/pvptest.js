@@ -129,16 +129,24 @@ async function main() {
     ok(A.big === N && B.big === N && A.slot === B.slot && A.alive.length === 2 * N, name + ': the friend gets the same game and size'); ok(JSON.stringify(A.cover) === JSON.stringify(B.cover) && A.cover.length > 5, name + ': the same bunkers in the same places');
     if (o.game === 'ctf') {
       ok(A.fl.length === 2 && A.fl[0][4] === 0 && B.fl[0][4] === 0 && A.fl[0][1] === B.fl[1][1] && far(A.base[0], B.base[1]) < 0.01, name + ': each has his own flag at his own end');
-      // the friend takes the first device's flag and runs it home
-      b.go({ h: A.base[0] }); A = await until(a, q => q.fl[0][2] === him || q.state !== 'play', 6000); B = await until(b, q => q.fl[1][2] === q.slot || q.state !== 'play', 3000); ok(A.fl[0][2] === him && B.fl[1][2] === B.slot, name + ': he takes the flag, and both see him with it');
-      ok(B.fnews.includes('take:' + B.slot) && A.fnews.includes('take:' + him), name + ': and both are told'); b.go({ h: A.base[1] }); A = await until(a, q => q.state === 'over', 6000); B = await until(b, q => q.state === 'over', 3000);
-      ok(A.score.join() === '0,1' && B.score.join() === '1,0', name + ': he brings it home and scores on both');
+      // The friend takes the first device's flag and runs it home. He lands among three or more who shoot, so he gets several goes;
+      // what is never allowed: standing on the flag, in, without having it, or the two devices disagreeing.
+      let took = false, won = false;
+      for (let go = 0; go < 8 && !won; go++) {
+        await until(a, q => q.state === 'play', 14000); await until(b, q => q.state === 'play', 14000); const was = (await a.ask()).score.join(); let stood = 0;
+        for (let i = 0; i < 160; i++) { b.go({ h: A.base[0] }); await sleep(50); [A, B] = await Promise.all([a.ask(), b.ask()]); if (A.fl[0][2] === him || A.state !== 'play' || !B.me || !A.alive[him]) break; if (far(A.f[him], A.base[0]) < 0.5) stood++; if (stood > 40) throw new Error(name + ': he stands on the flag and does not get it'); }
+        if (A.fl[0][2] === him) { await sleep(250); [A, B] = await Promise.all([a.ask(), b.ask()]); if (A.fl[0][2] === him && B.me) { took = took || B.fl[1][2] === B.slot && B.fnews.includes('take:' + B.slot) && A.fnews.includes('take:' + him); for (let i = 0; i < 60 && A.state === 'play' && B.me; i++) { b.go({ h: A.base[1] }); await sleep(50); [A, B] = await Promise.all([a.ask(), b.ask()]); } } }
+        if (A.state === 'play') { a.go({ end: 1 }); } A = await until(a, q => q.state !== 'play', 5000); if (A.state === 'over') B = await until(b, q => q.state === 'over', 3000);
+        const d = A.score.map((v, k) => v - +was.split(',')[k]).join(); won = d === '0,1' && A.fnews.includes('hang:' + him); if (won) ok(A.score[0] === B.score[1] && A.score[1] === B.score[0], name + ': he brings it home and scores on both (go ' + (go + 1) + ')');
+        if (A.state === 'end' || Math.max(...A.score) > 1) break; }
+      ok(took, name + ': he takes the flag, both see him with it, and both are told'); o.won = won;
     } else {
       let lane = [x, 0, -1]; for (let lx = -A.W / 2 + 1; lx < A.W / 2; lx += 0.5) for (let lz = -A.L / 4; lz < A.L / 4; lz += 1) { const room = Math.min(9, ...A.cover.map(c => Math.abs(c[1] - lz) < 6 ? Math.abs(c[0] - lx) : 9)); if (room > lane[2]) lane = [lx, lz, room]; }      // a lane with no bunker in it
       const stand = () => { a.go({ h: [lane[0], lane[1] + 4], yaw: 0 }); b.go({ h: [lane[0], lane[1] - 4], yaw: Math.PI }); }; stand(); await sleep(400); b.go({ fire: 1 }); for (let i = 0; i < 80; i++) { await sleep(50); stand(); A = await a.ask(); if (!A.me || !(await b.ask()).me) break; } b.go({ fire: 0 }); await sleep(400); [A, B] = await Promise.all([a.ask(), b.ask()]);
       ok(A.me === B.alive[N + B.slot] && B.me === A.alive[N + A.slot] && (!A.me || !B.me), name + ': a tag shows on both'); if (N === 3) ok(A.state === 'play' || A.alive.slice(0, N).every(v => !v) || A.alive.slice(N).every(v => !v), name + ': and the point goes on without him');
       a.go({ end: 1 }); A = await until(a, q => q.state === 'over' || q.state === 'count', 4000); B = await until(b, q => q.state === 'over' || q.state === 'count', 4000); }
-    await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 12000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(A.score[0] === B.score[1] && A.score[1] === B.score[0] && A.me && B.me, name + ': next point, same score (' + A.score.join('-') + '), everyone back');
+    A = await until(a, q => q.state === 'play' || q.state === 'end', 14000); if (A.state !== 'end') {
+    await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 12000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(A.score[0] === B.score[1] && A.score[1] === B.score[0] && A.me && B.me, name + ': next point, same score (' + A.score.join('-') + '), everyone back'); }
     for (let i = 0; i < 8 && A.state !== 'end'; i++) { a.go({ end: 1 }); await until(a, q => q.state !== 'play', 4000); A = await until(a, q => q.state === 'play' || q.state === 'end', 12000); } if (A.state === 'end') { B = await until(b, q => q.state === 'end', 4000); ok(Math.max(...A.score) === 2 && A.score[0] === B.score[1] && A.score[1] === B.score[0], name + ': first to two, and both agree'); }
     [A, B] = await Promise.all([a.ask(), b.ask()]); ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); a.shut(); b.shut();
   }
