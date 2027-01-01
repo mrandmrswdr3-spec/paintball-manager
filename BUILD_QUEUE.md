@@ -1376,3 +1376,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Nothing in the game points at `pvp.html` any more. The page still works for an old link.
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
+
+## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
+- Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
+- His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.

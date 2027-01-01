@@ -51,6 +51,10 @@ const turnOn=async g=>{g.click('[data-tab=hq]');g.click('.callbar.online');g.cli
   p.w.PBLive.ask('b:1');q.w.PBLive.ask('a:1');await wait(700);ok(p.went()&&q.went()&&p.went().split('#')[1]===q.went().split('#')[1]&&/s=a/.test(p.went())&&/s=b/.test(q.went()),'both ask at the same moment: one match, not two');
   p.w.PBLive.flip();await wait(200);ok(!p.w.PBLive.isOn()&&!q.w.PBLive.list().length,'switched off: gone at once');
   const o=await boot('c',save,on('a'));await wait(150);ok(!o.w.PBLive.isOn(),'another account on the same device starts off');
+  const two=await boot('c',save,on('a,c'));await wait(200);ok(two.w.PBLive.isOn(),'two accounts on one device: each stays online');two.w.PBLive.flip();ok(two.w.localStorage.getItem('paintball-manager-live')==='a','going offline is for that account only');two.w.close();
+  const g1=await boot('a',save,on('a')),g2=await boot('b',save,on('b'));await wait(200);Object.defineProperty(g2.d,'visibilityState',{value:'hidden',configurable:true});g2.d.dispatchEvent(new g2.w.Event('visibilitychange'));await wait(300);
+  ok(g1.w.PBLive.has('b:1'),'another tab on top: still online');g1.click('.callbar.online');g2.w.PBLive.inMatch('b:1');g2.w.PBLive.flip;g2.w.dispatchEvent(new g2.w.Event('pagehide'));await wait(50);g2.w.PBLive.sync();await wait(300);
+  ok(/Bravo.*?In a match/.test(g1.card())&&!g1.d.querySelector('[data-act=live-ask]:not([disabled])'),'on the field: shown in a match, and cannot be asked');g1.w.PBLive.ask('b:1');ok(!g1.box(),'not even by hand');
   ok(!/Alpha|Bravo|Mine/.test(JSON.stringify(log)),'no name is ever sent');
   ok(![a,b,c,p,q,o].some(g=>g.errs.length),'no page errors '+[a,b,c,p,q,o].flatMap(g=>g.errs));
   console.log('ALL OK');process.exit(0);

@@ -142,6 +142,8 @@ export function start(A) {
 
   const net = open(code, { via, host: window.__pvpHost, onMessage: got, onState: s => { up = s === 'on'; refused = s === 'refused'; } });
   window.addEventListener('pagehide', () => net.close());
+  // Came from the game's Players list: stay online there, shown as in a match.
+  if (Q.get('lobby') === '1') { let key = ''; try { key = sessionStorage.getItem('paintball-live-as') || ''; } catch (e) { /* not shown */ } if (key) { const s = document.createElement('script'); s.src = 'live.js' + new URL(import.meta.url).search; s.onload = () => window.PBLive.inMatch(key); document.head.append(s); } }
 
   function send(now) {
     if (now - sent < 1 / RATE - 0.004) return;
