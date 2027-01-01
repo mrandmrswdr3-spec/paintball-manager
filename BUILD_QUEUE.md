@@ -1367,7 +1367,17 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Skin, hair and the marker each player owns are not shown in 3D yet. Team page figures are unchanged. Speed not tried on a real phone.
 - Pictures: players.py.
 
-## Your own record (1/1, branch `your-record`, NOT released)
+## Stuck on "Waiting for your friend" (1/1, his report with a picture)
+- He and his friend both came in by the link (`s=b`), so nobody ran the field. Now one of two joiners takes over by himself (`sameSide` in pvp.js), and a spare first device steps down.
+- `pvp.html` says it in two steps: send the link, then go to the field. It also proved the real server lets the game connect.
+
+## Players: online or offline, one Challenge button (1/1, his words: "I do not want a link... This has to be built into the game")
+- `playCard` in game.js: every real team on the leaderboard. Online: Challenge plays them live in 3D. Offline: Challenge plays their CPU team, 1 day, as before. Opened by Play online on HQ (tab `play`) and shown at the foot of Events.
+- Nothing in the game points at `pvp.html` any more. The page still works for an old link.
+- Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
+- A live match cannot be a tournament or pay anything yet.
+
+## Your own record (1/1, released in 165)
 - His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
 - HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
 - 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.

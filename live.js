@@ -58,7 +58,7 @@
       if (out && out.to === m.from) { if (as < m.from) return; accept(m); return; }      // both asked at once: one of the two asks wins
       if (H.busy() || inn || out || !H.name(m.from)) { done.add(m.code); say({ k: 'busy', to: m.from, code: m.code }); return; }
       inn = { from: m.from, code: m.code, end: setTimeout(() => { done.add(m.code); inn = null; hide(); }, WAIT) };
-      box(`<h2>${esc(H.name(m.from))}</h2><div>wants to play you live.</div><div class="livebtns"><button class="btn go" data-live="yes">Play</button><button class="btn ghost" data-live="no">Not now</button></div>`);
+      box(`<h2>${esc(H.name(m.from))}</h2><div>challenges you, live in 3D.</div><div class="livebtns"><button class="btn go" data-live="yes">Play</button><button class="btn ghost" data-live="no">Not now</button></div>`);
     } else if (out && m.from === out.to && m.code === out.code) {
       if (m.k === 'yes') { const c = out.code; stop(); play('a', c); }
       else if (m.k === 'no' || m.k === 'busy') { const n = H.name(out.to); stop(); tell(n + (m.k === 'busy' ? ' is in the middle of a game.' : ' said not now.')); }
@@ -92,7 +92,7 @@
   const tell = t => box(`<div><b>${esc(t)}</b></div><div class="livebtns one"><button class="btn" data-live="shut">OK</button></div>`);
   function gate(bad) {
     const a = 12 + Math.floor(Math.random() * 8), b = 6 + Math.floor(Math.random() * 4); sum = a * b;
-    box(`<h2>Grown-up check</h2><div>Other players with this on will see when this team is on, and can ask it to play live. No chat.</div><label for="livesum"><b>${a} × ${b} =</b></label><input id="livesum" inputmode="numeric" autocomplete="off" maxlength="4">${bad ? '<div role="alert">Not quite. Here is another.</div>' : ''}<div class="livebtns"><button class="btn go" data-live="ok">Turn it on</button><button class="btn ghost" data-live="shut">Not now</button></div>`);
+    box(`<h2>Grown-up check</h2><div>Players who are online will see that this team is online, and can challenge it live. No chat.</div><label for="livesum"><b>${a} × ${b} =</b></label><input id="livesum" inputmode="numeric" autocomplete="off" maxlength="4">${bad ? '<div role="alert">Not quite. Here is another.</div>' : ''}<div class="livebtns"><button class="btn go" data-live="ok">Go online</button><button class="btn ghost" data-live="shut">Not now</button></div>`);
     el.querySelector('input').focus();
   }
   function check() { if (+el.querySelector('#livesum').value !== sum) { gate(true); return; } try { root.localStorage.setItem(SW, uid()); } catch (e) { /* no storage: stays off */ } hide(); sync(); H.changed(); }
