@@ -58,7 +58,7 @@ const planeUV = (geo, w, h, T) => { const uv = geo.attributes.uv; for (let i = 0
    surface, so the device draws a few dozen things each frame in place of a thousand. */
 function weld(root) {
   root.updateMatrixWorld(true); const sets = new Map(), gone = [];
-  root.traverse(o => { if (!o.isMesh || o.userData.own || o.material.transparent) return;
+  root.traverse(o => { if (!o.isMesh || o.userData.own || o.userData.live || o.material.transparent) return;
     const k = o.material.uuid + (o.castShadow ? 'c' : '-') + (o.receiveShadow ? 'r' : '-'); let S0 = sets.get(k); if (!S0) sets.set(k, S0 = { m: o.material, cast: o.castShadow, recv: o.receiveShadow, parts: [], n: 0 });
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
     S0.parts.push(g); S0.n += g.attributes.position.count; gone.push(o); });
