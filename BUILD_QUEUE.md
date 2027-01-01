@@ -1377,6 +1377,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
 
+## Your own record (1/1, released in 165)
+- His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
+- HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
+- 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.
+- It starts at zero: results before this never said who was played by hand.
+- Not on the leaderboard: that needs a database change and his yes.
+- Tests: recordtest.js, and the President part of pvptest.js.
+
 ## 1/1/27: the Team page uses the 3D match players (branch team-real-players, not released)
 - His ask: "we now have a new look for the player in game. This page needs to use the updated graphics."
 - `figure()` in game.js gives a picture of the figure3d.js player in the team's uniform, name and number; the marker's metal follows how good his marker is. `fig3Shoot` takes one picture a frame and keeps it until something he wears changes, then the 3D is put away. Used on the field, the bench, the player card and the retired wall.
