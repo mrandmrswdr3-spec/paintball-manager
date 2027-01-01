@@ -145,3 +145,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 137 | Dec 31 08:08 | Horn Run (bomb squad): carry the box to the ring in 3D practice, five a side, sides swap |
 | 138 | Dec 31 08:24 | Flag games: Center flag and Capture the flag in three tournaments, Sim it, Coach it, 3D and practice |
 | 139 | Dec 31 08:43 | Protect the President: live match against a friend with paint, tags and score; privacy page updated |
+| 140 | Dec 31 18:55 | Player ages: fast learners through 27, fade from 31, retire at 40, retired cards in the trophy room |
