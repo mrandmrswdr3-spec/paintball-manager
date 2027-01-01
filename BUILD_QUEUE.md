@@ -1216,3 +1216,13 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 ## One team list, ages beside names (12/31 evening, released in 143)
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
+
+## Contracts and the off-season (12/31 evening, branch `contracts`, NOT released)
+- His rulings: 1 to 5 seasons; players take a cut of every prize (no wages for now); day job money stays with the team; other teams may offer to buy a player in the off-season only and HE decides; 3 weeks of off-season; new players get more from their first camp.
+- `PB.CT` in engine.js holds every number; `PB.ctNeed` is what a player wants. In game.js the block starts at "Contracts (12/31)". `p.ct = { y, c, pr, paid }`, `p.nw` = new until his first camp, `p.sour` = asks 15% more next time. Ego and loyalty come from the player's id.
+- Price: skill against the team's own average, fame (titles, tags, followers), age, ego, loyalty, mood, win rate, years, a promise, and how well the team does at the two things he cares about (Staff, Home, Winning, Fans, Gear).
+- Starts at the State League. Everyone already there gets 1, 2 or 3 seasons, about 30% of prizes at most. All cuts together never pass 60%.
+- Calendar: 8 league weeks with sponsor day in the middle, finals in week 10, then deals, tryouts, camp (no deals week below State). No events in the off-season. A season already under way keeps its old weeks and gets the off-season added at the end (`CAL_OLD`).
+- My calls: re-signing has no bonus, only a free agent's signing price; ending a contract early costs 20% of his price per season left; an unhappy player (mood under 40) stays only for a promise; a free agent can be signed in one tap at his price.
+- NOT in it (part 2): computer teams keeping their players, ages and contracts for them, buying their stars. A sold player just leaves.
+- Not checked: how the cuts feel over a long career. Tests: `tests/contracttest.js`. Pictures: `tests/pictures/deals.py`.

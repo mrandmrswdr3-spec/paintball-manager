@@ -20,13 +20,13 @@ ok(S().lg&&S().lg.wk===1&&S().lg.div===2&&S().lg.rivals.length===4&&S().lg.sched
 ok(g.d.querySelector('#top').getAttribute('data-div')==='2'&&/^State · Rating/.test(g.d.querySelector('#trec').textContent)&&!/You are in the/.test(g.text()),'the header takes the league\'s look and name, with no banner of words');
 {const c={};S().lg.sched.forEach(i=>c[i]=(c[i]||0)+1);ok(Object.values(c).every(n=>n===2),'each rival is played exactly twice')}
 g.click('[data-tab=events]');tips();
-ok(/Season 1/.test(g.text())&&g.d.querySelectorAll('.cal').length===12,'the Tournaments tab shows the season and a 12-week calendar');g.click('[data-tab=hq]');ok(/Season standings/.test(g.text()),'the league table is on HQ');g.click('[data-tab=events]');
+ok(/Season 1/.test(g.text())&&g.d.querySelectorAll('.cal').length===13,'the Tournaments tab shows the season and a 13-week calendar');g.click('[data-tab=hq]');ok(/Season standings/.test(g.text()),'the league table is on HQ');g.click('[data-tab=events]');
 ok([...g.d.querySelectorAll('[data-act=enter][data-i="0"]')].some(b=>!b.disabled)&&[...g.d.querySelectorAll('[data-act=enter][data-i="3"]')].every(b=>b.disabled),'in a league week an open tournament can be played on free days; the grand ones wait for finals week');
 ok(/Run to Friday and play/.test(g.d.querySelector('[data-act=lg-enter][data-n="3"]').textContent),'mid-week the league button runs to Friday and plays');
 ok(!g.has('[data-act=week-end]'),'a league week cannot be skipped');
 const seen=[];let guard=0,camp=null,spons=null,tryo=null,rosterBefore=0;
 while(S().lg.yr===1&&guard++<40){
-  const L=S().lg,kind=['L','L','C','L','L','S','L','L','T','L','L','G'][L.wk-1];seen.push(kind);
+  const L=S().lg,kind='LLLLSLLLLGDTC'[L.wk-1];seen.push(kind);
   g.click('[data-tab=hq]');tips();
   if(kind==='C'){const a=S().players[0].acc;ok(g.has('[data-act=lg-sp][data-k=acc]'),'week '+L.wk+' is training camp, offered on HQ');g.click('[data-act=lg-sp][data-k=acc]');camp=S().players[0].acc-a;ok(S().day===1&&!g.has('[data-act=lg-sp]'),'camp is a bonus: the week is still there to run, and the choice is gone once made')}
   else if(kind==='S'){const f=S().fans||0;g.click('[data-act=lg-sp][data-k=fans]');spons=(S().fans||0)-f}
@@ -39,10 +39,11 @@ while(S().lg.yr===1&&guard++<40){
       ok([4,5].every(i=>{const b=g.d.querySelector('[data-act=enter][data-i="'+i+'"][data-n="3"]');return !b||b.disabled}),'the other grand tournaments stay closed')}
     else ok([3,4,5].every(i=>{const b=g.d.querySelector('[data-act=enter][data-i="'+i+'"][data-n="3"]');return !b||b.disabled}),'no invite: all three grand tournaments are closed');
     g.click('[data-act=week-end]')}
+  else if('DTC'.includes(kind)){ok(!g.has('[data-act=enter]')&&!g.has('[data-act=step]'),'week '+L.wk+': off-season, no events');g.click('[data-act=off-next]');if(g.has('[data-act=off-next]')&&/Tap again/.test(g.text()))g.click('[data-act=off-next]')}
   else{ok([0,1,2].some(i=>{const b=g.d.querySelector('[data-act=enter][data-i="'+i+'"][data-n="3"]');return b&&!b.disabled}),'week '+L.wk+': open tournaments can be entered');g.click('[data-act=week-end]')}
   tips();
 }
-ok(seen.join('')==='LLCLLSLLTLLG','the twelve weeks ran in calendar order: '+seen.join(''));
+ok(seen.join('')==='LLLLSLLLLGDTC','the weeks ran in calendar order: '+seen.join(''));
 ok(camp>=1&&spons>0&&tryo===1,'camp raised Accuracy by '+camp+', sponsor day added '+spons+' fans, tryouts added a player');
 st=S();ok(st.lg.yr===2&&st.lg.wk===1&&st.lgLast&&st.lgLast.w+st.lgLast.l===8,'season 2 has started and last season is on record: '+st.lgLast.w+'-'+st.lgLast.l+', finished '+st.lgLast.pos);
 ok(st.lgLast.promo===(st.lgLast.pos<=2)&&st.unlocked===(st.lgLast.promo?3:2)&&st.lg.div===st.unlocked,'top two are promoted, others stay: now in division '+st.lg.div);

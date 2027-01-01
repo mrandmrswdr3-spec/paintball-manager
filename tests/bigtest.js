@@ -25,7 +25,7 @@ g.click('[data-tab=events]');tips();
 {let st=S();const src=st.players.slice();let id=Math.max(...st.players.map(p=>p.id));const prefs=['F','M','B','F','M','B'];
  for(let i=0;st.players.length<10;i++){const o=JSON.parse(JSON.stringify(src[i%src.length]));o.id=++id;o.name='Extra Player'+i;o.pref=prefs[i%6];delete o.num;delete o.car;st.players.push(o)}
  st.nextId=id+1;st.trophies=[1,1,1,0,0,0];st.unlocked=2;st.cash=20000;st.day=6;st.players.forEach(p=>{p.health=90});reboot(st);tips();}
-{let st=S();st.lg.wk=3;st.day=6;reboot(st);tips();g.click('[data-tab=events]');tips();
+{let st=S();st.lg.wk=5;st.day=6;reboot(st);tips();g.click('[data-tab=events]');tips();
  const b=k=>g.d.querySelector('[data-act=ev-n][data-n="'+k+'"]');ok(!b(5).disabled&&!b(7).disabled&&!b(10).disabled,'with ten players and the State Cup won, every size is open');
  g.click('[data-act=ev-n][data-n="10"]');tips();ok(S().evN===10&&g.d.querySelectorAll('[data-act=enter][data-n="10"]').length>=1&&g.has('[data-act=enter][data-n="3"]'),'10 v 10 is picked for league and hosting; each tournament offers every division at the door');
  const fee3=Math.round(PB.TIERS[1].fee/10)*10,eb=g.d.querySelector('[data-act=enter][data-i="1"][data-n="10"]');

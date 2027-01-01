@@ -30,9 +30,9 @@ ok(/Staff can be hired once you win the State Cup/.test(g.text()),'Staff is stil
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));
 // the locked card says how to get in and where you stand; a stale invite from the old rule is put right in finals week
 st=S();st.trophies[3]=0;st.unlocked=3;delete st.lg;reboot(st);tips();g.click('[data-tab=events]');tips();
-ok(/Two ways in: top two in the league \(you are (1st|2nd|3rd|4th|5th), 0–0\), or win the State Cup\. Invites: week 12\./.test(g.text()),'the Regional Major card says both ways in and where you stand');
+ok(/Two ways in: top two in the league \(you are (1st|2nd|3rd|4th|5th), 0–0\), or win the State Cup\. Invites: week 10\./.test(g.text()),'the Regional Major card says both ways in and where you stand');
 ok(/Win the Regional Major first/.test(g.text()),'the higher grand tournaments say to win the Regional Major first');
-st=S();st.lg.wk=12;st.lg.w=8;st.lg.l=0;st.lg.res=[1,1,1,1,1,1,1,1];st.lg.invite=4;st.lg.rivals.forEach(r=>{r.w=2;r.l=6});st.day=1;st.tour=null;reboot(st);tips();g.click('[data-tab=events]');tips();
+st=S();st.lg.wk=10;st.lg.w=8;st.lg.l=0;st.lg.res=[1,1,1,1,1,1,1,1];st.lg.invite=4;st.lg.rivals.forEach(r=>{r.w=2;r.l=6});st.day=1;st.tour=null;reboot(st);tips();g.click('[data-tab=events]');tips();
 ok(S().lg.invite===3,'an old-rule invite to the Nationals becomes the Regional Major, which was never won');
 ok(/Regional Major[\s\S]{0,40}Invited/.test(g.text()),'and the Regional Major shows as Invited');
 st=S();st.lg.invite=null;st.lg.w=1;st.lg.l=7;st.lg.rivals.forEach(r=>{r.w=6;r.l=2});reboot(st);tips();g.click('[data-tab=events]');tips();

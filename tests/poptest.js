@@ -26,7 +26,7 @@ g.click('[data-act=team-tab][data-k=sponsors]');tips();budget('Team, sponsors an
 g.click('[data-tab=hq]');tips();g.click('[data-act=open-player][data-id="'+S().players[0].id+'"]');tips();budget('Player card',100);
 g.click('[data-tab=shop]');tips();budget('Gear, markers',25);g.click('[data-act=bay-seg][data-k=gear]');tips();budget('Gear, team gear',70);
 g.click('[data-tab=cx]');tips();budget('Complex',80);
-{let s2=S();s2.day=6;s2.lg.wk=3;reboot(s2);tips();g.click('[data-tab=events]');tips();budget('Tournaments',135);}
+{let s2=S();s2.day=6;s2.lg.wk=5;reboot(s2);tips();g.click('[data-tab=events]');tips();budget('Tournaments',135);}
 // every "?" on those screens opens a card that says something, and closes again
 const keys=Object.keys(seen);ok(keys.length>=10,'there are '+keys.length+' info buttons across the screens: '+keys.join(', '));
 {g.click('[data-tab=events]');tips();ok(pop().hidden,'no pop-up until one is asked for');
@@ -36,7 +36,7 @@ const keys=Object.keys(seen);ok(keys.length>=10,'there are '+keys.length+' info 
  g.click('[data-act=info][data-k=league]');ok(/wild card/.test(pop().textContent),'the league "?" explains the season');g.click('[data-act=pop-ok]');
  g.click('[data-tab=team]');tips();g.click('[data-act=team-tab][data-k=staff]');tips();g.click('[data-act=info][data-k=staff]');ok(/There is no top level/.test(pop().textContent),'the staff "?" explains staff');g.click('[data-act=pop-ok]');}
 // a title is celebrated
-{let st=S();st.lg.wk=3;st.day=6;st.tour=null;st.players.forEach(p=>{p.spd=99;p.acc=99;p.sta=99;p.health=100});const morning=JSON.stringify(st);let s=null,tries=0;
+{let st=S();st.lg.wk=5;st.day=6;st.tour=null;st.players.forEach(p=>{p.spd=99;p.acc=99;p.sta=99;p.health=100});const morning=JSON.stringify(st);let s=null,tries=0;
  while(tries++<15){reboot(JSON.parse(morning));tips();g.click('[data-tab=events]');tips();g.click('[data-act=enter][data-i="0"][data-n="3"]');tips();
   let n=0;while(S().tour&&!S().tour.done&&n++<5){g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips()}
   s=S();if(s.tour.result==='champ')break}
@@ -45,7 +45,7 @@ const keys=Object.keys(seen);ok(keys.length>=10,'there are '+keys.length+' info 
  ok(pop().querySelectorAll('.confetti i').length>=30,'with confetti');
  g.click('[data-act=pop-ok]');ok(pop().hidden,'Continue closes it');ok(/Champions!/.test(g.text()),'the tournament screen is underneath');}
 // a promotion is celebrated
-{let st=S();st.tour=null;st.lg.wk=12;st.lg.w=8;st.lg.l=0;st.lg.rivals.forEach(r=>{r.w=1;r.l=7});st.lg.invite=null;st.day=6;const d0=st.lg.div;reboot(st);tips();g.click('[data-tab=events]');tips();
- g.click('[data-act=week-end]');tips();const s=S();ok(s.lg.yr>=2&&s.lg.div===d0+1,'the season ended and the team went up a division');
- ok(!pop().hidden&&/Promoted!/.test(pop().textContent)&&/League/.test(pop().textContent),'a pop-up says Promoted! and where to');g.click('[data-act=pop-ok]');ok(pop().hidden,'and closes');}
+{let st=S();st.tour=null;st.lg.wk=10;st.lg.w=8;st.lg.l=0;st.lg.rivals.forEach(r=>{r.w=1;r.l=7});st.lg.invite=null;st.day=6;const d0=st.lg.div;reboot(st);tips();g.click('[data-tab=events]');tips();
+ g.click('[data-act=week-end]');tips();for(let k=0;k<9&&g.has('[data-act=off-next]');k++){g.click('[data-act=off-next]');tips();g.click('[data-tab=events]')}const s=S();ok(s.lg.yr>=2&&s.lg.div===d0+1,'the season ended and the team went up a division');
+ ok(!pop().hidden&&/Promoted!/.test(pop().textContent)&&/League/.test(pop().textContent),'a pop-up says Promoted! and where to');g.click('[data-act=pop-ok]');for(let k=0;k<4&&!pop().hidden;k++)g.click('[data-act=pop-ok]');ok(pop().hidden,'and closes');}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));

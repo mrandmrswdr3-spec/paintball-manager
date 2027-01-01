@@ -13,7 +13,7 @@ const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
 const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=tour-skip]'].forEach(s=>{const t=g.d.querySelector(s);if(t)t.click()})}};
 // a State League team, last in the table, on a weekend with open tournaments
 {let st=S();st.trophies=[1,1,0,0,0,0];st.unlocked=2;st.steps={town:1,tri:1};st.cash=20000;st.day=6;reboot(st);tips();
- st=S();st.lg.div=2;st.lg.wk=3;st.lg.w=0;st.lg.l=2;st.lg.rivals.forEach(r=>{r.w=2;r.l=0});st.players.forEach(p=>{p.spd=99;p.acc=99;p.sta=99;p.health=100});st.day=6;const morning=JSON.stringify(st);
+ st=S();st.lg.div=2;st.lg.wk=5;st.lg.w=0;st.lg.l=2;st.lg.rivals.forEach(r=>{r.w=2;r.l=0});st.players.forEach(p=>{p.spd=99;p.acc=99;p.sta=99;p.health=100});st.day=6;const morning=JSON.stringify(st);
  reboot(JSON.parse(morning));tips();g.click('[data-tab=events]');tips();
  ok(/Wild card/.test(g.text())&&/Win it this season and you are invited to the Regional Major/.test(g.text()),'the State Cup card says it is a wild card to the Regional Major');
  ok(/Two ways in: top two in the league/.test(g.text())&&/or win the State Cup\./.test(g.text()),'the Regional Major card gives both ways in');
@@ -25,19 +25,19 @@ const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toas
  ok(/That win is your invitation to the Regional Major/.test(g.text()),'the result screen says what it won');
  g.click('[data-act=finish]');tips();
  // jump to the last league match, lose the table, and let the invites go out
- st=S();st.lg.wk=11;st.lg.w=0;st.lg.l=7;st.lg.rivals.forEach(r=>{r.w=6;r.l=1});st.day=6;st.players.forEach(p=>{p.spd=20;p.acc=20;p.sta=20;p.health=5});reboot(st);tips();g.click('[data-tab=events]');tips();
+ st=S();st.lg.wk=9;st.lg.w=0;st.lg.l=7;st.lg.rivals.forEach(r=>{r.w=6;r.l=1});st.day=6;st.players.forEach(p=>{p.spd=20;p.acc=20;p.sta=20;p.health=5});reboot(st);tips();g.click('[data-tab=events]');tips();
  ok(/You are in:/.test(g.text())&&/you won the State Cup\./.test(g.text()),'the Regional Major card says you are in');
  g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]');tips();
- s=S();ok(s.lg.wk===12&&s.lg.invite===3,'finals week: invited to the Regional Major from '+(['1st','2nd','3rd','4th','5th'][0],'outside the top two'));
+ s=S();ok(s.lg.wk===10&&s.lg.invite===3,'finals week: invited to the Regional Major from '+(['1st','2nd','3rd','4th','5th'][0],'outside the top two'));
  st=S();st.day=6;reboot(st);tips();g.click('[data-tab=events]');tips();
  ok(/Your State Cup win this season is your way in/.test(g.text()),'the finals week card says why');
  const b=g.d.querySelector('[data-act=enter][data-i="3"][data-n="3"]');ok(b&&!b.disabled,'and the Regional Major can be entered');}
 // the same table with no wild card: no invite
-{let st=S();delete st.lg.wild;st.lg.invite=null;st.lg.wk=11;st.lg.w=0;st.lg.l=7;st.lg.rivals.forEach(r=>{r.w=6;r.l=1});st.day=6;st.tour=null;reboot(st);tips();g.click('[data-tab=events]');tips();
+{let st=S();delete st.lg.wild;st.lg.invite=null;st.lg.wk=9;st.lg.w=0;st.lg.l=7;st.lg.rivals.forEach(r=>{r.w=6;r.l=1});st.day=6;st.tour=null;reboot(st);tips();g.click('[data-tab=events]');tips();
  g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]');tips();
- const s=S();ok(s.lg.wk===12&&s.lg.invite==null,'without the wild card a team outside the top two is not invited');
+ const s=S();ok(s.lg.wk===10&&s.lg.invite==null,'without the wild card a team outside the top two is not invited');
  let st2=S();st2.day=6;reboot(st2);tips();g.click('[data-tab=events]');tips();ok(/Next season: top two, or win the State Cup/.test(g.text()),'and the card says how to get in next season');}
 // a County League team: no grand tournaments yet, so no wild card talk
-{let st=S();st.lg.div=1;st.lg.wk=3;delete st.lg.wild;st.lg.invite=null;st.day=6;st.tour=null;reboot(st);tips();g.click('[data-tab=events]');tips();
+{let st=S();st.lg.div=1;st.lg.wk=5;delete st.lg.wild;st.lg.invite=null;st.day=6;st.tour=null;reboot(st);tips();g.click('[data-tab=events]');tips();
  ok(!/Wild card/.test(g.text()),'below the State League there is no wild card to win');}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));

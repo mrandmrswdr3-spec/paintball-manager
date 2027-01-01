@@ -30,8 +30,8 @@ tab('events');g.click('[data-act=lg-enter][data-n="3"]');tips();sim();tab('event
 ok(S().lg.div===2&&S().lg.wk===1&&S().unlocked===2&&S().lg.w===0&&S().lg.rivals.length===4,'next week he starts a fresh State season');
 ok(S().lgHist.length===1&&S().lgHist[0].div===1,'the County season is kept in the history');
 // an old save that won it before the rule gets in at its next week end; in the last week the season wraps as usual
-{const keep=S();for(const wk of [3,12]){let q=S();q.trophies[1]=1;q.unlocked=1;q.lg.div=1;q.lg.wk=wk;q.lg.invite=null;q.lg.w=0;q.lg.l=8;q.lg.rivals.forEach(r=>{r.w=8;r.l=0});delete q.lg.told;q.day=6;q.tour=null;const yr=q.lg.yr;reboot(q);tab('events');g.click('[data-act=week-end]');tips();
- ok(S().lg.div===2&&S().lg.wk===1&&S().lg.yr===(wk===12?yr+1:yr),'already won it, week '+wk+': State League next');}reboot(keep);}
+{const keep=S();for(const wk of [5,10]){let q=S();q.trophies[1]=1;q.unlocked=1;q.lg.div=1;q.lg.wk=wk;q.lg.invite=null;q.lg.w=0;q.lg.l=8;q.lg.rivals.forEach(r=>{r.w=8;r.l=0});delete q.lg.told;q.day=6;q.tour=null;const yr=q.lg.yr;reboot(q);tab('events');g.click('[data-act=week-end]');tips();for(let k=0;k<9&&S().lg.wk>10;k++){tab('events');g.click('[data-act=off-next]');tips()}
+ ok(S().lg.div===2&&S().lg.wk===1&&S().lg.yr===(wk===10?yr+1:yr),'already won it, week '+wk+': State League next');}reboot(keep);}
 // travel
 st=S();st.steps={town:1,tri:1};st.cash=5000;st.day=1;strong(st,60);reboot(st);tab('events');
 ok(/Travel \$130/.test(g.text()),'the State Cup card says what travel costs');

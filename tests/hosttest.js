@@ -22,10 +22,10 @@ const KIND=['L','L','C','L','L','S','L','L','T','L','L','G'];
  ok(JSON.stringify(PB.hostPick({size:9,inv:'x'}))===JSON.stringify(PB.hostPick(null)),'bad choices fall back to the standard plan');}
 // no field: locked
 {let st=S();st.trophies=[1,1,1,0,0,0];st.unlocked=3;st.cash=40000;st.fans=3000;st.day=6;reboot(st);tips();
- let s=S();s.lg.wk=3;reboot(s);tips();g.click('[data-tab=events]');tips();
+ let s=S();s.lg.wk=5;reboot(s);tips();g.click('[data-tab=events]');tips();
  ok(/Host your own/.test(g.text())&&/Build a field at your complex first/.test(g.text())&&!g.has('[data-act=host-go]'),'without a field at the complex, hosting is locked and says why');}
 // with a complex: plan it on a weekend with no league match
-{let st=S();st.cx={lv:{field:2,stands:2,conc:2},jobs:[],crew:1};st.lg.wk=3;st.day=6;st.cash=40000;reboot(st);tips();g.click('[data-tab=events]');tips();
+{let st=S();st.cx={lv:{field:2,stands:2,conc:2},jobs:[],crew:1};st.lg.wk=5;st.day=6;st.cash=40000;reboot(st);tips();g.click('[data-tab=events]');tips();
  ok(g.has('#hostcard')&&g.d.querySelectorAll('[data-act=host-set]').length===17&&/Bayou Invitational/.test(g.text()),'the host card: six choices, seventeen options, named the Bayou Invitational');
  g.click('[data-act=host-set][data-k=size][data-v="1"]');tips();
  const div=S().lg.div,ctx={tier:div,fans:S().fans,stands:2,conc:2},plan=PB.hostPlan({size:1},ctx);
@@ -44,10 +44,10 @@ const KIND=['L','L','C','L','L','S','L','L','T','L','L','G'];
  g.click('[data-act=finish]');tips();g.click('[data-tab=events]');tips();
  ok((S().pnl.items||[]).some(i=>i.c==='Hosting'&&i.d==='in'),'the income is on last week\'s statement');}
 // the same season: not again
-{let st=S();st.lg.wk=6;st.day=6;reboot(st);tips();g.click('[data-tab=events]');tips();
+{let st=S();st.lg.wk=5;st.day=6;reboot(st);tips();g.click('[data-tab=events]');tips();
  ok(/this season's is done/.test(g.text())&&!g.has('[data-act=host-go]'),'one a season');}
 // win your own event: the purse comes back, and no trophy or unlock comes with it (the dice can still upset a 99 team on rental markers, so try again from the same morning; 12 tries failed by chance in a full run on 12/28, so 60)
-{let st=S();delete st.lg.hosted;st.lg.wk=9;st.day=6;st.cash=40000;st.tour=null;st.players.forEach(p=>{p.spd=99;p.acc=99;p.sta=99;p.health=100;delete p.inj});const morning=JSON.stringify(st);
+{let st=S();delete st.lg.hosted;st.lg.wk=5;st.day=6;st.cash=40000;st.tour=null;st.players.forEach(p=>{p.spd=99;p.acc=99;p.sta=99;p.health=100;delete p.inj});const morning=JSON.stringify(st);
  let s=null,n=0,plan=null,c0=0,tr0='',un0=0,tries=0;
  while(tries++<60){reboot(JSON.parse(morning));tips();g.click('[data-tab=events]');tips();
   g.click('[data-act=host-set][data-k=size][data-v="0"]');tips();plan=PB.hostPlan({size:0},{tier:S().lg.div,fans:S().fans,stands:2,conc:2});

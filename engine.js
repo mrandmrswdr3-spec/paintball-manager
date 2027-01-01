@@ -1050,6 +1050,33 @@
   PB.ageTrain = a => a != null && a <= PB.AGE.fast ? PB.AGE.learn : 1;
   PB.ageFade = a => a >= PB.AGE.hard ? { spd: 2, acc: 1, sta: 2 } : a >= PB.AGE.fade ? { spd: 1, acc: 0, sta: 1 } : { spd: 0, acc: 0, sta: 0 };
   PB.ageSave = (trainer, gym) => Math.min(PB.AGE.max, PB.AGE.save * (PB.eLv(trainer || 0) + (gym || 0)));       // the chance a good trainer and a gym save each point
+  /* Contracts (12/31). Nobody is owned: a player signs for 1 to 5 seasons and takes a cut of every prize. All numbers are here.
+     base and slope: what an average player on your team asks, and how much more each point of skill above the others adds. cap: the most the
+     whole squad may share. fee: what it costs to release him early, a part of his signing price for each season left. */
+  PB.CT = { years: 5, step: 0.5, cap: 60, tries: 3, base: 3, slope: 0.2, lo: 1.5, hi: 7, ego: [1, 1.25, 1.5], fee: 0.2, newCamp: 1.5, newSpot: 3, perks: ['staff', 'home', 'win', 'fans', 'gear'] };
+  PB.egoOf = u => u < 0.6 ? 0 : u < 0.85 ? 1 : 2;
+  PB.loyalOf = u => u < 0.3 ? 2 : u < 0.75 ? 1 : 0;
+  PB.fameOf = p => { const c = p.car || {}; return Math.min(1.5, (c.tw || 0) * 0.06 + (c.tags || 0) / 500 + Math.sqrt(p.soc || 0) / 250); };
+  // Young and still climbing: cheap now, dear for a long deal. Older: the other way round, he wants the years.
+  PB.CT_YEARS = a => a <= 25 ? [0.9, 0.95, 1.05, 1.2, 1.35] : a <= 30 ? [1.05, 1, 1, 1, 1.05] : [1.1, 1, 0.93, 0.88, 0.85];
+  PB.ctMax = a => Math.max(1, Math.min(PB.CT.years, PB.AGE.out - a));
+  /* The cut a player has in mind, in percent of every prize. c: rating (the average on your team), ego, loyal, win (0 to 1),
+     mood (null when nobody reads moods), perks (0 to 1, how well the team does at what he cares about), yrs, promise
+     (0 none, 1 a promise, 2 the promise he wants), mine (already on the team), sour (told he could not leave, or lied to). */
+  PB.ctNeed = function (p, c) {
+    const C = PB.CT, age = p.age == null ? 24 : p.age;
+    let v = Math.max(C.lo, Math.min(C.hi, C.base + (PB.ovr(p) - c.rating) * C.slope)) + PB.fameOf(p);
+    v *= C.ego[c.ego || 0] * PB.CT_YEARS(age)[c.yrs - 1] * (1.12 - 0.24 * c.win) * (1.1 - 0.3 * c.perks);
+    if (age <= 23) v *= 0.85; else if (age > 30) v *= Math.max(0.5, 1 - 0.07 * (age - 30));
+    if (c.mine && c.loyal === 2) v *= 0.85;
+    if (c.mood != null) v *= c.mood >= 75 ? 0.92 : c.mood < 40 ? 1.3 : 1;
+    if (c.sour) v *= 1.15;
+    return Math.max(C.step, v * (c.promise === 2 ? 0.8 : c.promise ? 0.93 : 1));
+  };
+  // The offer he is sure to take, rounded up to a step. Below it he may still say yes: luck is his own number, 0 to 1.
+  PB.ctSure = need => Math.ceil(need * 1.02 / PB.CT.step - 1e-9) * PB.CT.step;
+  PB.ctFace = (cut, need) => cut >= need * 1.02 - 1e-9 ? 2 : cut >= need * 0.85 ? 1 : 0;
+  PB.ctTakes = (cut, need, luck) => cut >= need * (0.88 + 0.14 * luck) - 1e-9;
   PB.ageStage = a => a <= PB.AGE.fast ? 'Learns fast' : a < PB.AGE.fade ? 'In his prime' : a >= PB.AGE.out - 1 ? 'Last season' : 'Fading';
   PB.potK = (p, k, staff) => !p.pot ? 1 : Math.max(PB.POT.floor, Math.min(1, (PB.potCeil(p, k, staff) - p[k]) / PB.POT.near));
   // The scout's guess: a range that holds the true number, tighter with a better scout. u2 places the range around it.
