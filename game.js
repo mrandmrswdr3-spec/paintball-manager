@@ -117,7 +117,7 @@
       cloud.timer = 0;
       if (!S) return;
       cloud.writing = true; cloud.dirty = false;
-      try { await cloud.remote.write(JSON.stringify(S), { t: S.t, gid: S.gid, board: boardRow() }); cloud.failed = false; }
+      try { await cloud.remote.write(JSON.stringify(S), { t: S.t, gid: S.gid, board: boardRow(), scores: scoreRow() }); cloud.failed = false; }
       catch (e) { cloud.failed = true; }
       cloud.writing = false;
       if (cloud.dirty) cloudPush();
@@ -223,7 +223,10 @@
     let rating = 0; try { rating = Math.round(teamRating(3)); } catch (e) { rating = 0; }
     return { name: nameBad(S.name) ? 'Team' : String(S.name || 'Team').slice(0, 24), color: S.color, wins: S.wins || 0, losses: S.losses || 0, titles: (S.trophies || []).reduce((a, n) => a + (n || 0), 0), tier: best + 1, rating, week: S.week || 1 };
   }
-  const board = { open: false, state: '', rows: [], cpu: true };
+  // Best run in each mini-game, 100 points a level, so a coach's bonus or a better squad does not change it.
+  const scoreRow = () => { const b = S.best || {}; return { g_tg: b.tg || null, g_call: b.call || null, g_beat: b.beat || null }; };
+  const BOARD_MIN = 10;      // matches before a win % is ranked, so 1 win and no losses is not first in the world
+  const board = { scores: '', open: false, state: '', rows: [], cpu: true };
   try { board.cpu = localStorage.getItem('paintball-manager-cpu') !== '0'; } catch (e) { /* on */ }
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
   const CPU = ['Zip Tie Crew', 'Pod Rippers', 'Mud Hornets', 'Chrono Kids', 'Splat Pack', 'Squeegee Sharks', 'Gravel Gators', 'Tarp City', 'Neon Possums', 'Lane Wreckers', 'Hopper Heads', 'Barrel Sock Bandits',
@@ -232,20 +235,38 @@
   async function boardLoad() {
     const A = window.PBAuth; if (!A || !A.user()) return;
     board.state = 'loading'; render();
-    try { board.rows = await A.board(); board.state = 'ok'; } catch (e) { board.state = 'err'; }
+    try {
+      const got = await Promise.all([A.board(), A.scores().then(x => { board.scores = 'ok'; return x; }, e => { board.scores = e && e.status === 400 ? 'off' : 'err'; return []; })]);      // 400: the server has no score columns yet
+      const at = {}; got[1].forEach(r => { at[r.user_id + ':' + r.slot] = r; });
+      board.rows = got[0].map(r => Object.assign({}, r, at[r.user_id + ':' + r.slot])); board.state = 'ok';
+    } catch (e) { board.state = 'err'; }
     render();
   }
   function boardCard() {
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
     if (!u) return '<div class="muted">Sign in to see how your team ranks against other players.</div><button class="btn small go" data-tab="acct" style="align-self:flex-start">Sign in</button>';
-    const all = board.rows.concat(board.cpu ? CPU : []).sort((a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating);
     if (!board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
-    const mineI = all.findIndex(r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot);
-    const head = `<div class="row"><b>${mineI >= 0 ? 'You are ' + (mineI + 1) + ' of ' + all.length : 'Top five'}</b><button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button></div>`;
+    const by = ui.boardBy || 'titles', gk = ui.boardGame || 'tg', isMe = r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot;
+    const n = r => (r.wins || 0) + (r.losses || 0), pc = r => n(r) ? r.wins / n(r) : 0, ranked = r => by !== 'win' || n(r) >= BOARD_MIN;
+    const sc = r => isMe(r) ? (S.best || {})[gk] || 0 : r['g_' + gk] || 0;      // your own score comes from your team, so a new best shows at once
+    const order = { titles: (a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating,
+      win: (a, b) => ranked(b) - ranked(a) || (ranked(a) ? pc(b) - pc(a) || b.wins - a.wins : n(b) - n(a)),
+      str: (a, b) => b.rating - a.rating || pc(b) - pc(a), game: (a, b) => sc(b) - sc(a) }[by];
+    const all = (by === 'game' ? board.rows.filter(sc) : board.rows.concat(board.cpu ? CPU : [])).sort(order);
+    const mineI = all.findIndex(isMe), mine = all[mineI];
+    const pick = (act, cur, list) => `<div class="seg lbseg" style="grid-template-columns:repeat(${list.length},1fr)">${list.map(([v, l]) => `<button data-act="${act}" data-k="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+    const tabs = pick('board-by', by, [['titles', 'Titles'], ['win', 'Win %'], ['str', 'Strength'], ['game', 'Games']]) + (by === 'game' ? pick('board-game', gk, ['tg', 'call', 'beat'].map(k => [k, PRAC[k].b])) : '');
+    const place = by === 'game' && !mine ? 'No score yet' : mine && !ranked(mine) ? `Play ${BOARD_MIN} matches to be ranked` : mine ? 'You are ' + (mineI + 1) + ' of ' + all.filter(ranked).length : 'Top five';
+    const head = `<div class="row"><b>${place}</b>${by === 'game' ? '' : `<button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button>`}</div>`;
+    const right = r => by === 'win' ? (ranked(r) ? [Math.round(pc(r) * 100) + '%', r.wins + '–' + r.losses] : [r.wins + '–' + r.losses, n(r) + ' of ' + BOARD_MIN + ' matches'])
+      : by === 'str' ? [r.rating, r.wins + '–' + r.losses] : by === 'game' ? [sc(r), 'Level ' + (Math.floor(sc(r) / 100) + 1)] : [r.wins + '–' + r.losses, 'Rating ' + r.rating];
+    const row = (r, i) => { const v = right(r); return `<div class="lbrow${isMe(r) ? ' me' : ''}"><span class="lbrank">${ranked(r) ? i + 1 : '–'}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}${by !== 'titles' ? '' : `<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span>`}</span><span class="lbrec"><b>${v[0]}</b><br><span class="muted">${v[1]}</span></span></div>`; };
     const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
-      : all.map((r, i) => !board.open && i >= 5 && i !== mineI ? '' : `<div class="lbrow${r.user_id === u.id && (+r.slot || 1) === PBStore.slot ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span></span><span class="lbrec"><b>${r.wins}–${r.losses}</b><br><span class="muted">Rating ${r.rating}</span></span></div>`).join('');
-    return `<div id="boardcard">${head}${board.open ? '<div class="muted">Ranked by biggest title won, then titles, then wins. Teams marked CPU are computer teams.</div>' : ''}${board.state === 'ok' && !board.cpu && !board.rows.length ? '<div class="muted">No other players yet.</div>' : ''}${body}${all.length > 5 ? `<button class="btn small ghost" data-act="board-toggle" style="align-self:flex-start">${board.open ? 'Top 5' : 'See all ' + all.length}</button>` : ''}</div>`;
+      : all.map((r, i) => !board.open && i >= 5 && i !== mineI ? '' : row(r, i)).join('');
+    const why = { titles: 'Ranked by biggest title won, then titles, then wins.', win: `Share of matches won. ${BOARD_MIN} matches to be ranked.`, str: 'Ranked by team rating.', game: '100 points a level. Best run counts.' }[by] + (by === 'game' ? '' : ' Teams marked CPU are computer teams.');
+    const note = board.state !== 'ok' ? '' : by === 'game' ? (board.scores === 'off' ? "Other players' scores are not switched on yet." : board.scores === 'err' ? "Could not load other players' scores." : !all.length ? 'Nobody has a score yet.' : '') : !board.cpu && !board.rows.length ? 'No other players yet.' : '';
+    return `<div id="boardcard">${tabs}${head}${board.open ? `<div class="muted">${why}</div>` : ''}${note ? `<div class="muted">${note}</div>` : ''}${body}${all.length > 5 ? `<button class="btn small ghost" data-act="board-toggle" style="align-self:flex-start">${board.open ? 'Top 5' : 'See all ' + all.length}</button>` : ''}</div>`;
   }
   // League and world in one card, one tap apart.
   function rankCard() {
@@ -496,7 +517,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 93, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
+    { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
+    { v: 141, t: 'More ways to be number one', d: 'World rankings on HQ now rank teams by titles, win %, strength and your best score in each mini-game.' },
     { v: 92, t: 'Players have ages', d: 'A season is a year. Players learn fast through 27, fade a little each year from 31, and retire at 40. Everyone on your team now is 18 to 23. Free agents run from 18 to 34, and older ones cost less. The age is on every player card.' },
     { v: 90, t: 'Flag games', d: 'Three tournaments are flag games now, marked with a flag: Center flag (grab it on the 50 and hang it at their base) and Capture the flag (take theirs and bring it home). Tagging everyone out still wins the point. Sim it, Coach it and 3D all play them.' },
     { v: 89, t: 'Horn Run', d: 'A new game in the 3D practice match: carry the box to the gold ring, set it, and keep them off it until the horn. Five a side, and the sides swap every point.' },
@@ -1312,7 +1334,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798764927'), import('./shoe3d.js?v=1798764927')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798766173'), import('./shoe3d.js?v=1798766173')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1392,7 +1414,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798764927'), import('./stadium.js?v=1798764927'), import('./rooms.js?v=1798764927')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798766173'), import('./stadium.js?v=1798766173'), import('./rooms.js?v=1798766173')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1761,7 +1783,9 @@
     } else {
       pracRun = window.PBPractice.play(k, st, o, (lv, info) => { pracRun = null;
         const n = k === 'tg' ? info.hits + ' tagged' : k === 'call' ? 'route of ' + info.best : info.got + ' on time';
-        pracResult('Level ' + info.level + ' · ' + n, PRAC[k].s, pracBase(k, lv)); });
+        const score = Math.round(lv * 100), was = (S.best || {})[k] || 0, top = score > was;
+        if (top) S.best = Object.assign({}, S.best, { [k]: score });
+        pracResult(`Level ${info.level} · ${n}<br>Score ${score} · ${top ? 'new best!' : 'best ' + was}`, PRAC[k].s, pracBase(k, lv)); });
     }
   }
   /* Team is where a day is spent (12/28, Tray: "the do is the plan"). One card: today, three picture buttons that are the
@@ -3869,6 +3893,8 @@
     switch (act) {
       case 'board-cpu': board.cpu = !board.cpu; try { localStorage.setItem('paintball-manager-cpu', board.cpu ? '1' : '0'); } catch (e) { /* only for now */ } render(); return;
       case 'rank': ui.rankTab = d.k; render(); return;
+      case 'board-by': ui.boardBy = d.k; render(); return;
+      case 'board-game': ui.boardGame = d.k; render(); return;
       case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
       case 'cup-ok': S.newCup = null; break;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
