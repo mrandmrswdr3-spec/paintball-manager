@@ -1286,9 +1286,18 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
 
+## 12/31: the team mask (released in 151)
+- Built like the shoe, one mask for the whole team. Shoes and masks now share one set of page code in game.js: `WORN` says what differs, `viewWear(q)` draws the page, and the actions are `shoe-*` and `mask-*` (the piece is the first word). Do the uniform the same way.
+- `mask3d.js` is the model; it turns side to side (`userData.sway`) so the face stays in view.
+- Rules in `PB.MASK` and `PB.maskFx`. Weight IS the old mask level (`S.gear.mask`, same prices, +4 Stamina each). New: `S.gear.glare` (aim on clear days), `fog` (cold, and a little in rain), `air` (heat). No protection part: every mask is fully safe.
+- Even 3 v 3 teams, 9,000 simulated matches a step, stock to partner part: lens on a clear day 51.7 to 55.5% wins, anti-fog in cold 49.8 to 55.7, in rain 52.2 to 53.9, airflow in heat 51.7 to 53.0.
+- In 3D play the owner's own player gets airflow (legs tire slower in heat). Lens and anti-fog help computer team-mates only; he does his own aiming.
+- The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
+- Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).
+
 ## The gym grows, and the trainer runs it (12/31 late, branch gym-look, not released)
 - His words: "So the Athletic trainer should own the gym. what can he do in there? The look need to get better as it levels up."
 - The room changes at every level (`GYM_ADDS` in game.js, drawn in rooms.js): 1 bare shed, 2 brick and mats, 3 full hall, 4 treatment corner, 5 sprint lane, 6 mirrors and lights, 7 balcony of bikes, 8 ice baths, 9 windows, 10 gold, then a banner a level up to 17. The building outside gets wider too.
 - The trainer stands in the gym beside his name; the gym card shows who runs it and what he does today. No game numbers changed.
-- WAITING ON HIM: what the trainer can do in there. Options offered: a team focus for the week, or a program for each player.
+- SEASON PLAN (his pick, B: "a program for each player ... Season focus? He sets the plan unless a player is injured? this is how a player can increase the skill cap slightly?"). S.prog = [{ id, k: spd | sta | age, me }]: gym level + 1 spots. The trainer fills them each season; anything he changes (me) stays. Speed or Stamina: trains 25% better and, after enough weeks (p.pgw), his limit goes up 1 for good (p.up, added in PB.potCeil); each point takes two weeks longer than the last, and 97 is still the top. Stay young (30 and over): better odds of keeping each point at his birthday, by weeks on it (p.yng). Hurt players take the first spots by themselves for rehab: a 50% chance of a week less. Accuracy stays the coach's. Tests: plantest.js.
 - Pictures: `tests/pictures/gym.py phone 3`.

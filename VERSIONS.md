@@ -156,3 +156,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 148 | Dec 31 21:13 | The complex has no top level; attendance at home events; fans rate food prices; training the chef always pays |
 | 149 | Dec 31 21:27 | Recruit tab: free agents and the world's top players; 24 real computer teams with their own stats |
 | 150 | Dec 31 22:27 | Real paint flight in 3D: lands on the crosshair to 20 m, drops past it; crosshair opens when shaky |
+| 151 | Dec 31 22:37 | Team mask in 3D: weight, lens, anti-fog and airflow, a partner, research, and selling it to fans |
