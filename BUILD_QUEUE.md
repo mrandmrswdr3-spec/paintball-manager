@@ -1294,3 +1294,8 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - In 3D play the owner's own player gets airflow (legs tire slower in heat). Lens and anti-fog help computer team-mates only; he does his own aiming.
 - The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
 - Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).
+
+## Maps made more realistic, one at a time (12/31 late, his ask: "making the maps look more realistic. One at a time just clean them up and increase the quality")
+- 1. Warehouse: released in 152. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
+- Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
+- Left: the other 12.

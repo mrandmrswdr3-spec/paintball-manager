@@ -3,8 +3,9 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798778271';
-import { buildComplex } from './stadium.js?v=1798778271';
+import { makeKit } from './kit3d.js?v=1798774066';
+import { makeWarehouse } from './warehouse3d.js?v=1798774066';
+import { buildComplex } from './stadium.js?v=1798774066';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -139,7 +140,7 @@ const KIT = makeKit(THREE), { TEX, MAT, tex, mat, tm, signMat, planeUV, part, bx
    Everything is built here from plain shapes: nothing is downloaded or copied. ---- */
 const MAPS = [
   { id: 'home', name: 'Home', look: 'turf', field: PB.FIELD0 },
-  { id: 'warehouse', name: 'Warehouse', look: 'warehouse', skins: ['pallets', 'pillar', 'crates', 'crate', 'rack', 'container', 'container'],
+  { id: 'warehouse', name: 'Warehouse', look: 'warehouse', skins: ['whPallets', 'whPillar', 'whCrates', 'whCrate', 'whRack', 'whContainer', 'whContainer'],
     field: { name: 'Warehouse', len: 0.98, wid: 1, cover: 1.2, gaps: 0.85, snake: 1, theme: 0, seed: 3, wx: 'clear', extra: [[0.36, 0.72, 3], [0.64, 0.58, 1], [0.2, 0.575, 3]],
       lay: { 5: 10, 7: 15, 10: 35 }, plan: [[0.5, 0.5, 'A', 1], [0.2, 0.6, 'B', 1], [0.8, 0.67, 'A', 1], [0.5, 0.7, 'B', 0], [0.34, 0.56, 'w', 1], [0.66, 0.58, 'w', 1]],
       kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
@@ -193,7 +194,7 @@ const MAPS = [
    ground: picture, colour, metres per tile. */
 const LOOK = {
   turf: { sky: [0x3f8fdc, 0xcbe8f8], fog: [70, 180], hemi: [0xffffff, 0x54714f, 1.45], sun: [2.3, -0.5, 1, 0.45], ground: ['grass', 0x58a650, 3], line: 0xffffff, clouds: 1 },
-  warehouse: { indoor: 1, sky: [0x1d2125, 0x2a2f34], fog: [80, 200], hemi: [0xfff3dc, 0x6a6f76, 1.55], sun: [1.2, 0.15, 1, 0.1], ground: ['crack', 0xa3a8ac, 6], line: 0xe2b100 },
+  warehouse: { indoor: 1, sky: [0x1d2125, 0x2a2f34], fog: [80, 200], hemi: [0xfff3dc, 0x6a6f76, 1.55], sun: [1.2, 0.15, 1, 0.1], ground: ['wh:floor', 0xffffff, 8], line: 0xe2b100 },
   woods: { sky: [0x7fa7b8, 0xb9cdb4], fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.35], sun: [1.9, -0.55, 1, 0.3], ground: ['grass', 0x56703f, 4], line: 0xe2b100 },
   boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['noise', 0xd2b684, 4], line: 0xffffff, clouds: 1 },
   army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['noise', 0x8a7a52, 4], line: 0xffffff, clouds: 1 },
@@ -265,14 +266,8 @@ const SKIN = {
   post: (g, hx) => { cy(g, hx, 2.3, tm('bark', 0x7a5636, 1.4), 0, 1.15, 0, hx * 0.9, 10); cy(g, hx * 1.15, 0.14, 0x4d3620, 0, 2.36, 0, null, 10); return { h: 2.3, round: 1 }; },
   tower: (g, hx, hz) => { const m = tm('planks', 0x8a6238, 1), d = 0x4d3620; [-1, 1].forEach(a => [-1, 1].forEach(b => cy(g, 0.14, 5.2, tm('bark', 0x7a5636, 1.4), a * (hx - 0.15), 2.6, b * (hz - 0.15), null, 7))); bx(g, 2 * hx, 2.1, 2 * hz, m, 0, 1.05, 0); bx(g, 2 * hx + 0.3, 0.16, 2 * hz + 0.3, d, 0, 3.6, 0); [-1, 1].forEach(a => { bx(g, 2 * hx + 0.3, 0.9, 0.1, m, 0, 4.1, a * (hz + 0.1)); bx(g, 0.1, 0.9, 2 * hz + 0.3, m, a * (hx + 0.1), 4.1, 0); }); prism(g, 2 * hx + 0.8, 1.0, 2 * hz + 0.8, d, 0, 5.2, 0); return { h: 3.6 }; },
   blockhouse: (g, hx, hz, q) => { const m = tm('planks', 0x8f6a3e, 0.9), sdn = q.y > 0.5 ? -1 : 1; bx(g, 2 * hx, 2.4, 2 * hz, m, 0, 1.2, 0); bx(g, 2 * hx + 0.5, 1.3, 2 * hz + 0.5, tm('planks', 0x7a5a36, 0.9), 0, 3.05, 0); prism(g, 2 * hz + 0.9, 1.1, 2 * hx + 0.9, 0x4a3a2a, 0, 3.7, 0).rotation.y = Math.PI / 2; [-0.5, 0, 0.5].forEach(k => bx(g, 0.5, 0.16, 0.06, 0x1d1a16, k * hx * 1.2, 3.1, sdn * (hz + 0.26))); bx(g, 0.9, 1.7, 0.08, 0x2a2018, 0, 0.85, sdn * (hz + 0.02)); return { h: 3.7 }; },
-  // warehouse
+  // boxed goods on a pallet (the Warehouse has its own, in warehouse3d.js)
   pallets: (g, hx, hz) => { bx(g, 2 * hx, 0.16, 2 * hz, tm('planks', 0x8a6540, 1), 0, 0.08, 0); bx(g, 2 * hx - 0.1, 1.95, 2 * hz - 0.08, tm('noise', 0xd6ab70, 1.5), 0, 1.13, 0); [0.8, 1.5].forEach(y => bx(g, 2 * hx - 0.06, 0.07, 2 * hz - 0.04, 0x2f6fb0, 0, y, 0)); return { h: 2.1 }; },
-  pillar: (g, hx) => { cy(g, hx, 7.2, tm('noise', 0xbdc1c3, 2.5), 0, 3.6, 0, null, 12); cy(g, hx + 0.03, 1.0, 0xe2b100, 0, 0.5, 0, null, 12); return { h: 7.2, round: 1 }; },
-  crates: (g, hx, hz) => { bx(g, 2 * hx, 1.2, 2 * hz, tm('planks', 0xb88a50, 1.2), 0, 0.6, 0); bx(g, 1.7 * hx, 1.05, 1.7 * hz, tm('planks', 0x9c7340, 1.2), 0.1 * hx, 1.725, -0.1 * hz); return { h: 2.25 }; },
-  crate: (g, hx, hz) => { bx(g, 2 * hx, 2.1, 2 * hz, tm('planks', 0xc29a5c, 1.2), 0, 1.05, 0); [0.5, 1.6].forEach(y => bx(g, 2 * hx + 0.05, 0.14, 2 * hz + 0.05, 0x7a5a36, 0, y, 0)); return { h: 2.1 }; },
-  rack: (g, hx, hz) => { bx(g, 2 * hx - 0.16, 2.3, 2 * hz - 0.1, tm('noise', 0xd4b483, 1.5), 0, 1.25, 0); [-1, 1].forEach(s => bx(g, 0.1, 2.7, 2 * hz, 0x2f5fa8, s * (hx - 0.05), 1.35, 0)); [0.08, 0.9, 1.75, 2.5].forEach(y => bx(g, 2 * hx, 0.1, 2 * hz + 0.03, 0xe07b1a, 0, y, 0)); return { h: 2.5 }; },
-  container: (g, hx, hz, q) => { const red = (q.x < 0.5) === (q.y > 0.5), c = red ? 0xc24a30 : 0x3078aa, s = q.x < 0.5 ? 1 : -1; bx(g, 2 * hx, 2.6, 2 * hz, tm('ribs', c, 1.3), 0, 1.3, 0); bx(g, 2 * hx + 0.06, 0.12, 2 * hz + 0.06, red ? 0x953823 : 0x245a82, 0, 2.6, 0);
-    bx(g, 0.06, 2.3, 2 * hz - 0.2, red ? 0x953823 : 0x245a82, s * (hx + 0.02), 1.3, 0); [-0.3, 0.3].forEach(z => bx(g, 0.05, 2.0, 0.05, 0xb9bec4, s * (hx + 0.06), 1.3, z)); return { h: 2.6 }; },
   // woods
   logs: (g, hx, hz) => { const m = tm('bark', 0x8a6238, 1.2); [0.34, 1.02, 1.7].forEach((y, i) => { tube(g, 0.34, 2 * hx - (i === 1 ? 0.3 : 0), m, 0, y, 0, 'x'); [-1, 1].forEach(s => part(g, new THREE.CircleGeometry(0.33, 12), 0xc9a877, s * (hx - (i === 1 ? 0.15 : 0) + 0.005), y, 0).rotation.y = s * Math.PI / 2); }); [-1, 1].forEach(sx => [-1, 1].forEach(sz => bx(g, 0.14, 2.2, 0.14, 0x4d3620, sx * (hx - 0.45), 1.1, sz * 0.42))); return { h: 2.05 }; },
   tree: (g, hx, hz, q, i) => { const h = 7 + (i % 3), c = tm('noise', [0x3a7a3f, 0x47894a, 0x33703b][i % 3], 2); cy(g, hx, h, tm('bark', 0x7a5636, 1.6), 0, h / 2, 0, hx * 0.72, 10); part(g, new THREE.ConeGeometry(3.4, 5.5, 9), c, 0, h + 1.2, 0); part(g, new THREE.ConeGeometry(2.4, 4.2, 9), c, 0, h + 4, 0); return { h, round: 1 }; },
@@ -338,6 +333,7 @@ const SKIN = {
   redrock: rockOf(0xc8744a),
   store: shopOf('GENERAL STORE', 0xb08a5a, 0xc9a06a), jail: shopOf('JAIL', 0x9a8f80, 0xb5a892)
 };
+const WH = makeWarehouse(THREE, KIT); Object.assign(SKIN, WH.skins);
 /* ---- Sky, sun and shadows. The field never moves, so its shadows are worked out once when it is built. ---- */
 const SHADOW = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -432,13 +428,14 @@ function buildField(MAP, FIELD, n) {
   hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2];
   sun.intensity = K.sun[0]; sun.position.set(K.sun[1], K.sun[2], K.sun[3]).normalize().multiplyScalar(90); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   const R = Math.hypot(W, L) / 2 + 12, sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
+  if (look === 'warehouse') WH.ready();
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; FG.add(ground);
   setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
-  const lineM = K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
-  [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => flat(a[0], a[1], a[2], a[3], lineM));
+  const lineM = look === 'warehouse' ? WH.line() : K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
+  [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); if (look === 'warehouse') { planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; } });
   if (look === 'turf' && !turfed) { const sm = MAT.mow || (MAT.mow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false })); for (let z = -L / 2; z < L / 2 - 1; z += 9.6) flat(W, 4.8, 0, z + 2.4, sm, 0.006); }
   [[SIDE * (L / 2 - 0.5), team.color], [SIDE * (-L / 2 + 0.5), team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z)); });
   // cover: the very same layout and footprints the match engine uses for line of sight
@@ -471,14 +468,7 @@ function buildField(MAP, FIELD, n) {
   if (look === 'turf') { ring(5, M.net); posts(5, M.dark);
     if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
       sponsors: (SAVE.sponsors || []).map(id => (PB.SPONSORS.find(x => x.id === id) || {}).name).filter(Boolean) })); }
-  if (look === 'warehouse') {   // four walls and a roof you only see from inside, roller doors, high windows, beams and strip lights
-    ring(7.4, tm('ribs', 0x8f9ca8, 1.6), 1.6); const yb = MAT.yel || (MAT.yel = new THREE.MeshLambertMaterial({ color: 0xe2b100 })); sheet(NX * 2, 1.1, 0, 0.55, -NZ + 0.02, 0, yb); sheet(NX * 2, 1.1, 0, 0.55, NZ - 0.02, Math.PI, yb);
-    const rg = new THREE.PlaneGeometry(NX * 2, NZ * 2); planeUV(rg, NX * 2, NZ * 2, 2); const roof = new THREE.Mesh(rg, tm('ribs', 0x5d646d, 2)); roof.rotation.x = Math.PI / 2; roof.position.y = 7.4; FG.add(roof);
-    const glow = MAT.glow || (MAT.glow = new THREE.MeshBasicMaterial({ color: 0xfff3c4 })), day = MAT.day || (MAT.day = new THREE.MeshBasicMaterial({ color: 0xcfe6f5 })), door = mat(0xc4c8cc);
-    [-1, 1].forEach(s => [-0.5, 0.5].forEach(k => { sheet(4.4, 4.2, k * NX, 2.1, s * (NZ - 0.04), s > 0 ? Math.PI : 0, door); sheet(4.8, 0.25, k * NX, 4.35, s * (NZ - 0.05), s > 0 ? Math.PI : 0, yb); }));
-    for (let z = -NZ + 3; z < NZ; z += 6) { bx(FG, NX * 2, 0.4, 0.3, 0x2a2d30, 0, 7.1, z).castShadow = false; for (let x = -NX + 4; x < NX; x += 8) bx(FG, 2.2, 0.08, 0.35, glow, x, 6.85, z).castShadow = false;
-      [-1, 1].forEach(s => sheet(3.2, 1.1, s * (NX - 0.03), 6.0, z, s > 0 ? -Math.PI / 2 : Math.PI / 2, day)); }
-  }
+  if (look === 'warehouse') WH.building({ root: FG, W, L, NX, NZ, COL });
   if (look === 'yard') {        // a chain fence, tyre stacks and spare totes outside it, a shed
     ring(2.4, M.net); posts(2.4, mat(0x7c858c), 0.1);
     for (let i = 0; i < 14; i++) { const [x, z] = edge(i, 4 + r01() * 8); const g = at(x, z, r01() * 3); (i % 3 ? SKIN.tyres : SKIN.tote)(g, 0.6, 0.6, { x: 0.5, y: 0.5 }, i); }
