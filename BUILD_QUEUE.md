@@ -1341,4 +1341,9 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 
 - 4. Apocalypse: released in 159. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
   - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
-- Left: the other 9.
+- 5. The other nine, in one go (1/1, "can you do all the maps now? add effects"): `timber3d.js` (Woods, Timber Fort), `yard3d.js` (Boneyard, Tire Yard, Pipe Works), `air3d.js` (Home, Rec Ball, The Arena, World Stage). All 13 are done.
+  - Looks only: footprints, heights and what stops a ball are as before. Home's cover keeps the same solid shapes (`AI.cover`), which live PvP uses.
+  - Effects are all kinds in `fires()` in `paint3d.js`, one draw a map. Warehouse, Old West and Army got theirs too. Flags, crowds, the windmill and the blimp are `alive` and moved by `tick`.
+  - Thousands of triangles at 5 a side / 10 a side: Home 22/37, Woods 38/72, Boneyard 41/76, Tire Yard 56/100, Rec Ball 31/52, Pipe Works 43/60, Fort 63/103, Arena 30/53, World Stage 26/45.
+  - Never timed on a real phone. If one stutters: Fort, Tire Yard, Old West and Army are the heaviest.
+  - Not redone: the stands, shop and gym at your own complex (`stadium.js`).

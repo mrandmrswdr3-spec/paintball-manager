@@ -8,6 +8,9 @@ import { makeWarehouse } from './warehouse3d.js?v=1798785886';
 import { makeWest } from './west3d.js?v=1798785886';
 import { makeArmy } from './army3d.js?v=1798785886';
 import { makeRuin } from './ruin3d.js?v=1798785886';
+import { makeTimber } from './timber3d.js?v=1798785886';
+import { makeYard } from './yard3d.js?v=1798785886';
+import { makeAir } from './air3d.js?v=1798785886';
 import { buildComplex } from './stadium.js?v=1798785886';
 
 const PB = window.PB, $ = s => document.querySelector(s);
@@ -147,11 +150,11 @@ const MAPS = [
     field: { name: 'Warehouse', len: 0.98, wid: 1, cover: 1.2, gaps: 0.85, snake: 1, theme: 0, seed: 3, wx: 'clear', extra: [[0.36, 0.72, 3], [0.64, 0.58, 1], [0.2, 0.575, 3]],
       lay: { 5: 10, 7: 15, 10: 35 }, plan: [[0.5, 0.5, 'A', 1], [0.2, 0.6, 'B', 1], [0.8, 0.67, 'A', 1], [0.5, 0.7, 'B', 0], [0.34, 0.56, 'w', 1], [0.66, 0.58, 'w', 1]],
       kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
-  { id: 'woods', name: 'Woods', look: 'woods', skins: ['logs', 'tree', 'boulder', 'fort', 'spool', 'fallen', 'cabin'],
+  { id: 'woods', name: 'Woods', look: 'woods', skins: ['tbLogs', 'tbTree', 'tbRock', 'tbFort', 'tbSpool', 'tbFallen', 'tbCabin'],
     field: { name: 'Woods', len: 1.28, wid: 1.14, cover: 1.05, gaps: 1.15, snake: 1.2, theme: 0, seed: 5, wx: 'clear', extra: [[0.38, 0.73, 1], [0.62, 0.6, 2], [0.15, 0.6, 1], [0.85, 0.72, 1]],
       lay: { 5: 7, 7: 5, 10: 15 }, plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
       kinds: [[1.35, 0.45], [0.8, 0.8], [1.1, 0.9], [0.9, 0.85], [0.85, 0.85]], rk: [1, 2, 0, 1, 3, 4], ck: [0, 1, 4], set: [[0.12, 0.95, 5, 2.7, 0.93], [0.88, 0.95, 6, 2.1, 0.95]] } },
-  { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['cars', 'drums', 'cab', 'heli', 'blocks', 'tyres', 'plane', 'bus'],
+  { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['byCars', 'byDrums', 'byCab', 'byHeli', 'byBlocks', 'byTyres', 'byPlane', 'byBus'],
     field: { name: 'Boneyard', len: 1.15, wid: 1.1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 2, wx: 'clear', extra: [[0.39, 0.72, 1], [0.61, 0.58, 5], [0.17, 0.59, 4]],
       lay: { 5: 29, 7: 12, 10: 6 }, plan: [[0.5, 0.5, 'A', 1], [0.24, 0.62, 'B', 0], [0.76, 0.58, 'B', 1], [0.5, 0.74, 'w', 0]],
       kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } },
@@ -168,7 +171,7 @@ const MAPS = [
       lay: { 5: 40, 7: 38, 10: 40 }, plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
       kinds: [[1.9, 0.9], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8], [1.35, 0.45], [1.1, 0.9]], rk: [0, 2, 3, 1, 4, 5], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
   /* Six more (12/28), fields getting richer on the way up the ladder. All our own shapes: no real maker's bunkers. */
-  { id: 'tires', name: 'Tire Yard', look: 'yard', skins: ['tyrewall', 'tyres', 'tote', 'totes2', 'pallets', 'drums', 'tyrepile', 'toterow'],
+  { id: 'tires', name: 'Tire Yard', look: 'yard', skins: ['tyWall', 'byTyres', 'tyTote', 'tyTotes2', 'whPallets', 'byDrums', 'tyPile', 'tyRow'],
     field: { name: 'Tire Yard', len: 1.0, wid: 1.0, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 11, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.59, 2], [0.18, 0.59, 5]],
       lay: { 5: 30, 7: 5, 10: 37 }, plan: [[0.5, 0.5, 'A', 1], [0.25, 0.6, 'B', 0], [0.75, 0.68, 'B', 1], [0.6, 0.58, 'w', 0]],
       kinds: [[1.6, 0.6], [0.85, 0.85], [0.9, 0.9], [1.0, 0.9], [1.3, 0.5], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 2], set: [[0.12, 0.95, 6, 2.6, 1.0], [0.88, 0.95, 7, 2.8, 0.95]] } },
@@ -176,11 +179,11 @@ const MAPS = [
     field: { name: 'Rec Ball', len: 1.05, wid: 1.05, cover: 1, gaps: 1, snake: 1.15, theme: 0, seed: 12, wx: 'clear', extra: [[0.38, 0.72, 5], [0.62, 0.59, 1], [0.19, 0.59, 3]],
       lay: { 5: 43, 7: 13, 10: 23 }, plan: [[0.5, 0.5, 'A', 0], [0.08, 0.55, 'w', 1], [0.08, 0.68, 'w', 1], [0.8, 0.58, 'w', 0], [0.4, 0.66, 'B', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } },
-  { id: 'pipes', name: 'Pipe Works', look: 'pipes', skins: ['pipe', 'pipeup', 'pipestack', 'culvert', 'pipelow', 'rings', 'pipepile', 'silo'],
+  { id: 'pipes', name: 'Pipe Works', look: 'pipes', skins: ['pwPipe', 'pwUp', 'pwStack', 'pwBox', 'pwLow', 'pwRings', 'pwPile', 'pwSilo'],
     field: { name: 'Pipe Works', len: 1.15, wid: 1.08, cover: 1.05, gaps: 1.0, snake: 1, theme: 0, seed: 13, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 3], [0.18, 0.59, 5]],
       lay: { 5: 16, 7: 7, 10: 10 }, plan: [[0.5, 0.5, 'A', 0], [0.2, 0.57, 'A', 1], [0.76, 0.64, 'B', 0], [0.42, 0.68, 'A', 1], [0.9, 0.55, 'w', 1]],
       kinds: [[1.9, 0.75], [0.85, 0.85], [1.4, 0.95], [1.1, 0.9], [1.5, 0.5], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.0, 1.1], [0.88, 0.945, 7, 1.6, 1.3]] } },
-  { id: 'fort', name: 'Timber Fort', look: 'fortwood', skins: ['palisade', 'spool', 'fort', 'stockade', 'logs', 'post', 'tower', 'blockhouse'],
+  { id: 'fort', name: 'Timber Fort', look: 'fortwood', skins: ['wsStockade', 'tbSpool', 'tbFort', 'ftStock', 'tbLogs', 'ftPost', 'ftTower', 'ftBlock'],
     field: { name: 'Timber Fort', len: 1.2, wid: 1.1, cover: 1.1, gaps: 0.95, snake: 1, theme: 0, seed: 14, wx: 'clear', extra: [[0.38, 0.725, 3], [0.62, 0.59, 1], [0.18, 0.585, 2]],
       lay: { 5: 17, 7: 21, 10: 34 }, plan: [[0.5, 0.5, 'A', 0], [0.34, 0.55, 'w', 1], [0.66, 0.55, 'w', 1], [0.5, 0.61, 'w', 0], [0.14, 0.66, 'B', 0], [0.82, 0.72, 'A', 0]],
       kinds: [[1.5, 0.5], [0.85, 0.85], [1.0, 0.9], [1.3, 0.9], [1.35, 0.45], [0.7, 0.7]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 1.7, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
@@ -196,100 +199,24 @@ const MAPS = [
 /* How each place is lit and what it stands on. sky: top and horizon colours. sun: strength and where it stands.
    ground: picture, colour, metres per tile. */
 const LOOK = {
-  turf: { sky: [0x3f8fdc, 0xcbe8f8], fog: [70, 180], hemi: [0xffffff, 0x54714f, 1.45], sun: [2.3, -0.5, 1, 0.45], ground: ['grass', 0x58a650, 3], line: 0xffffff, clouds: 1 },
+  turf: { sky: [0x3f8fdc, 0xcbe8f8], fog: [70, 180], hemi: [0xffffff, 0x54714f, 1.45], sun: [2.3, -0.5, 1, 0.45], ground: ['wh:airturf0', 0xffffff, 6], line: 0xffffff },
   warehouse: { indoor: 1, sky: [0x1d2125, 0x2a2f34], fog: [80, 200], hemi: [0xfff3dc, 0x6a6f76, 1.55], sun: [1.2, 0.15, 1, 0.1], ground: ['wh:floor', 0xffffff, 8], line: 0xe2b100 },
-  woods: { sky: [0x7fa7b8, 0xb9cdb4], fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.35], sun: [1.9, -0.55, 1, 0.3], ground: ['grass', 0x56703f, 4], line: 0xe2b100 },
-  boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['noise', 0xd2b684, 4], line: 0xffffff, clouds: 1 },
+  woods: { sky: [0x7fa7b8, 0xb9cdb4], fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.35], sun: [1.9, -0.55, 1, 0.3], ground: ['wh:forest0', 0xffffff, 8], line: 0xe2b100 },
+  boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['wh:yardground0', 0xffffff, 8], line: 0xffffff },
   army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['wh:campground', 0xffffff, 8], line: 0xffffff },
   ruins: { sky: [0x4a4e5c, 0xd9a273], fog: [22, 120], hemi: [0xf0d6c0, 0x4a4038, 1.25], sun: [2.0, -0.7, 0.55, 0.3], ground: ['wh:deadroad', 0xffffff, 8], line: 0xe8e2c8 },
   west: { sky: [0x3f86d6, 0xf2ddb4], fog: [55, 200], hemi: [0xfff1d6, 0x9a6f48, 1.4], sun: [2.6, 0.45, 1, 0.5], ground: ['wh:sand', 0xffffff, 8], line: 0xffffff },
-  yard: { sky: [0x7fb2dc, 0xe2dccb], fog: [45, 170], hemi: [0xfff6e2, 0x6b5a3e, 1.4], sun: [2.3, -0.4, 1, 0.5], ground: ['noise', 0x9a8460, 4], line: 0xffffff, clouds: 1 },
-  airlow: { sky: [0x58a0e0, 0xd6ecf8], fog: [60, 180], hemi: [0xffffff, 0x5a7350, 1.45], sun: [2.3, 0.4, 1, 0.45], ground: ['grass', 0x6c9a4c, 3], line: 0xffffff, clouds: 1 },
-  pipes: { sky: [0x8a9cab, 0xd9d6cc], fog: [40, 160], hemi: [0xf2f2ea, 0x5e5e58, 1.4], sun: [2.0, 0.5, 1, 0.35], ground: ['crack', 0x9c9a92, 5], line: 0xe2b100, clouds: 1 },
-  fortwood: { sky: [0x6aa2cf, 0xcfe0c4], fog: [30, 130], hemi: [0xf2f6e4, 0x4a5632, 1.4], sun: [2.2, -0.5, 1, 0.4], ground: ['grass', 0x5f7a44, 4], line: 0xe2b100, clouds: 1 },
-  arena: { indoor: 1, sky: [0x0c0e12, 0x14171c], fog: [90, 220], hemi: [0xeaf2ff, 0x30343c, 1.5], sun: [1.5, 0.1, 1, 0.1], ground: ['noise', 0x2f7a46, 2], line: 0xffffff },
-  worldair: { sky: [0x2f7fd6, 0xcfe6f8], fog: [80, 220], hemi: [0xffffff, 0x4e7a52, 1.5], sun: [2.5, -0.45, 1, 0.5], ground: ['noise', 0x3fae5c, 2], line: 0xffffff, clouds: 1 }
+  yard: { sky: [0x7fb2dc, 0xe2dccb], fog: [45, 170], hemi: [0xfff6e2, 0x6b5a3e, 1.4], sun: [2.3, -0.4, 1, 0.5], ground: ['wh:yardground1', 0xffffff, 8], line: 0xffffff },
+  airlow: { sky: [0x58a0e0, 0xd6ecf8], fog: [60, 180], hemi: [0xffffff, 0x5a7350, 1.45], sun: [2.3, 0.4, 1, 0.45], ground: ['wh:airturf2', 0xffffff, 7], line: 0xffffff },
+  pipes: { sky: [0x8a9cab, 0xd9d6cc], fog: [40, 160], hemi: [0xf2f2ea, 0x5e5e58, 1.4], sun: [2.0, 0.5, 1, 0.35], ground: ['wh:yardground2', 0xffffff, 8], line: 0xe2b100 },
+  fortwood: { sky: [0x6aa2cf, 0xcfe0c4], fog: [30, 130], hemi: [0xf2f6e4, 0x4a5632, 1.4], sun: [2.2, -0.5, 1, 0.4], ground: ['wh:forest1', 0xffffff, 8], line: 0xe2b100 },
+  arena: { indoor: 1, sky: [0x0c0e12, 0x14171c], fog: [90, 220], hemi: [0xeaf2ff, 0x30343c, 1.5], sun: [1.5, 0.1, 1, 0.1], ground: ['wh:airturf1', 0xffffff, 6], line: 0xffffff },
+  worldair: { sky: [0x2f7fd6, 0xcfe6f8], fog: [80, 220], hemi: [0xffffff, 0x4e7a52, 1.5], sun: [2.5, -0.45, 1, 0.5], ground: ['wh:airturf3', 0xffffff, 6], line: 0xffffff }
 };
 /* What stands on a footprint. (g, hx, hz, q, i): the group, half the footprint in metres, the engine's bunker, a
    number to vary colours with. Returns how tall it is and whether it is round, for paint and for walking into. */
-const drumsOf = P => (g, hx, hz, q, i) => { [[-0.44, -0.28], [0.44, -0.28], [0, 0.46]].forEach((o, j) => [0, 1].forEach(k => cy(g, hx * 0.52, 1.0, P[(i + j + k) % P.length], o[0] * hx, 0.5 + k * 1.02, o[1] * hx, null, 12))); return { h: 2.05, round: 1 }; };
-const busOf = (body, band, roof) => (g, hx, hz) => { bx(g, 2 * hx, 2.3, 2 * hz, tm('noise', body, 3), 0, 1.55, 0); bx(g, 2 * hx + 0.05, 0.75, 2 * hz + 0.05, band, 0, 1.95, 0); bx(g, 2 * hx - 0.2, 0.12, 2 * hz - 0.2, roof, 0, 2.76, 0); bx(g, 1.6 * hx, 0.5, 1.2 * hz, 0x1b1e21, 0, 0.45, 0); wheels(g, 0.45, hx * 0.62, hz - 0.12, 'z'); return { h: 2.7 }; };
-const rockOf = c => (g, hx, hz, q, i) => { const m = tm('noise', c, 1.6); blob(g, hx * 1.14, 1.45, hz * 1.14, m, 0, 1.05, 0, i * 1.3); blob(g, hx * 0.45, 0.45, hz * 0.45, m, hx * 0.85, 0.25, hz * 0.55, i); return { h: 2.3 }; };
-/* Inflatable cover, three grades from one mould: P.c are its colours, P.sag squashes a cheap one, P.trim adds the
-   stripe a tournament set has. Our own shapes. */
-const airOf = P => { const col = i => P.c[Math.abs(i) % P.c.length], sq = P.sag || 1, m = c => mat(c);
-  const cap = (g, r, c, x, y, z) => { const geo = new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); part(g, geo, m(c), x, y, z); };
-  const trim = (g, w, d, y) => { if (P.trim) bx(g, w + 0.03, 0.16, d + 0.03, m(P.trim), 0, y, 0); };
-  return {
-    wall: (g, hx, hz, q, i) => { const h = 1.95 * sq; bx(g, 2 * hx, h, 2 * hz, m(col(i)), 0, h / 2, 0); tube(g, hz, 2 * hx, m(col(i)), 0, h, 0, 'x'); trim(g, 2 * hx, 2 * hz, h * 0.5); return { h: h + hz * 0.8 }; },
-    can: (g, hx, hz, q, i) => { const h = 2.1 * sq; cy(g, hx, h, m(col(i)), 0, h / 2, 0, null, 16); cap(g, hx, col(i), 0, h, 0); if (P.trim) cy(g, hx + 0.02, 0.16, m(P.trim), 0, h * 0.55, 0, null, 16); return { h: h + hx * 0.6, round: 1 }; },
-    brick: (g, hx, hz, q, i) => { const h = 1.5 * sq; bx(g, 2 * hx, h, 2 * hz, m(col(i + 1)), 0, h / 2, 0); bx(g, 1.6 * hx, 0.5 * sq, 1.6 * hz, m(col(i + 1)), 0, h + 0.25 * sq, 0); trim(g, 2 * hx, 2 * hz, h * 0.5); return { h: h + 0.5 * sq }; },
-    wedge: (g, hx, hz, q, i) => { const h = 2.0 * sq; prism(g, 2 * hx, h, 2 * hz, m(col(i + 2)), 0, 0, 0); return { h: h * 0.8 }; },
-    snake: (g, hx, hz, q, i) => { const r = Math.min(hz, 0.55) * sq; tube(g, r, 2 * hx, m(col(i)), 0, r, 0, 'x'); [-1, 1].forEach(s2 => part(g, new THREE.SphereGeometry(r, 10, 8), m(col(i)), s2 * hx, r, 0)); return { h: 2 * r }; },
-    cone: (g, hx, hz, q, i) => { const h = 2.3 * sq, geo = new THREE.ConeGeometry(hx * 1.3, h, 4); geo.rotateY(Math.PI / 4); part(g, geo, m(col(i + 3)), 0, h / 2, 0); return { h: h * 0.75 }; },
-    big: (g, hx, hz, q, i) => { const h = 2.6 * sq, c = col(q.x < 0.5 ? 0 : 1); bx(g, 2 * hx, h, 0.7 * hz, m(c), 0, h / 2, 0); bx(g, 0.7 * hx, h, 2 * hz, m(c), 0, h / 2, 0); tube(g, 0.35 * hz, 2 * hx, m(c), 0, h, 0, 'x'); trim(g, 2 * hx, 0.7 * hz, h * 0.5); return { h: h + 0.3 }; }
-  }; };
-const AIR = { L: airOf({ c: [0xc9b24a, 0x7f9aa8, 0xb86a4a, 0x8aa06a], sag: 0.9 }), N: airOf({ c: [0x17d1c6, 0xff3ea5, 0xf7e11a], trim: 0x101216 }), P: airOf({ c: [0x1565d8, 0xf2f4f6], trim: 0xe8b21c }) };
-let TY = [8, 14];   // how finely a tyre is cut: coarser on the big maps, which have far more of them
-const SKIN = {
-  // inflatables: rec ball (cheap, faded, a bit soft), the arena (neon), the world stage (two colours and a gold band)
-  aLwall: AIR.L.wall, aLcan: AIR.L.can, aLbrick: AIR.L.brick, aLwedge: AIR.L.wedge, aLsnake: AIR.L.snake, aLcone: AIR.L.cone, aLbig: AIR.L.big,
-  aNwall: AIR.N.wall, aNcan: AIR.N.can, aNbrick: AIR.N.brick, aNwedge: AIR.N.wedge, aNsnake: AIR.N.snake, aNcone: AIR.N.cone, aNbig: AIR.N.big,
-  aPwall: AIR.P.wall, aPcan: AIR.P.can, aPbrick: AIR.P.brick, aPwedge: AIR.P.wedge, aPsnake: AIR.P.snake, aPcone: AIR.P.cone, aPbig: AIR.P.big,
-  // tire yard: stacked tyres and caged water totes on pallets
-  tyrewall: (g, hx, hz) => { const n = Math.max(2, Math.round(hx / 0.55)); for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) { const geo = new THREE.TorusGeometry(0.36, 0.2, TY[0], TY[1]); geo.rotateX(Math.PI / 2); part(g, geo, (j + k) % 2 ? 0x2c3033 : 0x1f2225, -hx + (k + 0.5) * (2 * hx / n) + (j % 2 ? 0.12 : 0), 0.22 + j * 0.42, 0); } return { h: 1.75 }; },
-  tote: (g, hx, hz) => { const cage = 0x9aa2a8; bx(g, 2 * hx, 0.15, 2 * hz, tm('planks', 0x8a6540, 1), 0, 0.075, 0); bx(g, 1.84 * hx, 1.7, 1.84 * hz, mat(0xe9eef0), 0, 1.0, 0); [-1, 1].forEach(a => [-1, 1].forEach(b => bx(g, 0.07, 1.8, 0.07, cage, a * hx * 0.96, 1.05, b * hz * 0.96))); [0.6, 1.2, 1.85].forEach(y => { bx(g, 2 * hx, 0.05, 0.05, cage, 0, y, hz * 0.96); bx(g, 2 * hx, 0.05, 0.05, cage, 0, y, -hz * 0.96); bx(g, 0.05, 0.05, 2 * hz, cage, hx * 0.96, y, 0); bx(g, 0.05, 0.05, 2 * hz, cage, -hx * 0.96, y, 0); }); cy(g, 0.16, 0.08, 0x1b6fb8, 0, 1.9, 0, null, 10); return { h: 1.95 }; },
-  totes2: (g, hx, hz) => { SKIN.tote(g, hx, hz); bx(g, 1.84 * hx, 0.7, 1.84 * hz, mat(0xdfe6e9), 0, 2.3, 0); bx(g, 1.9 * hx, 0.05, 1.9 * hz, 0x9aa2a8, 0, 2.66, 0); return { h: 2.65 }; },
-  toterow: (g, hx, hz) => { [-0.66, 0, 0.66].forEach(k => { const c = new THREE.Group(); c.position.x = k * hx; g.add(c); SKIN.tote(c, hx * 0.31, hz * 0.9); }); return { h: 1.95 }; },
-  tyrepile: (g, hx, hz, q, i) => { let sd = 5 + i; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 16; k++) { const geo = new THREE.TorusGeometry(0.42, 0.22, TY[0], TY[1]); const t = part(g, geo, k % 3 ? 0x24272a : 0x303438, (r() - 0.5) * 1.6 * hx, 0.24 + (k % 4) * 0.42, (r() - 0.5) * 1.2 * hz); t.rotation.set(Math.PI / 2 + (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5); } bx(g, 1.7 * hx, 1.5, 1.4 * hz, 0x1f2225, 0, 0.75, 0); return { h: 1.9 }; },
-  // pipe works: concrete pipe, lying, stacked and standing
-  pipe: (g, hx, hz) => { const r = Math.min(hz, 1.0); tube(g, r, 2 * hx, tm('noise', 0xb9bbb5, 2), 0, r, 0, 'x'); [-1, 1].forEach(a => part(g, new THREE.CircleGeometry(r * 0.78, 14), 0x23262a, a * (hx + 0.01), r, 0).rotation.y = a * Math.PI / 2); return { h: 2 * r }; },
-  pipelow: (g, hx, hz) => { const r = Math.min(hz, 0.6); tube(g, r, 2 * hx, tm('noise', 0xa9aca6, 2), 0, r, 0, 'x'); return { h: 2 * r }; },
-  pipeup: (g, hx) => { cy(g, hx, 2.2, tm('noise', 0xb9bbb5, 2), 0, 1.1, 0, null, 14); cy(g, hx * 0.8, 0.02, 0x23262a, 0, 2.21, 0, null, 14); return { h: 2.2, round: 1 }; },
-  pipestack: (g, hx, hz) => { const r = Math.min(hz * 0.5, 0.55), m = tm('noise', 0xb4b7b0, 2); [-r, r].forEach(z => tube(g, r, 2 * hx, m, 0, r, z, 'x')); tube(g, r, 2 * hx, m, 0, r * 2.72, 0, 'x'); return { h: r * 3.7 }; },
-  culvert: (g, hx, hz) => { const m = tm('noise', 0xa3a59e, 2); bx(g, 2 * hx, 0.25, 2 * hz, m, 0, 1.9, 0); [-1, 1].forEach(a => bx(g, 2 * hx, 1.8, 0.25, m, 0, 0.9, a * (hz - 0.125))); bx(g, 0.3, 1.8, 2 * hz - 0.5, 0x2a2d30, 0, 0.9, 0); return { h: 2.05 }; },
-  rings: (g, hx) => { [0, 1, 2, 3].forEach(k => cy(g, hx * (k % 2 ? 0.92 : 1), 0.52, tm('noise', k % 2 ? 0xa9aca6 : 0xbcbeb8, 2), 0, 0.26 + k * 0.52, 0, null, 14)); return { h: 2.08, round: 1 }; },
-  pipepile: (g, hx, hz) => { const r = 0.5, m = tm('noise', 0xb4b7b0, 2), n = Math.max(2, Math.floor(hz / r)); for (let k = 0; k < n; k++) tube(g, r, 2 * hx, m, 0, r, -hz + r + k * (2 * hz - 2 * r) / Math.max(1, n - 1), 'x'); for (let k = 0; k < n - 1; k++) tube(g, r, 2 * hx - 0.4, m, 0, r * 2.72, -hz + 2 * r + k * (2 * hz - 2 * r) / Math.max(1, n - 1), 'x'); return { h: r * 3.7 }; },
-  silo: (g, hx, hz) => { const r = Math.min(hx, hz); cy(g, r, 4.2, tm('ribs', 0x8f979d, 1.6), 0, 2.1, 0, null, 16); part(g, new THREE.ConeGeometry(r, 0.9, 16), 0x7b8389, 0, 4.65, 0); cy(g, 0.06, 4.2, 0x3a3f44, r + 0.08, 2.1, 0, null, 6); return { h: 4.2, round: 1 }; },
-  // timber fort
-  stockade: (g, hx, hz) => { const n = Math.max(3, Math.round(hx / 0.22)); for (let k = 0; k < n; k++) { const h = 2.1 + (k % 2) * 0.18; cy(g, 0.2, h, tm('bark', 0x8a6238, 1.4), -hx + (k + 0.5) * (2 * hx / n), h / 2, 0, 0.18, 7); } bx(g, 2 * hx, 0.9, 2 * hz, tm('planks', 0x7a5a36, 1), 0, 0.45, 0); return { h: 2.1 }; },
-  post: (g, hx) => { cy(g, hx, 2.3, tm('bark', 0x7a5636, 1.4), 0, 1.15, 0, hx * 0.9, 10); cy(g, hx * 1.15, 0.14, 0x4d3620, 0, 2.36, 0, null, 10); return { h: 2.3, round: 1 }; },
-  tower: (g, hx, hz) => { const m = tm('planks', 0x8a6238, 1), d = 0x4d3620; [-1, 1].forEach(a => [-1, 1].forEach(b => cy(g, 0.14, 5.2, tm('bark', 0x7a5636, 1.4), a * (hx - 0.15), 2.6, b * (hz - 0.15), null, 7))); bx(g, 2 * hx, 2.1, 2 * hz, m, 0, 1.05, 0); bx(g, 2 * hx + 0.3, 0.16, 2 * hz + 0.3, d, 0, 3.6, 0); [-1, 1].forEach(a => { bx(g, 2 * hx + 0.3, 0.9, 0.1, m, 0, 4.1, a * (hz + 0.1)); bx(g, 0.1, 0.9, 2 * hz + 0.3, m, a * (hx + 0.1), 4.1, 0); }); prism(g, 2 * hx + 0.8, 1.0, 2 * hz + 0.8, d, 0, 5.2, 0); return { h: 3.6 }; },
-  blockhouse: (g, hx, hz, q) => { const m = tm('planks', 0x8f6a3e, 0.9), sdn = q.y > 0.5 ? -1 : 1; bx(g, 2 * hx, 2.4, 2 * hz, m, 0, 1.2, 0); bx(g, 2 * hx + 0.5, 1.3, 2 * hz + 0.5, tm('planks', 0x7a5a36, 0.9), 0, 3.05, 0); prism(g, 2 * hz + 0.9, 1.1, 2 * hx + 0.9, 0x4a3a2a, 0, 3.7, 0).rotation.y = Math.PI / 2; [-0.5, 0, 0.5].forEach(k => bx(g, 0.5, 0.16, 0.06, 0x1d1a16, k * hx * 1.2, 3.1, sdn * (hz + 0.26))); bx(g, 0.9, 1.7, 0.08, 0x2a2018, 0, 0.85, sdn * (hz + 0.02)); return { h: 3.7 }; },
-  // boxed goods on a pallet (the Warehouse has its own, in warehouse3d.js)
-  pallets: (g, hx, hz) => { bx(g, 2 * hx, 0.16, 2 * hz, tm('planks', 0x8a6540, 1), 0, 0.08, 0); bx(g, 2 * hx - 0.1, 1.95, 2 * hz - 0.08, tm('noise', 0xd6ab70, 1.5), 0, 1.13, 0); [0.8, 1.5].forEach(y => bx(g, 2 * hx - 0.06, 0.07, 2 * hz - 0.04, 0x2f6fb0, 0, y, 0)); return { h: 2.1 }; },
-  // woods
-  logs: (g, hx, hz) => { const m = tm('bark', 0x8a6238, 1.2); [0.34, 1.02, 1.7].forEach((y, i) => { tube(g, 0.34, 2 * hx - (i === 1 ? 0.3 : 0), m, 0, y, 0, 'x'); [-1, 1].forEach(s => part(g, new THREE.CircleGeometry(0.33, 12), 0xc9a877, s * (hx - (i === 1 ? 0.15 : 0) + 0.005), y, 0).rotation.y = s * Math.PI / 2); }); [-1, 1].forEach(sx => [-1, 1].forEach(sz => bx(g, 0.14, 2.2, 0.14, 0x4d3620, sx * (hx - 0.45), 1.1, sz * 0.42))); return { h: 2.05 }; },
-  tree: (g, hx, hz, q, i) => { const h = 7 + (i % 3), c = tm('noise', [0x3a7a3f, 0x47894a, 0x33703b][i % 3], 2); cy(g, hx, h, tm('bark', 0x7a5636, 1.6), 0, h / 2, 0, hx * 0.72, 10); part(g, new THREE.ConeGeometry(3.4, 5.5, 9), c, 0, h + 1.2, 0); part(g, new THREE.ConeGeometry(2.4, 4.2, 9), c, 0, h + 4, 0); return { h, round: 1 }; },
-  boulder: rockOf(0xa3a6a0),
-  fort: (g, hx, hz) => { bx(g, 2 * hx, 2.0, 2 * hz, tm('planks', 0x9a7647, 1.2), 0, 1.0, 0); bx(g, 2 * hx + 0.3, 0.14, 2 * hz + 0.3, 0x4d3620, 0, 2.07, 0); return { h: 2.1 }; },
-  spool: (g, hx) => { const m = tm('planks', 0xbf9a62, 1); cy(g, hx, 0.16, m, 0, 0.08, 0); cy(g, hx * 0.8, 1.9, tm('planks', 0x9a7647, 1), 0, 1.11, 0); cy(g, hx, 0.16, m, 0, 2.14, 0); return { h: 2.2, round: 1 }; },
-  fallen: (g, hx, hz) => { const r = hz * 0.98; tube(g, r * 0.8, 2 * hx - 0.5, tm('bark', 0x7a5636, 1.6), -0.25, r, 0, 'x', r); const geo = new THREE.CylinderGeometry(r * 1.45, r * 1.45, 0.4, 9); geo.rotateZ(Math.PI / 2); part(g, geo, 0x4d3620, hx - 0.25, r * 1.15, 0); return { h: 2 * r }; },
-  cabin: (g, hx, hz, q) => { const s = q.y > 0.5 ? -1 : 1; bx(g, 2 * hx, 2.3, 2 * hz, tm('planks', 0x8a6238, 0.9), 0, 1.15, 0); prism(g, 2.5 * hz, 1.2, 2.3 * hx, 0x4a3a2a, 0, 2.3, 0).rotation.y = Math.PI / 2; bx(g, 0.9, 1.7, 0.08, 0x2a2018, 0.5, 0.85, s * (hz + 0.02)); bx(g, 0.8, 0.7, 0.08, 0x2b3a44, -0.9, 1.4, s * (hz + 0.02)); return { h: 2.3 }; },
-  // boneyard
-  cars: (g, hx, hz, q, i) => { const P = [0xb85c34, 0x5a8a9c, 0xd6ad42, 0x7c8376, 0x9a4444];
-    bx(g, 2 * hx, 0.62, 1.88 * hz, tm('noise', P[i % 5], 2), 0, 0.62, 0); bx(g, 1.1 * hx, 0.5, 1.68 * hz, 0x2b3a44, -0.1 * hx, 1.18, 0); wheels(g, 0.33, hx * 0.62, hz * 0.86, 'z');
-    bx(g, 1.9 * hx, 0.55, 1.8 * hz, tm('noise', P[(i + 2) % 5], 2), 0.05 * hx, 1.715, 0); bx(g, hx, 0.42, 1.6 * hz, 0x2b3a44, 0.15 * hx, 2.2, 0); return { h: 2.4 }; },
-  drums: drumsOf([0x2d6f9e, 0xb5452c, 0xd1a521, 0x4e5b52]),
-  cab: (g, hx, hz, q, i) => { const s = q.y > 0.5 ? -1 : 1;   // nose toward the middle of the field
-    bx(g, 2 * hx, 2.0, 2 * hz, tm('noise', [0x58789c, 0xc0862e, 0x688a5f][i % 3], 2), 0, 1.35, 0); bx(g, 2 * hx - 0.3, 0.7, 0.06, 0x2b3a44, 0, 1.8, s * (hz + 0.01)); bx(g, 2 * hx + 0.1, 0.3, 0.2, 0x3a3f44, 0, 0.5, s * (hz + 0.06));
-    bx(g, 1.7 * hx, 0.4, 1.5 * hz, 0x1b1e21, 0, 0.3, 0); wheels(g, 0.42, hx - 0.1, hz * 0.55, 'x'); return { h: 2.35 }; },
-  heli: (g, hx, hz, q, i) => { const c = tm('noise', [0x687850, 0xe4dfd0][i % 2], 3), body = new THREE.SphereGeometry(1, 14, 10); body.scale(hx, 1.14, hz); part(g, body, c, 0, 1.2, 0);
-    [-1, 1].forEach(s => bx(g, 1.8 * hx, 0.08, 0.08, 0x2a2d30, 0, 0.05, s * hz * 0.7)); bx(g, 0.06, 0.8, hz * 1.3, 0x2b3a44, -hx * 0.84, 1.45, 0);
-    tube(g, 0.24, 3.4, c, hx + 1.3, 2.35, 0, 'x', 0.1); bx(g, 0.1, 1.1, 0.7, c, hx + 2.9, 2.85, 0);   // tail boom and fin: above head height
-    cy(g, 0.12, 0.6, 0x2a2d30, 0, 2.6, 0); bx(g, 7.4, 0.05, 0.3, 0x2a2d30, 0, 2.95, 0); bx(g, 0.3, 0.05, 7.4, 0x2a2d30, 0, 2.95, 0); return { h: 2.3 }; },
-  blocks: (g, hx, hz) => { const m = tm('noise', 0xb4b6b0, 1.5); bx(g, 2 * hx, 1.0, 2 * hz, m, 0, 0.5, 0); bx(g, 2 * hx - 0.25, 1.0, 2 * hz - 0.12, m, 0, 1.5, 0); return { h: 2.0 }; },
-  tyres: (g, hx) => { for (let j = 0; j < 5; j++) { const geo = new THREE.TorusGeometry(hx * 0.64, hx * 0.36, TY[0], TY[1] + 2); geo.rotateX(Math.PI / 2); part(g, geo, j % 2 ? 0x2c3033 : 0x202326, j % 2 ? 0.05 : -0.04, 0.32 + j * 0.44, 0); } return { h: 2.3, round: 1 }; },
-  plane: (g, hx, hz, q) => { const s = q.x < 0.5 ? -1 : 1, r = hz * 0.98, w = tm('noise', 0xf0ece0, 3);   // nose toward the side line, wing overhead
-    tube(g, r, 1.2 * hx, w, 0, r, 0, 'x'); tube(g, s > 0 ? r : r * 0.3, 0.4 * hx, w, s * 0.8 * hx, r, 0, 'x', s > 0 ? r * 0.3 : r); tube(g, s > 0 ? r * 0.35 : r, 0.4 * hx, w, -s * 0.8 * hx, r * 1.1, 0, 'x', s > 0 ? r : r * 0.35);
-    bx(g, 1.9, 0.2, 10.5, w, s * 0.15 * hx, 2 * r + 0.3, 0); bx(g, 0.9, 1.5, 0.12, 0xb5452c, -s * 0.9 * hx, 2 * r + 0.55, 0); bx(g, 0.8, 0.1, 3.2, w, -s * 0.9 * hx, 2 * r - 0.1, 0);
-    bx(g, 1.2 * hx, 0.22, 2 * r + 0.02, 0xb5452c, 0, r, 0); bx(g, 0.06, 2.2, 0.2, 0x2a2d30, s * (hx + 0.02), r, 0); bx(g, 0.5 * hx, 0.5, 2 * r + 0.03, 0x2b3a44, s * 0.42 * hx, r * 1.35, 0); return { h: 2 * r }; },
-  bus: busOf(0x4a9a94, 0x2b3a44, 0xe8e4d8),
-  // the Timber Fort's fence
-  palisade: (g, hx, hz) => { bx(g, 2 * hx, 2.1, 1.2 * hz, tm('planks', 0x9a7447, 1), 0, 1.05, 0); [-1, 0, 1].forEach(k => cy(g, 0.13, 2.4, 0x5e4528, k * (hx - 0.15), 1.2, 0.6 * hz + 0.1, 0.1, 8)); bx(g, 2 * hx + 0.1, 0.12, 1.3 * hz, 0x5e4528, 0, 2.16, 0); return { h: 2.1 }; },
-};
-const WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), AR = makeArmy(THREE, KIT), RN = makeRuin(THREE, KIT), HD = { warehouse: WH, west: WS, army: AR, ruins: RN };   // the redone maps, each in its own file
-Object.assign(SKIN, WH.skins, WS.skins, AR.skins, RN.skins);
+const SKIN = {}, WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), AR = makeArmy(THREE, KIT), RN = makeRuin(THREE, KIT), TB = makeTimber(THREE, KIT), YD = makeYard(THREE, KIT), AI = makeAir(THREE, KIT), HD = Object.assign({ warehouse: WH, west: WS, army: AR, ruins: RN }, TB.looks, YD.looks, AI.looks);   // the redone maps, each in its own file
+Object.assign(SKIN, WH.skins, WS.skins, AR.skins, RN.skins, TB.skins, YD.skins, AI.skins);
 /* ---- Sky, sun and shadows. The field never moves, so its shadows are worked out once when it is built. ---- */
 const SHADOW = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -311,9 +238,6 @@ const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpa
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })));
 const hexOf = n => '#' + ('00000' + n.toString(16)).slice(-6);
 function setSky(top, hor) { const g = skyC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, hexOf(top)); gr.addColorStop(0.27, hexOf(top)); gr.addColorStop(0.5, hexOf(hor)); gr.addColorStop(1, hexOf(hor)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyT.needsUpdate = true; }
-const CLOUDS = new THREE.Group(); scene.add(CLOUDS);
-{ const m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.88 }); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 11; i++) { const a = r() * Math.PI * 2, d = 90 + r() * 110, geo = new THREE.SphereGeometry(1, 10, 8); geo.scale(16 + r() * 16, 2.5 + r() * 2, 8 + r() * 8); const c = new THREE.Mesh(geo, m); c.position.set(Math.cos(a) * d, 52 + r() * 30, Math.sin(a) * d); CLOUDS.add(c); } }
 let FG = null;
 const SPEC = new THREE.Vector3(0, 25, L / 2 + 5);   // where you watch from once you are out
 
@@ -325,10 +249,10 @@ const SPEC = new THREE.Vector3(0, 25, L / 2 + 5);   // where you watch from once
      cold  the feed runs slow (fewer balls a second) and about one hit in seven bounces off. Pale sky, snow.
    Indoors there is none. ---- */
 const WX = {
-  rain: { tip: 'RAIN · MUD SLOWS EVERYONE', sky: [0x59646e, 0x98a3aa], fog: [0.45, 0.55], hemi: 0.82, sun: 0.45, ground: [0x000000, 0.2], clouds: 0, n: [260, 420, 520], v: [1.6, -17, 0.6], len: 0.6, top: 11, col: 0xdfe7ee, op: 0.42 },
+  rain: { tip: 'RAIN · MUD SLOWS EVERYONE', sky: [0x59646e, 0x98a3aa], fog: [0.45, 0.55], hemi: 0.82, sun: 0.45, ground: [0x000000, 0.2], n: [260, 420, 520], v: [1.6, -17, 0.6], len: 0.6, top: 11, col: 0xdfe7ee, op: 0.42 },
   wind: { tip: 'WIND · LONG SHOTS DRIFT', hemi: 1, sun: 1, n: [70, 120, 150], v: [11, 0, 0], len: 0.7, top: 4, col: 0xf3e6c8, op: 0.42 },
-  hot: { tip: 'HOT · PAINT BURSTS, LEGS TIRE', warm: 0.4, hemi: 1.12, sun: 1.3, clouds: 0, n: [0, 0, 0] },
-  cold: { tip: 'COLD · SLOW FEED, PAINT BOUNCES', sky: [0x94a9b8, 0xdfe8ec], fog: [0.6, 0.7], hemi: 0.95, sun: 0.7, ground: [0xffffff, 0.42], clouds: 0, n: [260, 420, 520], v: [0.7, -1.6, 0.25], sway: 0.9, top: 11, col: 0xffffff, op: 0.92, dots: 1 }
+  hot: { tip: 'HOT · PAINT BURSTS, LEGS TIRE', warm: 0.4, hemi: 1.12, sun: 1.3, n: [0, 0, 0] },
+  cold: { tip: 'COLD · SLOW FEED, PAINT BOUNCES', sky: [0x94a9b8, 0xdfe8ec], fog: [0.6, 0.7], hemi: 0.95, sun: 0.7, ground: [0xffffff, 0.42], n: [260, 420, 520], v: [0.7, -1.6, 0.25], sway: 0.9, top: 11, col: 0xffffff, op: 0.92, dots: 1 }
 };
 const WX_KEYS = ['clear', 'rain', 'wind', 'hot', 'cold'], WX_MAX = 520, CHOP = 0.06, BOUNCE = 0.14, COLD_FEED = 0.8, WIND = 5, HEAT_LEGS = 0.25;
 const mixHex = (a, b, t) => { const c = new THREE.Color(a).lerp(new THREE.Color(b), t); return c.getHex(); };
@@ -347,7 +271,7 @@ function setWeather(wx, K, ground) {
   if (w.warm) { hor = mixHex(hor, 0xfff0c4, w.warm); top = mixHex(top, 0x9cc4ee, w.warm * 0.6); }
   setSky(top, hor); scene.background.set(hor); scene.fog.color.set(hor);
   if (w.fog) { scene.fog.near = K.fog[0] * w.fog[0]; scene.fog.far = K.fog[1] * w.fog[1]; }
-  hemi.intensity = K.hemi[2] * w.hemi; sun.intensity = K.sun[0] * w.sun; if (w.clouds === 0) CLOUDS.visible = false;
+  hemi.intensity = K.hemi[2] * w.hemi; sun.intensity = K.sun[0] * w.sun;
   if (w.ground && ground) ground.material.color.lerp(new THREE.Color(w.ground[0]), w.ground[1]);
   if (wx === 'wind') { const s = Math.random() < 0.5 ? -1 : 1, a = rnd(-0.4, 0.4); G.wind = { x: s * Math.cos(a) * WIND, z: Math.sin(a) * WIND }; }   // mostly across the field, one way all match
   const n = w.n[Q]; if (!n) return;
@@ -376,95 +300,40 @@ function weather(dt) {
 function buildField(MAP, FIELD, n) {
   if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); }
   FG = new THREE.Group(); scene.add(FG); COL.length = 0;
-  TY = FIELD.big ? [6, 10] : [8, 14];
   const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
-  const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['noise', 0x41b05c, 2] : K.ground;   // your home field: your complex, your surface
+  const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['wh:airturf1', 0xffffff, 6] : K.ground;   // your home field: your complex, your surface
   W = W0 * size.w; L = L0 * size.l; SPEC.set(0, 20 + W * 0.2, L / 2 + 6);
-  setSky(K.sky[0], K.sky[1]); scene.background.set(K.sky[1]); scene.fog.color.set(K.sky[1]); scene.fog.near = K.fog[0]; scene.fog.far = K.fog[1]; CLOUDS.visible = !!K.clouds;
+  setSky(K.sky[0], K.sky[1]); scene.background.set(K.sky[1]); scene.fog.color.set(K.sky[1]); scene.fog.near = K.fog[0]; scene.fog.far = K.fog[1];
   hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2];
   sun.intensity = K.sun[0]; sun.position.set(K.sun[1], K.sun[2], K.sun[3]).normalize().multiplyScalar(90); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   const R = Math.hypot(W, L) / 2 + 12, sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
-  const hd = HD[look]; if (hd) hd.ready();
+  const hd = HD[look]; hd.ready();
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; FG.add(ground);
   setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
-  const lineM = hd ? hd.line() : K.line === 0xffffff ? M.white : (MAT['l' + K.line] || (MAT['l' + K.line] = new THREE.MeshBasicMaterial({ color: K.line })));
-  [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); if (hd) { planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; } });
-  if (look === 'turf' && !turfed) { const sm = MAT.mow || (MAT.mow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false })); for (let z = -L / 2; z < L / 2 - 1; z += 9.6) flat(W, 4.8, 0, z + 2.4, sm, 0.006); }
+  const lineM = hd.line();
+  [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; });
+  if ((look === 'turf' && !turfed) || look === 'worldair') { const sm = MAT.mow || (MAT.mow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07, depthWrite: false })); for (let z = -L / 2; z < L / 2 - 1; z += 9.6) flat(W, 4.8, 0, z + 2.4, sm, 0.006); }
   [[SIDE * (L / 2 - 0.5), team.color], [SIDE * (-L / 2 + 0.5), team.them]].forEach(([z, col]) => { bx(FG, 4.4, 0.3, 0.3, mat(col), 0, 2.6, z); [-2.2, 2.2].forEach(x => bx(FG, 0.2, 2.6, 0.2, M.dark, x, 1.3, z)); });
   // cover: the very same layout and footprints the match engine uses for line of sight
-  const solid = (mesh, col) => { mesh.castShadow = mesh.receiveShadow = true; FG.add(mesh); col.src = mesh; COL.push(col); };
   PB.bunkers(FIELD, n).forEach((q, i) => {
     const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L;
     if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); g.rotation.y = (q.turn ? Math.PI / 2 : 0) + (q.tilt || 0); const r = SKIN[MAP.skins[q.kind]](g, q.turn ? hz : hx, q.turn ? hx : hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
-    const mt = M.bunk[q.kind]; let m, col;
-    if (q.kind === 1) { const h = 2.3; m = new THREE.Mesh(new THREE.CylinderGeometry(hx, hx, h, 22), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz: hx, h, kind: 'cyl' }; }
-    else if (q.kind === 2) { const h = 2.4, top = 0.38, geo = new THREE.CylinderGeometry(top * Math.SQRT2, Math.SQRT2, h, 4); geo.rotateY(Math.PI / 4); m = new THREE.Mesh(geo, mt); m.scale.set(hx, 1, hz); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'pyr', top }; }
-    else { const h = q.kind === 0 ? 2.0 : 2.1; m = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, h, hz * 2), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'box' }; }
-    if (q.tilt && q.kind !== 1) m.rotation.y = q.tilt;
-    solid(m, col);
+    const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); if (q.tilt && q.kind !== 1) g.rotation.y = q.tilt; AI.cover(g, q.kind, hx, hz, i);
+    COL.push(q.kind === 1 ? { src: g, x, z, hx, hz: hx, h: 2.3, kind: 'cyl' } : q.kind === 2 ? { src: g, x, z, hx, hz, h: 2.4, kind: 'pyr', top: 0.38 } : { src: g, x, z, hx, hz, h: q.kind === 0 ? 2.0 : 2.1, kind: 'box' });
   });
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
-  if (look === 'turf' && !FIELD.big) for (let k = -2; k <= 2; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 1.7), M.bunk[1]); m.position.set(wx(0.035), 0.55, k * 2.3); solid(m, { x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
+  if (look === 'turf' && !FIELD.big) for (let k = -2; k <= 2; k++) { const g = new THREE.Group(); g.position.set(wx(0.035), 0, k * 2.3); FG.add(g); AI.cover(g, 9, 0.45, 0.85, k + 2); COL.push({ src: g, x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
   // each bunker's own triangles, taken before everything is welded together: paint is laid on these
   COL.forEach(c => { if (!c.src) return; const T = [], v = new THREE.Vector3(); c.src.updateWorldMatrix(true, true); c.src.traverse(o => { if (!o.isMesh || (o.material && o.material.transparent)) return; const A = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : A.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(o.matrixWorld); T.push(v.x, v.y, v.z); } }); c.tri = new Float32Array(T); c.src = null; });
   SPLATS.forEach(m => { m.visible = false; });
   // ---- round the edge and beyond: what makes each place that place. None of it is in play. ----
   const NX = W / 2 + OUT_X, NZ = L / 2 + OUT_Z;
-  const at = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); if (ry) g.rotation.y = ry; FG.add(g); return g; };
-  const sheet = (w, h, x, y, z, ry, m, T) => { const geo = new THREE.PlaneGeometry(w, h); if (T) planeUV(geo, w, h, T); const p = new THREE.Mesh(geo, m); p.position.set(x, y, z); p.rotation.y = ry; p.receiveShadow = true; FG.add(p); return p; };
-  const ring = (h, m, T) => { sheet(NX * 2, h, 0, h / 2, -NZ, 0, m, T); sheet(NX * 2, h, 0, h / 2, NZ, Math.PI, m, T); sheet(NZ * 2, h, -NX, h / 2, 0, Math.PI / 2, m, T); sheet(NZ * 2, h, NX, h / 2, 0, -Math.PI / 2, m, T); };
-  const posts = (h, m, t) => { const nx = Math.max(2, Math.round(NX / 3.6)), nz = Math.max(3, Math.round(NZ / 3.6)); t = t || 0.16;
-    for (let i = -nz; i <= nz; i++) [-NX, NX].forEach(x => bx(FG, t, h, t, m, x, h / 2, i * NZ / nz)); for (let i = -nx + 1; i < nx; i++) [-NZ, NZ].forEach(z => bx(FG, t, h, t, m, i * NX / nx, h / 2, z)); };
-  const rails = (ys, m, t, hgt) => ys.forEach(y => { [-NZ, NZ].forEach(z => bx(FG, NX * 2, hgt || t, t, m, 0, y, z)); [-NX, NX].forEach(x => bx(FG, t, hgt || t, NZ * 2, m, x, y, 0)); });
-  let seed = 7 + look.length; const r01 = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const edge = (i, out) => { const side = i % 4, t = r01() * 2 - 1; return side < 2 ? [(side ? 1 : -1) * (NX + out), t * (NZ + 4)] : [t * (NX + 4), (side === 2 ? 1 : -1) * (NZ + out)]; };   // a spot outside the field, on one of its four sides
-  if (look === 'turf') { ring(5, M.net); posts(5, M.dark);
-    if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
-      sponsors: (SAVE.sponsors || []).map(id => (PB.SPONSORS.find(x => x.id === id) || {}).name).filter(Boolean) })); }
-  if (hd) hd.building({ root: FG, W, L, NX, NZ, COL, fair: G.wx === 'clear' || G.wx === 'hot' });
-  if (look === 'yard') {        // a chain fence, tyre stacks and spare totes outside it, a shed
-    ring(2.4, M.net); posts(2.4, mat(0x7c858c), 0.1);
-    for (let i = 0; i < 14; i++) { const [x, z] = edge(i, 4 + r01() * 8); const g = at(x, z, r01() * 3); (i % 3 ? SKIN.tyres : SKIN.tote)(g, 0.6, 0.6, { x: 0.5, y: 0.5 }, i); }
-    const sh = at(-NX - 9, -NZ * 0.3, 0); bx(sh, 6, 3, 8, tm('ribs', 0x8f9ca8, 1.6), 0, 1.5, 0); prism(sh, 6.6, 1.2, 8.4, 0x6a7078, 0, 3, 0); }
-  if (look === 'airlow') {      // netting on poles, a gazebo and a few cars: a field in someone's meadow
-    ring(5, M.net); posts(5, M.dark);
-    const gz = at(NX + 6, NZ * 0.2, 0); [-1, 1].forEach(a => [-1, 1].forEach(b => cy(gz, 0.05, 2.4, 0xd8dcdf, a * 1.5, 1.2, b * 1.5, null, 6))); prism(gz, 3.6, 0.9, 3.6, 0x2f6fb8, 0, 2.4, 0);
-    for (let i = 0; i < 5; i++) { const c = at(-NX - 6 - (i % 2) * 3, -NZ + 4 + i * 5, 0); bx(c, 1.8, 0.7, 4.2, [0xb23b2e, 0xdadde0, 0x2f4f7a, 0x7a7f84, 0x1f2225][i], 0, 0.75, 0); bx(c, 1.6, 0.6, 2.2, 0x22262a, 0, 1.4, -0.2); } }
-  if (look === 'pipes') {       // a builders' yard: fence, stacks of pipe, a crane mast, a site hut
-    ring(2.6, M.net); posts(2.6, mat(0x6f777e), 0.1);
-    for (let i = 0; i < 8; i++) { const [x, z] = edge(i, 5 + r01() * 9); SKIN.pipestack(at(x, z, i % 2 ? Math.PI / 2 : 0), 2.4, 1.1); }
-    const cr = at(NX + 10, -NZ * 0.5, 0); bx(cr, 0.7, 22, 0.7, 0xd9a521, 0, 11, 0); bx(cr, 16, 0.6, 0.6, 0xd9a521, 5, 21.5, 0); bx(cr, 2, 1.4, 1.6, 0x4a4f55, -2.4, 21.2, 0);
-    const hut = at(-NX - 8, NZ * 0.4, 0); bx(hut, 5, 2.5, 3, tm('ribs', 0x2f6fb8, 1.4), 0, 1.25, 0); }
-  if (look === 'fortwood') {    // a log wall right round with corner towers, and trees past it
-    const lg = tm('bark', 0x8a6238, 1.4); ring(3.2, tm('planks', 0x8a6238, 1.2), 1.2); posts(3.6, lg, 0.3);
-    [-1, 1].forEach(a => [-1, 1].forEach(b => SKIN.tower(at(a * (NX + 0.6), b * (NZ + 0.6), 0), 1.3, 1.3)));
-    for (let i = 0; i < 34; i++) { const [x, z] = edge(i, 6 + r01() * 22); SKIN.tree(at(x, z, 0), 0.3, 0.3, { x: 0.5, y: 0.5 }, i); } }
-  if (look === 'arena' || look === 'worldair') {   // boards right round, and seating that climbs away behind them
-    const indoor = look === 'arena', board = mat(indoor ? 0x15181c : 0xf2f4f6), band = mat(indoor ? 0xff3ea5 : 0xe8b21c);
-    ring(1.2, board); rails([1.24], band, 0.14); ring(indoor ? 9 : 6, M.net); posts(indoor ? 9 : 6, M.dark, 0.12);
-    const seat = [indoor ? 0x23272d : 0x1565d8, indoor ? 0x2c3138 : 0x1a56b4];
-    [-1, 1].forEach(a => { for (let k = 0; k < (indoor ? 6 : 9); k++) { bx(FG, 2.2, 0.9 + k * 0.8, NZ * 2 + 8, seat[k % 2], a * (NX + 3 + k * 2.2), (0.9 + k * 0.8) / 2, 0); }
-      for (let k = 0; k < (indoor ? 4 : 7); k++) bx(FG, NX * 2 + 8, 0.9 + k * 0.8, 2.2, seat[(k + 1) % 2], 0, (0.9 + k * 0.8) / 2, a * (NZ + 3 + k * 2.2)); });
-    const lamp = MAT.glow || (MAT.glow = new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
-    if (indoor) { const rg = new THREE.PlaneGeometry(NX * 2 + 40, NZ * 2 + 40), roof = new THREE.Mesh(rg, mat(0x0e1014)); roof.rotation.x = Math.PI / 2; roof.position.y = 15; FG.add(roof);
-      for (let z = -NZ + 4; z < NZ; z += 8) { bx(FG, NX * 2 + 6, 0.35, 0.35, 0x2a2d30, 0, 13.6, z).castShadow = false; for (let x = -NX + 3; x < NX; x += 6) bx(FG, 1.6, 0.25, 1.0, lamp, x, 13.3, z).castShadow = false; } }
-    else [-1, 1].forEach(a => [-1, 1].forEach(b => { const t = at(a * (NX + 24), b * (NZ + 22), 0); cy(t, 0.4, 26, 0x8f979d, 0, 13, 0, null, 8); bx(t, 6, 3, 0.5, 0x3a3f44, 0, 26.5, 0); bx(t, 5.4, 2.4, 0.2, lamp, 0, 26.5, -a * 0.3 * 0 + (b > 0 ? -0.36 : 0.36)); }));
-    [-1, 1].forEach(a => bx(FG, 12, 2.2, 0.3, band, 0, 8.5 + (indoor ? 0 : 1), a * (NZ + (indoor ? 12 : 20)))); }
-  if (look === 'woods') {       // tape round the field, the wood carrying on past it, ferns underfoot
-    const tape = MAT.tape || (MAT.tape = new THREE.MeshBasicMaterial({ color: 0xe2b100, side: THREE.DoubleSide })); [[NX * 2, 0, -NZ, 0], [NX * 2, 0, NZ, Math.PI], [NZ * 2, -NX, 0, Math.PI / 2], [NZ * 2, NX, 0, -Math.PI / 2]].forEach(a => sheet(a[0], 0.08, a[1], 1.0, a[2], a[3], tape)); posts(1.2, mat(0x4d3620));
-    for (let i = 0; i < 48; i++) { const e = edge(i, 2.5 + r01() * 10), h = 7 + r01() * 4, g = at(e[0], e[1]); cy(g, 0.4, h, tm('bark', 0x7a5636, 1.6), 0, h / 2, 0, 0.28, 8); part(g, new THREE.ConeGeometry(2.6 + r01(), 6, 8), tm('noise', [0x3a7a3f, 0x47894a, 0x33703b][i % 3], 2), 0, h + 1, 0); }
-    for (let i = 0; i < 46; i++) { const x = (r01() - 0.5) * (W + 14), z = (r01() - 0.5) * (L + 14); if (COL.some(c => Math.abs(x - c.x) < c.hx + 0.7 && Math.abs(z - c.z) < c.hz + 0.7)) continue; blob(FG, 0.45 + r01() * 0.4, 0.3 + r01() * 0.2, 0.45 + r01() * 0.4, tm('noise', [0x4f8a45, 0x5c9a4f, 0x437a3c][i % 3], 1), x, 0.2, z, i).castShadow = false; }
-  }
-  if (look === 'boneyard') {    // a wire fence; outside it a big wreck, a tower, a hangar and a row of scrap
-    ring(5, M.net); posts(5, M.dark); const w = tm('noise', 0xd8d3c4, 4), g = at(NX + 9, -3);
-    tube(g, 2.5, 20, w, 0, 2.5, 0, 'z'); tube(g, 0.8, 5, w, 0, 2.5, -12.5, 'z', 2.5); tube(g, 2.5, 6, w, 0, 2.9, 13, 'z', 1.0); bx(g, 0.3, 5.5, 3.6, 0x8a3b3b, 0, 7.4, 14.2); bx(g, 13, 0.5, 4.2, w, -6.5, 2.2, -1); bx(g, 3, 0.4, 2.6, w, 3.6, 1.2, 1);
-    const t = at(-NX - 8, 5); bx(t, 3.2, 9, 3.2, tm('noise', 0xc4bda8, 3), 0, 4.5, 0); bx(t, 4.6, 1.9, 4.6, 0x2b3a44, 0, 9.95, 0); bx(t, 5, 0.3, 5, 0xb9b2a0, 0, 11.05, 0);
-    tube(at(0, -NZ - 20), 9, 26, tm('ribs', 0xb5b9bc, 2), 0, 0, 0, 'x', null, 20);
-    [[-NX - 5, -9], [-NX - 5.5, -3], [NX + 4.5, 14], [-NX - 5, 13]].forEach((o, i) => SKIN.cars(at(o[0], o[1], Math.PI / 2 + i * 0.2), 2.1, 0.95, null, i + 1));
-  }
+  if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
+      sponsors: (SAVE.sponsors || []).map(id => (PB.SPONSORS.find(x => x.id === id) || {}).name).filter(Boolean) }));
+  hd.building({ root: FG, W, L, NX, NZ, COL, mine: !!mine, us: new THREE.Color(team.color).getHex(), them: new THREE.Color(team.them).getHex(), side: SIDE, fair: G.wx === 'clear' || G.wx === 'hot' });
   weld(FG); renderer.shadowMap.needsUpdate = true;
 }
 function inside(c, x, y, z) {

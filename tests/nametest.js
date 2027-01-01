@@ -10,7 +10,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
 const OLD=['Bunker Kings','Squeegee Squad','Featherlite','Apex Pro','Corner Slice','Voltage Energy','Dorito'];
 const NEW=['Bunker Badgers','Squeegee Sharks','Wisp LT','Meridian Pro','Slicewagon Pizza','Thunderpop Energy','Wedge Dust'];
 // 1. The code: old names only where saves are migrated; new names where they belong.
-const PB=require(ROOT+'engine.js'), eng=repo('engine.js'), game=repo('game.js'), others=['arena.js','advice.js','practice.js','kit3d.js','warehouse3d.js','west3d.js','army3d.js','ruin3d.js','paint3d.js','stadium.js','index.html','arena.html','privacy.html'].map(repo).join('\n');
+const PB=require(ROOT+'engine.js'), eng=repo('engine.js'), game=repo('game.js'), others=['arena.js','advice.js','practice.js','kit3d.js','warehouse3d.js','west3d.js','army3d.js','ruin3d.js','timber3d.js','yard3d.js','air3d.js','paint3d.js','stadium.js','index.html','arena.html','privacy.html'].map(repo).join('\n');
 OLD.forEach(n=>ok(!eng.includes(n)&&!others.includes(n),'"'+n+'" is nowhere in the engine, the 3D game or the pages'));
 const gameLessMigration=game.split('\n').filter(l=>!/const RENAMED = /.test(l)).join('\n');
 OLD.forEach(n=>ok(!gameLessMigration.includes(n),'"'+n+'" is in the manager only where old saves are renamed'));
