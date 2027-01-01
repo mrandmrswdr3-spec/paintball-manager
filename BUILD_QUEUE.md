@@ -1253,3 +1253,11 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
   - Chef: he was right. Each level was worth less than the last and soon changed nothing on the page, while the cost grew 80% a level. Now each level makes food worth 6% more to fans, for ever, cost grows 40% a level, and the page says what the next level gets him.
   - Hosted events: the stands earn by his own menu and prices, not a flat number.
   - Still has a top: merchandise (Team shop is the last of four).
+
+## Realistic shooting and the crosshair (branch `real-shooting`, NOT released: waiting on his yes)
+- His words: "realistic shooting and accuracy." / "I have noticed the crosshairs are not perfect... Normally the paint is below the crosshairs."
+- Why paint was low: the crosshair was centred, but drop was never allowed for. Full air, Accuracy 50: 6 cm low at 10 m, 28 at 20, 64 at 30, 1 m at 37. Low air (0.3) made it 48 cm at 20 m. Meant as drop, but too much close in.
+- Bug fixed: aiming over a far player's head to allow for the drop made the scatter about 1.5 times wider (1.3 m to 2.0 m at 37 m).
+- Now (`BALL` and `sag` in arena.js): 85 m/s, air drag, real gravity, sighted in to 20 m. Paint is on the crosshair to 20 m, 14 cm low at 25, 36 at 30, 0.9 m at 37. Balls bend a little at range. Scatter is tighter standing still, wider running, and settles in about a third of a second after you stop. The crosshair opens with it.
+- Computer players' paint is unchanged (42 m/s, still rolled by the engine). Sim it and 2D Coach unchanged.
+- Measured: `tests/pictures/aimcheck.py` (where paint lands), `hard3d.py` style 0, 120 points a level, old to new: the scripted player wins 41% to 45% overall, tags up about 17%. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, smoke. Not run: full runall. Not played by a person or on a real phone.
