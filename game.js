@@ -549,6 +549,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
     { v: 161, t: 'See who is on', d: 'Turn on Show I\'m on, on Events under Challenge a team. Friends who have it on get a green dot there and in the World rankings. Tap Play, they say yes, and you both go straight to the field. It starts off, and a grown-up turns it on.' },
     { v: 160, t: 'Smaller paint up close in 3D', d: 'Your paintballs leave the barrel smaller and look right up close. Far away they are the same size, so you can still follow your shots.' },
     { v: 159, t: 'A better Apocalypse', d: 'The Apocalypse is a real dead city now: shelled brick walls, piles of rubble, burned-out vans and a dead bus on a broken street, with fires burning and smoke over the ruins. The layout is the same.' },
