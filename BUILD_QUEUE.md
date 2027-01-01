@@ -1259,5 +1259,29 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Why paint was low: the crosshair was centred, but drop was never allowed for. Full air, Accuracy 50: 6 cm low at 10 m, 28 at 20, 64 at 30, 1 m at 37. Low air (0.3) made it 48 cm at 20 m. Meant as drop, but too much close in.
 - Bug fixed: aiming over a far player's head to allow for the drop made the scatter about 1.5 times wider (1.3 m to 2.0 m at 37 m).
 - Now (`BALL` and `sag` in arena.js): 85 m/s, air drag, real gravity, sighted in to 20 m. Paint is on the crosshair to 20 m, 14 cm low at 25, 36 at 30, 0.9 m at 37. Balls bend a little at range. Scatter is tighter standing still, wider running, and settles in about a third of a second after you stop. The crosshair opens with it.
-- Computer players' paint is unchanged (42 m/s, still rolled by the engine). Sim it and 2D Coach unchanged.
-- Measured: `tests/pictures/aimcheck.py` (where paint lands), `hard3d.py` style 0, 120 points a level, old to new: the scripted player wins 41% to 45% overall, tags up about 17%. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, smoke. Not run: full runall. Not played by a person or on a real phone.
+- Computer players' paint is unchanged (42 m/s, still rolled by the engine). His decision 12/31: leave it, so there is time to see it coming and dodge. Sim it and 2D Coach unchanged.
+- Measured: `tests/pictures/aimcheck.py` (where paint lands), `hard3d.py` style 0, 120 points a level, old to new: the scripted player wins 41% to 45% overall, tags up about 17%. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, smoke. Full runall, opentest and pvptest pass on top of 149. Not played by a person or on a real phone.
+## Top players, the fixed world and the Recruit tab (12/31, released in 149)
+- His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
+- `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
+- Your four league rivals are always your division's four. They no longer get stronger each season (they used to gain up to 6). Tournament fields still do: world teams of that strength come as themselves, and local sides (`LOCALS`) fill the rest.
+- A season under way keeps its table, but its four rivals are swapped for the real four (`migrate`).
+- Stats: `S.world.st[wid]` = [matches, wins, points, tags, outs], on top of the past in `PB.WORLD`. Read them with `worldCar(p)`. Other divisions' league matches run in the real match sim each league week (`worldWeek`), so the save grows by about 3 KB.
+- Fame: `PB.fame(career, division, followers)`: tags + 2 a win + 20 a title, times the division, plus followers. Numbers in `PB.FAME`.
+- The Recruit tab on Team (`viewRecruit`, `ui.recTab`): Free agents and Top players (`viewTop`). HQ rankings card links to Top players. Free agents are no longer under the lineup. Ranked inside a spot only.
+- **For contracts:** `PB.worldPlayer(wid)` is the player. The padlock line in `viewTop` (`end`) is where an offer button goes. Nothing yet handles a signed player leaving his computer team: `PB.worldTeam` always fields the full seven.
+- The World rankings CPU list now uses these 24 teams and their real ratings.
+- Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
+
+### Living rivals, recruiting and contracts: his decisions (12/31 evening, NOT built)
+These replace "computer teams never change" above. The 24 team names stay; what is inside them moves.
+- **Growth:** computer players get better by playing. Each team has gear, staff and a complex. Winning brings better players and money, but no huge imbalance: most teams must never be broke and awful.
+- **Balance:** every team gets a shared base amount each season, with a bonus for winning. The worst teams get first pick of the new young players. No wage limit.
+- **Aging:** computer players age, fade and retire by the same rules as yours (`PB.AGE`). A rookie takes the place.
+- **Divisions:** each season one computer team goes up and one goes down. Four computer teams to a division, always.
+- **Scouting:** a simple team card with stars for gear, staff and complex. A better scout shows more.
+- **Recruiting (built, this branch):** a tab inside Team, holding Top players, free agents and later contract offers. Free agents move there from the Players page.
+- **Signing a player under contract elsewhere:** pay his team a buyout, and he must agree (pay, winning, his spot).
+- **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
+- **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
+- Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.

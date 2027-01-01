@@ -998,7 +998,8 @@
   /* ---------- Players, teams, economy ---------- */
   const FIRST = ['Jax', 'Rook', 'Milo', 'Tess', 'Dash', 'Remy', 'Kit', 'Nova', 'Bo', 'Zeke', 'Lena', 'Cruz', 'Ivy', 'Finn', 'Skye', 'Otto', 'Juno', 'Wes', 'Pax', 'Ruby', 'Colt', 'Mae', 'Gus', 'Nell', 'Ty', 'Vee', 'Hank', 'Sol', 'Indy', 'Beck'];
   const LAST = ['Maddox', 'Flores', 'Okafor', 'Lindqvist', 'Tanaka', 'Brandt', 'Castillo', 'Hale', 'Novak', 'Reyes', 'Byrne', 'Sato', 'Dupree', 'Kowalski', 'Amari', 'Whitlock', 'Ferro', 'Zhang', 'Abara', 'Holt'];
-  const TEAMS = ['Mud Hornets', 'Splat Pack', 'Bunker Badgers', 'Gravel Gators', 'Neon Possums', 'Tarp City', 'Lane Wreckers', 'Hopper Heads', 'Wedge Dust', 'Snake Charmers', 'Fifty Dogs', 'Paint Vipers', 'Squeegee Sharks', 'Barrel Sock Bandits', 'Back Line Bruisers', 'Chrono Kids', 'Pod Rippers', 'Zip Tie Crew'];
+  // Local sides, for tournaments. The teams that last are in PB.WORLD; a local side never borrows one of their names.
+  const LOCALS = ['Creek Bed Crew', 'Hay Bale Heroes', 'Pallet Pirates', 'Rusty Hoppers', 'Ditch Diggers', 'Sunday Squad', 'Back Forty Bunch', 'Loose Gravel', 'Muddy Boots', 'Barn Burners', 'Orange Cone Club', 'Hillside Hooligans', 'Duct Tape Dynasty', 'Leaky Tanks', 'Picnic Table Posse', 'Tree Line Trouble'];
 
   PB.ovr = p => Math.round((p.spd + p.acc + p.sta) / 3);
 
@@ -1366,10 +1367,13 @@
   };
 
   PB.genOpponents = function (rand, tier, n, size) {
-    const names = TEAMS.slice();
+    const names = LOCALS.slice();
     const out = [];
     const lv = Math.max(0, PB.TIERS.indexOf(tier) >= 0 ? PB.TIERS.indexOf(tier) : PB.TIERS.findIndex(t => t.name === tier.name)); // tougher fields carry better markers. A copy of a tier (a hosted event with its own size) is found by name.
-    for (let i = 0; i < n; i++) {
+    // World teams of this strength turn up as themselves. The rest of the field is local sides, which are nobody in particular.
+    const real = PB.WORLD.filter(t => t.div === lv && Math.abs(PB.TIERS0[lv].rating + [-3, -1, 1, 3][t.i % 4] - tier.rating) <= 4);
+    while (out.length < n && real.length) out.push(PB.worldTeam(real.splice(Math.floor(rand() * real.length), 1)[0].i, size));
+    for (let i = out.length; i < n; i++) {
       const name = names.splice(Math.floor(rand() * names.length), 1)[0];
       const target = tier.rating + ri(rand, -3, 3);
       const players = PB.rolesFor(size).map(r => {
@@ -1379,6 +1383,7 @@
       const drop = PB.FATIGUE - Math.min(3, Math.ceil(lv * 0.6));   // better fields bring better pit crews
       out.push({ name, style: pick(rand, ['rush', 'hold', 'flank']), players, rating: PB.rating(players), drop });
     }
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
     return out;
   };
   // Opponents follow their style 65% of the time.
@@ -1629,6 +1634,54 @@
     ctx.strokeStyle = shoe.c3 || PB.ink(shoe.c1); ctx.lineWidth = Math.max(1.5, W * 0.014);                // laces
     for (let i = 0; i < 4; i++) { const t = i / 3, lx = 0.4 + t * 0.2, ly = top + 0.16 + t * (base - 0.27 - top - 0.16 + 0.1); ctx.beginPath(); ctx.moveTo(X(lx - 0.035), Y(ly + 0.03)); ctx.lineTo(X(lx + 0.035), Y(ly - 0.03)); ctx.stroke(); }
   };
+
+  /* ---------- The world ----------
+     24 computer teams, four in each division, seven players each. They never change: same teams, players, skills and ages,
+     season after season (his ruling, 12/31). Only what they have done is added up, in the save (S.world.st).
+     A row: name, colour, style, titles, players. A player: name, age, Speed, Accuracy, Stamina, then his past: matches, wins,
+     points, tags, times tagged out, titles. In order Front, Front, Mid, Mid, Mid, Back, Back. wid = team x 7 + place. */
+  PB.WORLD_DATA = [
+    ["Zip Tie Crew", '#8b9196', 'hold', 0, [['Mina Osei', 32, 40, 31, 32, 120, 56, 298, 201, 222, 0], ['Ansel Delacroix', 30, 45, 27, 31, 104, 49, 255, 149, 214, 0], ['Arlo Mbeki', 33, 42, 38, 45, 43, 25, 100, 71, 69, 0], ['Ansel Wexler', 26, 34, 44, 46, 24, 5, 59, 46, 47, 0], ['Kaya Ashdown', 24, 32, 25, 27, 19, 6, 48, 26, 40, 0], ['Vera Yamamoto', 28, 30, 47, 23, 88, 39, 216, 162, 151, 0], ['Birdie Ueda', 21, 35, 42, 29, 32, 15, 77, 76, 51, 0]]],
+    ["Pod Rippers", '#a16207', 'flank', 1, [['Faye Northcutt', 32, 49, 35, 23, 120, 63, 297, 240, 226, 1], ['Faye Galloway', 26, 39, 43, 39, 72, 44, 179, 98, 141, 1], ['Yuri Brightwater', 30, 35, 39, 42, 35, 17, 85, 43, 65, 1], ['Silas Fairbanks', 30, 41, 35, 37, 34, 19, 86, 62, 71, 1], ['Fitz Eastman', 29, 26, 40, 46, 32, 18, 81, 63, 62, 1], ['Greta Ashdown', 27, 39, 46, 25, 80, 48, 199, 179, 127, 1], ['Dov Ackerby', 30, 35, 39, 33, 104, 55, 259, 214, 181, 1]]],
+    ["Mud Hornets", '#0f766e', 'flank', 2, [['Lars Radcliff', 23, 44, 34, 45, 48, 23, 117, 99, 85, 1], ['Silas Jankovic', 28, 45, 41, 28, 88, 44, 220, 118, 171, 2], ['Wyatt Fairbanks', 26, 39, 41, 45, 24, 10, 57, 35, 40, 2], ['Vera Fairbanks', 28, 43, 32, 44, 29, 14, 74, 41, 59, 2], ['Desmond Ashdown', 25, 41, 31, 43, 21, 12, 53, 28, 45, 1], ['Yuri Fairbanks', 27, 28, 55, 29, 80, 41, 200, 153, 139, 2], ['Faye Corrigan', 30, 33, 47, 26, 104, 51, 258, 248, 170, 2]]],
+    ["Porch Light Raiders", '#b91c1c', 'flank', 3, [['Ike Radcliff', 28, 46, 32, 41, 88, 43, 215, 191, 152, 3], ['Mina Cavanagh', 19, 43, 45, 43, 16, 6, 37, 28, 25, 1], ['Kaya Eastman', 23, 34, 49, 42, 16, 8, 39, 25, 28, 2], ['Jasper Thackeray', 21, 34, 39, 48, 10, 6, 23, 13, 19, 1], ['Gio Mbeki', 23, 34, 35, 43, 16, 8, 39, 19, 34, 2], ['Gio Eastman', 33, 34, 47, 31, 128, 64, 313, 256, 217, 3], ['Uri Quintero', 22, 32, 56, 45, 40, 22, 95, 94, 63, 1]]],
+    ["Chrono Kids", '#7c3aed', 'flank', 2, [['Ansel Vandermeer', 28, 52, 48, 47, 88, 36, 215, 194, 164, 2], ['Fitz Thackeray', 32, 49, 44, 47, 120, 47, 291, 132, 238, 2], ['Silas Northcutt', 28, 51, 46, 52, 30, 13, 71, 44, 55, 2], ['Bram Saldana', 24, 52, 40, 56, 18, 6, 47, 18, 38, 1], ['Bram Espinal', 26, 40, 61, 46, 24, 11, 58, 40, 44, 2], ['Elio Northcutt', 28, 38, 54, 42, 88, 36, 215, 156, 155, 2], ['Silas Corrigan', 31, 48, 58, 43, 112, 44, 270, 223, 197, 2]]],
+    ["Splat Pack", '#1d6fd1', 'flank', 3, [['Hattie Mbeki', 31, 53, 43, 39, 112, 50, 271, 183, 212, 3], ['Cleo Pemberton', 30, 58, 51, 48, 104, 45, 253, 161, 191, 3], ['Cass Yamamoto', 30, 44, 50, 64, 35, 16, 85, 40, 64, 3], ['Gio Zielinski', 27, 42, 48, 63, 26, 14, 64, 34, 50, 3], ['Cass Fairbanks', 27, 49, 52, 46, 27, 11, 66, 31, 53, 3], ['Kaya Cavanagh', 34, 52, 50, 56, 136, 60, 331, 256, 236, 3], ['Jory Lockhart', 30, 49, 58, 38, 104, 45, 253, 213, 181, 3]]],
+    ["Squeegee Sharks", '#c2410c', 'hold', 4, [['Zola Espinal', 19, 64, 51, 46, 16, 7, 41, 24, 28, 1], ['Lars Brightwater', 31, 54, 47, 52, 112, 63, 276, 176, 201, 4], ['Rhea Thackeray', 25, 63, 49, 52, 22, 11, 56, 47, 36, 3], ['Kaya Bellweather', 24, 58, 50, 46, 18, 11, 48, 33, 30, 2], ['Fitz Wexler', 25, 46, 58, 49, 21, 10, 50, 31, 38, 3], ['Rhea Ashdown', 29, 55, 62, 42, 96, 53, 237, 223, 151, 4], ['Vera Corrigan', 27, 38, 60, 47, 80, 44, 198, 155, 130, 3]]],
+    ["Ridge Runners", '#4d7c0f', 'rush', 5, [['Faye Yamamoto', 29, 57, 54, 58, 96, 57, 238, 174, 164, 5], ['Bram Iversen', 26, 63, 44, 45, 72, 42, 177, 128, 120, 4], ['Lars Dunmore', 26, 51, 49, 65, 24, 14, 59, 40, 40, 4], ['Dov Bellweather', 30, 50, 49, 62, 34, 20, 86, 66, 58, 5], ['Tova Cavanagh', 25, 49, 48, 54, 21, 11, 51, 39, 38, 3], ['Esme Kessler', 26, 48, 58, 56, 72, 42, 177, 128, 128, 4], ['Desmond Wexler', 22, 46, 64, 61, 40, 25, 96, 81, 66, 2]]],
+    ["Gravel Gators", '#8b9196', 'hold', 4, [['Perry Vandermeer', 30, 68, 56, 49, 104, 46, 252, 139, 195, 4], ['Oona Cavanagh', 27, 68, 51, 59, 80, 36, 190, 87, 162, 3], ['Vera Zielinski', 32, 57, 70, 58, 40, 13, 92, 73, 69, 4], ['Perry Dunmore', 30, 58, 62, 65, 34, 17, 87, 79, 60, 4], ['Faye Saldana', 28, 69, 58, 57, 29, 15, 70, 51, 53, 4], ['Zola Yamamoto', 31, 49, 65, 64, 112, 49, 268, 211, 197, 4], ['Cleo Yamamoto', 30, 53, 71, 65, 104, 46, 252, 211, 187, 4]]],
+    ["Tarp City", '#a16207', 'hold', 5, [['Rhea Osei', 25, 78, 54, 61, 64, 36, 157, 114, 109, 3], ['Cass Radcliff', 32, 71, 59, 53, 120, 70, 298, 194, 207, 5], ['Lars Thackeray', 26, 61, 73, 61, 24, 11, 63, 57, 39, 4], ['Bram Fairbanks', 28, 50, 68, 65, 29, 17, 70, 48, 48, 5], ['Elio Thackeray', 33, 57, 59, 63, 43, 28, 107, 108, 60, 5], ['Wyatt Quintero', 28, 54, 66, 67, 88, 48, 216, 120, 161, 5], ['Inez Iversen', 30, 58, 79, 68, 104, 60, 260, 274, 163, 5]]],
+    ["Neon Possums", '#0f766e', 'rush', 6, [['Wyatt Yamamoto', 31, 70, 58, 62, 112, 55, 273, 192, 200, 6], ['Esme Wexler', 30, 65, 72, 61, 104, 52, 253, 157, 197, 6], ['Cass Lockhart', 25, 67, 68, 75, 22, 14, 55, 40, 41, 4], ['Birdie Kessler', 34, 64, 67, 64, 45, 23, 107, 68, 85, 6], ['Tova Yamamoto', 26, 65, 64, 59, 24, 10, 56, 35, 46, 5], ['Silas Bellweather', 32, 54, 82, 53, 120, 59, 294, 218, 215, 6], ['Ike Northcutt', 25, 64, 82, 53, 64, 31, 153, 148, 106, 4]]],
+    ["Kneepad Kings", '#b91c1c', 'rush', 7, [['Uri Ackerby', 28, 69, 75, 62, 88, 44, 219, 146, 159, 6], ['Esme Espinal', 28, 73, 66, 62, 88, 44, 219, 141, 157, 6], ['Ike Ueda', 27, 55, 75, 72, 27, 17, 68, 58, 46, 6], ['Fitz Cavanagh', 33, 63, 64, 73, 42, 18, 106, 71, 84, 7], ['Faye Zielinski', 27, 58, 64, 76, 27, 12, 67, 42, 51, 6], ['Esme Delacroix', 27, 63, 65, 68, 80, 41, 199, 154, 134, 6], ['Faye Ashdown', 27, 57, 75, 62, 80, 41, 199, 163, 136, 6]]],
+    ["Lane Wreckers", '#7c3aed', 'rush', 6, [['Zola Quintero', 27, 80, 84, 70, 80, 41, 203, 165, 139, 5], ['Xena Zielinski', 33, 83, 71, 74, 128, 67, 317, 222, 233, 6], ['Esme Corrigan', 30, 73, 78, 69, 35, 17, 88, 55, 70, 6], ['Jasper Lockhart', 35, 76, 67, 76, 48, 26, 116, 85, 84, 6], ['Xena Corrigan', 26, 66, 70, 72, 24, 13, 67, 38, 52, 5], ['Perry Corrigan', 29, 73, 78, 73, 96, 49, 241, 185, 165, 6], ['Cass Ashdown', 31, 62, 73, 64, 112, 57, 281, 192, 198, 6]]],
+    ["Hopper Heads", '#1d6fd1', 'rush', 7, [['Esme Saldana', 28, 78, 74, 65, 88, 49, 217, 159, 153, 6], ['Hattie Galloway', 28, 92, 68, 68, 88, 49, 217, 140, 158, 6], ['Nico Yamamoto', 29, 82, 71, 83, 32, 18, 79, 43, 58, 7], ['Silas Osei', 30, 67, 75, 78, 34, 17, 84, 40, 66, 7], ['Xena Bellweather', 33, 63, 73, 80, 43, 21, 108, 59, 78, 7], ['Birdie Osei', 26, 77, 90, 75, 72, 41, 179, 144, 120, 5], ['Desmond Yamamoto', 22, 61, 92, 68, 40, 24, 100, 105, 62, 3]]],
+    ["Barrel Sock Bandits", '#c2410c', 'rush', 8, [['Inez Espinal', 31, 85, 69, 78, 112, 59, 275, 220, 189, 8], ['Bram Vandermeer', 27, 90, 82, 63, 80, 41, 198, 127, 143, 7], ['Yuri Quintero', 31, 86, 74, 71, 38, 18, 93, 62, 60, 8], ['Desmond Kessler', 32, 84, 75, 72, 40, 22, 96, 68, 74, 8], ['Ike Thackeray', 28, 81, 70, 71, 29, 15, 74, 39, 57, 7], ['Kaya Galloway', 25, 77, 80, 74, 64, 31, 160, 144, 112, 5], ['Hollis Saldana', 32, 78, 79, 79, 120, 64, 295, 232, 201, 8]]],
+    ["Static Foxes", '#4d7c0f', 'flank', 9, [['Hollis Lockhart', 30, 86, 84, 75, 104, 45, 257, 175, 192, 9], ['Gio Radcliff', 32, 89, 84, 76, 120, 55, 296, 184, 214, 9], ['Wyatt Zielinski', 26, 74, 88, 88, 24, 11, 61, 40, 42, 7], ['Perry Zielinski', 28, 72, 88, 76, 29, 11, 66, 36, 49, 8], ['Nico Eastman', 19, 86, 68, 75, 5, 3, 15, 9, 12, 2], ['Jory Saldana', 22, 74, 81, 72, 40, 19, 100, 67, 65, 4], ['Inez Corrigan', 24, 68, 91, 72, 56, 25, 139, 137, 88, 5]]],
+    ["Fifty Dogs", '#8b9196', 'flank', 8, [['Perry Ueda', 35, 81, 90, 89, 144, 60, 353, 292, 248, 8], ['Zola Corrigan', 27, 93, 85, 83, 80, 32, 199, 103, 156, 7], ['Cleo Cavanagh', 36, 85, 88, 89, 48, 21, 120, 92, 86, 8], ['Arlo Corrigan', 27, 80, 89, 85, 26, 10, 66, 38, 49, 7], ['Xena Ashdown', 30, 76, 89, 84, 35, 16, 83, 41, 61, 8], ['Elio Ueda', 35, 71, 82, 75, 144, 60, 353, 180, 271, 8], ['Oona Fairbanks', 29, 78, 88, 70, 96, 38, 237, 201, 170, 8]]],
+    ["Snake Charmers", '#a16207', 'flank', 9, [['Faye Dunmore', 34, 87, 74, 70, 136, 68, 340, 294, 216, 9], ['Faye Hoshino', 33, 79, 94, 83, 128, 63, 319, 175, 241, 9], ['Greta Delacroix', 28, 83, 93, 87, 30, 16, 75, 43, 52, 8], ['Silas Thackeray', 32, 79, 92, 90, 40, 17, 100, 55, 72, 9], ['Hollis Dunmore', 27, 83, 85, 78, 27, 16, 66, 39, 45, 8], ['Jory Hoshino', 23, 84, 97, 85, 48, 24, 122, 89, 83, 5], ['Jory Vandermeer', 27, 82, 88, 89, 80, 41, 197, 155, 131, 8]]],
+    ["Paint Vipers", '#0f766e', 'hold', 10, [['Esme Ueda', 30, 84, 81, 83, 104, 49, 256, 183, 167, 10], ['Bram Ueda', 22, 97, 93, 87, 40, 23, 101, 75, 71, 4], ['Nico Zielinski', 22, 93, 90, 94, 14, 8, 36, 21, 23, 4], ['Hollis Brightwater', 26, 83, 88, 97, 24, 14, 61, 53, 42, 8], ['Arlo Delacroix', 31, 89, 76, 88, 37, 16, 89, 61, 61, 10], ['Lars Fairbanks', 27, 79, 89, 82, 80, 39, 201, 140, 154, 8], ['Jasper Quintero', 30, 82, 90, 80, 104, 49, 256, 198, 176, 10]]],
+    ["Iron Sandbags", '#b91c1c', 'flank', 11, [['Yuri Saldana', 28, 86, 89, 83, 88, 54, 217, 188, 141, 10], ['Nico Bellweather', 24, 97, 91, 76, 56, 31, 137, 81, 102, 6], ['Silas Kessler', 34, 90, 89, 97, 46, 28, 115, 71, 81, 11], ['Jasper Cavanagh', 32, 94, 95, 86, 40, 26, 101, 70, 69, 11], ['Cass Wexler', 35, 77, 91, 87, 48, 29, 116, 77, 80, 11], ['Cleo Osei', 34, 79, 97, 85, 136, 84, 337, 220, 231, 11], ['Nico Ashdown', 30, 90, 97, 87, 104, 63, 257, 221, 172, 11]]],
+    ["Back Line Bruisers", '#7c3aed', 'hold', 10, [['Ansel Ackerby', 33, 94, 88, 93, 128, 59, 317, 211, 227, 10], ['Zola Pemberton', 27, 89, 87, 87, 80, 35, 197, 122, 152, 8], ['Nico Mbeki', 25, 86, 96, 97, 22, 10, 53, 41, 36, 7], ['Xena Ueda', 36, 94, 95, 89, 48, 21, 120, 85, 93, 10], ['Cleo Bellweather', 25, 81, 96, 91, 21, 9, 50, 25, 35, 7], ['Silas Delacroix', 34, 92, 97, 85, 136, 63, 337, 249, 249, 10], ['Faye Eastman', 26, 86, 97, 85, 72, 30, 176, 166, 122, 8]]],
+    ["Wedge Dust", '#1d6fd1', 'flank', 11, [['Gio Thackeray', 29, 96, 96, 91, 96, 48, 249, 235, 163, 11], ['Jory Northcutt', 30, 91, 96, 92, 104, 53, 270, 149, 193, 11], ['Cleo Dunmore', 21, 94, 96, 97, 11, 7, 30, 24, 20, 4], ['Arlo Lockhart', 26, 85, 89, 97, 24, 14, 61, 32, 46, 8], ['Kaya Delacroix', 28, 94, 87, 89, 29, 11, 75, 43, 56, 10], ['Greta Quintero', 31, 92, 97, 95, 112, 56, 290, 200, 207, 11], ['Cass Cavanagh', 33, 90, 97, 95, 128, 65, 330, 256, 231, 11]]],
+    ["Bunker Badgers", '#c2410c', 'hold', 12, [['Inez Galloway', 24, 97, 97, 94, 56, 29, 136, 82, 95, 7], ['Oona Saldana', 29, 93, 97, 94, 96, 52, 239, 145, 180, 12], ['Quill Mbeki', 28, 89, 97, 97, 30, 15, 73, 56, 51, 11], ['Rhea Cavanagh', 28, 90, 97, 96, 29, 16, 74, 55, 54, 11], ['Quill Zielinski', 31, 95, 89, 97, 37, 23, 91, 55, 65, 12], ['Wyatt Eastman', 32, 93, 97, 96, 120, 61, 296, 219, 213, 12], ['Silas Wexler', 31, 91, 97, 95, 112, 60, 275, 200, 196, 12]]],
+    ["Crown Bunker Club", '#4d7c0f', 'flank', 13, [['Dov Osei', 22, 97, 97, 97, 40, 21, 100, 84, 62, 5], ['Quill Lockhart', 32, 97, 97, 90, 120, 63, 302, 180, 227, 13], ['Oona Pemberton', 31, 97, 97, 97, 38, 19, 94, 66, 67, 13], ['Perry Thackeray', 29, 97, 97, 97, 32, 12, 80, 47, 67, 13], ['Elio Iversen', 27, 97, 97, 97, 27, 17, 69, 57, 40, 11], ['Bram Bellweather', 29, 96, 97, 97, 96, 48, 242, 165, 176, 13], ['Jory Eastman', 23, 96, 97, 97, 48, 27, 121, 85, 83, 7]]]
+  ];
+
+  PB.WORLD = PB.WORLD_DATA.map((t, i) => ({ i, name: t[0], color: t[1], style: t[2], titles: t[3], div: i >> 2, players: t[4].map((p, k) => ({
+    wid: i * 7 + k, team: i, name: p[0], pref: PB.rolesFor(7)[k], age: p[1], spd: p[2], acc: p[3], sta: p[4], car: { m: p[5], w: p[6], pts: p[7], tags: p[8], outs: p[9], tw: p[10] } })) }));
+  PB.worldPlayer = wid => { const t = PB.WORLD[Math.floor(wid / 7)]; return t ? t.players[wid % 7] : null; };
+  // A world team ready to play, n a side. mid: which of the three Mids starts when there is room for one. A 10 a side needs three more club mates, the same ones every time.
+  PB.worldTeam = function (i, n, mid) {
+    const t = PB.WORLD[i], lv = t.div, M = 2 + (mid || 0) % 3, gear = { rof: 1 + 0.09 * lv, run: 0.3 + 0.08 * lv, fp: 2 * lv };
+    const at = n === 3 ? [0, M, 5] : n === 5 ? [0, 1, M, 5, 6] : n === 10 ? [0, 1, -1, 2, 3, 4, 5, 6, -5, -6] : [0, 1, 2, 3, 4, 5, 6], rnd = PB.rng(7919 * (i + 1)), j = () => Math.round((rnd() - 0.5) * 6);
+    const players = at.map(k => { const p = t.players[Math.abs(k)], o = { name: p.name, spd: p.spd, acc: p.acc, sta: p.sta };
+      if (k < 0) { o.name = PB.staffName(rnd); ['spd', 'acc', 'sta'].forEach(s => { o[s] = clamp(o[s] + j(), 20, 97); }); } else o.wid = p.wid;
+      return Object.assign(o, gear); });
+    return { name: t.name, style: t.style, players, rating: PB.rating(players), drop: PB.FATIGUE - Math.min(3, Math.ceil(lv * 0.6)), world: i };
+  };
+  // Fame is earned: tags, wins and titles, worth more in a higher division, plus what his followers add.
+  PB.FAME = { win: 2, title: 20, div: [1, 1.3, 1.7, 2.2, 3, 4] };
+  PB.fame = (c, div, soc) => Math.round(((c.tags || 0) + PB.FAME.win * (c.w || 0) + PB.FAME.title * (c.tw || 0)) * PB.FAME.div[clamp(div | 0, 0, 5)] + Math.sqrt(soc || 0));
 
   root.PB = PB;
   if (typeof module !== 'undefined' && module.exports) module.exports = PB;

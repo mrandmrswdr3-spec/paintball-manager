@@ -10,7 +10,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
  d.querySelector('[data-tab=team]').click();console.log('team screen note:',[...d.querySelectorAll('#view .card')].map(c=>c.textContent).find(t=>/5-player lineup/.test(t)).replace(/\s+/g,' '));
  // sign a fifth and sixth player
  let s=S();s.cash=3000;s.trophies[0]=1;s.trophies[1]=1;s.trophies[2]=1;s.unlocked=3;w=mk(JSON.stringify(s));d=w.document;await sleep(40);const click=x=>{const b=d.querySelector(x);if(!b)throw new Error('missing '+x);b.click()};
- click('[data-tab=team]');click('[data-act=sign]');click('[data-act=sign]');
+ click('[data-tab=team]');click('[data-act=team-tab][data-k=recruits]');click('[data-act=sign]');click('[data-act=sign]');click('[data-act=team-tab][data-k=players]');
  s=S();console.log('roster now',s.players.length,'(cap',w.PB.MAX_ROSTER+')');
  [...d.querySelectorAll('[data-act=team-tab]')].find(b=>b.dataset.k==='players').click();
  click('[data-act=sq-n][data-n="5"]');
