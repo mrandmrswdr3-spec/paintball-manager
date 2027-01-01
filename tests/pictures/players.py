@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 ARGS=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']
 TAG=sys.argv[1] if len(sys.argv)>1 else 'now'
 # one frozen player: n figure, turn (0 = his back to you), d metres away, mv running, out tagged
-SHOT="""({n,turn,d,mv,out,eye,step})=>{const A=__arena,H=A.H,f=A.F[n];A.G.hold=true;
+SHOT="""({n,turn,d,mv,out,eye,step})=>{const A=__arena,H=A.H,f=A.F[n];A.G.hold=true;A.G.state='count';A.G.state='count';
   const C=A.vm.parent;A.vm.visible=false;let bx=0,bz=0,bd=0;for(let x=-A.W/2+2;x<A.W/2-2;x+=.5)for(let z=-A.L/2+4;z<A.L/2-4;z+=.5){const m=Math.min(...A.COL.map(c=>Math.max(Math.abs(c.x-x)-c.hx,Math.abs(c.z-z)-c.hz)));if(m>bd){bd=m;bx=x;bz=z}}
   A.F.forEach((q,i)=>{q.g.visible=i===n});f.dead=false;f.dieAt=0;f.fall=0;f.lean=0;f.jersey.color.copy(f.color);f.g.scale.set(1,1,1);f.g.position.set(bx,0,bz);f.g.rotation.set(0,turn,0);
   C.position.set(bx,eye||1.35,bz+d);C.lookAt(bx,d<2?1.5:0.9,bz);C.fov=40;C.updateProjectionMatrix();
