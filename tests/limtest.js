@@ -25,7 +25,7 @@ const KEYS=['spd','acc','sta'];
  ok(z.preLim&&z.preLim[1].join()==='97,97,97','what they were is kept in the save');ok(z.market.every(p=>KEYS.filter(k=>p[k]>92).length===1),'recruits get the same');
  const a=JSON.stringify(z.players.map(p=>[p.spd,p.acc,p.sta]));g.keep();g=boot();tips();ok(JSON.stringify(S().players.map(p=>[p.spd,p.acc,p.sta]))===a,'it happens once: opening the game again changes nothing');
  g.click('[data-tab=team]');g.click('[data-act=team-tab][data-k=recruits]');tips();ok(/\/\?/.test(g.d.querySelector('.scoutline').textContent)&&/No scout/.test(g.d.querySelector('.rsay').textContent),'no scout: the limits read ? and it says why');
- const look=lv=>{const q=S();q.hired.scout=lv;q.staff.scout=lv;q.crew=q.crew||{};q.crew.scout={n:'Dana Field',lv,xp:0};reboot(q);tips();g.click('[data-tab=team]');g.click('[data-act=team-tab][data-k=recruits]');tips();const L=[...g.d.querySelectorAll('.agent')];
+ const look=lv=>{const q=S();q.hired.scout=lv;q.staff.scout=lv;q.crew=q.crew||{};q.crew.scout={n:'Dana Field',lv,xp:0};reboot(q);tips();g.click('[data-tab=team]');g.click('[data-act=team-tab][data-k=recruits]');tips();const L=S().market.map(m=>g.d.querySelector('.agent[data-id="'+m.id+'"]'));
   return {w:L.map(x=>[...x.querySelectorAll('.rlim em')].map(e=>{const m=e.textContent.match(/(\d+)(?:–(\d+))?/);return [+m[1],+(m[2]||m[1])]})),t:L.map(x=>x.querySelector('.rsay').textContent)}};
  const w1=look(1),w3=look(3),wid=w=>w.w.flat().reduce((s,r)=>s+r[1]-r[0],0)/w.w.flat().length;
  ok(wid(w1)>wid(w3)*1.4,'a better scout gives a narrower range: '+wid(w1).toFixed(1)+' against '+wid(w3).toFixed(1));
