@@ -174,3 +174,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 166 | Jan 01 10:00 | Team page: your real 3D players on a real-looking field that grows with Home turf and seating |
 | 167 | Jan 01 10:06 | Drills with tricks: Rhythm run builds from one row to four with black ones to leave, Snap shots fakes, pairs and distance, sound and streaks |
 | 168 | Jan 01 10:23 | Smoother 3D with the same look: lighter on phones and memory |
+| 169 | Jan 01 10:46 | First screen no longer gets stuck in a browser that cannot save; signing out only signs out this device |
