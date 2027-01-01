@@ -1315,4 +1315,5 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - 2. Old West: released in 154. `west3d.js`. Triangles at 5 a side 31k to 63k, 10 a side 55k to 101k: the heaviest map now, so watch it on a phone.
 - 3. Army: released in 156. `army3d.js`. Triangles at 5 a side 22k to 63k, 10 a side 36k to 103k.
 - 4. Apocalypse: done on branch `better-apocalypse`, waiting for his yes. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
+  - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
 - Left: the other 9.

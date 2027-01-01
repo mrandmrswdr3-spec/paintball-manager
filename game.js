@@ -526,7 +526,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 157, t: 'A better Apocalypse', d: 'The Apocalypse is a real dead city now: shelled brick walls, piles of rubble, burned-out vans and a dead bus on a broken street, with smoke over the ruins. The layout is the same.' },
+    { v: 157, t: 'A better Apocalypse', d: 'The Apocalypse is a real dead city now: shelled brick walls, piles of rubble, burned-out vans and a dead bus on a broken street, with fires burning and smoke over the ruins. The layout is the same.' },
     { v: 156, t: 'A better Army map', d: 'The Army map is a real base now: tanks with tracks and wheels, stacked sandbags, fuel drums, canvas tents, concrete bunkers, barbed wire and a forest all round. The layout is the same.' },
     { v: 155, t: 'The trainer runs the gym', d: 'Your athletic trainer sets a season plan for a few players at a time. Speed or Stamina can raise a limit for good, Stay young helps players 30 and over, and hurt players get rehab first. The gym looks better with every level, too.' },
     { v: 154, t: 'A better Old West', d: 'The Old West is a real town now: shops with porches and signs, covered wagons, barrels, a windmill, a schoolhouse and red mesas on the horizon. The layout is the same.' },

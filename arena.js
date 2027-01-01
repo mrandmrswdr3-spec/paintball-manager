@@ -1172,6 +1172,7 @@ function frame(ts) {
   $('#cross').style.display = H.alive ? '' : 'none';
   const lh = $('#lockhint'), free = inMatch() && document.body.classList.contains('mouse') && !locked(); lh.hidden = !free;
   if (free) { const t = lockRefused() ? (framed ? 'OPEN THE GAME IN ITS OWN TAB TO AIM · OR SWIPE WITH TWO FINGERS' : 'THIS BROWSER WILL NOT CAPTURE THE POINTER · SWIPE WITH TWO FINGERS TO LOOK') : 'CLICK TO AIM'; if (lh.textContent !== t) lh.textContent = t; }
+  const hd = HD[MAPS[G.map].look]; if (hd && hd.tick) hd.tick(ts / 1000);   // fire and smoke on the maps that have them
   renderer.render(scene, camera);
 }
 function advance(dt) {
