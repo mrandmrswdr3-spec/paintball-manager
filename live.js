@@ -9,6 +9,8 @@
   const HOST = 'wss://drvzwixwoneqbtiozfmt.supabase.co', KEY = 'sb_publishable_gBJ5LzSMCS-PNMijI7Pgsg_7eAxKcr_';
   const SW = 'paintball-manager-live', TOPIC = 'realtime:lobby', WAIT = 45000, AGAIN = 4000, d = root.document;
   const ABC = 'abcdefghjkmnpqrstuvwxyz23456789', newCode = () => Array.from(root.crypto.getRandomValues(new Uint32Array(12)), v => ABC[v % ABC.length]).join('');
+  const GAMES = { dm: ['Death match', 'Tag them all'], ctf: ['Capture the flag', 'Bring their flag home'], vip: ['President', 'Reach the gold zone'] }, SIZES = [3, 5, 7, 10], PICK = 'paintball-manager-live-pick';
+  const goodGame = (g, n) => !!GAMES[g] && SIZES.includes(n), what = (g, n) => GAMES[g][0] + ' · ' + n + ' v ' + n;
   const goodCode = c => /^[a-z2-9]{12}$/.test(String(c || ''));
   let H = { me: () => '', name: () => '', busy: () => false, changed() {} };
   const metas = v => ((v || {}).metas || []).map(x => ({ r: x.phx_ref, busy: !!x.busy }));
@@ -57,32 +59,42 @@
   function got(m) {
     if (!m || typeof m !== 'object' || m.to !== as || typeof m.from !== 'string' || !here[m.from] || !goodCode(m.code)) return;
     if (m.k === 'ask') {
+      const g = m.g || 'vip', n = m.n || 3; if (!goodGame(g, n)) return;
       if (done.has(m.code) || (inn && inn.code === m.code)) return;
       if (out && out.to === m.from) { if (as < m.from) return; accept(m); return; }      // both asked at once: one of the two asks wins
       if (H.busy() || inn || out || !H.name(m.from)) { done.add(m.code); say({ k: 'busy', to: m.from, code: m.code }); return; }
       inn = { from: m.from, code: m.code, end: setTimeout(() => { done.add(m.code); inn = null; hide(); }, WAIT) };
       if (!title) { title = d.title; d.title = 'CHALLENGE! ' + H.name(m.from); }      // seen from another tab
-      box(`<h2>${esc(H.name(m.from))}</h2><div>challenges you, live in 3D.</div><div class="livebtns"><button class="btn go" data-live="yes">Play</button><button class="btn ghost" data-live="no">Not now</button></div>`);
+      box(`<h2>${esc(H.name(m.from))}</h2><div>challenges you, live in 3D.</div><b>${what(g, n)}</b><div class="livebtns"><button class="btn go" data-live="yes">Play</button><button class="btn ghost" data-live="no">Not now</button></div>`);
     } else if (out && m.from === out.to && m.code === out.code) {
-      if (m.k === 'yes') { const c = out.code; stop(); play('a', c); }
+      if (m.k === 'yes') { const o = out; stop(); play('a', o.code, o.g, o.n); }
       else if (m.k === 'no' || m.k === 'busy') { const n = H.name(out.to); stop(); tell(n + (m.k === 'busy' ? ' is in the middle of a game.' : ' said not now.')); }
     } else if (m.k === 'off' && inn && inn.code === m.code) { clearTimeout(inn.end); done.add(inn.code); inn = null; hide(); }
   }
-  const sendAsk = () => { if (out) say({ k: 'ask', to: out.to, code: out.code }); };
+  const sendAsk = () => { if (out) say({ k: 'ask', to: out.to, code: out.code, g: out.g, n: out.n }); };
   function stop() { if (!out) return; clearInterval(out.tick); clearTimeout(out.end); out = null; }
+  // Pick the game first. Your last pick is kept.
+  let pick = { g: 'dm', n: 3 }; try { const p = JSON.parse(root.localStorage.getItem(PICK)); if (p && goodGame(p.g, p.n)) pick = { g: p.g, n: p.n }; } catch (e) { /* first time */ }
+  function choose(to) {
+    if (out || inn || !here[to] || here[to].every(x => x.busy) || to === as || H.busy()) return;
+    const on = (a, b) => ` aria-pressed="${a === b}"`;
+    box(`<h2>${esc(H.name(to))}</h2><div class="livepick">${Object.keys(GAMES).map(g => `<button data-live="g" data-v="${g}" data-to="${esc(to)}"${on(g, pick.g)}><b>${GAMES[g][0]}</b><small>${GAMES[g][1]}</small></button>`).join('')}</div>
+      <div class="livepick four">${SIZES.map(n => `<button data-live="n" data-v="${n}" data-to="${esc(to)}"${on(n, pick.n)}><b>${n} v ${n}</b></button>`).join('')}</div><div>You two, and CPU players for the rest.</div>
+      <div class="livebtns"><button class="btn go" data-live="go" data-to="${esc(to)}">Challenge</button><button class="btn ghost" data-live="shut">Not now</button></div>`);
+  }
   function ask(to) {
     if (out || inn || !here[to] || here[to].every(x => x.busy) || to === as || H.busy()) return;
-    const n = H.name(to); out = { to, code: newCode() };
+    const n = H.name(to); out = { to, code: newCode(), g: pick.g, n: pick.n };
     out.tick = setInterval(sendAsk, AGAIN);            // said again, so a short drop on either side does not lose it
     out.end = setTimeout(() => { cancel(); tell(n + ' did not answer.'); }, WAIT); sendAsk();
-    box(`<h2>Asking ${esc(n)}</h2><div>The match starts when they tap Play.</div><div class="livebtns one"><button class="btn ghost" data-live="cancel">Cancel</button></div>`);
+    box(`<h2>Asking ${esc(n)}</h2><b>${what(out.g, out.n)}</b><div>The match starts when they tap Play.</div><div class="livebtns one"><button class="btn ghost" data-live="cancel">Cancel</button></div>`);
   }
   function cancel() { if (!out) return; say({ k: 'off', to: out.to, code: out.code }); stop(); hide(); }
   function accept(m) { const c = m.code; say({ k: 'yes', to: m.from, code: c }); stop(); play('b', c); }
-  function play(side, code) {
+  function play(side, code, g, n) {
     try { root.sessionStorage.setItem('paintball-pvp-ok', '1'); root.sessionStorage.setItem('paintball-live-as', as); } catch (e) { /* the match page asks again */ }      // the grown-up check was passed to turn this on
     box('<h2>Here we go</h2><div>Opening the field.</div>');
-    setTimeout(() => (root.__liveGo || (u => { root.location.href = u; }))('arena.html?pvp=1' + (side === 'a' ? '&vip=1' : '') + '&lobby=1&s=' + side + '#' + code), 300);      // a moment for the yes to leave
+    setTimeout(() => (root.__liveGo || (u => { root.location.href = u; }))('arena.html?pvp=1' + (side === 'a' ? '&game=' + g + '&n=' + n : '') + '&lobby=1&s=' + side + '#' + code), 300);      // a moment for the yes to leave
   }
 
   /* ---- The box on top of the game ---- */
@@ -102,6 +114,7 @@
   function check() { if (+el.querySelector('#livesum').value !== sum) { gate(true); return; } try { root.localStorage.setItem(SW, accts().filter(x => x !== uid()).concat(uid()).join(',')); } catch (e) { /* no storage: stays off */ } hide(); sync(); H.changed(); }
   function tap(e) {
     const b = e.target.closest && e.target.closest('[data-live]'); if (!b) return; e.stopPropagation(); const k = b.dataset.live;
+    if (k === 'g' || k === 'n') { pick[k] = k === 'n' ? +b.dataset.v : b.dataset.v; try { root.localStorage.setItem(PICK, JSON.stringify(pick)); } catch (er) { /* not kept */ } choose(b.dataset.to); const f = el.querySelector(`[data-live='${k}'][aria-pressed='true']`); if (f) f.focus(); return; }
     if (k === 'ok') check(); else if (k === 'cancel') cancel(); else if (k === 'shut') hide(); else if (k === 'go') ask(b.dataset.to);
     else if (inn) { const m = inn; clearTimeout(m.end); inn = null; done.add(m.code); if (k === 'yes') accept(m); else { say({ k: 'no', to: m.from, code: m.code }); hide(); } }
   }
@@ -112,11 +125,11 @@
   root.addEventListener('pageshow', e => { if (e.persisted) { hide(); sync(); } });
 
   root.PBLive = {
-    init(h) { H = Object.assign(H, h); }, sync, isOn, ask,
+    init(h) { H = Object.assign(H, h); }, sync, isOn, ask, choose,
     flip() { if (!isOn()) { if (uid()) gate(); return; } cancel(); try { root.localStorage.setItem(SW, accts().filter(x => x !== uid()).join(',')); } catch (e) { /* ignore */ } sync(); H.changed(); },
     has: k => up && k !== as && !!here[k], playing: k => !!here[k] && here[k].every(x => x.busy),
     // On the 3D field (pvp.js): still online, and told apart as in a match. Nobody can ask until he is back.
     inMatch(key) { field = true; H = { me: () => key, name: () => '', busy: () => true, changed() {} }; sync(); }, list: () => up ? Object.keys(here).filter(k => k !== as) : [], ready: () => up,
-    offer(k) { if (!here[k] || H.busy()) return; box(`<h2>${esc(H.name(k))}</h2><div>is on right now.</div><div class="livebtns"><button class="btn go" data-live="go" data-to="${esc(k)}">Play live</button><button class="btn ghost" data-live="shut">Not now</button></div>`); }
+    offer: choose
   };
 })(typeof window !== 'undefined' ? window : this);

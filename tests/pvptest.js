@@ -10,7 +10,7 @@ const CODE = 'abcdefgh2345', sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!isMainThread) page(workerData); else main().catch(e => { console.log('FAIL ' + e.message); process.exit(1); });
 
 /* ---- One page: just enough of a browser for arena.js to run ---- */
-async function page({ side, via, host, code, id, gate, vip }) {
+async function page({ side, via, host, code, id, gate, vip, game, size }) {
   const log = { errs: [], stored: [], read: [], went: null };
   const any = extra => { const f = function () { return p; }, own = Object.assign(Object.create(null), extra); const p = new Proxy(f, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : (own[k] = any()), set: (t, k, v) => { own[k] = v; return true; } }); return p; };
   const ctx = () => any({ measureText: () => ({ width: 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) });
@@ -19,7 +19,7 @@ async function page({ side, via, host, code, id, gate, vip }) {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}, append() {}, appendChild() {}, querySelectorAll: () => [], querySelector: () => el(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 92, height: 92 }), getContext: () => ctx() }; e.firstElementChild = { style: {} }; return e; };
   const els = {}, w = globalThis; w.window = w; w.self = w; w.top = w;
   w.document = Object.assign(el('document'), { body: el('body'), documentElement: el('html'), querySelector: s => els[s] || (els[s] = el(s)), createElement: t => el(t), createElementNS: (n, t) => el(t), pointerLockElement: null });
-  const loc = { search: '?pvp=1' + (vip ? '&vip=1' : '') + '&s=' + side + (via ? '&via=' + via : ''), hash: '#' + code, hostname: 'test', replace: u => { log.went = u; } }; w.location = loc;
+  const loc = { search: '?pvp=1' + (vip ? '&vip=1' : '') + (game ? '&game=' + game + '&n=' + size : '') + '&s=' + side + (via ? '&via=' + via : ''), hash: '#' + code, hostname: 'test', replace: u => { log.went = u; } }; w.location = loc;
   Object.defineProperty(w, 'navigator', { value: { userAgent: 'test' }, configurable: true });
   const store = (init, watch) => { const m = new Map(Object.entries(init)); return { getItem: k => { if (watch) log.read.push(k); return m.has(k) ? m.get(k) : null; }, setItem: (k, v) => { if (watch) log.stored.push(k); m.set(k, String(v)); }, removeItem: k => { if (watch) log.stored.push(k); m.delete(k); } }; };
   Object.defineProperty(w, 'localStorage', { value: store({ 'paintball-manager-v1': JSON.stringify({ name: 'SAVED TEAM', color: '#00ff00', lineup: [], players: [] }) }, true), configurable: true });
@@ -35,11 +35,11 @@ async function page({ side, via, host, code, id, gate, vip }) {
   const g = {}; new Function('window', 'globalThis', fs.readFileSync(ROOT + '/engine.js', 'utf8'))(g, g); w.PB = g.PB;
   try { await import(pathToFileURL(ROOT + '/arena.js').href); } catch (e) { log.errs.push(String(e.stack || e).slice(0, 600)); }
   const t0 = performance.now(); setInterval(() => { const f = raf; raf = null; if (f) try { f(performance.now() - t0); } catch (e) { if (log.errs.length < 5) log.errs.push(String(e.stack).slice(0, 400)); } }, 16);
-  const A = () => w.__arena;
+  const A = () => w.__arena, r3 = v => Math.round(v * 1000) / 1000;
   parentPort.on('message', m => {
     if (m.keys) { for (const k in A().IN.keys) delete A().IN.keys[k]; m.keys.forEach(k => { A().IN.keys[k] = true; }); }
     if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
-      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
+      parentPort.postMessage({ ask: m.ask, big: a && a.N, cover: a && a.COL.map(c => [r3(c.x), r3(c.z)]), fl: X && X.fl && X.fl.f.map(f => [r3(f.x), r3(f.y), f.by, f.home, f.team]), base: X && X.fl && X.fl.base.map(b => [(b.x - 0.5) * a.W, (b.y - 0.5) * a.L]), fnews: X && X.fl && X.fl.log.map(e => e.k + ':' + e.who), slot: a && a.G.slot,  went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
   });
   parentPort.postMessage({ ready: 1 });
 }
@@ -121,10 +121,32 @@ async function main() {
     ok(zone[0] + zone[1] > 0, name + ': a President who reaches the gold zone wins the point (first device ' + zone[0] + ', friend ' + zone[1] + ')');
     ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(!A.stored.length && !B.stored.length, name + ': nothing was written'); a.shut(); b.shut();
   }
+  /* Death match and Capture the flag, at every size: the friend is told the game and the size, both stand on the same field,
+     a tag and a flag show the same on both, and the score agrees. */
+  async function other(o) {
+    const name = o.game + ' ' + o.size + ' v ' + o.size, N = o.size, a = await open(Object.assign({ side: 'a' }, o)), b = await open(Object.assign({ side: 'b' }, o, { game: '', size: 0 }));
+    await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 12000); let [A, B] = await Promise.all([a.ask(), b.ask()]); const him = N + A.slot, x = A.W / 2 - 0.8;
+    ok(A.big === N && B.big === N && A.slot === B.slot && A.alive.length === 2 * N, name + ': the friend gets the same game and size'); ok(JSON.stringify(A.cover) === JSON.stringify(B.cover) && A.cover.length > 5, name + ': the same bunkers in the same places');
+    if (o.game === 'ctf') {
+      ok(A.fl.length === 2 && A.fl[0][4] === 0 && B.fl[0][4] === 0 && A.fl[0][1] === B.fl[1][1] && far(A.base[0], B.base[1]) < 0.01, name + ': each has his own flag at his own end');
+      // the friend takes the first device's flag and runs it home
+      b.go({ h: A.base[0] }); A = await until(a, q => q.fl[0][2] === him || q.state !== 'play', 6000); B = await until(b, q => q.fl[1][2] === q.slot || q.state !== 'play', 3000); ok(A.fl[0][2] === him && B.fl[1][2] === B.slot, name + ': he takes the flag, and both see him with it');
+      ok(B.fnews.includes('take:' + B.slot) && A.fnews.includes('take:' + him), name + ': and both are told'); b.go({ h: A.base[1] }); A = await until(a, q => q.state === 'over', 6000); B = await until(b, q => q.state === 'over', 3000);
+      ok(A.score.join() === '0,1' && B.score.join() === '1,0', name + ': he brings it home and scores on both');
+    } else {
+      let lane = [x, 0, -1]; for (let lx = -A.W / 2 + 1; lx < A.W / 2; lx += 0.5) for (let lz = -A.L / 4; lz < A.L / 4; lz += 1) { const room = Math.min(9, ...A.cover.map(c => Math.abs(c[1] - lz) < 6 ? Math.abs(c[0] - lx) : 9)); if (room > lane[2]) lane = [lx, lz, room]; }      // a lane with no bunker in it
+      const stand = () => { a.go({ h: [lane[0], lane[1] + 4], yaw: 0 }); b.go({ h: [lane[0], lane[1] - 4], yaw: Math.PI }); }; stand(); await sleep(400); b.go({ fire: 1 }); for (let i = 0; i < 80; i++) { await sleep(50); stand(); A = await a.ask(); if (!A.me || !(await b.ask()).me) break; } b.go({ fire: 0 }); await sleep(400); [A, B] = await Promise.all([a.ask(), b.ask()]);
+      ok(A.me === B.alive[N + B.slot] && B.me === A.alive[N + A.slot] && (!A.me || !B.me), name + ': a tag shows on both'); if (N === 3) ok(A.state === 'play' || A.alive.slice(0, N).every(v => !v) || A.alive.slice(N).every(v => !v), name + ': and the point goes on without him');
+      a.go({ end: 1 }); A = await until(a, q => q.state === 'over' || q.state === 'count', 4000); B = await until(b, q => q.state === 'over' || q.state === 'count', 4000); }
+    await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 12000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(A.score[0] === B.score[1] && A.score[1] === B.score[0] && A.me && B.me, name + ': next point, same score (' + A.score.join('-') + '), everyone back');
+    for (let i = 0; i < 8 && A.state !== 'end'; i++) { a.go({ end: 1 }); await until(a, q => q.state !== 'play', 4000); A = await until(a, q => q.state === 'play' || q.state === 'end', 12000); } if (A.state === 'end') { B = await until(b, q => q.state === 'end', 4000); ok(Math.max(...A.score) === 2 && A.score[0] === B.score[1] && A.score[1] === B.score[0], name + ': first to two, and both agree'); }
+    [A, B] = await Promise.all([a.ask(), b.ask()]); ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); a.shut(); b.shut();
+  }
+  if (!process.env.ONLY || process.env.ONLY === 'games') { const s4 = await standIn(40); let k = 0; for (const [game, size] of [['dm', 3], ['ctf', 3], ['dm', 5], ['ctf', 7], ['dm', 10], ['ctf', 10], ['vip', 5]].filter(q => !process.env.G || process.env.G === q[0] + q[1])) { if (game === 'vip') continue; s4.stat.sent = s4.stat.sizes = 0; await other({ host: s4.url, game, size, code: 'gggggggg222' + 'abcdefgh'[k++] }); console.log('    ' + Math.round(s4.stat.sizes / s4.stat.sent) + ' bytes a message'); } s4.close(); if (process.env.ONLY) { console.log('PASS'); process.exit(0); } }
   if (process.env.ONLY !== 'old') { const s2 = await standIn(40); await president('president, one browser', { via: 'local', code: 'pppppppp2222' }); await president('president, over a connection', { host: s2.url, code: 'pppppppp3333' }, s2); s2.close(); if (process.env.ONLY === 'vip') { await Promise.all(all.map(w => w.terminate())); console.log('PASS'); process.exit(0); } }
   { // Both came in by the link, so nobody was running the field (his report, 1/1): one of them takes over by himself
     const s3 = await standIn(40), o = { host: s3.url, code: 'qqqqqqqq4444' }, p = await open(Object.assign({ side: 'b', id: 11 }, o)), q = await open(Object.assign({ side: 'b', id: 22 }, o));
-    const P = await until(p, s => s.went, 7000); ok(P.went === 'arena.html?pvp=1&vip=1&s=a#qqqqqqqq4444', 'two joiners: one of them goes to run the field, same link'); ok(!(await q.ask()).went, 'two joiners: and only one');
+    const P = await until(p, s => s.went, 7000); ok(P.went === 'arena.html?pvp=1&game=dm&n=3&s=a#qqqqqqqq4444', 'two joiners: one of them goes to run the field, same link'); ok(!(await q.ask()).went, 'two joiners: and only one');
     p.shut(); const a = await open(Object.assign({ side: 'a', vip: 1 }, o)); await until(a, s => s.state === 'play', 9000); await until(q, s => s.state === 'play', 9000); ok(true, 'two joiners: and the match starts');
     const c = await open(Object.assign({ side: 'a', vip: 1 }, o)); const C = await until(c, s => s.went, 9000); ok(/&s=b#/.test(C.went), 'a second one running the same field steps down'); await sleep(500);
     const [A, B] = await Promise.all([a.ask(), q.ask()]); ok(!A.went && !B.went && !A.errs.length && !B.errs.length, 'and the match goes on without him'); [a, q, c].forEach(w => w.shut()); s3.close(); }

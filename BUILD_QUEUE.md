@@ -1381,3 +1381,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
 - His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.
 - His report from that match: "he was behind a bunker, and I saw him fully out". Supabase's log shows the iPhone reconnecting mid-match. A player whose line goes quiet was drawn standing where he was last heard, and could be tagged there. Now after 0.6 s he is hidden, paint goes through him, and the screen says he is lagging. What is left is ordinary delay: about 0.15 s plus the ping.
+
+## More live games (1/1, his pick: "more games with 2 live people"; the bomb comes after)
+- Death match, Capture the flag (`ctf2`) and President, 3, 5, 7 or 10 a side, two live people and CPU players for the rest. Picked in the Challenge box (`choose` in live.js), last pick kept on the device. The address says `&game=dm&n=5`; the friend's device is told both in the first message.
+- The first device runs the flags with the engine's own rules and sends where they are and the last six flag events. First to two. Dead even when time runs out: a draw, nobody scores.
+- Always the home field and clear weather. 13 maps could be offered next, but the iPhone's drop is not explained yet.
+- Next: the bomb. Horn Run (`X.horn`) already has a box that is carried, set and shut off; it needs the same syncing as the flags.
+- Tests: `ONLY=games node pvptest.js`, one of them with `G=ctf7`.

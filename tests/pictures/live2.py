@@ -36,7 +36,7 @@ async def main():
             await A.screenshot(path=O+'card.png'); await B.screenshot(path=O+'cardB.png')
             await B.click('[data-tab=hq]'); await B.wait_for_timeout(400); await B.evaluate("document.querySelector('#rankcard').scrollIntoView({block:'center'})"); await B.screenshot(path=O+'world.png')
             await A.click('[data-tab=hq]'); await A.wait_for_timeout(400); await A.evaluate("document.querySelector('#rankcard').scrollIntoView({block:'center'})"); await A.screenshot(path=O+'worldphone.png')
-            await A.evaluate("document.querySelector('#view').scrollTop=0"); await A.screenshot(path=O+'hq.png'); await A.click('.callbar.online'); await A.click('[data-act=live-ask]'); await B.wait_for_timeout(400); await B.screenshot(path=O+'ask.png')
+            await A.evaluate("document.querySelector('#view').scrollTop=0"); await A.screenshot(path=O+'hq.png'); await A.click('.callbar.online'); await A.click('[data-act=live-ask]'); G=sys.argv[1:3] or ['ctf','5']; await A.click('[data-live=g][data-v=%s]'%G[0]); await A.click('[data-live=n][data-v="%s"]'%G[1]); await A.screenshot(path=O+'pick.png'); await A.click('[data-live=go]'); await B.wait_for_timeout(400); await B.screenshot(path=O+'ask.png')
             await B.click('[data-live=yes]'); await A.wait_for_timeout(15000)
             await A.screenshot(path=O+'fieldA.png'); await B.screenshot(path=O+'fieldB.png')
             for g in (A,B): print(g.url, '| wait:', await g.evaluate("(document.querySelector('#pvpwait')||{}).textContent"),'| role:', await g.evaluate("(document.querySelector('#pvprole')||{}).textContent"),'| leave goes to', await g.evaluate("document.querySelector('#quit').href"),'| errors',g.errs)

@@ -41,8 +41,8 @@ const turnOn=async g=>{g.click('[data-tab=hq]');g.click('.callbar.online');g.cli
   b.click('[data-live=no]');await wait(150);ok(/said not now/.test(a.box())&&!b.box(),'not now is passed back');a.click('[data-live=shut]');
   await wait(4300);ok(!b.box(),'and the same ask does not come back');
   a.click('.ontag');a.click('[data-live=go]');await wait(100);a.click('[data-live=cancel]');await wait(100);ok(!b.box()&&!a.box(),'cancel takes it off his screen');
-  a.click('.callbar.online');a.click('[data-act=live-ask]');await wait(100);b.click('[data-live=yes]');await wait(600);
-  const A=a.went(),B=b.went();ok(/^arena\.html\?pvp=1&vip=1&lobby=1&s=a#[a-z2-9]{12}$/.test(A)&&/^arena\.html\?pvp=1&lobby=1&s=b#/.test(B)&&A.split('#')[1]===B.split('#')[1],'yes: both go to the same private field, one on each side');
+  a.click('.callbar.online');a.click('[data-act=live-ask]');ok(/Death match/.test(a.box())&&/10 v 10/.test(a.box()),'pick the game and the size');a.click('[data-live=g][data-v=ctf]');a.click('[data-live=n][data-v="5"]');a.click('[data-live=go]');await wait(100);ok(/Capture the flag · 5 v 5/.test(b.box()),'he is told what he is saying yes to');b.click('[data-live=yes]');await wait(600);
+  const A=a.went(),B=b.went();ok(/^arena\.html\?pvp=1&game=ctf&n=5&lobby=1&s=a#[a-z2-9]{12}$/.test(A)&&/^arena\.html\?pvp=1&lobby=1&s=b#/.test(B)&&A.split('#')[1]===B.split('#')[1],'yes: both go to the same private field, one on each side');
   ok(a.w.sessionStorage.getItem('paintball-pvp-ok')==='1','with the grown-up check already passed');
   ok(JSON.parse(a.S()).cash===JSON.parse(before).cash&&JSON.parse(a.S()).day===JSON.parse(before).day,'it costs no day and no money');
   b.w.close();await wait(200);ok(!a.w.PBLive.list().length,'he leaves: the dot goes');a.w.close();

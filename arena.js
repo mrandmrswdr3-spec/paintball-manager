@@ -624,7 +624,8 @@ function onShot(s) {
 }
 // One engine tick: tell it where you are, let everyone else think, then turn its shots into paintballs.
 function tick() {
-  if (PVP && PVP.tick(X)) { spot(); return; }   // the friend who joined: the other device runs the field
+  const flagsNews = () => { if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); } };
+  if (PVP && PVP.tick(X)) { spot(); flagsNews(); return; }   // the friend who joined: the other device runs the field
   const me = X.ps[G.slot];
   if (H.alive) { me.x = clamp(fx(H.x), 0.02, 0.98); me.y = clamp(fy(H.z), 0.02, 0.98); me.moving = Math.hypot(H.vx, H.vz) > 1.2; }
   const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true);
@@ -634,7 +635,7 @@ function tick() {
   if (X.shots.length > 4000) X.shots.length = 0;   // nothing reads old shots; keep the list short
   if (X.frames.length > 4) X.frames.length = 1;
   spot(); if (X.horn) hornNews();
-  if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); }
+  flagsNews();
   if (!paused || (PVP && PVP.done(X))) endPoint();
 }
 function youOut(by) {
