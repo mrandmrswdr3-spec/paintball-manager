@@ -1285,3 +1285,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
+
+## The gym grows, and the trainer runs it (12/31 late, branch gym-look, not released)
+- His words: "So the Athletic trainer should own the gym. what can he do in there? The look need to get better as it levels up."
+- The room changes at every level (`GYM_ADDS` in game.js, drawn in rooms.js): 1 bare shed, 2 brick and mats, 3 full hall, 4 treatment corner, 5 sprint lane, 6 mirrors and lights, 7 balcony of bikes, 8 ice baths, 9 windows, 10 gold, then a banner a level up to 17. The building outside gets wider too.
+- The trainer stands in the gym beside his name; the gym card shows who runs it and what he does today. No game numbers changed.
+- WAITING ON HIM: what the trainer can do in there. Options offered: a team focus for the week, or a program for each player.
+- Pictures: `tests/pictures/gym.py phone 3`.

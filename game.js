@@ -1242,6 +1242,9 @@
   const cxName = (k, l) => l <= 3 ? CX[k].lv[l - 1] : CX[k].lv[2] + ' · Level ' + l;
   const cxCost = (k, l) => l < 3 ? CX[k].cost[l] : Math.round(CX[k].cost[2] * Math.pow(1.35, l - 2) / 1000) * 1000;   // from level l to the next
   const cxMin = (k, l) => l < 3 ? CX[k].min[l] : Math.min(1440, CX[k].min[2] + 60 * (l - 2));
+  // What each gym level puts in the room. rooms.js draws it; past 10 it is a banner a level.
+  const GYM_ADDS = ['', 'two old racks in a shed', 'brick walls, mats and six racks', 'a full hall with fifteen racks', 'a treatment corner and a sixteenth rack', 'a sprint lane with sleds', 'mirrors and light strips', 'a balcony of bikes', 'ice baths', 'a wall of windows', 'gold trim and a polished floor'];
+  const gymAdds = l => GYM_ADDS[l] || (l < 18 ? 'another team banner' : '');
   const CX = {
     field: { name: 'Home turf', lv: ['Practice field', 'Tournament field', 'Showcase field'], cost: [2500, 20000, 200000], min: [2, 30, 240], what: 'Locals come to watch you scrimmage. New fans every week.', fx: l => `+${lvNum([0, 4, 12, 30], 10, l)} fans a week` },
     stands: { name: 'Seating', lv: ['Bleachers', 'Grandstand', 'Stadium'], cost: [5000, 45000, 650000], min: [10, 90, 720], what: 'More seats, so every win makes more fans.', fx: l => `${PB.hostSeats(l).toLocaleString('en-US')} seats · ${Math.round(turnout(l) * 100)}% of fans come each week · wins bring ${lvNum([0, 25, 50, 100], 20, l)}% more fans` },
@@ -1437,7 +1440,8 @@
   const caseSel = () => { const C = trophyCases(); return ui.cxCase != null && C[ui.cxCase] ? ui.cxCase : -1; };   // -1: every season together
   const officeScreen = () => { const L = S.last && !S.last.scrim ? S.last : null; return L ? [(L.won ? 'WON ' : 'LOST ') + L.score[0] + '–' + L.score[1], 'v ' + L.opp, 'All time ' + (S.wins || 0) + '–' + (S.losses || 0)] : [(S.wins || 0) + '–' + (S.losses || 0), 'All-time record', lg() ? DIV_NAME[lg().div] + ' League' : S.name]; };
   const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0, yaw: 0, dir: 1, goal: null, face: '', room: null, view: '' };
-  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym')] : v === 'trophy' ? [trophyCases(), bestTitle()]
+  const gymBoss = () => { const c = S.crew && S.crew.trainer, l = (S.staff && S.staff.trainer) || 0; return l > 0 ? { n: (c && c.n) || 'Trainer', lv: l } : null; };   // the athletic trainer runs the gym
+  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym'), gymBoss()] : v === 'trophy' ? [trophyCases(), bestTitle()]
     : [S.cx && S.cx.lv, cxJobs().map(j => j.k), Math.floor((S.fans || 0) / 20), S.sponsors, S.cx && S.cx.surface, v === 'office' ? [officeScreen(), bestTitle()] : 0]));
   const cx3Drop = () => { const G = cx3.group; if (!G) return; if (G.parent) G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); cx3.group = null; };
   const OFFICE_AT = [0, 8.2, 32];
@@ -1479,7 +1483,7 @@
         }
         if (v !== 'out') {
           const K0 = PB.kitOf(S);
-          const got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], lens: PB.LENS[K0.lens].c, shell: K0.shell,
+          const got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), trainer: gymBoss(), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], lens: PB.LENS[K0.lens].c, shell: K0.shell,
             players: S.players.map(p => ({ n: lastName(p.name), num: p.num || 1 })), jersey: (c, w, h, p) => PB.jerseyDraw(c, w, h, K0, { back: true, num: p.num, name: p.n }),
             cases: v === 'trophy' ? trophyCases().map(c => ({ t: c.t, s: c.s, cups: caseCups(c) })) : [] });
           room = Object.assign({}, got.cam); if (v === 'office') { got.g.position.set(OFFICE_AT[0], OFFICE_AT[1], OFFICE_AT[2]); room.at = room.at.map((a, i) => a + OFFICE_AT[i]); }
@@ -1568,6 +1572,9 @@
 const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${q.n}</span> <small>${q.d}</small>`; };
   const foodLine = x => { const up = x.d - FOOD[x.k].c; return `<b>${Math.round(foodOdds(x) * 100)}</b> in 100 buy · ${up >= 0 ? 'you keep $' + up.toFixed(2) + ' each' : '<b style="color:var(--bad)">you lose $' + (-up).toFixed(2) + ' each</b>'}`; };
   const foodMood = m => { const h = foodHappy(m), f = foodFans(); return `<div class="row"><span><b>${h} in 100</b> fans like your menu</span><b class="${f < 0 ? 'bad' : ''}" style="${f < 0 ? 'color:var(--bad)' : ''}">${f ? (f > 0 ? '+' : '−') + Math.abs(f) + ' fans a week' : ''}</b></div><div class="moodbar"><i style="width:${h}%;background:${h >= 65 ? 'var(--good)' : h >= 45 ? 'var(--gold)' : 'var(--bad)'}"></i></div>`; };
+  // The trainer and what he does today, on the gym's card.
+  const bossPart = () => { const T = gymBoss(), D = PB.STAFF.trainer; return `<div class="gate"><div class="eyebrow">Run by</div>` + (T ? `<div class="row"><b>${esc(T.n)}</b><span class="muted">Athletic trainer · level ${T.lv}</span></div>${D.fx(T.lv).map(f => `<div class="row"><span>${f.l}</span><b>${f.v}</b></div>`).join('')}`
+    : `<div class="row"><span>No athletic trainer yet</span><button class="btn small go" data-tab="hq">Hire one</button></div>`) + '</div>'; };
   // Who came: the open days every week, and each tournament he hosted.
   const gatePart = () => { const G = ((S.cx && S.cx.gate) || []).slice().reverse(), n = v => v.toLocaleString('en-US'), L = (S.cx && S.cx.crowd) || 0;
     return `<div class="gate"><div class="eyebrow">Attendance</div><div class="row"><span>This week</span><b>about ${n(crowd())}</b></div>${L ? `<div class="row"><span>Last week</span><b>${n(L)}</b></div>` : ''}
@@ -1611,8 +1618,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       return `<div class="card cxcard"><div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[Math.min(3, l) - 1] : 'Empty lot'}</h3></div>${mark(l)}</div>
         <div class="${l ? '' : 'muted'}">${l ? (k === 'field' && turfOn() ? `+${cxFans()} fans a week` : b.fx(l)) : b.what}</div>
         ${j >= 0 ? `<div class="cxnext busy"><div style="flex:1"><small>Building</small><b>${cxName(k, l + 1)}</b><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div></div>`
-        : `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(cxMin(k, l))}</small><b>${cxName(k, l + 1)}</b><span>${b.fx(l + 1)}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button></div>`}
-        ${k === 'field' && l ? turfPart() : ''}${k === 'stands' ? gatePart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
+        : `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(cxMin(k, l))}</small><b>${cxName(k, l + 1)}</b><span>${b.fx(l + 1)}${k === 'gym' && gymAdds(l + 1) ? '<br>Adds ' + gymAdds(l + 1) : ''}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button></div>`}
+        ${k === 'field' && l ? turfPart() : ''}${k === 'gym' && l ? bossPart() : ''}${k === 'stands' ? gatePart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
     const lock = r => `<div class="lockbox"><b>🔒 ${r.t}</b><span>${r.why}</span></div>`;
     const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? caseBelow()
       : v === 'gym' ? card('gym')
