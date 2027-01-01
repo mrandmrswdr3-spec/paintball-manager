@@ -5,7 +5,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
 (async()=>{
  let w=mk(),d=w.document;const S=()=>JSON.parse(w.localStorage.getItem(KEY));const click=x=>{const b=d.querySelector(x);if(!b)throw new Error('missing '+x);b.click()};
  const toast=()=>{const t=d.querySelector('#toast');return t.hidden?'(none)':t.textContent.replace(/\s+/g,' ').trim()};
- await sleep(30);d.defaultView.__team='T';click('[data-act=start]');click('[data-act=ob-plan][data-k=flank]');click('[data-act=match-close]');click('[data-act=ob-next]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');click('#me');
+ await sleep(30);d.defaultView.__team='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');click('#me');
  console.log('after the practice win: earned',Object.keys(S().ach||{}).length,'| toast',toast(),'| Account card',[...d.querySelectorAll('#view .card')].find(c=>/Achievements/.test(c.textContent)).querySelector('h2').textContent);
  const c0=S().cash;let n=0;
  for(let k=0;k<5;k++){click('[data-tab=hq]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');click('[data-tab=events]');if(d.querySelector('[data-act=enter]'))click('[data-act=enter]');let g=0;while(d.querySelector('[data-act=sim]')&&g++<6){click('[data-act=sim]');click('[data-act=match-close]');if(n===0&&toast()!=='(none)'){console.log('first pop-up:',toast());n=1}}click('[data-tab=hq]');}

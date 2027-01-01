@@ -8,7 +8,7 @@ function boot(agreed){const errs=[];const dom=new JSDOM(html,{virtualConsole:new
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent};}
 const tips=g=>{for(let i=0;i<8;i++)['[data-act=tip-ok]','[data-act=toast-ok]','[data-act=tour-skip]','[data-act=news-ok]','[data-act=pop-ok]'].forEach(s=>{if(g.has(s))g.click(s)})};
 
-// 1. The first screen on a new device: a Play button, the policy one tap away, and nothing counted.
+// 1. A new device: the policy is one tap away, and nothing is counted. (starttest.js covers the question after match 4.)
 let g=boot(null);
 let a=g.d.querySelector('#view a[href="privacy.html"]');
 ok(a&&g.has('[data-act=start]')&&/Show a parent/.test(g.text()),'the first screen links to the privacy policy');

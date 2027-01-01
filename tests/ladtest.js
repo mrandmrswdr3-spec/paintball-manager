@@ -41,7 +41,7 @@ ok(!g.errs.length,'no page errors '+g.errs.join('|'));
   const w=dom.window,d=w.document;
   ok(!!d.querySelector('[data-act=start]')&&!d.querySelector('#team-name')&&!d.querySelector('#acct-name'),'a new device sees one Play button: no form, no sign-in, no questions');
   d.defaultView.__team='Kings';d.querySelector('[data-act=start]').click();
-  ok(/First, play a match/.test(d.querySelector('#view').textContent)&&JSON.parse(w.localStorage.getItem('paintball-manager-ok')).track===false,'one tap and he is at his first match, with play-time counting off');
+  ok(/Match 1/.test(d.querySelector('#view').textContent)&&JSON.parse(w.localStorage.getItem('paintball-manager-ok')).track===false,'one tap and he is at his first match, with play-time counting off');
   const s=JSON.parse(w.localStorage.getItem(K));
   ok(s.ok&&s.ok.v===2&&s.ok.track===false&&/^\d{4}-/.test(s.ok.t),'the choice and its time are written into the team save');
   ok(!errs.length,'no page errors '+errs.join('|'));

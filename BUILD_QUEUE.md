@@ -1426,11 +1426,15 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Next: the bomb. Horn Run (`X.horn`) already has a box that is carried, set and shut off; it needs the same syncing as the flags.
 - Tests: `ONLY=games node pvptest.js`, one of them with `G=ctf7`.
 
-## Play first, sign in later (1/1, his call: "you click the app and man, you start playing the game")
-- First open is one Play button and "I already have a team". Play goes to the first match, and tapping a plan plays it: two taps, nothing sent anywhere.
-- `stepCard1` in game.js, one box over HQ at a time: name the team at 2 wins (`NAME_AT`; asked at once if signed in, because others see it), save it with Google or a username at 4 (`SAVE_AT`). Later waits 2 wins, or 5. Until named the team is Paint Crew with `S.unnamed`.
-- Only Play online needs a sign-in; its HQ button shows a padlock until then.
-- The privacy page is a link on the first screen. Play-time counting now starts OFF for everyone new; the switch is on the Account screen. Nobody is asked, so expect few to turn it on.
-- The grown-up check is once per team (`S.live` in the save), not per device. Signed out by the server: Google goes straight back to the same account.
-- Tests name their team with `window.__team`. starttest.js, pictures start1.py.
-- Open: after the first match there are still three lesson cards, a free player to pick and a four-step tour. Could be cut next.
+## Play first, sign in later (1/1)
+- His words: "you click the app and man, you start playing the game"; then "sim first, 1, 2, then prompt them into a 3v3 first person shooter... mini games to increase stats between matches... minimal on the reading, just the fun parts"; and his order: match 1 with nothing to pick, color, match 2, name, match 3, match 4, sign in.
+- The steps (`S.ob`, `S.obn` in game.js): match 1 watched, Snap shots (Accuracy), color, match 2 watched, Rhythm run (Stamina), name, match 3 in 3D, match 4 in 3D, save. `obDone` adds a free fourth player and opens HQ with no tour. Skip on a reload or after a loss still leads to the old pick and tour.
+- Match 1 starts by itself only on a device that never had the game (`fresh`, no consent record) and nobody is signed in or signing in. Anyone else without a team sees `viewSetup`: Play, or I already have a team.
+- Matches 1 and 2 are practice. 3 and 4 are real wins 1 and 2, so Training and the Gear room open right after; one more win opens tournaments. Single matches on Events now go straight to 3D, with Watch it instead.
+- Easy on purpose: `EASY` in arena.js (`MATCH.easy` 0, 1, 2), only for the first three real matches. novice.py, a clumsy beginner: 57% of ordinary Backyard matches before; about 85 to 90% on each of the three now.
+- No play to pick in the first four. Plans are met on Events.
+- Counting (option A, suggested to him, his answer still needed): asked on the save screen after match 4, two equal buttons, off until a yes. Privacy link under match 1 and on the save screen.
+- A browser that cannot save: told right after match 1 (`nokeep`), and matches 3 and 4 are watched, because the 3D page is handed the match through storage.
+- Signing in with a trial team when the account already has one: the team with more matches stays, the other is kept as a backup (`mergeCloud`).
+- Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
+- Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).

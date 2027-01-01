@@ -4,9 +4,9 @@ const KEY='paintball-manager-v1';const errs=[];const sleep=ms=>new Promise(r=>se
 function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.localStorage.setItem('paintball-manager-classic','1');w.matchMedia=()=>({matches:true});w.Element.prototype.scrollIntoView=function(){};if(local)w.localStorage.setItem(KEY,local);w.addEventListener('error',e=>errs.push(e.message))}});return dom.window}
 (async()=>{
  const w=mk(),d=w.document;const click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};const S=()=>JSON.parse(w.localStorage.getItem(KEY));const V=()=>d.querySelector('#view').textContent;
- await sleep(30);d.defaultView.__team='T';click('[data-act=start]');click('[data-act=ob-plan][data-k=flank]');click('[data-act=match-close]');
+ await sleep(30);d.defaultView.__team='T';click('[data-act=start]');
  console.log('intro step 3:',d.querySelector('.title').textContent,'| mentions mood:',/mood/i.test(V()));
- click('[data-act=ob-next]');console.log('pick screen mentions wants:',/plays for|Time off|Winning/.test(V()));click('[data-act=ob-pick]');click('[data-act=tour-skip]');
+ click('[data-act=ob-skip]');console.log('pick screen mentions wants:',/plays for|Time off|Winning/.test(V()));click('[data-act=ob-pick]');click('[data-act=tour-skip]');
  console.log('HQ shows Mood bar:',/Mood/.test(V()),'| Health bar:',/Health/.test(V()));
  click('.namebtn');console.log('player page mood section:',/Why his mood|plays for/.test(V()),'| health section:',/Health/.test(V()));
  // play three weeks with no manager: moods must stay 60
