@@ -226,7 +226,7 @@
   // Best run in each mini-game, 100 points a level, so a coach's bonus or a better squad does not change it.
   const scoreRow = () => { const b = S.best || {}; return { g_tg: b.tg || null, g_call: b.call || null, g_beat: b.beat || null }; };
   const BOARD_MIN = 10;      // matches before a win % is ranked, so 1 win and no losses is not first in the world
-  const board = { scores: '', open: false, state: '', rows: [], cpu: true };
+  const board = { scores: '', state: '', rows: [], cpu: true };
   try { board.cpu = localStorage.getItem('paintball-manager-cpu') !== '0'; } catch (e) { /* on */ }
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
   const CPU = ['Zip Tie Crew', 'Pod Rippers', 'Mud Hornets', 'Chrono Kids', 'Splat Pack', 'Squeegee Sharks', 'Gravel Gators', 'Tarp City', 'Neon Possums', 'Lane Wreckers', 'Hopper Heads', 'Barrel Sock Bandits',
@@ -247,29 +247,28 @@
     const u = A.user();
     if (!u) return '<div class="muted">Sign in to see how your team ranks against other players.</div><button class="btn small go" data-tab="acct" style="align-self:flex-start">Sign in</button>';
     if (!board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
-    const by = ui.boardBy || 'titles', gk = ui.boardGame || 'tg', isMe = r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot;
-    const n = r => (r.wins || 0) + (r.losses || 0), pc = r => n(r) ? r.wins / n(r) : 0, ranked = r => by !== 'win' || n(r) >= BOARD_MIN;
-    const sc = r => isMe(r) ? (S.best || {})[gk] || 0 : r['g_' + gk] || 0;      // your own score comes from your team, so a new best shows at once
-    const order = { titles: (a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating,
-      win: (a, b) => ranked(b) - ranked(a) || (ranked(a) ? pc(b) - pc(a) || b.wins - a.wins : n(b) - n(a)),
-      str: (a, b) => b.rating - a.rating || pc(b) - pc(a), game: (a, b) => sc(b) - sc(a) }[by];
-    const all = (by === 'game' ? board.rows.filter(sc) : board.rows.concat(board.cpu ? CPU : [])).sort(order);
-    const mineI = all.findIndex(isMe), mine = all[mineI];
-    const pick = (act, cur, list) => `<div class="seg lbseg" style="grid-template-columns:repeat(${list.length},1fr)">${list.map(([v, l]) => `<button data-act="${act}" data-k="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
-    const tabs = pick('board-by', by, [['titles', 'Titles'], ['win', 'Win %'], ['str', 'Strength'], ['game', 'Games']]) + (by === 'game' ? pick('board-game', gk, ['tg', 'call', 'beat'].map(k => [k, PRAC[k].b])) : '');
-    const place = by === 'game' && !mine ? 'No score yet' : mine && !ranked(mine) ? `Play ${BOARD_MIN} matches to be ranked` : mine ? 'You are ' + (mineI + 1) + ' of ' + all.filter(ranked).length : 'Top five';
-    const head = `<div class="row"><b>${place}</b>${by === 'game' ? '' : `<button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button>`}</div>`;
-    const right = r => by === 'win' ? (ranked(r) ? [Math.round(pc(r) * 100) + '%', r.wins + '–' + r.losses] : [r.wins + '–' + r.losses, n(r) + ' of ' + BOARD_MIN + ' matches'])
-      : by === 'str' ? [r.rating, r.wins + '–' + r.losses] : by === 'game' ? [sc(r), 'Level ' + (Math.floor(sc(r) / 100) + 1)] : [r.wins + '–' + r.losses, 'Rating ' + r.rating];
-    const row = (r, i) => { const v = right(r); return `<div class="lbrow${isMe(r) ? ' me' : ''}"><span class="lbrank">${ranked(r) ? i + 1 : '–'}</span><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><span class="lbname"><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''}${by !== 'titles' ? '' : `<br><span class="muted">${r.tier > 0 && PB.TIERS[r.tier - 1] ? esc(PB.TIERS[r.tier - 1].name) + ' champs' : 'No titles yet'} · ${r.titles} title${r.titles === 1 ? '' : 's'}</span>`}</span><span class="lbrec"><b>${v[0]}</b><br><span class="muted">${v[1]}</span></span></div>`; };
-    const body = board.state === 'loading' ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
-      : all.map((r, i) => !board.open && i >= 5 && i !== mineI ? '' : row(r, i)).join('');
-    const why = { titles: 'Ranked by biggest title won, then titles, then wins.', win: `Share of matches won. ${BOARD_MIN} matches to be ranked.`, str: 'Ranked by team rating.', game: '100 points a level. Best run counts.' }[by] + (by === 'game' ? '' : ' Teams marked CPU are computer teams.');
-    const note = board.state !== 'ok' ? '' : by === 'game' ? (board.scores === 'off' ? "Other players' scores are not switched on yet." : board.scores === 'err' ? "Could not load other players' scores." : !all.length ? 'Nobody has a score yet.' : '') : !board.cpu && !board.rows.length ? 'No other players yet.' : '';
-    return `<div id="boardcard">${tabs}${head}${board.open ? `<div class="muted">${why}</div>` : ''}${note ? `<div class="muted">${note}</div>` : ''}${body}${all.length > 5 ? `<button class="btn small ghost" data-act="board-toggle" style="align-self:flex-start">${board.open ? 'Top 5' : 'See all ' + all.length}</button>` : ''}</div>`;
+    // Every score on one page (12/31): a team a row, a score a column, the best in each column in gold. A tap on a heading sorts by it.
+    const isMe = r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot, n = r => (r.wins || 0) + (r.losses || 0), pc = r => n(r) ? r.wins / n(r) : 0, ranked = r => n(r) >= BOARD_MIN;
+    const game = k => r => isMe(r) ? (S.best || {})[k] || 0 : r['g_' + k] || 0;      // your own score comes from your team, so a new best shows at once
+    const title = (a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating;
+    const COLS = [['titles', 'Titles', r => r.titles || 0, title, 'Biggest title won first.'],
+      ['win', 'Win %', r => ranked(r) ? Math.round(pc(r) * 100) : 0, (a, b) => ranked(b) - ranked(a) || pc(b) - pc(a) || b.wins - a.wins, `${BOARD_MIN} matches to be ranked.`],
+      ['str', 'Rating', r => r.rating || 0, (a, b) => b.rating - a.rating, 'Team rating.']]
+      .concat(['tg', 'call', 'beat'].map(k => [k, PRAC[k].b, game(k), (a, b) => game(k)(b) - game(k)(a), 'Best run. 100 points a level.']));
+    const by = COLS.find(c => c[0] === ui.boardBy) || COLS[0], all = board.rows.concat(board.cpu ? CPU : []).sort((a, b) => by[3](a, b) || title(a, b));
+    const top = {}; COLS.forEach(c => { top[c[0]] = Math.max(0, ...all.map(c[2])); });
+    const mine = all.findIndex(isMe);
+    const cell = (c, r) => { const v = c[2](r), t = v ? v + (c[0] === 'win' ? '%' : '') : c[0] === 'win' && n(r) ? 'New' : '–'; return `<span class="lbc${c === by ? ' by' : ''}${v && v === top[c[0]] ? ' top' : ''}${v ? '' : ' no'}">${t}</span>`; };
+    const row = (r, i) => `<div class="lbrow${isMe(r) ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbname"><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><b>${esc(r.name)}</b>${r.cpu ? '<span class="tag line">CPU</span>' : ''}<small>${r.wins}–${r.losses}</small></span>${COLS.map(c => cell(c, r)).join('')}</div>`;
+    const head = `<div class="row"><b>${mine < 0 ? 'World' : 'You are ' + (mine + 1) + ' of ' + all.length}</b><button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button></div>`;
+    const body = board.state === 'loading' && !board.rows.length ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
+      : `<div class="lbtable" tabindex="0" role="region" aria-label="World rankings"><div class="lbrow lbhead"><span class="lbrank"></span><span class="lbname">Team</span>${COLS.map(c => `<button data-act="board-by" data-k="${c[0]}" aria-pressed="${c === by}">${c[1]}</button>`).join('')}</div>${all.map(row).join('')}</div>`;
+    const note = board.state !== 'ok' ? '' : by[4] + (board.scores === 'off' ? " Other players' mini-game scores are not switched on yet." : board.scores === 'err' ? " Could not load other players' mini-game scores." : '');
+    return `<div id="boardcard">${head}${body}${note ? `<div class="muted">${note}</div>` : ''}</div>`;
   }
   // League and world in one card, one tap apart.
   function rankCard() {
+    if (!ui.rankTab) { try { ui.rankTab = localStorage.getItem('paintball-manager-rank') || 'league'; } catch (e) { ui.rankTab = 'league'; } }   // it opens on the one he last looked at
     const world = !!(window.PBAuth && window.PBAuth.enabled), k = world && ui.rankTab === 'world' ? 'world' : 'league';
     const league = lg() ? `<div id="lgtable"><div class="eyebrow">Season standings</div>${lgStandings()}</div>` : `<div class="muted">🔒 The league opens when you win the ${esc(PB.TIERS[0].name)}.</div>`;
     return `<div class="card" id="rankcard">${world ? `<div class="seg" style="grid-template-columns:1fr 1fr">${[['league', 'League'], ['world', 'World']].map(([v, l]) => `<button data-act="rank" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>` : ''}${k === 'world' ? boardCard() : league}</div>`;
@@ -517,6 +516,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 143, t: 'One leaderboard', d: 'World rankings on HQ show every score for every team on one page: titles, win %, rating and all three mini-games. Gold is the best in the world. Tap a heading to sort by it.' },
     { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
     { v: 141, t: 'More ways to be number one', d: 'World rankings on HQ now rank teams by titles, win %, strength and your best score in each mini-game.' },
     { v: 92, t: 'Players have ages', d: 'A season is a year. Players learn fast through 27, fade a little each year from 31, and retire at 40. Everyone on your team now is 18 to 23. Free agents run from 18 to 34, and older ones cost less. The age is on every player card.' },
@@ -3892,9 +3892,8 @@
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out' && act !== 'staff-go') ui.armed = '';
     switch (act) {
       case 'board-cpu': board.cpu = !board.cpu; try { localStorage.setItem('paintball-manager-cpu', board.cpu ? '1' : '0'); } catch (e) { /* only for now */ } render(); return;
-      case 'rank': ui.rankTab = d.k; render(); return;
+      case 'rank': ui.rankTab = d.k; try { localStorage.setItem('paintball-manager-rank', d.k); } catch (e) { /* only for now */ } render(); return;
       case 'board-by': ui.boardBy = d.k; render(); return;
-      case 'board-game': ui.boardGame = d.k; render(); return;
       case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
       case 'cup-ok': S.newCup = null; break;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
@@ -3904,7 +3903,6 @@
       case 'day-mini': dayGo('train', d.go); return;
       case 'ach-open': ui.achOpen = true; go('acct'); return;
       case 'upd-go': save(); location.reload(); return;
-      case 'board-toggle': board.open = !board.open; if (board.open) boardLoad(); else render(); return;
       case 'acct-in': acctDo('in'); return;
       case 'acct-up': acctDo('up'); return;
       case 'acct-google': if (window.PBAuth.googleStart() === 'window') { acct.err = ''; acct.msg = 'Finish signing in with Google in the window that opened, then come back here. This screen signs in by itself.'; window.PBAuth.pollHandoff(() => location.reload()); render(); } return;

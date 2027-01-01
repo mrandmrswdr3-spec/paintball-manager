@@ -26,12 +26,13 @@ async function boot(cols,save){const log=[],errs=[];
   g=await boot(true,JSON.stringify(s));
   g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(200);
   ok(g.names()[0]==='Steady','titles: the biggest title is first, as before');
+  ok(g.d.querySelectorAll('.lbhead button').length===6&&/310/.test(g.card())&&/520/.test(g.card())&&/900/.test(g.card())&&/75%/.test(g.card()),'every score of every team is on the page with no tap');
   g.click('[data-act=board-by][data-k=win]');
   ok(g.names().slice(0,3).join()==='Sharp,Steady,Strong','win %: 9 of 10 beats 30 of 40, and a 1-0 team is not first ('+g.names()+')');
-  ok(/90%/.test(g.card())&&/Play 10 matches to be ranked/.test(g.card()),'win % is shown, and a new team is told what it needs');
-  g.click('[data-act=board-by][data-k=str]');ok(g.names()[0]==='Strong'&&/^1Strong/.test(g.d.querySelector('.lbrow').textContent.trim()),'strength: the highest rating is first');
-  g.click('[data-act=board-by][data-k=game]');ok(g.names().join()==='Strong,Mine,Steady'&&/You are 2 of 3/.test(g.card())&&/463/.test(g.card())&&/Level 5/.test(g.card()),'mini-games: Shots ranks the best runs and yours among them');
-  g.click('[data-act=board-game][data-k=beat]');ok(g.names().join()==='Steady'&&/No score yet/.test(g.card()),'each mini-game has its own list');
+  ok(/90%/.test(g.card())&&/10 matches to be ranked/.test(g.card())&&/New/.test(g.card()),'win % is shown, and a new team is told what it needs');
+  g.click('[data-act=board-by][data-k=str]');ok(g.names()[0]==='Strong'&&/^1Strong/.test(g.d.querySelector('.lbrow:not(.lbhead)').textContent.trim()),'strength: the highest rating is first');
+  g.click('[data-act=board-by][data-k=tg]');ok(g.names().slice(0,3).join()==='Strong,Mine,Steady'&&/You are 2 of 5/.test(g.card())&&/463/.test(g.card()),'mini-games: Shots ranks the best runs and yours among them');
+  g.click('[data-act=board-by][data-k=beat]');ok(g.names()[0]==='Steady','a tap on a heading sorts by it');
   // play a run
   let end=null;g.w.PBPractice.play=(k,h,o,done)=>{end=done;return {stop(){}}};
   let p=g.log.filter(x=>x[0]==='PATCH');
@@ -46,7 +47,7 @@ async function boot(cols,save){const log=[],errs=[];
   // a server without the columns
   g=await boot(false,JSON.stringify(s));g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(200);
   ok(g.names().length===5,'without the score columns the rest of the leaderboard still works');
-  g.click('[data-act=board-by][data-k=game]');ok(g.names().join()==='Mine'&&/not switched on yet/.test(g.card()),'and mini-games shows your own best and says why');
+  g.click('[data-act=board-by][data-k=tg]');ok(g.names()[0]==='Mine'&&/not switched on yet/.test(g.card()),'and mini-games shows your own best and says why');
   ok(g.log.some(x=>x[0]==='POST')&&!g.log.some(x=>x[0]==='POST'&&'g_tg' in x[1]),'the team line never carries the new columns, so it cannot be refused over them');
   ok(!g.errs.length,'no page errors');process.exit(0);
 })().catch(e=>{console.error(e.message);process.exit(1)});
