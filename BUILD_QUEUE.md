@@ -1235,3 +1235,53 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 44 in 100 (36 before). Fuse a little shorter, shut-off a quarter longer, target nearer the middle.
 - Tests: `tests/bigmaptest.js`.
 - Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
+
+## 12/31: a tab and a lab for every piece of gear (released in 146)
+- His ask: research per piece of gear, not one for the team; "Team gear" goes away and each piece gets a tab next to Markers. The Gear room is now Markers, Uniform, Shoes, Masks, Paint (`ui.baySeg` is '', kit, shoe, mask, paint).
+- `S.gear.proj` became `S.gear.projs[piece] = { f, w }`; `S.labDone` is now a list. A running project carries over when an old save loads. The shoe still does one project at a time (sole, spikes or support). The marker partner's research sits under the parts on the Markers tab.
+- The books category "Team gear" is renamed "Uniform, shoes, masks" and old saves are converted.
+- STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
+- Tests: labtest.js; pictures: gear5.py.
+
+## Livelier computer players in 3D (12/31 evening, released in 147)
+- His ask: CPU players are a little easy and very predictable. More movement, more communication, slightly harder in 3D, same strength in Sim. His own winning move: lane the edge runners at the break, charge the empty side, shoot down the lanes.
+- Why they were predictable: each plan sent everyone to the same bunkers, so a map had exactly three openings. They then mostly stayed put, and kept ducking even with him standing beside them.
+- Now (`PB.MIX` in engine.js, `MIX` by level in arena.js, only when `X.rt.mix` is set; off in PvP): about half break to another bunker (two in three edge runners), runners may dive out of a lane, settled players change bunkers one at a time, no steady snap-shot beat, someone fills a side left empty, one you get beside turns and shoots or runs, a shout makes the rest quicker onto you, and they are surer of you past the 50 (`DEEP`). Aim at you is up 25% at every level (`SHARP`).
+- Callouts reuse the one tag: GOT ONE, X IS OUT, X: COVER ME, MOVING LEFT, THEY SEE YOU, THEY SEE YOU COMING. At most one every three seconds, runners first.
+- Measured with scripted players: `tests/pictures/hard3d.py` (styles 0, 1, 2). Sim: 3,000 same-dice points identical (`node livelytest.js <old engine.js>`).
+- On 145's big maps, 5 v 5, 90 points a level: the scripted player wins 45% (was 51%) with lane-and-charge and 35% (was 42%) peeking. At 3 v 3 and the old small 5 v 5, his charge move at State won 85% of the time it got going (was 90%), and he was tagged doing it 34% (was 19%). On the big maps the charge almost never got going in the test, so it is not measured there.
+- Full `runall.sh` (65) and `opentest` pass. Not played by a person. If they feel jumpy on big maps, raise `move` in `MIX` (arena.js).
+
+## The complex: no top level, attendance, food opinions (released 12/31 night, in 148)
+- His words: "Nothing ever needs to max out. Attendance needs to be known for home events. We need to know how to sell and price food. What is good and bad? fan sentiment to the menu. If i train the chef and no additional people buy at the same price what does it get you?"
+  - Buildings have no top level. Past 3: +35% cost and an hour more each (a day at most). Field +10 fans, seating +1,000 seats, food +1 dish (10 in all) and 5% faster lines, gym +1 energy, shop +15%. Helpers: lvNum, cxCost, cxMin, cxName, PB.hostSeats. Builders go to 5, one for each building. The 3D stands add rows up to level 9; the other buildings look the same past 3.
+  - Attendance: on the Seats card, this week, last week and the last five hosted events (S.cx.gate, written from now on).
+  - Fan opinion: price against foodWorth gives Bargain, Good deal, Fair, Pricey, Rip-off. Fair holds the best money for all ten dishes at chef 0 to 30 (checked). Under 0.85 brings fans, over 1.35 loses them.
+  - Chef: he was right. Each level was worth less than the last and soon changed nothing on the page, while the cost grew 80% a level. Now each level makes food worth 6% more to fans, for ever, cost grows 40% a level, and the page says what the next level gets him.
+  - Hosted events: the stands earn by his own menu and prices, not a flat number.
+  - Still has a top: merchandise (Team shop is the last of four).
+
+## Top players, the fixed world and the Recruit tab (12/31, released in 149)
+- His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
+- `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
+- Your four league rivals are always your division's four. They no longer get stronger each season (they used to gain up to 6). Tournament fields still do: world teams of that strength come as themselves, and local sides (`LOCALS`) fill the rest.
+- A season under way keeps its table, but its four rivals are swapped for the real four (`migrate`).
+- Stats: `S.world.st[wid]` = [matches, wins, points, tags, outs], on top of the past in `PB.WORLD`. Read them with `worldCar(p)`. Other divisions' league matches run in the real match sim each league week (`worldWeek`), so the save grows by about 3 KB.
+- Fame: `PB.fame(career, division, followers)`: tags + 2 a win + 20 a title, times the division, plus followers. Numbers in `PB.FAME`.
+- The Recruit tab on Team (`viewRecruit`, `ui.recTab`): Free agents and Top players (`viewTop`). HQ rankings card links to Top players. Free agents are no longer under the lineup. Ranked inside a spot only.
+- **For contracts:** `PB.worldPlayer(wid)` is the player. The padlock line in `viewTop` (`end`) is where an offer button goes. Nothing yet handles a signed player leaving his computer team: `PB.worldTeam` always fields the full seven.
+- The World rankings CPU list now uses these 24 teams and their real ratings.
+- Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
+
+### Living rivals, recruiting and contracts: his decisions (12/31 evening, NOT built)
+These replace "computer teams never change" above. The 24 team names stay; what is inside them moves.
+- **Growth:** computer players get better by playing. Each team has gear, staff and a complex. Winning brings better players and money, but no huge imbalance: most teams must never be broke and awful.
+- **Balance:** every team gets a shared base amount each season, with a bonus for winning. The worst teams get first pick of the new young players. No wage limit.
+- **Aging:** computer players age, fade and retire by the same rules as yours (`PB.AGE`). A rookie takes the place.
+- **Divisions:** each season one computer team goes up and one goes down. Four computer teams to a division, always.
+- **Scouting:** a simple team card with stars for gear, staff and complex. A better scout shows more.
+- **Recruiting (built, this branch):** a tab inside Team, holding Top players, free agents and later contract offers. Free agents move there from the Players page.
+- **Signing a player under contract elsewhere:** pay his team a buyout, and he must agree (pay, winning, his spot).
+- **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
+- **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
+- Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.

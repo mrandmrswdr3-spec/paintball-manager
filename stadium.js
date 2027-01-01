@@ -3,7 +3,7 @@
    Complex page shows the same model. Everything is plain shapes and words drawn here: no real brands, nothing downloaded.
 
    o: { W, L          the field in metres (long way is z; your end is +z)
-        lv            { field, stands, conc, gym, shop }: 0 to 3 each
+        lv            { field, stands, conc, gym, shop }: 0 and up. Buildings look the same past 3; the stands add rows up to 9
         jobs          { stands: true, ... }: being built right now
         color, name   team colour and name
         fans          how many fans (fills the seats and the car park)
@@ -45,14 +45,14 @@ export function buildComplex(THREE, K, o) {
   const shop = (q, w, d, h, wall, band, sign, glass) => { bx(q, w, h, d, wall, 0, h / 2, 0); bx(q, w + 0.3, 0.35, d + 0.3, band, 0, h + 0.17, 0); bx(q, w * 0.86, h * (glass || 0.45), 0.08, mat(0x2b3a44), 0, h * 0.36, d / 2 + 0.03); bx(q, 1.1, 2.0, 0.1, dark, 0, 1.0, d / 2 + 0.06);
     if (sign) bx(q, Math.min(w * 0.8, 6), Math.min(1.1, h * 0.24), 0.12, signMat(sign, '#f4efe2', ink), 0, h * 0.82, d / 2 + 0.08); };
 
-  const sLv = lv.stands | 0, fill = sLv ? Math.max(0.06, Math.min(0.92, fans / [1, 150, 900, 3500][sLv])) : 0, E = W / 2 + 3.4, N = L / 2 + 3.8;
+  const sLv = lv.stands | 0, more = Math.max(0, Math.min(6, sLv - 3)), fill = sLv ? Math.max(0.06, Math.min(0.92, fans / (sLv > 3 ? 3500 + 1200 * (sLv - 3) : [1, 150, 900, 3500][sLv]))) : 0, E = W / 2 + 3.4, N = L / 2 + 3.8;
   // ---- seating ----
-  if (jobs.stands) scaffold(E + 4, 0, 6, 12, 4 + sLv * 2);
+  if (jobs.stands) scaffold(E + 4, 0, 6, 12, 4 + Math.min(3, sLv) * 2);
   if (sLv === 1) stand(at(E, 0), 14, 5, fill, false);
   if (sLv === 2) { stand(at(E, 0), L - 6, 9, fill, true); stand(at(-E, 0, Math.PI), L - 10, 6, fill * 0.8, false); }
-  if (sLv >= 3) { stand(at(E, 0), L - 2, 14, fill, true); stand(at(-E, 0, Math.PI), L - 2, 14, fill, true); stand(at(0, -N, Math.PI / 2), W - 2, 10, fill * 0.9, false); stand(at(0, N, -Math.PI / 2), W - 2, 7, fill * 0.7, false);
+  if (sLv >= 3) { stand(at(E, 0), L - 2, 14 + more, fill, true); stand(at(-E, 0, Math.PI), L - 2, 14 + more, fill, true); stand(at(0, -N, Math.PI / 2), W - 2, 10, fill * 0.9, false); stand(at(0, N, -Math.PI / 2), W - 2, 7, fill * 0.7, false);
     [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(c => tower(c[0] * (W / 2 + 5.5), c[1] * (L / 2 + 5.5)));
-    for (let i = 0; i < 8; i++) { const sx = i % 2 ? 1 : -1, z = -L / 2 + 3 + Math.floor(i / 2) * (L - 6) / 3, q = at(sx * (E + 14 * 0.85 + 1.4), z); cy(q, 0.07, 9.5, steel, 0, 4.75, 0, null, 6); bx(q, 0.05, 0.9, 1.5, i % 4 < 2 ? you : cream, 0, 8.9, 0.8); } }
+    for (let i = 0; i < 8; i++) { const sx = i % 2 ? 1 : -1, z = -L / 2 + 3 + Math.floor(i / 2) * (L - 6) / 3, q = at(sx * (E + (14 + more) * 0.85 + 1.4), z); const up = more * 0.42; cy(q, 0.07, 9.5 + up, steel, 0, 4.75 + up / 2, 0, null, 6); bx(q, 0.05, 0.9, 1.5, i % 4 < 2 ? you : cream, 0, 8.9 + up, 0.8); } }
   if (sLv === 2) [[1, -1], [-1, -1]].forEach(c => tower(c[0] * (W / 2 + 5.5), c[1] * (L / 2 + 5.5)));
   // ---- the scoreboard at the far end ----
   if (sLv >= 2 || (lv.field | 0) >= 3) { const big = sLv >= 3, bw = big ? 11 : 7, bh = big ? 5.5 : 3.5, z = -(N + (big ? 10 * 0.85 + 2.5 : 3)), q = at(0, z), y0 = big ? 9.5 : 4.5;
@@ -69,19 +69,19 @@ export function buildComplex(THREE, K, o) {
   if (jobs.field) scaffold(-(W / 2 + 6), L / 2 - 6, 4, 4, 4);
   // ---- food, at the corner on your right ----
   const cLv = lv.conc | 0, cx = W / 2 + 11, cz = L / 2 + 9;
-  if (jobs.conc) scaffold(cx + 5, cz, 5, 4, 3 + cLv);
+  if (jobs.conc) scaffold(cx + 5, cz, 5, 4, 3 + Math.min(3, cLv));
   if (cLv === 1) { const q = at(cx, cz, Math.PI); bx(q, 2.2, 0.9, 0.9, cream, 0, 0.45, 0); [-1, 1].forEach(a => [-1, 1].forEach(b => bx(q, 0.08, 2.2, 0.08, steel, a * 1.4, 1.1, b * 1.2))); prism(q, 3.2, 1.0, 2.8, 0xc8102e, 0, 2.2, 0); }
   if (cLv >= 2) for (let i = 0; i < (cLv >= 3 ? 3 : 1); i++) { const q = at(cx + i * 7.5, cz, Math.PI); shop(q, 6, 3.4, 3.4, cream, mat([0xc8102e, 0x2f6fb0, 0xd1a521][i]), ['FOOD', 'GRILL', 'DRINKS'][i], 0.3); bx(q, 6.4, 0.12, 1.5, mat([0xc8102e, 0x2f6fb0, 0xd1a521][i]), 0, 2.75, 2.3).rotation.x = 0.22; }
   if (cLv >= 3) for (let i = 0; i < 5; i++) { const q = at(cx - 1 + i * 4, cz - 6); cy(q, 0.75, 0.08, cream, 0, 0.78, 0, null, 12); cy(q, 0.06, 2.3, steel, 0, 1.15, 0, null, 6); part(q, new THREE.ConeGeometry(1.5, 0.6, 10), mat([0xc8102e, 0xe8e2d0][i % 2]), 0, 2.5, 0); }
   // ---- the pro shop, at the corner on your left ----
   const pLv = lv.shop | 0, px = -(W / 2 + 11), pz = L / 2 + 9;
-  if (jobs.shop) scaffold(px - 6, pz, 5, 4, 3 + pLv * 1.5);
+  if (jobs.shop) scaffold(px - 6, pz, 5, 4, 3 + Math.min(3, pLv) * 1.5);
   if (pLv === 1) shop(at(px, pz, Math.PI), 3.4, 3, 2.9, cream, you, 'MERCH', 0.35);
   if (pLv === 2) shop(at(px, pz, Math.PI), 9, 6, 4.3, cream, you, 'PRO SHOP', 0.5);
   if (pLv >= 3) { const q = at(px - 2, pz + 1, Math.PI); shop(q, 14, 8, 7, cream, you, name, 0.62); bx(q, 14.1, 0.5, 8.1, you, 0, 3.6, 0); [-1, 1].forEach(a => { cy(q, 0.07, 10, steel, a * 6.4, 5, 4.6, null, 6); bx(q, 1.5, 0.9, 0.05, you, a * 6.4 + 0.8, 9.4, 4.6); }); }
   // ---- the gym, at the far corner on your left ----
   const gLv = lv.gym | 0, gx = -(W / 2 + 12), gz = -(L / 2 + 10);
-  if (jobs.gym) scaffold(gx - 7, gz, 5, 4, 3 + gLv * 1.5);
+  if (jobs.gym) scaffold(gx - 7, gz, 5, 4, 3 + Math.min(3, gLv) * 1.5);
   if (gLv === 1) shop(at(gx, gz), 5, 4, 3, tm('ribs', 0x9aa3a6, 1.2), dark, 'GYM', 0.2);
   if (gLv === 2) shop(at(gx, gz), 11, 7, 4.6, tm('brick', 0xb07a62, 2.2), dark, 'GYM', 0.4);
   if (gLv >= 3) { const q = at(gx - 2, gz - 1); shop(q, 16, 9, 8, tm('noise', 0xd9dde0, 3), you, 'PERFORMANCE', 0.7); bx(q, 16.1, 0.4, 9.1, dark, 0, 4.1, 0); }

@@ -11,7 +11,7 @@ let g=boot();const PB=g.w.PB;g.d.querySelector('#team-name').value='Kit Crew';g.
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
 const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=tour-skip]'].forEach(s=>{const t=g.d.querySelector(s);if(t)t.click()})}};
-const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k=gear]');tips();g.click('[data-act=gear-seg][data-k='+(seg||'kit')+']');tips()};
+const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k='+(seg||'kit')+']');tips()};
 // engine: partner versions add to the stat, with no last version
 {const p={spd:50,acc:50,sta:50,pref:'F'};const a=PB.effective(p,'M',{cleats:0,mask:0},null,0,{}),b=PB.effective(p,'M',{cleats:0,mask:0,lab:{shoe:3,mask:2,mark:1}},null,0,{});
  ok(b.spd===a.spd+3&&b.sta===a.sta+2&&b.acc===a.acc+1,'partner gear: shoes +3 speed, masks +2 stamina, markers +1 accuracy');
@@ -21,24 +21,24 @@ const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-se
  ok(JSON.stringify(PB.kitFor('Chrono Kids','#2f7fe0'))===JSON.stringify(PB.kitFor('Chrono Kids','#2f7fe0'))&&PB.kitFor('A','#000000').pat!==undefined,'another team always gets the same made-up kit');}
 // a brand-new team can reach Team gear without owning a marker
 {let st=S();st.markers=[];st.players.forEach(p=>{});reboot(st);tips();}ok(S().markers.length===0,'a team with no marker on the rack');gearPage();
-ok(g.d.querySelectorAll('canvas[data-kit]').length===2&&/Uniform/.test(g.text()),'the Gear room has a Team gear page with the uniform, front and back');
+ok(g.d.querySelectorAll('canvas[data-kit]').length===2&&/Uniform/.test(g.text()),'the Gear room has a Uniform tab with the uniform, front and back');
 ok(g.d.querySelectorAll('[data-act=kit-pat]').length===8&&g.d.querySelectorAll('[data-act=kit-pat][disabled]').length===5,'eight patterns: three free, five that come with uniform versions');
 g.click('[data-act=kit-pat][data-k=sash]');tips();ok(S().kit.pat==='sash','Sash is picked');
 g.d.querySelector('[data-act=kit-pat][data-k=fade]').click();ok(S().kit.pat==='sash','a locked pattern cannot be picked');
 g.click('[data-act=kit-c2][data-c="#e7c14b"]');tips();ok(S().kit.c2==='#e7c14b','gold is the second colour');
-g.click('[data-act=gear-seg][data-k=mask]');tips();g.click('[data-act=kit-lens][data-i="1"]');tips();g.click('[data-act=kit-shell][data-i="1"]');tips();ok(S().kit.lens===1&&S().kit.shell===1,'amber lens, team-colour mask');
-g.click('[data-act=gear-seg][data-k=kit]');tips();ok(!g.has('[data-act=lab-go]')&&g.has('.lockbox')&&/Gear partners · research/.test(g.text())&&/Opens: win the Backyard Brawl/.test(g.text()),'gear partners are one padlocked box for a new team, saying what opens it');
+g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=kit-lens][data-i="1"]');tips();g.click('[data-act=kit-shell][data-i="1"]');tips();ok(S().kit.lens===1&&S().kit.shell===1,'amber lens, team-colour mask');
+g.click('[data-act=bay-seg][data-k=kit]');tips();ok(!g.has('[data-act=lab-go]')&&g.has('.lockbox')&&/Uniform partner/.test(g.text())&&/Opens: win the Backyard Brawl/.test(g.text()),'gear partners are one padlocked box for a new team, saying what opens it');
 gearPage('shoe');ok(!g.has('[data-act=shoe-st]')&&!g.has('[data-act=shoe-sign]'),'no shoe designer before the shoe partner opens');
 {const nums=S().players.map(p=>p.num);ok(nums.every(n=>n>=1&&n<=99)&&new Set(nums).size===nums.length,'every player has his own number: '+nums.join(', '));}
 // win the Backyard Brawl: the uniform partner opens
 {let st=S();st.trophies[0]=1;st.unlocked=1;st.cash=5000;st.day=6;reboot(st);tips();gearPage();
  const b=g.d.querySelector('[data-act=lab-go][data-k=kit]');ok(b&&!b.disabled&&/Start · \$1,200/.test(b.textContent),'Kitforge will make uniform v1 for $1,200');
- const c0=S().cash;b.click();tips();const s=S();console.log('   cash',c0,'->',s.cash,'proj',JSON.stringify(s.gear.proj),'errs',g.errs.join('|'));ok(s.cash===c0-1200&&s.gear.proj&&s.gear.proj.k==='kit'&&s.gear.proj.w===1,'paid, and the project takes one week');
- ok(g.d.querySelectorAll('[data-act=lab-go][disabled]').length===3&&/1 week left/.test(g.text()),'one project at a time');
+ const c0=S().cash;b.click();tips();const s=S();console.log('   cash',c0,'->',s.cash,'proj',JSON.stringify(s.gear.projs),'errs',g.errs.join('|'));ok(s.cash===c0-1200&&s.gear.projs.kit&&s.gear.projs.kit.w===1,'paid, and the project takes one week');
+ ok(g.d.querySelectorAll('[data-act=lab-go]').length===1&&g.has('[data-act=lab-go][disabled]')&&/1 week left/.test(g.text()),'its own lab, and it is busy');
  ok((s.wk.items||[]).some(x=>x.c==='Gear partners'&&x.v===1200),'it is on the books as Gear partners');
  // close the week
  g.click('[data-tab=events]');tips();g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]');tips();
- const s2=S();ok(s2.gear.lab&&s2.gear.lab.kit===1&&!s2.gear.proj&&s2.labDone&&s2.labDone.k==='kit','a week later uniform v1 is done');
+ const s2=S();ok(s2.gear.lab&&s2.gear.lab.kit===1&&!s2.gear.projs.kit&&s2.labDone.length===1&&s2.labDone[0].k==='kit','a week later uniform v1 is done');
  g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready: \+5% merchandise money/.test(g.text()),'HQ says so');
  gearPage();ok(g.d.querySelectorAll('[data-act=kit-pat][disabled]').length===3,'v1 unlocked Stripes and Hoops');
  g.click('[data-act=kit-pat][data-k=stripes]');tips();ok(S().kit.pat==='stripes','Stripes is picked');}
@@ -54,7 +54,7 @@ gearPage('shoe');ok(!g.has('[data-act=shoe-st]')&&!g.has('[data-act=shoe-sign]')
  const sh=S().kit.shoe;ok(sh.st===2&&sh.c1==='#ffffff'&&sh.c2==='#e7c14b'&&sh.name==='Bandit One','a white and gold high top called Bandit One');
  ok(S().kit.pat==='stripes'&&S().kit.c2==='#e7c14b','the uniform was left alone');
  g.click('[data-act=shoe-slot][data-k=cleats]');tips();const b=g.d.querySelector('[data-act=shoe-lab][data-k=shoe]');ok(b&&!b.disabled,'Turfhawk will build shoe v1');b.click();tips();
- let s=S();s.gear.proj.w=1;s.day=6;reboot(s);tips();g.click('[data-tab=events]');tips();
+ let s=S();s.gear.projs.shoe.w=1;s.day=6;reboot(s);tips();g.click('[data-tab=events]');tips();
  const kind=['L','L','C','L','L','S','L','L','T','L','L','G'][S().lg.wk-1];
  if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');tips();
  ok(S().gear.lab.shoe===1,'shoe v1 is done');gearPage('shoe');ok(/Turfhawk · v1/.test(g.text())&&/Speed\+1/.test(g.text()),'the shoe card shows +1 Speed from the partner');}

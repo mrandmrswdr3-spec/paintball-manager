@@ -24,7 +24,7 @@ ok(!S().cx.lv.field,'after one minute it is still being built');
 g.keep();skew=121e3;g=boot();
 ok(S().cx.lv.field===1&&!S().cx.jobs.length,'two minutes later, with the game closed in between, the field is built');
 g.click('[data-tab=cx]');
-ok(/Practice field/.test(g.text())&&/1 of 15 built/.test(g.text()),'the site shows the practice field');
+ok(/Practice field/.test(g.text())&&/1 level built/.test(g.text()),'the site shows the practice field');
 btn('conc').click();g.keep();skew=121e3+5*60e3+1e3;g=boot();g.click('[data-tab=cx]');
 ok(S().cx.lv.conc===1,'snack table built after its 5 minutes');
 ok(btn('stands').disabled&&/Need \$5,000/.test(btn('stands').textContent),'cannot build what he cannot afford');
@@ -58,5 +58,8 @@ room('office');ok(/Win the State Cup/.test(g.text()),'the office is locked and s
 st=S();st.trophies=[3,1,0,0,0,0];st.steps={town:1};st.tlog={1:{T0:1,town:1}};st.lgHist=[{yr:1,div:0,pos:1,w:7,l:2}];store[K]=JSON.stringify(st);g=boot();st=S();if(st.lg)st.lg.yr=2;else{st.season=2;st.cups=[{s:1,w:7,l:2}]}store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');room('trophy');
 ok(/5 won/.test(g.text())&&/Earlier/.test(g.text()),'titles from before seasons were noted share one case');g.click('[data-act=cx-case][data-i="1"]');ok(/7–2/.test(g.text())&&/Backyard Brawl/.test(g.text())&&/Town Showdown/.test(g.text()),'season 1 shows its record and what was won');
 {const cups=()=>[...g.d.querySelectorAll('.caseframe img')].map(x=>x.getAttribute('src')).filter(x=>/cups/.test(x)).join();g.click('[data-act=cx-case][data-i="-1"]');const a=cups();g.click('[data-tab=hq]');const sh=g.d.querySelector('.hqshelf');if(sh){sh.click();ok(a&&cups()===a,'the HQ shelf and the Complex door open the same trophy room')}else ok(false,'no shelf on HQ')}
+// no top level
+st=S();st.cash=5000000;st.trophies=[1,1,1,1,1,1];st.steps={town:1,tri:1,gate:1,border:1,coast:1,conti:1,champs:1};st.cx.lv={field:5,stands:4,conc:3,gym:3,shop:3};st.cx.jobs=[];st.cx.gate=[{w:4,c:3100,s:3500,want:3100},{w:9,c:3500,s:3500,want:4200}];store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=out]');
+{const c=S().cash;ok(/^Build · \$1,185,000$/.test(btn('stands').textContent),'seating past level 3 goes on: '+btn('stands').textContent);ok(/3,500 of 3,500 seats · full, 700 turned away/.test(g.text())&&/3,100 of 3,500/.test(g.text())&&/This week/.test(g.text()),'attendance is listed for each hosted event and each week');btn('stands').click();const j=S().cx.jobs[0];ok(j.lv===5&&S().cash===c-1185000,'level 5 is under way');j.to=1;st=S();st.cx.jobs=[j];store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');ok(/Level 5/.test(g.text())&&/Level 6/.test(btn('stands').closest('.cxcard').textContent),'it finishes, and level 6 is offered')}
 ok(!g.errs.length,'no page errors '+g.errs.join('|'));
 process.exit(0);
