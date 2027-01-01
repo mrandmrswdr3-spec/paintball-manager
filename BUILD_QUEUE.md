@@ -1212,3 +1212,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
   `alter table public.board add column g_tg int check (g_tg between 0 and 20000), add column g_call int check (g_call between 0 and 20000), add column g_beat int check (g_beat between 0 and 20000);`
 - Scores come from the player's device, like the rest of the line, so a determined cheater could fake one.
 - Tests: `tests/boardtest.js`. Pictures: `tests/pictures/board.py`. Not tested: the real server, two real accounts.
+
+## One team list, ages beside names (12/31 evening, released in 143)
+- His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
+- The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.

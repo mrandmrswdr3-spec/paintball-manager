@@ -516,7 +516,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 143, t: 'One leaderboard', d: 'World rankings on HQ show every score for every team on one page: titles, win %, rating and all three mini-games. Gold is the best in the world. Tap a heading to sort by it.' },
+    { v: 144, t: 'One leaderboard', d: 'World rankings on HQ show every score for every team on one page: titles, win %, rating and all three mini-games. Gold is the best in the world. Tap a heading to sort by it.' },
+    { v: 143, t: 'One team list', d: 'The list on the Team page now looks the same every day, tournament days too, and shows each player\'s age beside his name.' },
     { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
     { v: 141, t: 'More ways to be number one', d: 'World rankings on HQ now rank teams by titles, win %, strength and your best score in each mini-game.' },
     { v: 92, t: 'Players have ages', d: 'A season is a year. Players learn fast through 27, fade a little each year from 31, and retire at 40. Everyone on your team now is 18 to 23. Free agents run from 18 to 34, and older ones cost less. The age is on every player card.' },
@@ -1334,7 +1335,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798767134'), import('./shoe3d.js?v=1798767134')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798767694'), import('./shoe3d.js?v=1798767694')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1414,7 +1415,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798767134'), import('./stadium.js?v=1798767134'), import('./rooms.js?v=1798767134')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798767694'), import('./stadium.js?v=1798767694'), import('./rooms.js?v=1798767694')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1864,34 +1865,28 @@
       <button class="btn ghost wide" data-act="runweek">Skip to Saturday<small>Plays the ${left === 1 ? 'last day' : left + ' days left'} as they are set</small></button>`}</div>`;
   }
   function teamDay() {
-    if (!weekOn() || S.tour) return '';
-    const L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]) : 'Tournament day';
-    if (!prepping()) return `<div class="card" id="teamday"><div class="eyebrow">Week ${wk}</div><h2>Today is Saturday</h2><button class="btn go wide" data-tab="events">${end}</button></div>`;
+    if (S.ob) return '';
+    // One list, in one place, every day of the week (his call 12/31). When there is no day to spend it is the same list, to read only.
+    const on = weekOn() && !S.tour && prepping(), L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]) : 'Tournament day';
     const left = PB.PREP_DAYS + 1 - S.day, lock = openStage() < 1, hasCoach = S.staff.coach > 0;
     const job = p => S.jobs[p.id] || 'work';
-    const row = p => { const i = slotOf(p.id), f = dayFlag(p), cw = coachWord(p), j = job(p);
-      const cell = (k, v, say, bar, cls, off) => `<button class="tcell${cw && cw.j === k ? ' coach' : ''}${cls ? ' ' + cls : ''}" data-act="job" data-id="${p.id}" data-j="${k}" aria-pressed="${j === k}" aria-label="${esc(first(p.name))}: ${say}"${off ? ' disabled' : ''}>${v}${bar == null ? '' : `<i><u style="width:${bar}%"></u></i>`}</button>`;
-      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b>${starName(p)}</b><small>${p.inj ? '🩹 hurt' : PB.SLOT_NAME[p.pref]}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small>${spotNote(p)}</button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
-    const all = (k, name, off) => `<button class="tall${k === 'coach' ? ' gold' : ''}" data-act="day-all" data-k="${k}"${off ? ' disabled' : ''}>${off ? '🔒 ' : ''}${name}</button>`;
+    const row = p => { const f = dayFlag(p), cw = on ? coachWord(p) : null, j = on ? job(p) : '';
+      const cell = (k, v, say, bar, cls, off) => `<button class="tcell${cw && cw.j === k ? ' coach' : ''}${cls ? ' ' + cls : ''}" data-act="job" data-id="${p.id}" data-j="${k}" aria-pressed="${j === k}" aria-label="${esc(first(p.name))}: ${say}"${off || !on ? ' disabled' : ''}>${v}${bar == null ? '' : `<i><u style="width:${bar}%"></u></i>`}</button>`;
+      return `<div class="trow${ui.sqSel === p.id ? ' on' : ''}"><button class="tname" data-act="open-player" data-id="${p.id}"><b class="nm"><span>${starName(p)}</span><i class="ag" aria-label="age ${ageOf(p)}">${ageOf(p)}</i></b><small>${p.inj ? '🩹 hurt' : PB.SLOT_NAME[p.pref]}${moodOn() ? ' ' + moodFace(p, 15) : ''}</small>${spotNote(p)}</button>${cell('work', moneyK(PB.payFor(p, S.unlocked)), 'work')}${['spd', 'acc', 'sta'].map(k => cell(k, statOf(p, k), 'train ' + STAT_LONG[k].toLowerCase() + ', now ' + Math.round(p[k]) + (capOf(p, k) ? ' of ' + capOf(p, k) : ''), bestBar(p, k), '', lock || p[k] >= 97)).join('')}${cell('rest', Math.round(p.health), 'rest, health ' + Math.round(p.health), Math.round(p.health), 'hp' + (f.c === 'down' ? ' low' : ''))}</div>`; };
+    const all = (k, name, off) => `<button class="tall${k === 'coach' ? ' gold' : ''}" data-act="day-all" data-k="${k}"${off || !on ? ' disabled' : ''}>${off ? '🔒 ' : ''}${name}</button>`;
     const pay = S.players.filter(p => job(p) === 'work').reduce((a, p) => a + PB.payFor(p, S.unlocked), 0), nr = S.players.filter(p => job(p) === 'rest').length, nt = S.players.filter(p => job(p) !== 'rest' && job(p) !== 'work').length;
     const sum = [pay ? '+' + money(pay) : '', nt ? nt + ' train' : '', nr ? nr + ' rest' : ''].filter(Boolean).join(' · ');
-    const drill = nt && pracReady() ? (ui.dayTrain ? `<div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-drill" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play the drill</small></button>`).join('')}</div>` : `<button class="btn ghost wide" data-act="drill-open">Run it with a drill · bonus</button>`) : '';
-    return `<div class="card" id="teamday"><div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>
+    const drill = on && nt && pracReady() ? (ui.dayTrain ? `<div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-drill" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play the drill</small></button>`).join('')}</div>` : `<button class="btn ghost wide" data-act="drill-open">Run it with a drill · bonus</button>`) : '';
+    const head = on ? `<div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>`
+      : `<div class="row"><div><div class="eyebrow">Week ${wk}</div><h2>${S.tour ? esc(S.tour.league ? 'League match' : tierOf(S.tour).name) : prepping() ? 'Your team' : 'Today is Saturday'}</h2></div>${S.tour || prepping() ? '' : `<span class="tag gold">${end}</span>`}</div>`;
+    const foot = on ? `<button class="btn go wide trun" data-act="runday">Run ${DAYLONG[S.day - 1]}<small>${sum}</small></button>${drill}` : S.tour || !prepping() ? `<button class="btn go wide trun" data-tab="events">${S.tour ? 'Go to the match' : L && lgKind() === 'L' ? 'Go to the match' : 'See the events'}<small>Work and training start again Monday</small></button>` : '';
+    return `<div class="card" id="teamday">${head}
       <div class="tallrow"><span>Everyone:</span>${hasCoach ? all('coach', 'Coach', lock) : ''}${all('train', 'Train', lock)}${all('work', 'Work')}${all('rest', 'Rest')}</div>
       ${sizeSeg('onlist')}
-      <div class="tgrid"><div class="trow thead"><span>Player</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${bySpot(row)}</div>
+      <div class="tgrid"><div class="trow thead"><span>Player, age</span><span>Work</span><span>Speed</span><span>Acc</span><span>Stam</span><span>Rest</span></div>${bySpot(row)}</div>
       <div class="tkey"><b class="st">★</b>Starts in ${sqN()} v ${sqN()}</div>
-      ${lock ? '<div class="muted">🔒 Win your first match to open training.</div>' : hasCoach ? '<div class="tkey"><i></i>What the coach would do</div>' : ''}
-      <button class="btn go wide trun" data-act="runday">Run ${DAYLONG[S.day - 1]}<small>${sum}</small></button>${drill}</div>${dayLogCard()}`;
-  }
-  // Everyone and his numbers in one glance, no tapping in (Tray 12/30: "I cannot easily see the players or their skill levels"). Tap a row to pick him on the field.
-  function rosterTable() {
-    if (S.ob) return '';
-    const roles = PB.rolesFor(fmtN());
-    const num = (p, k) => `<b class="${p[k] >= 97 ? 'full' : ''}">${Math.round(p[k])}</b>`, hc = h => h < 40 ? 'down' : h < 60 ? 'warn' : '';
-    const row = p => { const i = slotOf(p.id), f = dayFlag(p), role = i >= 0 ? roles[i] : null;
-      return `<button class="rrow${ui.sqSel === p.id ? ' on' : ''}" data-act="day-pick" data-id="${p.id}" aria-label="${esc(p.name)}">${moodFace(p, 22)}<span class="rname">${starName(p)}<small>${PB.SLOT_NAME[p.pref]}</small></span>${num(p, 'spd')}${num(p, 'acc')}${num(p, 'sta')}<b class="${hc(p.health)}">${Math.round(p.health)}</b><span class="rflag ${f.c}" title="${esc(f.t)}">${f.pic}</span></button>`; };
-    return `<div class="card rtab">${sizeSeg('onlist')}<div class="rrow rhead"><span></span><span class="rname">Player</span><b>Spd</b><b>Acc</b><b>Sta</b><b>Health</b><span></span></div>${bySpot(row)}</div>`;
+      ${lock ? '<div class="muted">🔒 Win your first match to open training.</div>' : hasCoach && on ? '<div class="tkey"><i></i>What the coach would do</div>' : ''}
+      ${foot}</div>${on ? dayLogCard() : ''}`;
   }
   // Set everyone at once. Nothing runs until he taps Run, so a mistake costs nothing.
   function dayAll(k) {
@@ -2124,7 +2119,6 @@
     const bench = S.players.filter(p => slotOf(p.id) < 0);
     return `${seg}${teamDay()}<div class="row"><h2>Lineup</h2><span class="tag">Rating ${teamRating(sqN())}</span></div>
       ${squadField()}
-      ${weekOn() && !S.tour && prepping() ? '' : rosterTable()}
       ${five() ? '' : fiveCard()}
       <div id="recruits">${shopPlayers()}</div>`;
   }
