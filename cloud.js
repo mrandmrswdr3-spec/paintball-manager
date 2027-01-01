@@ -238,7 +238,7 @@
     async ownerReport() { if (!sess) return null; return call('/rest/v1/rpc/owner_report', { method: 'POST', body: {} }, await token()); },
     async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=500', {}, await token()); },
     // Mini-game bests, asked for on their own: a server without those columns still gives the rest of the leaderboard.
-    async scores() { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
+    async scores(since) { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat' + (since ? '&updated_at=gte.' + since : '') + '&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
     async signOut() {
       const t = sess && sess.at; if (sess) note('out', { why: 'you signed out', who: sess.name }); jset(LOST, null); sess = null; keep();
       if (t) { try { await call('/auth/v1/logout', { method: 'POST' }, t); } catch (e) { /* already gone */ } }

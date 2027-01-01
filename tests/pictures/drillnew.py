@@ -22,6 +22,11 @@ async def main():
             for w,h,nm in [(390,844,'phone'),(1440,900,'wide')]:
                 for k,lv,wait in [('tg',1,1300),('tg',8,5200),('beat',5,1200),('beat',5,6500)]:
                     pg=await page(ROOT+'/practice.js',k,w,h); await pg.evaluate(BOT,k); await pg.evaluate("lv=>{_d.R.lv=lv-1;_d.R.part=.99}",lv); await pg.wait_for_function("lv=>_d.R.lv>=lv",arg=lv,timeout=20000); await pg.wait_for_timeout(wait); await pg.screenshot(path=OUT+f'new-{nm}-{k}-{lv}-{wait}.png'); await pg.context.close()
+            for w,h,nm in [(390,844,'phone'),(1440,900,'wide')]:
+                for lv,ph,ms in [(0,'show',900),(4,'run',650),(4,'in',500)]:
+                    pg=await page(ROOT+'/practice.js','call',w,h); await pg.evaluate(BOT,'call'); await pg.evaluate("lv=>{_d.R.lv=lv;_d.R.upAt=-9999}",lv)
+                    if lv: await pg.wait_for_function("()=>_d.phase==='reveal'||_d.phase==='won'",timeout=20000)
+                    await pg.wait_for_function("p=>_d.phase===p",arg=ph,timeout=20000); await pg.wait_for_timeout(ms); await pg.screenshot(path=OUT+f'call-{nm}-{ph}.png'); await pg.context.close()
             print('errors',errs); await b.close()
     finally: srv.terminate()
 asyncio.run(main())

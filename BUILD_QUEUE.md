@@ -1397,3 +1397,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Rankings are ON: the board columns g_tg, g_call, g_beat are in the database (checked 1/1), despite the older note above.
 - OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
 - Bots: drillbot.py, snaphit.py, drillnew.py.
+
+## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
+- CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. His idea ("remember which bunker they are behind").
+- SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
+- PRIZES: personal best pays a part for each new level (L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10 tier 4). First in the world (score 300 or more) is a crown, a title, one part a week a drill (tier 3 or 4), and +3 on that skill for the whole team in the team's own matches while held. Not in live 3D matches. NOT done, on purpose: a maxed player (breaks real limits), money.
+- WHAT +3 IS WORTH (tests/boostodds.js, even teams): one crown 52 to 53% for a new team; at the top accuracy 52%, speed 51%, stamina nothing that can be measured. All three: 56% new, 53% top.
+- Scores come from the player's own device, so a cheater could take a crown.
+- TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
