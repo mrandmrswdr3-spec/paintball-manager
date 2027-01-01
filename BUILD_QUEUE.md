@@ -1314,4 +1314,5 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
 - 2. Old West: released in 154. `west3d.js`. Triangles at 5 a side 31k to 63k, 10 a side 55k to 101k: the heaviest map now, so watch it on a phone.
 - 3. Army: released in 156. `army3d.js`. Triangles at 5 a side 22k to 63k, 10 a side 36k to 103k.
-- Left: the other 10.
+- 4. Apocalypse: done on branch `better-apocalypse`, waiting for his yes. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
+- Left: the other 9.
