@@ -1228,3 +1228,16 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - **For contracts:** `PB.worldPlayer(wid)` is the player. The padlock line in `viewTop` (`end`) is where an offer button goes. Nothing yet handles a signed player leaving his computer team: `PB.worldTeam` always fields the full seven.
 - The World rankings CPU list now uses these 24 teams and their real ratings.
 - Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
+
+### Living rivals, recruiting and contracts: his decisions (12/31 evening, NOT built)
+These replace "computer teams never change" above. The 24 team names stay; what is inside them moves.
+- **Growth:** computer players get better by playing. Each team has gear, staff and a complex. Winning brings better players and money, but no huge imbalance: most teams must never be broke and awful.
+- **Balance:** every team gets a shared base amount each season, with a bonus for winning. The worst teams get first pick of the new young players. No wage limit.
+- **Aging:** computer players age, fade and retire by the same rules as yours (`PB.AGE`). A rookie takes the place.
+- **Divisions:** each season one computer team goes up and one goes down. Four computer teams to a division, always.
+- **Scouting:** a simple team card with stars for gear, staff and complex. A better scout shows more.
+- **Recruiting:** a tab inside Team, holding Top players, free agents and later contract offers. Free agents move there from the Players page.
+- **Signing a player under contract elsewhere:** pay his team a buyout, and he must agree (pay, winning, his spot).
+- **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
+- **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
+- Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
