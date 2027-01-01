@@ -1223,6 +1223,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Shown on HQ, the calendar, the match card, a bar over the match page and the match being played, the result, the 3D first screen and the first count-in. In 3D an away field has the rival's complex (their name, their colour, bigger in a higher league).
 - League talk: `talkPost` works the line out from the season each time. Saved: `L.sc` (scores) and `L.rep` (your replies). One post before a match, one after. On the league card at HQ and on the result page. Changes no mood, odds or money.
 - Tests: `talktest.js` plays a whole season. Pictures: `tests/pictures/talk.py`.
+- Also fixed: since 145 your own stadium went missing round the home field at 5 a side and up on a clear day (`PB.bigField` lost the home mark).
 ## Bigger maps (12/31 evening, released in 145)
 - His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
 - 3D only, 5 a side and up, practice and real matches. 3 v 3, the manager's Sim and 2D Coach are untouched (1,200 same-seed points identical to the old engine).

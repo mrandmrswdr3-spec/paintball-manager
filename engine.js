@@ -156,7 +156,7 @@
   PB.bigField = function (F, n) {
     const Z = PB.BIG.size[n]; if (!Z) return F; F = F || PB.FIELD0; const plain = F === PB.FIELD0 || !!F.home;
     const w = Z[0] * (plain ? 1 : clamp(1 + (F.wid - 1.05) * 0.7, 0.92, 1.08)), l = Z[1] * (plain ? 1 : clamp(1 + (F.len - 1.1) * 0.5, 0.94, 1.08));
-    return Object.assign({}, F, { len: l, home: F.home, big: { w, l, lanes: PB.BIG.lanes[n], lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], bk: null } });
+    return Object.assign({}, F, { len: l, home: plain ? 1 : 0, big: { w, l, lanes: PB.BIG.lanes[n], lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], bk: null } });
   };
   const inBox = (x, y, q, mx, my) => Math.abs(x - q.x) < q.hw + mx && Math.abs(y - q.y) < q.hh + my;
   function bigBunkers(F) {
