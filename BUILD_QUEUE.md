@@ -1288,3 +1288,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - My calls: re-signing has no bonus, only a free agent's signing price; ending a contract early costs 20% of his price per season left; an unhappy player (mood under 40) stays only for a promise; a free agent can be signed in one tap at his price.
 - NOT in it (part 2): computer teams keeping their players, ages and contracts for them, buying their stars. A sold player just leaves.
 - Not checked: how the cuts feel over a long career. Tests: `tests/contracttest.js`. Pictures: `tests/pictures/deals.py`.
+
+### Contracts, second round (12/31 night, same branch)
+- His rulings: everyone is paid differently, by a tag ratio bonus written into the contract; a player who does not play makes less; events can pay more; he recruits on tag ratio.
+- `ct.b` is the tag bonus in percent, paid at an event when he reaches `PB.tagGoal(pref)` (Front 1.4, Mid 1.3, Back 1.7: one and a half times normal, `PB.KD`). Sitting an event out pays half his cut. `t.pd` is who did what at the event, `t.pay` who got what (`payCard`).
+- Tag ratio against his own position (`PB.kdRel`) is the biggest part of his price. `PB.fameOf` now uses `PB.fame`.
+- Free agents and tryouts get a record (`PB.pastOf`, `p.car`), matched to the real match sim.
+- Events from the State Cup up pay 25% more (`EVENT_UP`). League pay is untouched: branch `league-season` raises it.
+- Measured with a robot manager (4 Regional careers of 4 seasons): players take 22% of prizes (33% before), but three of four careers still run out of money. Staff wages are about $242,000 against $165,000 of prizes. Wages are the next thing to fix.
+- Open: in another chat he said other teams may go after a player only when his deal is ending, and you can match. Here it is an offer for a player still under contract, and you take it or say no. He must pick one. Also to merge with `living-rivals` and `league-season` (both change the season calendar code).
