@@ -561,7 +561,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 163, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
+    { v: 164, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
+    { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
     { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
     { v: 160, t: 'Smaller paint up close in 3D', d: 'Your paintballs leave the barrel smaller and look right up close. Far away they are the same size, so you can still follow your shots.' },
     { v: 159, t: 'A better Apocalypse', d: 'The Apocalypse is a real dead city now: shelled brick walls, piles of rubble, burned-out vans and a dead bus on a broken street, with fires burning and smoke over the ruins. The layout is the same.' },
@@ -1457,7 +1458,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798788390'), import('./shoe3d.js?v=1798788390'), import('./mask3d.js?v=1798788390'), import('./uni3d.js?v=1798788390')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798815063'), import('./shoe3d.js?v=1798815063'), import('./mask3d.js?v=1798815063'), import('./uni3d.js?v=1798815063')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1539,7 +1540,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798788390'), import('./stadium.js?v=1798788390'), import('./rooms.js?v=1798788390')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798815063'), import('./stadium.js?v=1798815063'), import('./rooms.js?v=1798815063')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;

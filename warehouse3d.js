@@ -1,9 +1,10 @@
 /* The Warehouse, drawn properly. Every picture here is painted in code when the map is first opened (grain, tape, rust,
    scuffs, dirt toward the floor) and laid once over a whole face, so a crate looks like a crate and not like a pattern.
    Only looks live here: the size of each piece, and so what you can hide behind, still comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1798788390';
+import { makePaint } from './paint3d.js?v=1798815063';
 export function makeWarehouse(THREE, KIT) {
-const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads } = makePaint(THREE, KIT);
+const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads, fires } = makePaint(THREE, KIT);
+let FX = fires();
 /* ---- The pictures ---- */
 // four faces of a packing crate: braced, slatted, plywood with stencils, and the lid
 const crateP = () => pic('crate', 1024, 1024, (g, r) => { const C = 0xc39a63, D = 0xa97f4b;
@@ -104,6 +105,8 @@ function building(c) {
   [-1, 1].forEach(s => { const ry = -s * Math.PI / 2, x = d => s * (NX - d); [-0.52, 0.34].forEach((k, j) => { const z = k * NZ * s + 1.2; b(0.16, 1.0, 0.7, mat(0x8f9a9f), x(0.08), 1.7, z); b(0.05, H - 2.2, 0.05, 0xa9b1b6, x(0.05), (H + 2.2) / 2, z); b(0.02, 0.12, 0.05, 0x1e2022, x(0.17), 1.7, z + 0.25); const q = z + 1.6; cy(g, 0.085, 0.46, 0xb3261e, x(0.14), 1.05, q, 0.075, 12); cy(g, 0.03, 0.12, 0x1e2022, x(0.14), 1.34, q, null, 6); sign(7, 0.5, x(0.03), 1.85, q, ry); }); sign(5, 1.3, x(0.04), 2.9, -s * 1.2, ry); });
   // soft dark where things meet the floor, and a pool of light under each lamp
   shadows(g, c.COL, [NX, NZ]); const q = quads(); pools.forEach(p => q.add(p[0] - 4.6, p[0] + 4.6, p[1] - 5, p[1] + 5, 0, 1, 0, 1)); q.lay(g, poolP(), 0.022);
+  // light falling through the high windows, a loose wire spitting by the duct, steam off a joint
+  const r = rng(61); for (let i = 0; i < nt - 1; i++) { const z = -NZ + (i + 1) * 2 * NZ / nt; FX.add(10, (i % 2 ? 1 : -1) * (NX - 2.6), 0.4, z, 6, 5.4, [0.86, 0.93, 1]); } [-0.4, 0.55].forEach(k => { FX.add(9, -NX + 1.1, 4.4, k * NZ, 2.4, 2.4); FX.add(0, -NX + 1.1, 5.0, k * NZ + 3, 1.6, 2.3, [0.85, 0.87, 0.88]); }); for (let i = 0; i < 6; i++) FX.add(5, (r() - 0.5) * 2 * NX, 0, (i % 2 ? 1 : -1) * (NZ - 1.5), 9, 1.3, [0.8, 0.8, 0.78]); FX.lay(g);
 }
-return { skins, building, ready: () => { floorP(); }, line: () => lineP() };
+return { skins, building, tick: t => FX.tick(t), ready: () => { floorP(); FX = fires(); }, line: () => lineP() };
 }
