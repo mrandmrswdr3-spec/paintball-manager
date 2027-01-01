@@ -1,7 +1,7 @@
 /* The Woods and the Timber Fort, drawn properly: bark, fir boughs, stacked logs, hewn walls, a forest floor; mist, sunbeams
    and falling leaves in one, torches and flags in the other. Only looks live here: where each piece stands and how big it is
    still comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1';
+import { makePaint } from './paint3d.js?v=1798815063';
 export function makeTimber(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, face, upright, old, shadows, quads, tile, skyClouds, farGround, extrude, tuft, cutout, fires, flag, wave, rock, treeline } = makePaint(THREE, KIT);
 const still = m => { m.castShadow = m.receiveShadow = false; return m; };
