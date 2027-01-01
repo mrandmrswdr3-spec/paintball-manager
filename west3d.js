@@ -1,7 +1,7 @@
 /* The Old West, drawn properly: weathered board buildings with porches, staved barrels, covered wagons, sandstone, a street
    of shops, a school, a windmill and mesas on the horizon. Only looks live here: where each piece of cover stands and how
    big it is still comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1798819617';
+import { makePaint } from './paint3d.js?v=1798820615';
 export function makeWest(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, face, cell, upright, shadows, quads, tile, skyClouds, farGround, fires, alive } = makePaint(THREE, KIT);
 let FX = fires(), FAN = null, WEED = [];
