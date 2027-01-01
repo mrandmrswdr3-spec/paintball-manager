@@ -21,9 +21,14 @@ async def main():
                 cx=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if nm=='ph' else 1); q=await cx.new_page(); q.on('pageerror',lambda e:errs.append(str(e)[:300])); q.on('console',lambda m:errs.append(m.text[:200]) if m.type=='error' and '403' not in m.text and 'ERR_' not in m.text else None)
                 await q.goto(U); await q.evaluate("s=>{localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}));localStorage.setItem('paintball-manager-v1',s)}",json.dumps(st)); await q.goto(U); await q.wait_for_timeout(500); await q.evaluate(TIPS)
                 await q.evaluate("document.querySelector('[data-tab=team]').click()"); await q.evaluate(TIPS); await q.wait_for_timeout(300); await q.evaluate(TIPS)
-                await q.wait_for_function("!document.querySelector('[data-fig]')&&document.querySelectorAll('img.fig3').length>5",timeout=30000)
+                await q.wait_for_function("!document.querySelector('[data-fig]')&&document.querySelectorAll('img.fig3').length>5",timeout=60000)
                 for k in (3,10):
-                    await q.evaluate("k=>{const b=document.querySelector('.sqseg:not(.onlist) [data-n=\"'+k+'\"]');if(b)b.click();document.querySelector('.sqfield').scrollIntoView({block:'start'});document.querySelector('#view').scrollTop-=10}",k); await q.wait_for_timeout(500); await q.screenshot(path=OUT+f'tf-{nm}{k}.png')
+                    await q.evaluate("k=>{const b=document.querySelector('.sqseg:not(.onlist) [data-n=\"'+k+'\"]');if(b)b.click();document.querySelector('.sqfield').scrollIntoView({block:'start'});document.querySelector('#view').scrollTop-=10}",k); await q.wait_for_timeout(2500); await q.screenshot(path=OUT+f'tf-{nm}{k}.png')
+                
+                if nm=='ph':
+                    for lv,se,k in ((1,1,5),(2,2,7),(3,3,10),(3,3,3)):
+                        await q.evaluate("([lv,se,k])=>{const K='paintball-manager-v1',S=JSON.parse(localStorage.getItem(K));S.cx=S.cx||{};S.cx.lv=Object.assign({},S.cx.lv,{field:lv,stands:se});S.color='#5a8a26';localStorage.setItem(K,JSON.stringify(S))}",[lv,se,k]); await q.reload(); await q.wait_for_timeout(600); await q.evaluate(TIPS); await q.evaluate("document.querySelector('[data-tab=team]').click()"); await q.evaluate(TIPS)
+                        await q.evaluate("k=>{const b=document.querySelector('.sqseg:not(.onlist) [data-n=\"'+k+'\"]');if(b)b.click();document.querySelector('.sqfield').scrollIntoView({block:'start'});document.querySelector('#view').scrollTop-=10}",k); await q.wait_for_timeout(6000); await q.screenshot(path=OUT+f'tf-lv{lv}{k}.png')
                 print(nm,'pictures',await q.evaluate("document.querySelectorAll('img.fig3').length"),'left',await q.evaluate("document.querySelectorAll('[data-fig]').length"))
                 await q.evaluate("document.querySelector('.sqfield .sqp').click();document.querySelector('.sqbar [data-act=open-player]').click()"); await q.evaluate(TIPS); await q.wait_for_timeout(700); await q.evaluate("document.querySelector('#view').scrollTop=0"); await q.screenshot(path=OUT+f'tf-{nm}c.png')
             print('errors',errs); await b.close()

@@ -18,6 +18,7 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `figure3d.js` | The players in the 3D match: body, kit, joints and poses. Looks only; where they can be hit is in `arena.js`. The Team page's player pictures are taken from it too (`fig3Shoot` in `game.js`) |
 | `kit3d.js`, `marker3d.js`, `shoe3d.js`, `stadium.js` | 3D uniforms, markers, the shoe, the complex |
 | `pvp.html`, `pvp.js`, `net.js` | Play a friend, step 1. Read `PVP.md` |
+| `field3d.js` | The field behind the players on the Team page, by Home turf and seating level |
 | `rooms.js` | The rooms inside the complex: lockers, gym, office, trophies |
 | `practice.js` | Training drills |
 | `advice.js` | What the staff suggest |
