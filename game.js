@@ -524,7 +524,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 145, t: 'A tab for every piece of gear', d: 'Uniform, Shoes and Masks have their own tabs beside Markers in the Gear room. Each piece has its own research lab now, so they can all work at once.' },
+    { v: 146, t: 'A tab for every piece of gear', d: 'Uniform, Shoes and Masks have their own tabs beside Markers in the Gear room. Each piece has its own research lab now, so they can all work at once.' },
+    { v: 145, t: 'Bigger maps', d: 'At 5 v 5 and up, every 3D map is a full-size field now: more ground, cover that breaks up the view, and a few long angled lanes worth holding. No lane runs from one end to the other, so losing one player on the end no longer opens the whole side. 3 v 3 maps are the same as before.' },
     { v: 144, t: 'One leaderboard', d: 'World rankings on HQ show every score for every team on one page: titles, win %, rating and all three mini-games. Gold is the best in the world. Tap a heading to sort by it.' },
     { v: 143, t: 'One team list', d: 'The list on the Team page now looks the same every day, tournament days too, and shows each player\'s age beside his name.' },
     { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
@@ -1344,7 +1345,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798768910'), import('./shoe3d.js?v=1798768910')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798769595'), import('./shoe3d.js?v=1798769595')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1424,7 +1425,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798768910'), import('./stadium.js?v=1798768910'), import('./rooms.js?v=1798768910')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798769595'), import('./stadium.js?v=1798769595'), import('./rooms.js?v=1798769595')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
