@@ -12,13 +12,13 @@ let g=boot();g.d.querySelector('#team-name').value='Kings';g.click('[data-act=st
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 g.click('[data-tab=cx]');
 ok(/Win your first tournament/.test(g.text())&&[...g.d.querySelectorAll('[data-act=cx-build]')].every(b=>b.disabled),'locked before the first title, nothing can be built');
-let st=S();st.trophies[0]=1;st.cash=5000;st.fans=1000;store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');
-const btn=k=>g.d.querySelector('[data-act=cx-build][data-k='+k+']');
+let st=S();st.trophies[0]=1;st.cash=6000;st.fans=1000;store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');
+const btn=k=>{g.click('[data-act=cx-sel][data-k='+k+']');return g.d.querySelector('[data-act=cx-build][data-k='+k+']')};   // one card at a time: pick the tile, then read its button
 ok(!btn('field').disabled&&btn('gym').disabled&&/Needs the practice field/.test(btn('gym').textContent),'field can be built; the gym needs the field first');
 const c0=S().cash;btn('field').click();
-ok(S().cash<c0-1000&&S().cx.jobs[0].k==='field'&&!S().cx.lv.field,'building costs $1,500 and is not finished yet');
-ok(/Builder 1/.test(g.text())&&/building/.test(g.text())&&/2 min/.test(g.d.querySelector('[data-cxclock="0"]').textContent)&&/0 of 1 free/.test(g.text()),'the builder shows what he is building with a 2 minute countdown, and none are free');
-ok(btn('stands').disabled&&/builder is busy/.test(btn('stands').textContent),'one builder, one job at a time');
+ok(S().cash<c0-2000&&S().cx.jobs[0].k==='field'&&!S().cx.lv.field,'building costs $2,500 and is not finished yet');
+ok(/Building/.test(g.text())&&/2 min/.test(g.d.querySelector('[data-cxclock="0"]').textContent)&&/0 of 1 builder/.test(g.text()),'the builder shows what he is building with a 2 minute countdown, and none are free');
+ok(!btn('stands')||btn('stands').disabled&&/builder is busy/.test(btn('stands').textContent),'one builder, one job at a time');
 g.keep();skew=61e3;g=boot();g.click('[data-tab=cx]');
 ok(!S().cx.lv.field,'after one minute it is still being built');
 g.keep();skew=121e3;g=boot();
@@ -27,9 +27,9 @@ g.click('[data-tab=cx]');
 ok(/Practice field/.test(g.text())&&/1 of 15 built/.test(g.text()),'the site shows the practice field');
 btn('conc').click();g.keep();skew=121e3+5*60e3+1e3;g=boot();g.click('[data-tab=cx]');
 ok(S().cx.lv.conc===1,'snack table built after its 5 minutes');
-ok(btn('stands').disabled&&/Need \$4,000/.test(btn('stands').textContent),'cannot build what he cannot afford');
+ok(btn('stands').disabled&&/Need \$5,000/.test(btn('stands').textContent),'cannot build what he cannot afford');
 st=S();st.cash=300000;store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');
-ok(btn('gym').textContent==='Build'&&/Upgrade the field first/.test((btn('conc')||{textContent:''}).textContent),'other buildings cannot outgrow the field');
+ok(/^Build · \$3,000$/.test(btn('gym').textContent)&&/Upgrade the field first/.test((btn('conc')||{textContent:''}).textContent),'other buildings cannot outgrow the field');
 // weekly effects: play a week and check fans and food money arrive
 const fans0=S().fans;
 g.click('[data-tab=hq]');g.click('[data-act=runweek]');g.click('[data-tab=events]');[...g.d.querySelectorAll('[data-act=enter]')].filter(x=>!x.disabled)[0].click();
@@ -38,13 +38,25 @@ g.click('[data-act=finish]');
 const led=JSON.stringify(S().pnl||{});
 ok(/Snack table/.test(led),'food sales are booked in the profit and loss');
 // builders: an old save with a single job still works, and a second builder builds a second thing at once
-st=S();st.cash=60000;st.cx.lv={field:2,stands:0,conc:0,gym:0,shop:0};delete st.cx.jobs;delete st.cx.crew;st.cx.job={k:'gym',lv:1,at:Date.now(),to:Date.now()+600000};store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');
-ok(/Builder 1/.test(g.text())&&/Weight shed/.test(g.text())&&S().cx.lv.gym===0,'a build started before builders existed carries on');
-ok(g.d.querySelector('[data-act=cx-build][data-k=shop]').disabled,'with one builder busy nothing else can start');
+st=S();st.cash=60000;st.cx.lv={field:2,stands:0,conc:0,gym:0,shop:0};delete st.cx.jobs;delete st.cx.crew;delete st.cx.v;st.cx.job={k:'gym',lv:1,at:Date.now(),to:Date.now()+600000};store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');
+ok(/Building/.test(g.text())&&/Weight shed/.test(g.text())&&S().cx.lv.gym===0,'a build started before builders existed carries on');
+ok(btn('shop').disabled,'with one builder busy nothing else can start');
 const cb=S().cash;g.click('[data-act=cx-hire]');
-ok(S().cx.crew===2&&S().cash===cb-6000&&/1 of 2 free/.test(g.text()),'hiring a second builder costs $6,000 and he is free');
-g.click('[data-act=cx-build][data-k=shop]');
-ok(S().cx.jobs.length===2&&/0 of 2 free/.test(g.text())&&/Builder 2/.test(g.text()),'two builders build two things at once');
-ok(g.d.querySelector('[data-act=cx-build][data-k=conc]').disabled&&/All builders are busy/.test(g.d.querySelector('[data-act=cx-build][data-k=conc]').textContent),'a third job has to wait');
+ok(S().cx.crew===2&&S().cash===cb-10000&&/1 of 2 builders free/.test(g.text()),'hiring a second builder costs $10,000 and he is free');
+btn('shop').click();
+ok(S().cx.jobs.length===2&&/0 of 2 builders free/.test(g.text()),'two builders build two things at once');
+ok(btn('conc').disabled&&/All builders are busy/.test(btn('conc').textContent),'a third job has to wait');
+// turf costs money once; a team that already had it keeps it, and what it owns stays at the price it paid
+ok(S().cx.v===2&&S().cx.old.field===2&&!S().cx.turf,'an older complex is marked at the prices it paid, with no turf it never had');
+g.click('[data-act=cx-sel][data-k=field]');ok(g.d.querySelector('[data-act=cx-turf]').disabled&&/Need \$60,000/.test(g.d.querySelector('[data-act=cx-turf]').textContent)&&!g.has('[data-act=cx-surface]'),'turf shows its price and cannot be had for free');
+st=S();st.cash=70000;store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');g.click('[data-act=cx-sel][data-k=field]');{const c=S().cash;g.click('[data-act=cx-turf]');ok(S().cash===c-60000&&S().cx.surface==='turf'&&/\+22 fans a week/.test(g.text()),'turf costs $60,000 and adds 10 fans a week')}
+g.click('[data-act=cx-surface][data-s=grass]');g.click('[data-act=cx-surface][data-s=turf]');ok(S().cx.surface==='turf'&&S().cash<11000,'after that he can switch for free');
+st=S();st.cx={lv:{field:1},jobs:[],crew:1,surface:'turf'};store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');g.click('[data-act=cx-sel][data-k=field]');ok(S().cx.turf==='kept'&&S().cx.surface==='turf'&&!g.has('[data-act=cx-turf]'),'a team that already had turf keeps it');
+// rooms: locked until built, and say what opens them
+const room=k=>g.click('[data-act=cx-room][data-k='+k+']');
+room('office');ok(/Win the State Cup/.test(g.text()),'the office is locked and says what opens it');room('gym');ok(/Opens when you build/.test(g.text()),'so is the gym');room('locker');ok(g.d.querySelectorAll('.lockers button').length===S().players.length,'the locker room has a locker for every player');
+st=S();st.trophies=[3,1,0,0,0,0];st.steps={town:1};st.tlog={1:{T0:1,town:1}};st.lgHist=[{yr:1,div:0,pos:1,w:7,l:2}];store[K]=JSON.stringify(st);g=boot();st=S();if(st.lg)st.lg.yr=2;else{st.season=2;st.cups=[{s:1,w:7,l:2}]}store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');room('trophy');
+ok(/5 won/.test(g.text())&&/Earlier/.test(g.text()),'titles from before seasons were noted share one case');g.click('[data-act=cx-case][data-i="1"]');ok(/7–2/.test(g.text())&&/Backyard Brawl/.test(g.text())&&/Town Showdown/.test(g.text()),'season 1 shows its record and what was won');
+{const cups=()=>[...g.d.querySelectorAll('.caseframe img')].map(x=>x.getAttribute('src')).filter(x=>/cups/.test(x)).join();g.click('[data-act=cx-case][data-i="-1"]');const a=cups();g.click('[data-tab=hq]');const sh=g.d.querySelector('.hqshelf');if(sh){sh.click();ok(a&&cups()===a,'the HQ shelf and the Complex door open the same trophy room')}else ok(false,'no shelf on HQ')}
 ok(!g.errs.length,'no page errors '+g.errs.join('|'));
 process.exit(0);

@@ -34,7 +34,7 @@ h3:first-of-type{margin-top:2px}
 <main>
 <a class="back" href="index.html">‹ Back to the game</a>
 <h1>Privacy <em>policy</em>.</h1>
-<p class="when">Paintball Manager. Written 28 December 2026. Version 1. A lawyer has not reviewed this version yet.</p>
+<p class="when">Paintball Manager. Changed 31 December 2026. Version 2. A lawyer has not reviewed this version yet.</p>
 
 <section>
 <h2>The short version</h2>
@@ -69,7 +69,7 @@ h3:first-of-type{margin-top:2px}
 
 <section class="soft">
 <h2>Kept on the game's server</h2>
-<p>Nothing, unless you sign in or you said yes to counting.</p>
+<p>Nothing, unless you sign in or you said yes to counting. Playing a friend passes through the server but is not kept.</p>
 <h3>If you sign in</h3>
 <ul>
 <li><b>With a username:</b> the username and a password. The password is handled by the sign-in service and stored scrambled, so the owner cannot read it. No email address is asked for, and no email is ever sent.</li>
@@ -86,6 +86,8 @@ h3:first-of-type{margin-top:2px}
 <li>If the link you were given carried a short tag, so the owner can tell which invitation it was, that tag.</li>
 <li>Signed in, these go with your account. Signed out, they go with the device number and no name.</li>
 </ul>
+<h3>If you play a friend</h3>
+<p>Playing a friend works only through a private link that one of you sends to the other. While you play, the two devices send each other where the players stand, which way they face, the paint they shoot, who is out and the score, through the game's server. The game does not save any of it. No name, no account and no words are sent. The server can see each device's internet address, as it does for anything it carries.</p>
 <h3>Moving a sign-in to the Home Screen app</h3>
 <p>The browser leaves an encrypted, one-time copy of the sign-in on the server for up to three minutes so the app can collect it.</p>
 </section>
@@ -113,8 +115,9 @@ h3:first-of-type{margin-top:2px}
 <ul>
 <li><b>You:</b> your own teams and your own suggestions.</li>
 <li><b>Other signed-in players:</b> your leaderboard line, and nothing else.</li>
+<li><b>A friend you play by private link:</b> where your player stands and faces, the paint you shoot and the score during the match, and nothing else.</li>
 <li><b>The owner:</b> account names (a username, or a Google name and email address), team saves, play time, the counts, and suggestions.</li>
-<li><b>The companies whose servers run the game</b>, only to run it. GitHub hosts the game's pages. Supabase runs the database and the sign-in. Google takes part only if you choose "Continue with Google". Like any internet service, they receive your device's internet address when the game talks to them and may keep it in their own logs. GitHub says it logs the address of devices that visit, for security.</li>
+<li><b>The companies whose servers run the game</b>, only to run it. GitHub hosts the game's pages. Supabase runs the database and the sign-in, and carries the messages when you play a friend. Google takes part only if you choose "Continue with Google". Like any internet service, they receive your device's internet address when the game talks to them and may keep it in their own logs. GitHub says it logs the address of devices that visit, for security.</li>
 </ul>
 </section>
 
@@ -124,7 +127,8 @@ h3:first-of-type{margin-top:2px}
 <ul>
 <li>A username account needs no email address, so it is the one for children.</li>
 <li>There is no chat, and players cannot message each other.</li>
-<li>A team name is the only thing of yours other players see, and rude names are blocked.</li>
+<li>Playing a friend asks for a parent first, and needs a private link. The game never matches anyone with a stranger.</li>
+<li>Other signed-in players see only your leaderboard line. The team name on it is the only thing you write, and rude names are blocked.</li>
 <li>A parent can ask the owner to show or delete what is kept about their child, and to stop keeping more.</li>
 </ul>
 </section>
@@ -132,7 +136,7 @@ h3:first-of-type{margin-top:2px}
 <section class="soft">
 <h2>Your choices</h2>
 <ul>
-<li><b>Play without signing in.</b> Then nothing goes to the server unless you said yes to counting.</li>
+<li><b>Play without signing in.</b> Then nothing goes to the server unless you said yes to counting or you play a friend.</li>
 <li><b>Turn counting off:</b> Account screen, Privacy. This also deletes the device number.</li>
 <li><b>Delete a team:</b> Account screen, Your teams. This removes its save and its leaderboard line from the server.</li>
 <li><b>Sign out:</b> Account screen.</li>

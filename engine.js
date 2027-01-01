@@ -212,7 +212,7 @@
       p *= (angle ? (s.wide ? T.flankAngle : 0.95) : 0.4 * (1 + T.comSpot * rel(com[s.team]))) / F.cover;   // Communication: knowing where they sit. More bunkers, more cover
     }
     const wx = F.wx || 'clear';
-    if (wx === 'rain' && g.moving) p *= 1.12;
+    if (wx === 'rain' && g.moving) p *= 1 + 0.12 * (1 - (g.st.grip || 0));
     else if (wx === 'wind') p *= clamp(1 - 0.5 * d, 0.55, 1);
     else if (wx === 'hot') p *= 0.93;
     else if (wx === 'cold') p *= 0.87;
@@ -252,10 +252,110 @@
     return 0.5 * avg(T.filter((x, i) => roles[i] === PB.TEAM_KEY[k]).map(x => x[k])) + 0.5 * avg(T.filter((x, i) => roles[i] !== PB.TEAM_KEY[k]).map(x => x[k]));
   };
 
+
+  /* ---------- Capture the flag ----------
+     Two game modes besides the plain one. Neither exists unless a point is started with a mode, so a plain point is
+     exactly as before.
+       ctf2  Capture the flag. Each team has a flag at its own base. Take theirs and bring it home before they
+             bring yours home. (Making a team wait for its own flag to come back was tried: one point in ten ended
+             with both carriers standing at their bases until the clock ran out.)
+       ctf1  Centre flag. One flag on the 50. Take it and hang it at THEIR base.
+     Tagging every opponent still wins the point. A tagged carrier drops the flag where he stands. In ctf2 a dropped
+     flag goes home when one of its own team touches it, or by itself after a while. When time runs out, a team
+     holding a flag the other side wants wins the point.
+     Computer players: one runner a team goes for the flag, bunker to bunker; a Rush team goes soonest. Everyone
+     shoots the carrier first. In ctf2 the Backs stay home as guards. */
+  PB.MODES = {
+    ctf2: { name: 'Capture the flag', short: 'Two flags', line: 'Take their flag and bring it home.' },
+    ctf1: { name: 'Center flag', short: 'Center flag', line: 'Grab the flag on the 50 and hang it at their base.' }
+  };
+  // r: how close counts as touching (field distance). base: how far up the field a base stands. back: ticks a dropped flag lies before it goes home.
+  // after / late: when a team first sends a runner (ticks in ctf1, share of the clock in ctf2), by plan. go: share of the clock after which a carrier stops waiting.
+  // hop: the longest single run between bunkers. rest: ticks behind cover between runs. w: how much more a carrier draws fire.
+  PB.FLAG = { r: 0.05, base: 0.955, back: 10, after: { rush: 3, flank: 5, hold: 9 }, late: { rush: 0.04, flank: 0.09, hold: 0.15 }, go: 0.5, hop: 0.3, rest: 1, w: 6, eyes: 0.12, clock: 1.5 };   // eyes: how much a runner minds each opponent who could shoot at a spot. clock: ctf2 points run this much longer (it is a long way there and back)
+  function flagInit(X, mode) {
+    const hitB = (x, y) => X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.028 && Math.abs(y - c.y) < c.hh + 0.022);
+    // The nearest clear ground, looking sideways first so a flag on the 50 stays the same distance from both teams.
+    const free = (x, y) => { for (const e of [0, 0.03, -0.03, 0.06, -0.06]) for (let k = 0; k <= 22; k++) for (const sg of k ? [1, -1] : [1]) { const d = sg * k * 0.02; if (!hitB(x + d, y + e)) return { x: x + d, y: y + e }; } return { x, y }; };
+    const b0 = free(0.5, PB.FLAG.base), base = [b0, { x: 1 - b0.x, y: 1 - b0.y }];
+    const mk = (q, team) => ({ x: q.x, y: q.y, hx: q.x, hy: q.y, team, by: -1, home: true, down: 0 });
+    X.fl = { mode, base, f: mode === 'ctf2' ? [mk(base[0], 0), mk(base[1], 1)] : [mk(free(0.5, 0.5), -1)], run: [-1, -1], log: [] };
+    if (mode === 'ctf2') X.ticks = Math.round(X.ticks * PB.FLAG.clock);
+    X.frames[0].fl = X.fl.f.map(f => [f.x, f.y, f.by]);
+  }
+  function flagDrop(X, who) {
+    const p = X.ps[who]; if (!X.fl || p.carry == null) return;
+    const f = X.fl.f[p.carry]; f.by = -1; f.x = p.x; f.y = p.y; f.down = X.t; p.carry = null; X.fl.log.push({ t: X.t, k: 'drop', f: X.fl.f.indexOf(f), who });
+  }
+  function flagTick(X, t) {
+    const FL = X.fl, ps = X.ps, kx = X.kx || 1, K = PB.FLAG, rT = X.rt ? X.rt.T : 1;
+    const D = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    const count = tm => ps.filter(p => p.alive && p.team === tm).length;
+    const log = (k, f, who) => FL.log.push({ t, k, f, who });
+    const home = f => { f.x = f.hx; f.y = f.hy; f.home = true; f.by = -1; };
+    // Who has it, who picks it up, who sends it home.
+    FL.f.forEach((f, fi) => {
+      if (f.by >= 0) { const p = ps[f.by]; f.x = p.x; f.y = p.y; return; }
+      if (f.team >= 0 && !f.home && t - f.down >= K.back * rT) { home(f); log('back', fi, -1); return; }
+      let best = -1, bd = K.r;
+      ps.forEach((p, i) => { if (!p.alive || p.carry != null || (f.team === p.team && f.home)) return; const d = D(p.x, p.y, f.x, f.y); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) return;
+      const p = ps[best];
+      if (f.team === p.team) { home(f); log('back', fi, best); }
+      else { f.by = best; f.home = false; f.x = p.x; f.y = p.y; p.carry = fi; p.fhid = 0; log('take', fi, best); }
+    });
+    // Hung: the point is over.
+    for (let fi = 0; fi < FL.f.length; fi++) { const f = FL.f[fi]; if (f.by < 0) continue;
+      const p = ps[f.by], goal = FL.base[FL.mode === 'ctf2' ? p.team : 1 - p.team];
+      if (D(p.x, p.y, goal.x, goal.y) < K.r) { X.winner = p.team; X.reason = 'flag'; log('hang', fi, f.by); return; } }
+    // The computer players.
+    for (let team = 0; team < 2; team++) {
+      const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
+      const sg = team === 0 ? 1 : -1, f = FL.f[FL.mode === 'ctf2' ? 1 - team : 0];
+      const ai = p => p.alive && p.team === team && !p.you && !p.free && !p.dug;
+      const go = (p, x, y) => { if (D(p.x, p.y, x, y) < 0.012) return; if (p.moving && Math.abs(p.tx - x) < 1e-6 && Math.abs(p.ty - y) < 1e-6) return;
+        p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; p.wide = false; };
+      const spotOk = (p, x, y) => !X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006) && !ps.some(o => o.alive && o !== p && D(o.x, o.y, x, y) < 0.05);
+      // Behind the nearest bunker that is not further up the field than he is.
+      const hide = p => { let q = null, bd = 9; X.bk.forEach(b => { const x = b.x, y = clamp(b.y + sg * PB.OPEN_BEHIND, 0.03, 0.97); if ((y - p.y) * sg < -0.02 || !spotOk(p, x, y)) return; const d = D(p.x, p.y, x, y); if (d < bd) { bd = d; q = { x, y }; } });
+        if (q) go(p, q.x, q.y); };
+      // One run toward a place: straight there if it is close, else to the bunker within a run that gets him nearest.
+      const hop = (p, gx, gy) => { const dg = D(p.x, p.y, gx, gy); if (dg <= K.hop) { go(p, gx, gy); return; }
+        let q = null, bs = 99;
+        X.bk.forEach(b => { const x = b.x, y = clamp(b.y + sg * PB.OPEN_BEHIND, 0.03, 0.97), r = D(p.x, p.y, x, y); if (r < 0.04 || r > K.hop || !spotOk(p, x, y)) return; const d = D(x, y, gx, gy); if (d > dg - 0.03) return; const sc = d + K.eyes * eyes(p, x, y); if (sc < bs) { bs = sc; q = { x, y }; } });
+        if (q) go(p, q.x, q.y); else go(p, clamp(p.x + (gx - p.x) * K.hop / dg, 0.03, 0.97), clamp(p.y + (gy - p.y) * K.hop / dg, 0.03, 0.97)); };
+      const eyes = (p, x, y) => { if (!PB.LOS.on) return 0; const d = { x, y, team, moving: false, alive: true }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && PB.canSee(o, d, X.bk)) n++; }); return n; };
+      const rested = p => !p.moving && p.settled >= K.rest * rT;
+      const drop = () => { const r = FL.run[team]; if (r >= 0) ps[r].fr = false; FL.run[team] = -1; };
+      if (f.by >= 0 && ps[f.by].team === team) {                      // one of ours has it
+        drop(); const c = ps[f.by]; if (!ai(c)) continue;
+        if (FL.mode === 'ctf2') go(c, FL.base[team].x, FL.base[team].y);   // run it home
+        else if (own > opp || opp <= 1 || t > X.ticks * K.go) { if (rested(c) || c.fhid === 0) { c.fhid = 2; hop(c, FL.base[1 - team].x, FL.base[1 - team].y); } }   // work it up the field
+        else if (!c.fhid && !c.moving) { c.fhid = 1; hide(c); }       // even numbers: sit on it behind cover
+      } else if (f.by >= 0) {                                        // they have it: the runner gets back behind something
+        const r = FL.run[team]; if (r >= 0 && ai(ps[r]) && !ps[r].moving) hide(ps[r]); drop();
+      } else {                                                       // it is there for the taking
+        let r = FL.run[team]; if (r >= 0 && !ai(ps[r])) { drop(); r = -1; }
+        if (r < 0) {
+          const plan = (ps.find(p => p.alive && p.team === team) || {}).plan || 'hold';
+          const want = own > opp || (FL.mode === 'ctf1' ? t >= K.after[plan] * rT : t > X.ticks * K.late[plan]);
+          if (want) { let bd = 99; ps.forEach((p, i) => { if (!ai(p) || p.carry != null) return; const d = D(p.x, p.y, f.x, f.y) + (FL.mode === 'ctf2' && p.role === 'B' ? 0.6 : 0); if (d < bd) { bd = d; r = i; } });
+            if (r >= 0) { FL.run[team] = r; ps[r].fr = true; ps[r].settled = Math.max(ps[r].settled, K.rest * rT); } }
+        }
+        if (r >= 0 && rested(ps[r])) hop(ps[r], f.x, f.y);
+      }
+      if (FL.mode === 'ctf2') {                                       // our own flag is lying out there: the nearest of us fetches it
+        const mine = FL.f[team];
+        if (mine.by < 0 && !mine.home) { let w = -1, bd = 0.45; ps.forEach((p, i) => { if (!ai(p) || p.carry != null || p.fr) return; const d = D(p.x, p.y, mine.x, mine.y); if (d < bd) { bd = d; w = i; } }); if (w >= 0) { go(ps[w], mine.x, mine.y); ps[w].fret = true; } }
+        else ps.forEach(p => { if (p.fret && p.team === team) { p.fret = false; if (ai(p) && !p.moving) hide(p); } });
+      }
+    }
+  }
+
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
   // A point is built in three steps so a coach can stop it and make a call: pointInit, pointRun (as many times as
   // needed), pointEnd. simulatePoint runs all three straight through and is unchanged for everyone who makes no call.
-  PB.pointInit = function (A, B, planA, planB, field) {
+  PB.pointInit = function (A, B, planA, planB, field, mode) {
     const ps = [], n = A.length, fmt = fmtOf(n), F = field || PB.FIELD0;
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(0, i, A[i], planA, fmt, F));
     for (let i = 0; i < n; i++) ps.push(makeSimPlayer(1, i, B[i], planB, fmt, F));
@@ -263,6 +363,7 @@
       frames: [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }], shots: [], outs: [],
       C: { t: 0, gi: 0, hot: {}, field: F, cov: [0, 0], tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] } };
     if (fmt.k) X0.kx = fmt.k;   // a wider field (7 and 10 a side): distances across it count for more
+    if (PB.MODES[mode]) flagInit(X0, mode);
     return X0;
   };
   // Runs ticks until the point is decided, time runs out, or stop(X) says to pause after a tick. Returns true when paused.
@@ -273,6 +374,7 @@
        1/m as far, and everything counted in ticks (hit chances, the wait before a push, patience) is stretched by T.
        A player marked free moves himself: the engine never moves him or fires for him, and paint aimed at him is not
        decided here; the shot is handed back with its chance (ch) for the 3D game to fly as a real paintball.
+       One player on EACH side may be free (two people playing each other). X.rt.quiet = 1: everyone runs, nobody shoots.
        Without X.rt none of this runs and a point is exactly as before. */
     const RT = X.rt || null, rm = RT ? RT.m : 1, rT = RT ? RT.T : 1;
     const kx = X.kx || 1, rv = (RT && RT.v) || 1;   // kx: how much wider than a 5-player field. rv: the 3D game's running speed for this field
@@ -283,7 +385,7 @@
         if (p.free) { if (p.moving) p.settled = 0; else p.settled++; }
         else if (p.moving) {
           const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx * kx, dy);
-          const mud = F.wx === 'rain' ? 0.6 + 0.4 * p.st.spd / 99 : 1;   // in the mud a slow player bogs down much more than a fast one
+          const mud = F.wx === 'rain' ? PB.mudPace(p.st.spd, p.st.grip) : 1;   // in the mud a slow player bogs down much more than a fast one
           const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len / rm * rv;   // a longer field is a longer run
           if (dist <= step) { p.x = p.tx; p.y = p.ty; p.moving = false; }
           else { p.x += dx / dist * step; p.y += dy / dist * step; }
@@ -295,6 +397,8 @@
           else if (p.balls === 0 && p.pods > 0 && !p.out && !p.moving) { p.pods--; p.reload = PB.YOU.reload; }
         }
       }
+      if (X.horn) hornTick(X, t, rT, kx);
+      if (X.fl) { flagTick(X, t); if (X.winner >= 0) { X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive), fl: X.fl.f.map(f => [f.x, f.y, f.by]) }); break; } }
       // The push. A point has three beats: the breakout (everyone sprints to a bunker while the back men shoot lanes),
       // the standoff (snap shooting round the edges), and the push: once a side is up a body, or the clock is running
       // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
@@ -309,7 +413,7 @@
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
-        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.settled < 2) return;
+        ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.job || p.settled < 2 || p.fr || p.carry != null) return;
           ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
@@ -354,7 +458,7 @@
         // How many of the other side, besides the man he is after, could shoot at someone standing there: a spot half their team covers is a bad one.
         const eyes = (s, him) => { const d = { x: s.x, y: s.y, team, moving: false }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && (him || o !== fr) && PB.canSee(o, d, X.bk)) n++; }); return n; };
         let best = null, bs = 1e9;
-        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && q.mark == null && q.settled >= 2)).forEach(q => spots(q).forEach(s => {
+        (p ? [p] : ps.filter(q => q.alive && q.team === team && !q.free && !q.you && !q.dug && !q.job && q.mark == null && q.settled >= 2 && !q.fr && q.carry == null)).forEach(q => spots(q).forEach(s => {
           const reach = FD(q.x, q.y, s.x, s.y); if (reach < 0.04 || reach > FL.far) return;         // he is there already, or it is the far end of the field
           if (!PB.canSee({ x: s.x, y: s.y, team, moving: false }, was, X.bk)) return;
           const n = eyes(s); if (n > FL.max) return;                                                // too many of them cover it: that is not a flank, it is a way to get shot
@@ -378,23 +482,24 @@
         const j = Math.floor(rand() * (i + 1)); const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
       }
       // The player someone has taken over (if any). While he runs, any opponent a teammate has a line on is being shot at: cover.
-      const lead = ps.find(p => p.you && p.alive) || null;
-      if (lead) { let any = false; ps.forEach(e => { e.cvd = false; if (!lead.moving || !e.alive || e.team === lead.team) return; e.cvd = ps.some(m => m.alive && m !== lead && m.team === lead.team && PB.canSee(m, e, X.bk)); any = any || e.cvd; });
+      const leads = [0, 1].map(tm => ps.find(p => p.you && p.alive && p.team === tm) || null);
+      if (leads[0] || leads[1]) ps.forEach(e => { e.cvd = false; });
+      for (const lead of leads) if (lead) { let any = false; ps.forEach(e => { if (!lead.moving || !e.alive || e.team === lead.team) return; e.cvd = ps.some(m => m.alive && m !== lead && m.team === lead.team && PB.canSee(m, e, X.bk)); any = any || e.cvd; });
         if (any && !lead.covTold) { lead.covTold = true; (X.notes = X.notes || []).push({ t, k: 'cover' }); } if (!lead.moving) lead.covTold = false; }
       /* Real-time skill (X.rt.sk = one entry per team: { react, out: [a, b], in: [a, b] }, all in ticks).
          A settled computer player snap-shoots: out for a moment, then tucked in for a moment, and he fires only while out.
          And nobody fires at a free-moving player the instant he appears: he has to stay in a shooter's sight for that
          shooter's reaction time first. s.sawF counts those ticks; s.sawO is which edge the shooter sees him from. */
       if (RT && RT.sk) {
-        const fr = ps.find(p => p.free && p.alive) || null;
-        ps.forEach(s => { if (!s.alive || s.free) return; const k = RT.sk[s.team];
+        const frs = [1, 0].map(tm => ps.find(p => p.free && p.alive && p.team === tm) || null);   // the free player each side is up against
+        ps.forEach(s => { if (!s.alive || s.free) return; const k = RT.sk[s.team], fr = frs[s.team];
           if (s.moving) { s.pkOut = true; s.pkEnd = null; }
           else if (s.pkEnd == null || t >= s.pkEnd) { s.pkOut = s.pkEnd == null ? true : !s.pkOut; const r = s.pkOut ? k.out : k.in; s.pkEnd = t + r[0] + Math.floor(rand() * (r[1] - r[0] + 1)); }
-          if (fr && fr.team !== s.team) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; } });
+          if (fr) { const sv = LOS ? PB.canSee(s, fr, X.bk) : [0, 0]; s.sawF = sv ? (s.sawF || 0) + 1 : 0; s.sawO = sv ? sv[0] : 0; } });
       }
       for (const si of order) {
         const s = ps[si];
-        if (!s.alive) continue;
+        if (!s.alive || (RT && RT.quiet)) continue;
         if (RT && RT.sk && !s.free && s.pkOut === false) continue;   // tucked in between snap shots
         if (s.you && (s.aim == null || (!s.out && !s.moving) || s.balls === 0)) continue;   // he shoots only when you say so, and never from tucked in
         const targets = [];
@@ -407,8 +512,10 @@
           if (!see) { if (blocked < 0 || rand() < 0.5) blocked = gi; continue; }
           let w = 1;
           if (g.moving) w += 1.5;
-          if (lead && lead !== s && lead.team === s.team && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
+          const lead = leads[s.team]; if (lead && lead !== s && lead.aim === gi && (lead.out || lead.moving)) w += PB.YOU.focus;   // teammates go after the man you are shooting at
           if (s.mark === gi) w += 4;                                   // the man he is running down
+          if (X.horn && (g.job === 'defuse' || gi === X.horn.who)) w += PB.HORN.focus;   // Horn Run: the man on the box, or with it, comes first
+          if (g.carry != null) w += PB.FLAG.w;                         // the man with the flag
           if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
@@ -419,7 +526,7 @@
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
-          if (!s.moving && !s.dug && !s.you) { s.blind = (s.blind || 0) + 1;
+          if (!s.moving && !s.dug && !s.you && !s.job && !(X.fl && (s.fr || s.carry != null || (X.fl.mode === 'ctf2' && s.role === 'B')))) { s.blind = (s.blind || 0) + 1;
             if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
               if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
@@ -437,17 +544,18 @@
         const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT * (kx > 1 ? clamp(1.5 - Math.abs(s.x - g.x) * kx * 0.75, 0.25, 1) : 1);   // on a wide field a shot right across it is a long one
         let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
         if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
+        if (X.horn && !near) pHit = Math.min(0.85, pHit * (g.job === 'defuse' ? PB.HORN.open : gi === X.horn.who ? PB.HORN.load : 1));   // Horn Run: the man on the box stands in the open, and the man with it has his hands full
         const hit = g.free ? false : rand() < pHit;
         C.hot[C.gi] = 1;
         shots.push(LOS && (lean[0] || lean[1]) ? { t, from: si, to: gi, hit, o: lean[0], p: lean[1] } : { t, from: si, to: gi, hit });
         if (g.free) shots[shots.length - 1].ch = pHit;
         if (s.you && s.balls > 0) s.balls--;
-        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; }
+        if (hit) { g.alive = false; outs.push({ t, who: gi, by: si }); if (g.cover) C.cov[g.team]--; if (X.fl) flagDrop(X, gi); }
       }
-      X.frames.push({ pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
+      X.frames.push(X.fl ? { pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive), fl: X.fl.f.map(f => f.by >= 0 ? [ps[f.by].x, ps[f.by].y, f.by] : [f.x, f.y, -1]) } : { pos: ps.map(p => [p.x, p.y]), alive: ps.map(p => p.alive) });
       const a = count(0), b = count(1);
-      if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
-      else if (stop && stop(X)) return true;
+      if (X.winner < 0 && (a === 0 || b === 0) && !hornHolds(X, a > 0 ? 0 : 1)) X.winner = a > 0 ? 0 : 1;
+      else if (X.winner < 0 && stop && stop(X)) return true;
     }
     return false;
   };
@@ -456,28 +564,107 @@
   // Someone outside the engine (the 3D game's paintballs) tagged a player.
   PB.tagOut = function (X, who, by) {
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
-    g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--;
+    g.alive = false; X.outs.push({ t: X.t, who, by }); if (g.cover) X.C.cov[g.team]--; if (X.fl) flagDrop(X, who);
     const a = X.ps.filter(p => p.alive && p.team === 0).length, b = X.ps.filter(p => p.alive && p.team === 1).length;
-    if (a === 0 || b === 0) X.winner = a > 0 ? 0 : 1;
+    if ((a === 0 || b === 0) && !hornHolds(X, a > 0 ? 0 : 1)) X.winner = a > 0 ? 0 : 1;
     return true;
   };
   PB.pointEnd = function (X, rand) {
     const ps = X.ps, count = t => ps.filter(p => p.alive && p.team === t).length;
     if (X.winner < 0) {
       X.reason = 'time';
-      const a = count(0), b = count(1);
-      if (a !== b) X.winner = a > b ? 0 : 1;
+      const a = count(0), b = count(1), has = t => !!X.fl && X.fl.f.some(f => f.by >= 0 && ps[f.by].team === t);
+      if (X.horn) X.winner = X.horn.def;   // Horn Run: the clock is the defenders' friend
+      else if (has(0) !== has(1)) { X.winner = has(0) ? 0 : 1; X.reason = 'held'; }
+      else if (a !== b) X.winner = a > b ? 0 : 1;
       else {
         const pow = t => ps.filter(p => p.alive && p.team === t).reduce((s, p) => s + p.st.acc + p.st.sta, 0);
         X.winner = pow(0) + rand() * 60 >= pow(1) + rand() * 60 ? 0 : 1;
       }
     }
     X.done = true;
-    return { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
+    const res = { winner: X.winner, reason: X.reason, frames: X.frames, shots: X.shots, outs: X.outs, moves: X.moves || [], left: [count(0), count(1)] };
+    if (X.fl) { res.mode = X.fl.mode; res.flags = X.fl.log; res.base = X.fl.base; }
+    return res;
+  };
+
+  /* ---------- Horn Run ----------
+     A side game on any field. One team attacks: it carries the horn box to the target (a bunker in the defenders'
+     half), and standing there sets it. Once set, the horn sounds when the fuse runs out unless a defender stands on the
+     box long enough to shut it off. Attack wins by the horn or by tagging everyone out; defence wins by tagging everyone
+     out before the box is set, by shutting it off, or on the clock. A tagged carrier drops the box where he stood and
+     any teammate who walks over it takes it. Nobody presses anything: standing in the right place is the whole control.
+     PB.hornInit(X, att) switches it on for one point; without it a point is exactly as before. Times are in the
+     engine's own ticks and stretch in real time like everything else. */
+  PB.HORN = { plant: 1.2, fuse: 6, defuse: 2.2, clock: 36, zone: 0.1, pick: 0.055, touch: 0.07, wait: 4, rest: 1.5, hop: 0.42, rush: 0.55, focus: 5, open: 5, load: 2, size: 5, toWin: 3 };
+  PB.hornInit = function (X, att) {
+    att = att ? 1 : 0; const def = 1 - att, kx = X.kx || 1, dir = att === 0 ? 1 : -1, ty = def === 1 ? 0.3 : 0.7;
+    const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    let b = null, bd = 0.3; (X.bk || []).forEach(q => { const d = FD(q.x, q.y, 0.5, ty); if (d < bd) { bd = d; b = q; } });
+    const zone = b ? { x: b.x, y: b.y, r: Math.max(PB.HORN.zone, Math.hypot(b.hw * kx, b.hh * PB.GEO.asp) + 0.075) } : { x: 0.5, y: ty, r: PB.HORN.zone };
+    const spot = b ? { x: b.x, y: clamp(b.y + dir * (b.hh + 0.03), 0.03, 0.97) } : { x: zone.x, y: zone.y };
+    let who = X.ps.findIndex(p => p.team === att && !p.you && !p.free && p.role === 'M'); if (who < 0) who = X.ps.findIndex(p => p.team === att && !p.you && !p.free);
+    if (who < 0) who = X.ps.findIndex(p => p.team === att);
+    X.ticks = Math.round(PB.HORN.clock * ((X.rt && X.rt.T) || 1));
+    X.horn = { att, def, zone, spot, who, bx: X.ps[who].x, by: X.ps[who].y, plant: 0, armed: false, at: 0, defuse: 0, ev: [{ t: 0, k: 'pick', who }] };
+    return X.horn;
+  };
+  // Once the box is set, tagging out the last attacker does not end the point: the defenders still have to shut it off.
+  const hornHolds = (X, winner) => !!(X.horn && X.horn.armed && winner === X.horn.def);
+  // How the point stands, for whoever draws it: 0 to 1 each.
+  PB.hornState = function (X) {
+    const h = X.horn; if (!h) return null; const rT = (X.rt && X.rt.T) || 1, H = PB.HORN;
+    return { armed: h.armed, who: h.who, x: h.bx, y: h.by, plant: clamp(h.plant / Math.ceil(H.plant * rT), 0, 1), defuse: clamp(h.defuse / Math.ceil(H.defuse * rT), 0, 1),
+      fuse: h.armed ? clamp(1 - (X.t - h.at) / Math.ceil(H.fuse * rT), 0, 1) : 1, clock: h.armed ? 0 : clamp(1 - X.t / X.ticks, 0, 1) };
+  };
+  function hornTick(X, t, rT, kx) {
+    const h = X.horn, ps = X.ps, H = PB.HORN, FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    const go = (p, x, y) => { if (p.moving && p.gx === x && p.gy === y) return; p.gx = x; p.gy = y; p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; };
+    const nearest = (team, x, y) => { let q = null, bd = 9; ps.forEach(p => { if (!p.alive || p.team !== team || p.free || p.you || p.dug) return; const d = FD(p.x, p.y, x, y); if (d < bd) { bd = d; q = p; } }); return q; };
+    ps.forEach(p => { p.job = null; });
+    if (!h.armed) {
+      let c = h.who >= 0 ? ps[h.who] : null;
+      if (c && !c.alive) { h.bx = c.x; h.by = c.y; h.who = -1; h.plant = 0; h.ev.push({ t, k: 'drop', who: ps.indexOf(c) }); c = null; }
+      if (!c) {   // on the ground: the first attacker to reach it takes it, and one computer attacker goes for it
+        let bd = H.pick; ps.forEach((p, i) => { if (!p.alive || p.team !== h.att) return; const d = FD(p.x, p.y, h.bx, h.by); if (d < bd) { bd = d; h.who = i; } });
+        if (h.who >= 0) { c = ps[h.who]; h.ev.push({ t, k: 'pick', who: h.who }); }
+        else { const q = nearest(h.att, h.bx, h.by); if (q) { q.job = 'fetch'; go(q, h.bx, h.by); } }
+      }
+      if (c) {
+        h.bx = c.x; h.by = c.y;
+        const inZone = FD(c.x, c.y, h.zone.x, h.zone.y) <= h.zone.r;
+        h.plant = inZone ? h.plant + 1 : Math.max(0, h.plant - 1);
+        if (h.plant >= Math.ceil(H.plant * rT)) { h.armed = true; h.at = t; h.who = -1; X.ticks = Math.max(X.ticks, t + Math.ceil(H.fuse * rT) + 2); h.ev.push({ t, k: 'set', who: ps.indexOf(c) }); return; }
+        if (!c.free && !c.you) { c.job = 'carry';
+          // Bunker to bunker up the field, a run at a time, then the last run to the target. Late on he just goes.
+          if (!c.moving && !inZone && t >= H.wait * rT && (c.settled >= H.rest * rT || c.gx == null)) {
+            const dir = h.att === 0 ? 1 : -1, left = FD(c.x, c.y, h.spot.x, h.spot.y); let best = null, bs = 1e9;
+            if (left > H.hop && t < X.ticks * H.rush) (X.bk || []).forEach(b => { const x = b.x, y = clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97), r = FD(c.x, c.y, x, y), d = FD(x, y, h.spot.x, h.spot.y);
+              if (r < 0.04 || r > H.hop || d > left - 0.05) return;
+              if (X.bk.some(q => Math.abs(x - q.x) < q.hw + 0.006 && Math.abs(y - q.y) < q.hh + 0.006)) return;
+              if (ps.some(o => o.alive && o !== c && FD(o.x, o.y, x, y) < (o.team === h.att ? 0.05 : 0.12))) return;
+              let eyes = 0; const at = { x, y, team: h.att, moving: false }; ps.forEach(o => { if (o.alive && o.team === h.def && PB.canSee(o, at, X.bk)) eyes++; });
+              const sc = d + 0.12 * eyes; if (sc < bs) { bs = sc; best = { x, y }; } });
+            best = best || h.spot; go(c, best.x, best.y);
+          }
+        }
+      }
+    } else {
+      if (t - h.at >= Math.ceil(H.fuse * rT)) { X.winner = h.att; X.reason = 'horn'; h.ev.push({ t, k: 'horn' }); return; }
+      const on = ps.some(p => p.alive && p.team === h.def && FD(p.x, p.y, h.bx, h.by) <= H.touch);
+      h.defuse = on ? h.defuse + 1 : Math.max(0, h.defuse - 1);
+      if (h.defuse >= Math.ceil(H.defuse * rT)) { X.winner = h.def; X.reason = 'defuse'; h.ev.push({ t, k: 'off' }); return; }
+      const q = nearest(h.def, h.bx, h.by); if (q) { q.job = 'defuse'; if (FD(q.x, q.y, h.bx, h.by) > H.touch * 0.5) go(q, h.bx, h.by); }
+    }
+  }
+  // One whole point of Horn Run, start to finish (the manager's own kind of point; the 3D game drives it tick by tick instead).
+  PB.hornPoint = function (A, B, planA, planB, rand, field, att) {
+    const X = PB.pointInit(A, B, planA, planB, field); PB.hornInit(X, att);
+    PB.pointRun(X, rand); const r = PB.pointEnd(X, rand); r.horn = X.horn; return r;
   };
   // A, B: arrays of 3 stat objects {spd, acc, sta} in slot order Front, Mid, Back.
-  PB.simulatePoint = function (A, B, planA, planB, rand, field, paintA) {
-    const X = PB.pointInit(A, B, planA, planB, field); if (paintA) X.C.paint = [paintA, 1];
+  PB.simulatePoint = function (A, B, planA, planB, rand, field, paintA, mode) {
+    const X = PB.pointInit(A, B, planA, planB, field, mode); if (paintA) X.C.paint = [paintA, 1];
     PB.pointRun(X, rand);
     return PB.pointEnd(X, rand);
   };
@@ -524,7 +711,7 @@
     const tire = (T, d, k) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
     while (score[0] < 2 && score[1] < 2) {
       const k = points.length;
-      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field, opts && opts.paintA);
+      const pt = PB.simulatePoint(tire(A, dA, k), tire(B, dB, k), planA, planB, rand, opts && opts.field, opts && opts.paintA, opts && opts.mode);
       points.push(pt); score[pt.winner]++;
     }
     return { points, score, won: score[0] > score[1] };
@@ -534,13 +721,13 @@
   PB.simPointK = function (A, B, planA, planB, rand, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
-    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field, opts && opts.paintA);
+    return PB.simulatePoint(tire(A, dA), tire(B, dB), planA, planB, rand, opts && opts.field, opts && opts.paintA, opts && opts.mode);
   };
   // The same k-th point, but opened for a coach: returns the paused-able state instead of a finished point.
   PB.pointInitK = function (A, B, planA, planB, opts, k) {
     const dA = (opts && opts.dropA) || 0, dB = (opts && opts.dropB) || 0;
     const tire = (T, d) => d && k ? T.map((x, i) => { const f = d * k * PB.ROLE_TIRE[PB.rolesFor(T.length)[i]] * clamp(1 - 1.4 * rel(x.sta), 0.3, 1.7); return Object.assign({}, x, { spd: clamp(x.spd - f, 1, PB.TOP), acc: clamp(x.acc - f, 1, PB.TOP) }); }) : T;
-    const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field);
+    const X = PB.pointInit(tire(A, dA), tire(B, dB), planA, planB, opts && opts.field, opts && opts.mode);
     if (opts && opts.openA) PB.setOpens(X, 0, opts.openA);
     if (opts && opts.paintA) X.C.paint = [opts.paintA, 1];
     return X;
@@ -645,6 +832,26 @@
   PB.labCost = lv => Math.round(1200 * Math.pow(1.5, lv) / 100) * 100;      // 1,200 · 1,800 · 2,700 · 4,100 · 6,100 · 9,100 ...
   PB.labWeeks = lv => Math.min(4, 1 + Math.floor(lv / 3));
   PB.LAB_MERCH = 0.05;
+  /* The team shoe (12/30). One pair for the whole team, built from parts like a marker is.
+       sole   weight: S.gear.cleats, the old shoe levels at the old prices and the old +4 Speed each
+       grip   spikes: how much of the mud they take away in the rain (S.gear.grip)
+       sup    support: how many leg injuries never happen (S.gear.sup)
+     The last grip and support part is made by the partner only. Research then adds to whichever of the three he picks:
+     Speed one point at a time, grip and support a slice of what is left, so neither ever reaches everything. */
+  PB.SHOE = {
+    sole: [{ n: 'Old rubber', oz: 17 }, { n: 'Turf sole', oz: 15 }, { n: 'Field sole', oz: 13 }, { n: 'Speed sole', oz: 11 }, { n: 'Feather sole', oz: 9 }],
+    grip: [{ n: 'Worn flat', cost: 0, v: 0 }, { n: 'Rubber studs', cost: 300, v: 0.2 }, { n: 'Field spikes', cost: 1200, v: 0.4 }, { n: 'Mud claws', cost: 3000, v: 0.6, own: 1 }],
+    sup: [{ n: 'Soft heel', cost: 0, v: 0 }, { n: 'Padded collar', cost: 300, v: 0.15 }, { n: 'Ankle straps', cost: 1200, v: 0.3 }, { n: 'Ankle cradle', cost: 3000, v: 0.45, own: 1 }]
+  };
+  PB.SHOE_RND = { grip: 0.08, sup: 0.08 };    // the slice of what is left that one version takes
+  PB.SHOE_LACES = ['Flat', 'Round', 'Cord', 'Strap'];
+  const shoeFx = (gear, k) => { const L = PB.SHOE[k], i = clamp((gear && gear[k]) | 0, 0, L.length - 1); return 1 - (1 - L[i].v) * Math.pow(1 - PB.SHOE_RND[k], PB.labLv(gear, k)); };
+  PB.shoeGrip = gear => shoeFx(gear, 'grip');
+  PB.shoeSup = gear => shoeFx(gear, 'sup');
+  // How many versions a partner has finished. The shoe has three things to research, and each one counts.
+  PB.labVer = (gear, k) => k === 'shoe' ? PB.labLv(gear, 'shoe') + PB.labLv(gear, 'grip') + PB.labLv(gear, 'sup') : PB.labLv(gear, k);
+  // Mud: how much of his pace a runner keeps. Grip gives back part of what the mud took.
+  PB.mudPace = (spd, grip) => { const m = 0.6 + 0.4 * spd / 99; return grip && m < 1 ? m + (1 - m) * grip : m; };
   PB.labLv = (gear, k) => (gear && gear.lab && gear.lab[k]) || 0;
   // Markers and parts belong to the team. A marker is a body plus four parts; every piece has a weight.
   PB.CATALOG = {
@@ -691,7 +898,7 @@
   Object.keys(PB.CATALOG).forEach(slot => PB.CATALOG[slot].forEach(it => { it.slot = slot; PB.ITEM[it.id] = it; }));
   PB.STOCK_WT = 6.6;          // rental pump with all stock parts
   PB.SPEED_PER_LB = 4;        // each pound lighter than stock is +4 Speed, each pound heavier is -4
-  PB.MAX_MARKERS = 12;   // one for every player on a full roster of 10, and two spares
+  PB.MAX_MARKERS = 14;   // one for every player on a full roster of 12, and two spares
   // How well a marker holds its air when it is fired fast, from 0 (a rental body on a steel tank) to 1. The body does
   // most of it and the tank the rest. The 3D game uses it: a marker that cannot keep up sprays and drops its paint.
   const partNo = id => Math.max(0, parseInt(String(id || '').slice(1), 10) || 0);
@@ -726,7 +933,7 @@
      is about where he belongs, not how good he is. */
   PB.KEYSTAT = { F: 'spd', M: 'sta', B: 'acc' };
   PB.fitBonus = (p, role) => { const k = PB.KEYSTAT[role]; return k ? clamp(Math.round((p[k] - (p.spd + p.acc + p.sta) / 3) / 2.5), -5, 5) : 0; };
-  PB.MAX_ROSTER = 10;   // a spare for every slot, even in 5-player events
+  PB.MAX_ROSTER = 12;   // ten for 10 v 10 and two subs (was 10 until 12/30)
   PB.FIVE_PRIZE = 1.5;        // a 5-player event pays and costs this much more than the 3-player one
   PB.SIZES = [3, 5, 7, 10];
   PB.sizePay = n => n === 10 ? 2.75 : n === 7 ? 2 : n === 5 ? PB.FIVE_PRIZE : 1;   // bigger events cost more to enter and pay more
@@ -751,6 +958,7 @@
       rof: 1 + m.rof / 100, run: 0.3 + m.run, fp: m.rof / 6 + m.run / 0.15
     };
     ['spd', 'acc', 'sta'].forEach(k => { out[k] = Math.round(out[k]); });
+    const grip = PB.shoeGrip(gear); if (grip > 0) out.grip = grip;   // only counts in the rain
     if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
     if (on.com) out.com = clamp(p.com + b + c, 1, 99);
     return out;
@@ -813,7 +1021,7 @@
   PB.payFor = (p, tierIdx) => Math.round(PB.JOB_BASE * (p.job ? p.job.m * (1 + PB.RAISE_STEP * p.job.r) * (p.job.dip > 0 ? PB.CAREER_DIP_PAY : 1) : 1));
   PB.rating = stats => Math.round(stats.reduce((s, p) => s + (p.spd + p.acc + p.sta) / 3 + (p.fp || 0) * 1.5 + ((p.tw == null ? 0 : p.tw - 50) + (p.com == null ? 0 : p.com - 50)) * 0.12, 0) / stats.length);
 
-  PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) / 10) * 10;
+  PB.recruitCost = p => Math.round(Math.pow(PB.ovr(p) / 10, 3.2) * 3.5 * (0.8 + 0.2 * (p.job ? p.job.m : 1)) * (p.age > 28 ? Math.max(0.5, 1 - PB.AGE.price * (p.age - 28)) : 1) / 10) * 10;   // fewer seasons left, so he costs less
   // Prep week: a day of work pays this much; a day of training has this chance of +1.
   PB.workPay = tierIdx => Math.round(PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].prize * 0.04);
   // Training gets harder as a stat climbs. A coach lifts every chance; a home field lifts the floor for high stats.
@@ -834,7 +1042,15 @@
     return out;
   };
   PB.potLift = lv => PB.POT.lift * (1 - Math.pow(PB.POT.step, Math.max(0, lv || 0)));          // 2%, 3.6%, 4.9%, 5.9% ... toward 10%
-  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]]));
+  PB.potCeil = (p, k, staff) => !p.pot ? PB.POT.hi : p.pot[k] * (1 + PB.potLift((staff || {})[PB.POT_STAFF[k]])) - ((p.fade && p.fade[k]) || 0);
+  /* Ages (his call 12/31). A season is a year. Learns fast through 27, prime to 30, fades from 31, harder from 36, and
+     retires the season he turns 40. What fades comes off his limit too, so it cannot all be trained back. Legs go before
+     the eye: Speed and Stamina first, Accuracy only late. own: the oldest anyone already on a team starts; hi: the oldest free agent. */
+  PB.AGE = { lo: 18, own: 23, hi: 34, learn: 1.2, fast: 27, fade: 31, hard: 36, out: 40, save: 0.12, max: 0.6, price: 0.05, hurt: 0.04 };
+  PB.ageTrain = a => a != null && a <= PB.AGE.fast ? PB.AGE.learn : 1;
+  PB.ageFade = a => a >= PB.AGE.hard ? { spd: 2, acc: 1, sta: 2 } : a >= PB.AGE.fade ? { spd: 1, acc: 0, sta: 1 } : { spd: 0, acc: 0, sta: 0 };
+  PB.ageSave = (trainer, gym) => Math.min(PB.AGE.max, PB.AGE.save * (PB.eLv(trainer || 0) + (gym || 0)));       // the chance a good trainer and a gym save each point
+  PB.ageStage = a => a <= PB.AGE.fast ? 'Learns fast' : a < PB.AGE.fade ? 'In his prime' : a >= PB.AGE.out - 1 ? 'Last season' : 'Fading';
   PB.potK = (p, k, staff) => !p.pot ? 1 : Math.max(PB.POT.floor, Math.min(1, (PB.potCeil(p, k, staff) - p[k]) / PB.POT.near));
   // The scout's guess: a range that holds the true number, tighter with a better scout. u2 places the range around it.
   PB.potGuess = (p, k, scoutLv, u2) => { if (!p.pot || !(scoutLv > 0)) return null; const w = Math.max(4, Math.round(28 - 7 * PB.eLv(scoutLv))), lo = Math.round(p.pot[k] - w * u2), a = Math.max(p[k], Math.min(PB.POT.hi - w, lo)); return [a, Math.max(a + w, p.pot[k])]; };
@@ -974,7 +1190,8 @@
   PB.genMarket = function (rand, tierIdx, nextId, extra) {
     const base = PB.TIERS[Math.min(tierIdx, PB.TIERS.length - 1)].rating;
     const out = [];
-    for (let i = 0; i < 3 + Math.min(3, extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8) + PB.scoutBonus(extra || 0), nextId + i));   // a scout finds up to three more, and past level 3 better ones
+    for (let i = 0; i < 3 + Math.min(3, extra || 0); i++) out.push(PB.genPlayer(rand, base + ri(rand, -4, 8) + PB.scoutBonus(extra || 0), nextId + i));
+    out.forEach(p => { p.wants = PB.assignWants(rand, ['improve', 'improve'].concat(tierIdx >= 2 ? ['lux'] : [])); });   // a scout finds up to three more, and past level 3 better ones
     return out;
   };
 
@@ -983,16 +1200,19 @@
   // Every player has two or three things he plays for besides money. Meeting them lifts his mood each week;
   // ignoring them drags it down. Health is energy: training, work and matches use it, rest days restore it.
   PB.WANT_KEYS = ['play', 'pos', 'win', 'gear', 'train', 'stage', 'rest'];
-  PB.WANT_NAME = { play: 'Playing time', pos: 'His position', win: 'Winning', gear: 'Good gear', train: 'Serious practice', stage: 'The big stage', rest: 'Time off' };
+  // Two more that only recruits bring (12/30): one wants to get better and learns faster for it, one wants to fly first class.
+  PB.IMPROVE = { days: 2, k: 1.25 };
+  PB.WANT_NAME = { play: 'Playing time', pos: 'His position', win: 'Winning', gear: 'Good gear', train: 'Serious practice', stage: 'The big stage', rest: 'Time off', improve: 'Getting better', lux: 'First class travel' };
   PB.GEAR_WANT = [100, 400, 1200, 2500, 5000, 9000];      // marker value a gear-minded player expects, by top tournament open
   PB.ENERGY = { train: -6, work: -4, rest: 30, match: -5 };
   PB.MOOD_STEP = { met: 4, unmet: -8, champion: 5, settle: 0.2 };   // settle: each week mood drifts a fifth of the way back toward 60
   PB.WEEKEND_REST = 15;                                             // health everyone gets back between weeks
   const cash = n => '$' + Math.round(n).toLocaleString('en-US');
-  PB.assignWants = function (rand) {
-    const pool = PB.WANT_KEYS.slice(), out = [], n = rand() < 0.5 ? 2 : 3;
+  PB.assignWants = function (rand, extra) {
+    const pool = PB.WANT_KEYS.concat(extra || []), out = [], n = rand() < 0.5 ? 2 : 3;
     while (out.length < n && pool.length) {
       const k = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+      if (out.includes(k)) continue;                 // 'improve' is in the hat twice, so hungry players are not rare
       if ((k === 'play' && out.includes('pos')) || (k === 'pos' && out.includes('play'))) continue;   // too alike to pair
       out.push(k);
     }
@@ -1023,6 +1243,12 @@
       if (S.lastTier == null) return { ok: true, note: 'No tournament played yet.' };
       return S.lastTier >= top ? { ok: true, note: 'Last tournament was the biggest one open to you.' } : { ok: false, note: 'Wants the ' + PB.TIERS[top].name + ', not smaller events.' };
     }
+    if (k === 'improve') {
+      if (['spd', 'acc', 'sta'].every(q => p[q] >= 97 || (p.pot && p[q] >= PB.potCeil(p, q, S.staff)))) return { ok: true, note: 'He is as good as he can get, and proud of it.' };
+      const n = p.trn || 0; return { ok: n >= PB.IMPROVE.days, note: 'Trained ' + n + ' of the ' + PB.IMPROVE.days + ' days he wants each week.' };
+    }
+    if (k === 'lux') { const t = S.trip; if (!t || t.wk !== (S.week || 1)) return { ok: true, note: 'No trip this week.' };
+      return t.first ? { ok: true, note: 'Flew first class this week.' } : { ok: false, note: 'Flew economy this week. He wants first class.' }; }
     const r = p.rested || 0;
     return r > 0 ? { ok: true, note: 'Had ' + r + ' rest day' + (r > 1 ? 's' : '') + ' this week.' } : { ok: false, note: 'No rest day yet this week.' };
   };
@@ -1038,7 +1264,7 @@
     { n: 'Bruised ribs', k: 'sta', w: [1, 2] }, { n: 'Sore back', k: 'sta', w: [1, 3] }
   ];
   PB.INJ = { base: 0.012, tired: 0.10, pen: 15, worse: 0.3, max: 6, restDays: 2 };
-  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0));
+  PB.injuryRisk = (p, care) => (PB.INJ.base + PB.INJ.tired * Math.pow(1 - clamp(p.health == null ? 100 : p.health, 0, 100) / 100, 2)) * (1 - PB.careRisk(care || 0)) * (p.age > 30 ? 1 + PB.AGE.hurt * (p.age - 30) : 1);
   PB.injure = function (rand) { const d = PB.INJURIES[Math.floor(rand() * PB.INJURIES.length)]; return { n: d.n, k: d.k, w: d.w[0] + Math.floor(rand() * (d.w[1] - d.w[0] + 1)), f: 1 }; };   // f: fresh, picked up this week
   // One week of healing: a week comes off, and a second one when he rested enough days. The week it happened in does not
   // count: a one-week knock picked up on Saturday keeps him out of next week's match, not zero matches.
@@ -1060,7 +1286,7 @@
       d += Math.round((60 - was) * PB.MOOD_STEP.settle);
       p.mood = clamp(was + d, 0, 100);
       p.health = Math.min(100, (p.health == null ? 100 : p.health) + PB.WEEKEND_REST);
-      p.rested = 0;
+      p.rested = 0; p.trn = 0;
       return { n: p.name, d, mood: p.mood, unmet };
     });
   };
@@ -1129,7 +1355,8 @@
     const k = (S && S.kit) || {}, c1 = (S && S.color) || '#e2265b', sh = k.shoe || {};
     return { pat: PB.KIT_PATS.some(p => p.k === k.pat) ? k.pat : 'solid', c1, c2: /^#[0-9a-f]{6}$/i.test(k.c2 || '') ? k.c2 : (PB.isLight(c1) ? '#14171a' : '#ffffff'), seed: 7,
       lens: PB.LENS[k.lens] ? k.lens : 0, shell: k.shell ? 1 : 0,
-      shoe: { name: String(sh.name || '').slice(0, 18), st: PB.SHOE_STYLES[sh.st] ? sh.st : 0, c1: /^#[0-9a-f]{6}$/i.test(sh.c1 || '') ? sh.c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(sh.c2 || '') ? sh.c2 : c1 } };
+      shoe: { name: String(sh.name || '').slice(0, 18), st: PB.SHOE_STYLES[sh.st] ? sh.st : 0, c1: /^#[0-9a-f]{6}$/i.test(sh.c1 || '') ? sh.c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(sh.c2 || '') ? sh.c2 : c1,
+        lace: PB.SHOE_LACES[sh.lace] ? sh.lace : 0, c3: /^#[0-9a-f]{6}$/i.test(sh.c3 || '') ? sh.c3 : '#ffffff' } };
   };
   // A made-up kit for a team that has none of its own: the same name always gets the same one.
   PB.kitFor = function (name, color) {
@@ -1198,7 +1425,7 @@
     ctx.beginPath(); ctx.arc(X(0.42), Y(base - 0.13), W * 0.045, 0, 7); ctx.fill(); [[0.36, -0.2, 0.014], [0.49, -0.2, 0.012], [0.47, -0.05, 0.016]].forEach(d => { ctx.beginPath(); ctx.arc(X(d[0]), Y(base + d[1]), W * d[2], 0, 7); ctx.fill(); });   // our own mark: a paint splat
     ctx.restore();
     ctx.strokeStyle = '#14171a'; upper(); ctx.stroke();
-    ctx.strokeStyle = PB.ink(shoe.c1); ctx.lineWidth = Math.max(1.5, W * 0.014);                // laces
+    ctx.strokeStyle = shoe.c3 || PB.ink(shoe.c1); ctx.lineWidth = Math.max(1.5, W * 0.014);                // laces
     for (let i = 0; i < 4; i++) { const t = i / 3, lx = 0.4 + t * 0.2, ly = top + 0.16 + t * (base - 0.27 - top - 0.16 + 0.1); ctx.beginPath(); ctx.moveTo(X(lx - 0.035), Y(ly + 0.03)); ctx.lineTo(X(lx + 0.035), Y(ly - 0.03)); ctx.stroke(); }
   };
 

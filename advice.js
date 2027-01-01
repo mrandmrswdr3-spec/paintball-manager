@@ -192,7 +192,7 @@
   }
 
   // The unhappiest (or most worn out) player says what is bothering him.
-  const SAY = { play: 'I did not join this team to sit on the bench.', pos: 'Put me where I play best.', win: 'I am tired of losing.', gear: 'I cannot keep up with this marker.', train: 'We do not practice like a real team.', stage: 'I want to play the big events.', rest: 'I need a day off.' };
+  const SAY = { improve: 'I came here to get better. Let me train.', lux: 'Economy again?', play: 'I did not join this team to sit on the bench.', pos: 'Put me where I play best.', win: 'I am tired of losing.', gear: 'I cannot keep up with this marker.', train: 'We do not practice like a real team.', stage: 'I want to play the big events.', rest: 'I need a day off.' };
   function locker(S) {
     const worn = S.players.filter(p => S.lineup.includes(p.id) && p.health != null && p.health < 40).sort((a, b) => a.health - b.health)[0];
     if (worn) return { role: 'Locker room', who: worn.name, text: `"I am running on empty." ${first(worn.name)} is ${PB.healthLevel(worn.health).name.toLowerCase()} (health ${worn.health}) and plays ${-PB.healthLevel(worn.health).d} points worse. A rest day gives back ${PB.ENERGY.rest}.`, label: 'See ' + first(worn.name), act: { type: 'player', id: worn.id } };

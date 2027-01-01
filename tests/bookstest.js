@@ -53,7 +53,7 @@ g.click('[data-act=books][data-k=bud]');tips();
  g.click('[data-act=bud][data-k=gear][data-d="-1"]');tips();g.click('[data-act=bud][data-k=gear][data-d="-1"]');tips();ok(S().budget.gear===0,'and can be taken back to none');
  g.click('[data-act=bud][data-k=gear][data-d="1"]');tips();
  // go over it
- g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving HQ closes the books');g.click('[data-act=bay-seg][data-k=gear]');tips();g.click('[data-act=gear][data-k=mask]');tips();
+ g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving HQ closes the books');g.click('[data-act=bay-seg][data-k=gear]');tips();g.click('[data-act=gear-seg][data-k=mask]');tips();g.click('[data-act=gear][data-k=mask]');tips();
  g.click('[data-tab=hq]');tips();g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=bud]');tips();ok(/\$150 over/.test(g.text()),'spending $400 against a $250 budget shows $150 over');
  g.click('[data-act=books][data-k=""]');tips();ok(!g.has('.budrow')&&g.has('#todayhq'),'the back button returns to HQ');}
 // a week later: last week and the season carry the numbers

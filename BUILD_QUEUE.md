@@ -1122,4 +1122,85 @@ RULES HE SET 12/29:
 - PREVIEW: one playable preview of the branch, made-up teams, kept at one link and updated in place. Do not make more mock-ups.
 - HQ tightened (12/30, "too much dead prime space"): yesterday's result is a small panel beside the coach (his plan by name on a fresh week), sponsor money sits by the title, the locked staff bar is slim.
 
-- THE TROPHY ROOM (12/31, branch trophy-room): thirteen trophies, one per tournament (`CUPS`, `img/cups/`), three cases (`CASES`, `img/case-*.jpg`): garage shelf, oak case from the State Cup, champions' case from the National Championship with a middle spot for the World Cup. A lit shelf sits beside "Today is..." on HQ (`hqShelf`), so it takes no height on a computer. A tap opens the room (`viewTrophies`). A new title sets `S.newCup` and it drops in once, back at HQ (`newCupCard`). The old plain trophy card is still at the bottom of Complex: take it off when the Complex rebuild lands. Pictures were made in Blender; the scripts are not in the repo.
+
+## 12/30: free agents (v132 when released)
+- FREE AGENTS: the whole list is new every day (first built as one a day; his answer: "You would not know you had the perfect recruit without the scout"). A free helper stays. With a full roster, "Pick who makes room" releases one and signs the other in one go.
+- ROSTER 12 (was 10), his ask: ten for 10 v 10 and two subs. Marker rack 14.
+- WHAT A RECRUIT WANTS, from the scout: one thing at level 1, two at level 2, all of it at level 3 with a verdict (easy or hard to keep happy). Two new wants, recruits only: improve (train 2 days a week; learns 25% faster, PB.IMPROVE) and lux (first class on weeks you travel). His words: "We want players that want to improve. Not players that want 1st-class travel and rest each week." The coach now trains or rests a player who asked for it.
+- Snap shots after his first play (12/31): a hit is the drawn shape itself (PROBE in practice.js), not a box, with 5 px of give for a finger and 2 for a mouse, and never through a bunker. Strict 3 lives: the life won back at each level hid the ones lost to getaways, so it is gone here (Rhythm run keeps it). Check: tests/pictures/snaphit.py.
+
+## 12/30 late: the team shoe (branch `shoes`, released after v132)
+- His ask: uniform, shoes and masks should act like the marker page; off the shelf first, then a partner, then research, then sold to fans under a player's name. Settled: ONE set for the whole team, built one at a time. Shoes are first; mask and uniform follow the same pattern.
+- Page: Gear room, Team gear, Shoes. `viewShoe` in game.js, `shoe3d.js` for the model (same turntable as the marker). Numbers in `PB.SHOE`, `PB.SHOE_RND`.
+- Sole IS the old cleats level (`S.gear.cleats`): same prices, same +4 Speed. New: `S.gear.grip` (mud), `S.gear.sup` (leg injuries), `S.gear.deal.shoe` (signed), `S.gear.sig.shoe` (whose name), `lab.grip` and `lab.sup`, `proj.f` (what is being researched). The third spikes and support parts are partner only.
+- Sales: 10% of merchandise, +1% a version (to 10), up to +15% for the player's followers. Needs one finished version and a merch table.
+- Partner timing (his pick): new teams get the uniform partner at the Tri-County Classic (was the State Cup) and the shoe offer at the State Cup (was the Regional Major). Older teams unchanged. The Regional Major now opens nothing new: the mask partner (Nationals today) could move there when masks are built.
+- Planned next. Mask: lens (glare), anti-fog (cold, rain), airflow (heat), weight (Stamina); no protection level, every mask is safe. Uniform: jersey (heat, cold), pants (rain), padding (injuries).
+- Prices and percentages are first guesses. Test: shoetest.js; pictures: shoe1.py.
+
+- Branch complex-v2 (12/30 night, released after the shoe): THE COMPLEX REBUILT. His words: "I love the 3d picture! Other then that this is cheap and clunky."
+  - Page: the picture with five doors under it (Grounds, Lockers, Gym, Office, Trophies), one tile a building, ONE card for the one picked, builders on one line. Tapping a tile turns the picture to that building.
+  - rooms.js (new): locker room (a locker, jersey, number and mask for each player), gym (2, 6 or 15 racks by level), coach's office (needs the grandstand; the glass looks on the real field model), trophy room (a lit case per league season with its record; the best title on a stand). All shapes and words drawn here.
+  - S.tlog = { season: { title id: count } } is written from now on. Titles won before it share a case called "Earlier": the game never noted which season they were from.
+  - Food: a slider for each dish, 25 cent steps. Crowd = fans x 8, 10, 13 or 16% by seating. Odds that one person buys fall as the price goes up (foodOdds; each dish has its own hidden turning point). The page shows the odds, what a dish costs, and last week's result, never the best price. Old Low/Fair/High prices carry over as dollars.
+  - Costs, all 15 levels: 361,000 before, 1,539,500 now. Level 1 is close to before, level 2 about double, level 3 about five times. Builders 10,000 and 60,000. Turf 60,000 once, +10 fans a week. A team keeps what it built, valued at what it paid (S.cx.old); a team already on turf keeps it.
+  - NOT checked: a whole career played at the new prices; the rooms on a real phone.
+
+- HORN RUN (12/30), branch mode-horn-run (pushed 12/31), NOT merged to main, NOT released, waiting on his go. His ask: "Bomb Squad (Demolition)... carry a prop bomb to a target zone and hold it there until it detonates, while defenders try to stop them or defuse it. Build for PVP and PVE." Agreed first: computer opponents only for now (PvP has no shots or score yet), a horn box instead of a bomb (name offered, he did not object), no new button.
+  Rules in engine.js (PB.HORN, PB.hornInit(X, att), PB.hornState, PB.hornPoint; hornTick runs inside PB.pointRun only when X.horn is set, so every other point is untouched). The target is the bunker nearest the middle of the defenders' half. Stand in the ring with the box about 3 s to set it; then a 16 s fuse; a defender standing on the box about 6 s shuts it off. Attack wins by the horn or tagging everyone out; defence by tagging everyone out before it is set, shutting it off, or the 96 s clock. Once set, tagging out the last attacker does not end the point. A tagged carrier drops it; any attacker within 1.5 m takes it; one computer attacker goes for it. The computer carrier goes bunker to bunker and is easier to hit (load), the man on a set box much easier (open).
+  3D (arena.js, arena.html): Match / Horn Run chips on the first screen (or arena.html?horn=1), always 5 v 5, sides swap each point, first to 3, any map. Gold ring and beam on the target, red box with a beam when it is on the ground, a bar under the score, ring and box on the radar. Pays nothing, writes nothing to the save, no card in the manager yet.
+  Tested: tests/horntest.js (rules, 520 points both ways round) and tests/pictures/horn.py (three whole matches each on a wide and a phone-sideways screen, no page errors). Computer v computer the attack wins about 42% in real time. NOT play-tested by a person: the timings, whether carrying feels fair at each level, and a real phone.
+  WORKS: the whole mode against the computer, attacking and defending, on every map, phone and computer layouts; picking up a dropped box yourself; setting it and shutting it off by standing there; the ordinary match is unchanged when the switch is on Match.
+  NOT FINISHED: no PvP (the pvp branch has no shots or score yet; the rules are in engine.js ready for it). No card in the manager and no NEWS line. Computer teammates do not escort the carrier or guard the ring on purpose: they play their usual point around it. Only one computer defender goes to a set box. Timings are a first guess. Standing in the ring on the easiest level got the tester tagged within about two seconds, so setting it yourself may be too hard.
+  TESTED: horntest.js, flanktest.js, youtest.js, m5.js, smoke.js, test.js, fivetest.js, lostest.js pass; tests/pictures/horn.py plays three matches on each screen size with no page errors. los5.js fails for a missing file (/tmp/engine.prelos.js), not checked against main. NOT run: the full 55 suites and opentest.js. Do that before any release. Nobody has played it by hand.
+
+
+
+## Built 12/30, NOT released (branch `mode-capture-the-flag`; Tray: "do not post it until I say so"): flag games
+- Two modes besides the plain game, both in the engine (`PB.MODES`, `PB.FLAG`, `flagInit / flagTick / flagDrop`), so Sim it, Coach it and 3D all play them. A plain point is bit-for-bit as before (600/600 matches against the old engine).
+  - **Center flag** (`ctf1`): one flag on the 50; take it and hang it at THEIR base.
+  - **Capture the flag** (`ctf2`): a flag at each base; take theirs and bring it home. Points run 1.5x longer.
+- Tagging everyone out still wins. A tagged carrier drops the flag. In ctf2 a dropped flag goes home when its own team touches it, or after 10 ticks. On time, a team holding the flag wins.
+- Computer players: one runner a team, bunker to bunker, choosing cover few opponents can see; everyone shoots the carrier first; in ctf2 the Backs stay home.
+- Tray's rulings: build both; a fixed few tournaments. Set on `TSTEPS` as `mode`: Tri-County Classic = Center flag, Border Clash and Coast Invitational = Capture the flag. The mode comes from the tournament, so the save did not change (no `migrate`).
+- Changed from what Tray wrote: he said you win ctf2 "while keeping yours safe". Built first as "only counts while your flag is home": one point in ten ended with both carriers waiting at their bases. Now the first team to bring a flag home wins.
+- 3D: flags and base rings on the field, a line under the score that says what to do, flags on the radar, and a Classic / Center flag / Capture the flag row on the practice screen. PvP (branch `pvp`) can pass the same `mode` to `PB.pointInit` once it has shots and scoring; nothing was changed on that branch.
+- Measured, even teams: about 10% of points end on the flag in both modes at 3 v 3 and 5 v 5 (23% in 7 v 7 Center flag); the rest by elimination. +10 on every stat wins 65% (ctf2) and 59% (ctf1); plain is 65%.
+- NOT tuned: Rush is weak against Hold in Center flag (31% at 3 v 3; plain 44%). In 7 v 7 ctf2 the same plan against itself favours your side 63-37.
+- NOT checked: the Coach it screen by eye (the script's screenshot was blank on `main` too); a person playing it; a real phone. A player you have taken over (in Coach it, or you in 3D) is never sent for the flag by the computer: he gets it only if you take him there.
+- Tests: new `ctftest.js` (in `runall.sh`). `los5.js` fails on a fresh machine because it needs `/tmp/engine.prelos.js`; that was so before this change.
+- NOT built: the PvP screen where players pick the mode (live PvP has no shots or scoring yet). A NEWS line (v 77) is written but the version number in `index.html` / `arena.html` was not bumped, because nothing was released.
+- Tested 12/30: `ctftest` plus `flanktest youtest m5 lostest calltest steptest smoke test fivetest plantest tut2test`, all passing. The full `runall.sh` was not run. By eye, by script: Sim it at 5 v 5 in both modes on a phone-size screen; 3D practice at 3 v 3 in both modes (take the flag, carry it to the base, win the point; a computer carrier).
+
+
+## Protect the President (live PvP mode). Branch `mode-president`, Dec 30. Not released, not on `main`.
+Built on top of the `pvp` branch (step 1: two people on one field). Details in `HANDOFF-PVP.md`.
+
+**Works**
+- A "Protect the President" button on `pvp.html`, behind the parent check. The friend's device is told the mode; his link does not change.
+- 3 v 3. One person is the President, fully armed, with two computer bodyguards. The other person leads the ambush with two computer players.
+- President wins the point by reaching the gold zone at the far end, or when the ambush is wiped out. Ambush wins by tagging him, or when time runs out (about 2:25). Roles swap every point; first to two.
+- Live paint between two devices (new): each person's shots, computer players' shots, tags, who is out and the score agree on both. The first device has the last word.
+- Gold beam and ring for the zone, gold star over the President, zone and President ringed on the radar, role and clock at the top.
+
+**Not finished**
+- Bodyguards and ambushers play ordinary paintball. They do not escort the President or guard the zone on purpose (engine work).
+- The friend's paint does not make the first device's computer players duck.
+- A dropped connection mid-point: the computer does not take over.
+- 3 v 3 only. No link from the manager, nothing pays or counts.
+- PvP stays closed to the public until the lawyer answers the under-13 question.
+
+**Tested**
+- `tests/pvptest.js`: two copies of the real match, in one browser and over a stand-in connection. Shooting, a tag on the President, the zone win, the swap, first to two, both devices agreeing, no errors, nothing written. Passed several runs. The older step 1 checks still pass.
+- `flanktest.js`, `youtest.js`, `m5.js` pass. `los5.js` fails with and without this change (it needs `/tmp/engine.prelos.js`, which `setup.sh` does not make).
+- Screenshots of both views in Chrome on one computer (`tests/pictures/vip.py`).
+- **Not tested:** two real people on two real phones over the real connection. The full 55 suites were not run.
+
+## Player ages (12/31 evening, released in 140)
+- His rulings: learns fast through 27; retires at 40; nobody already on a team is older than 23 (they are 18 to 23). Earlier rulings kept: a season is a year, fade from the early thirties, staff slow it.
+- `PB.AGE` in engine.js holds every number. Training x1.2 through 27. From 31: -1 Speed and -1 Stamina a season; from 36: -2, -2 and -1 Accuracy. The limit falls with it, so it cannot all be trained back. A trainer and the gym save each point 12% of the time per level, 60% at most.
+- Free agents 18 to 34 (my call, so that fading is ever seen); from 29 they cost 5% less a year. Injury risk +4% a year past 30.
+- Ages are worked out from the player's id (no dice) the first time he is seen, then kept on him. Birthdays and retirements: `birthdays()` at the end of `lgWrap`. A warning comes at 39. If a retirement would leave too few, a 19-year-old steps up free. Retired cards (`S.retired`, last 20) hang in the trophy room.
+- NOT in it: rivals do not age; no contracts, quitting or poaching; teams not yet in a league do not age.
+- Tests: `tests/agetest.js`. Pictures: `tests/pictures/ages.py`.
+- THE TROPHY ROOM (12/31, branch trophy-room): thirteen trophies, one per tournament (`CUPS`, `img/cups/`), three cases (`CASES`, `img/case-*.jpg`): garage shelf, oak case from the State Cup, champions' case from the National Championship with a middle spot for the World Cup. A lit shelf sits beside "Today is..." on HQ (`hqShelf`), so it takes no height on a computer. A tap opens the room (`viewTrophies`). A new title sets `S.newCup` and it drops in once, back at HQ (`newCupCard`). ONE ROOM: the HQ shelf and the Trophies door at the Complex open the same room, with All and each season (`caseFrame`, `caseBelow`; seasons come from `S.tlog`), and retired players' cards under it. ONE OFFICE: the Office door shows the same picture and ideas as HQ (`viewOffice`), and opens with the State Cup. The 3D trophy room and office in rooms.js are no longer shown. Pictures were made in Blender; the scripts are not in the repo.
