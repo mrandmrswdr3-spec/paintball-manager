@@ -130,52 +130,52 @@ const MAPS = [
   { id: 'home', name: 'Home', look: 'turf', field: PB.FIELD0 },
   { id: 'warehouse', name: 'Warehouse', look: 'warehouse', skins: ['pallets', 'pillar', 'crates', 'crate', 'rack', 'container', 'container'],
     field: { name: 'Warehouse', len: 0.98, wid: 1, cover: 1.2, gaps: 0.85, snake: 1, theme: 0, seed: 3, wx: 'clear', extra: [[0.36, 0.72, 3], [0.64, 0.58, 1], [0.2, 0.575, 3]],
-      lay: { 5: 5, 7: 44, 10: 2 }, plan: [[0.5, 0.5, 'A', 1], [0.2, 0.6, 'B', 1], [0.8, 0.67, 'A', 1], [0.5, 0.7, 'B', 0], [0.34, 0.56, 'w', 1], [0.66, 0.58, 'w', 1]],
+      lay: { 5: 10, 7: 15, 10: 35 }, plan: [[0.5, 0.5, 'A', 1], [0.2, 0.6, 'B', 1], [0.8, 0.67, 'A', 1], [0.5, 0.7, 'B', 0], [0.34, 0.56, 'w', 1], [0.66, 0.58, 'w', 1]],
       kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
   { id: 'woods', name: 'Woods', look: 'woods', skins: ['logs', 'tree', 'boulder', 'fort', 'spool', 'fallen', 'cabin'],
     field: { name: 'Woods', len: 1.28, wid: 1.14, cover: 1.05, gaps: 1.15, snake: 1.2, theme: 0, seed: 5, wx: 'clear', extra: [[0.38, 0.73, 1], [0.62, 0.6, 2], [0.15, 0.6, 1], [0.85, 0.72, 1]],
-      lay: { 5: 12, 7: 3, 10: 36 }, plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
+      lay: { 5: 7, 7: 5, 10: 15 }, plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
       kinds: [[1.35, 0.45], [0.8, 0.8], [1.1, 0.9], [0.9, 0.85], [0.85, 0.85]], rk: [1, 2, 0, 1, 3, 4], ck: [0, 1, 4], set: [[0.12, 0.95, 5, 2.7, 0.93], [0.88, 0.95, 6, 2.1, 0.95]] } },
   { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['cars', 'drums', 'cab', 'heli', 'blocks', 'tyres', 'plane', 'bus'],
     field: { name: 'Boneyard', len: 1.15, wid: 1.1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 2, wx: 'clear', extra: [[0.39, 0.72, 1], [0.61, 0.58, 5], [0.17, 0.59, 4]],
-      lay: { 5: 11, 7: 13, 10: 31 }, plan: [[0.5, 0.5, 'A', 1], [0.24, 0.62, 'B', 0], [0.76, 0.58, 'B', 1], [0.5, 0.74, 'w', 0]],
+      lay: { 5: 29, 7: 12, 10: 6 }, plan: [[0.5, 0.5, 'A', 1], [0.24, 0.62, 'B', 0], [0.76, 0.58, 'B', 1], [0.5, 0.74, 'w', 0]],
       kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } },
   { id: 'army', name: 'Army', look: 'army', skins: ['tank', 'sandbags', 'ammo', 'fuel', 'tent', 'pillbox', 'bigtank', 'truck'],
     field: { name: 'Army', len: 1.2, wid: 1.1, cover: 1.05, gaps: 1.05, snake: 1, theme: 0, seed: 4, wx: 'clear', extra: [[0.38, 0.72, 3], [0.62, 0.58, 1], [0.18, 0.585, 2]],
-      lay: { 5: 45, 7: 42, 10: 42 }, plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
+      lay: { 5: 38, 7: 10, 10: 32 }, plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
       kinds: [[1.9, 0.95], [1.3, 0.5], [1.0, 0.9], [0.85, 0.85], [1.2, 0.95], [1.1, 0.9]], rk: [0, 1, 4, 2, 5, 3], ck: [1, 3, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.95, 7, 3.2, 1.0]] } },
   { id: 'apocalypse', name: 'Apocalypse', look: 'ruins', skins: ['wall', 'rubble', 'wreck', 'firebarrels', 'column', 'skip', 'burntbus', 'ruin'],
     field: { name: 'Apocalypse', len: 1.1, wid: 1.05, cover: 1.15, gaps: 0.95, snake: 1, theme: 0, seed: 6, wx: 'clear', extra: [[0.37, 0.725, 1], [0.63, 0.59, 3], [0.2, 0.58, 4]],
-      lay: { 5: 43, 7: 22, 10: 24 }, plan: [[0.4, 0.54, 'B', 0], [0.16, 0.62, 'A', 1], [0.74, 0.6, 'B', 1], [0.5, 0.7, 'A', 0], [0.9, 0.56, 'w', 0]],
+      lay: { 5: 8, 7: 10, 10: 45 }, plan: [[0.4, 0.54, 'B', 0], [0.16, 0.62, 'A', 1], [0.74, 0.6, 'B', 1], [0.5, 0.7, 'A', 0], [0.9, 0.56, 'w', 0]],
       kinds: [[1.35, 0.5], [1.0, 0.9], [1.9, 0.9], [0.85, 0.85], [0.85, 0.85], [1.1, 0.9]], rk: [0, 2, 1, 5, 4, 0], ck: [0, 3, 4], set: [[0.12, 0.95, 6, 3.2, 1.0], [0.88, 0.945, 7, 2.8, 1.3]] } },
   { id: 'west', name: 'Old West', look: 'west', skins: ['wagon', 'kegs', 'hay', 'outhouse', 'palisade', 'redrock', 'store', 'jail'],
     field: { name: 'Old West', len: 1.18, wid: 1.12, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 8, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 2], [0.17, 0.59, 5]],
-      lay: { 5: 39, 7: 45, 10: 2 }, plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
+      lay: { 5: 40, 7: 38, 10: 40 }, plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
       kinds: [[1.9, 0.9], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8], [1.35, 0.45], [1.1, 0.9]], rk: [0, 2, 3, 1, 4, 5], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
   /* Six more (12/28), fields getting richer on the way up the ladder. All our own shapes: no real maker's bunkers. */
   { id: 'tires', name: 'Tire Yard', look: 'yard', skins: ['tyrewall', 'tyres', 'tote', 'totes2', 'pallets', 'drums', 'tyrepile', 'toterow'],
     field: { name: 'Tire Yard', len: 1.0, wid: 1.0, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 11, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.59, 2], [0.18, 0.59, 5]],
-      lay: { 5: 27, 7: 42, 10: 39 }, plan: [[0.5, 0.5, 'A', 1], [0.25, 0.6, 'B', 0], [0.75, 0.68, 'B', 1], [0.6, 0.58, 'w', 0]],
+      lay: { 5: 30, 7: 5, 10: 37 }, plan: [[0.5, 0.5, 'A', 1], [0.25, 0.6, 'B', 0], [0.75, 0.68, 'B', 1], [0.6, 0.58, 'w', 0]],
       kinds: [[1.6, 0.6], [0.85, 0.85], [0.9, 0.9], [1.0, 0.9], [1.3, 0.5], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 2], set: [[0.12, 0.95, 6, 2.6, 1.0], [0.88, 0.95, 7, 2.8, 0.95]] } },
   { id: 'airlow', name: 'Rec Ball', look: 'airlow', skins: ['aLwall', 'aLcan', 'aLbrick', 'aLwedge', 'aLsnake', 'aLcone', 'aLbig', 'aLbig'],
     field: { name: 'Rec Ball', len: 1.05, wid: 1.05, cover: 1, gaps: 1, snake: 1.15, theme: 0, seed: 12, wx: 'clear', extra: [[0.38, 0.72, 5], [0.62, 0.59, 1], [0.19, 0.59, 3]],
-      lay: { 5: 26, 7: 29, 10: 40 }, plan: [[0.5, 0.5, 'A', 0], [0.08, 0.55, 'w', 1], [0.08, 0.68, 'w', 1], [0.8, 0.58, 'w', 0], [0.4, 0.66, 'B', 0]],
+      lay: { 5: 43, 7: 13, 10: 23 }, plan: [[0.5, 0.5, 'A', 0], [0.08, 0.55, 'w', 1], [0.08, 0.68, 'w', 1], [0.8, 0.58, 'w', 0], [0.4, 0.66, 'B', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } },
   { id: 'pipes', name: 'Pipe Works', look: 'pipes', skins: ['pipe', 'pipeup', 'pipestack', 'culvert', 'pipelow', 'rings', 'pipepile', 'silo'],
     field: { name: 'Pipe Works', len: 1.15, wid: 1.08, cover: 1.05, gaps: 1.0, snake: 1, theme: 0, seed: 13, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 3], [0.18, 0.59, 5]],
-      lay: { 5: 14, 7: 4, 10: 20 }, plan: [[0.5, 0.5, 'A', 0], [0.2, 0.57, 'A', 1], [0.76, 0.64, 'B', 0], [0.42, 0.68, 'A', 1], [0.9, 0.55, 'w', 1]],
+      lay: { 5: 16, 7: 7, 10: 10 }, plan: [[0.5, 0.5, 'A', 0], [0.2, 0.57, 'A', 1], [0.76, 0.64, 'B', 0], [0.42, 0.68, 'A', 1], [0.9, 0.55, 'w', 1]],
       kinds: [[1.9, 0.75], [0.85, 0.85], [1.4, 0.95], [1.1, 0.9], [1.5, 0.5], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.0, 1.1], [0.88, 0.945, 7, 1.6, 1.3]] } },
   { id: 'fort', name: 'Timber Fort', look: 'fortwood', skins: ['palisade', 'spool', 'fort', 'stockade', 'logs', 'post', 'tower', 'blockhouse'],
     field: { name: 'Timber Fort', len: 1.2, wid: 1.1, cover: 1.1, gaps: 0.95, snake: 1, theme: 0, seed: 14, wx: 'clear', extra: [[0.38, 0.725, 3], [0.62, 0.59, 1], [0.18, 0.585, 2]],
-      lay: { 5: 3, 7: 29, 10: 34 }, plan: [[0.5, 0.5, 'A', 0], [0.34, 0.55, 'w', 1], [0.66, 0.55, 'w', 1], [0.5, 0.61, 'w', 0], [0.14, 0.66, 'B', 0], [0.82, 0.72, 'A', 0]],
+      lay: { 5: 17, 7: 21, 10: 34 }, plan: [[0.5, 0.5, 'A', 0], [0.34, 0.55, 'w', 1], [0.66, 0.55, 'w', 1], [0.5, 0.61, 'w', 0], [0.14, 0.66, 'B', 0], [0.82, 0.72, 'A', 0]],
       kinds: [[1.5, 0.5], [0.85, 0.85], [1.0, 0.9], [1.3, 0.9], [1.35, 0.45], [0.7, 0.7]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 1.7, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
   { id: 'arena', name: 'The Arena', look: 'arena', skins: ['aNwall', 'aNcan', 'aNbrick', 'aNwedge', 'aNsnake', 'aNcone', 'aNbig', 'aNbig'],
     field: { name: 'The Arena', len: 1.0, wid: 1.0, cover: 1.15, gaps: 0.9, snake: 1.2, theme: 0, seed: 15, wx: 'clear', extra: [[0.37, 0.72, 5], [0.63, 0.59, 1], [0.2, 0.585, 3], [0.8, 0.72, 2]],
-      lay: { 5: 7, 7: 39, 10: 34 }, plan: [[0.5, 0.5, 'A', 0], [0.3, 0.54, 'w', 0], [0.7, 0.54, 'w', 1], [0.12, 0.6, 'w', 1], [0.55, 0.68, 'B', 0], [0.86, 0.7, 'w', 0]],
+      lay: { 5: 36, 7: 37, 10: 38 }, plan: [[0.5, 0.5, 'A', 0], [0.3, 0.54, 'w', 0], [0.7, 0.54, 'w', 1], [0.12, 0.6, 'w', 1], [0.55, 0.68, 'B', 0], [0.86, 0.7, 'w', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } },
   { id: 'worldair', name: 'World Stage', look: 'worldair', skins: ['aPwall', 'aPcan', 'aPbrick', 'aPwedge', 'aPsnake', 'aPcone', 'aPbig', 'aPbig'],
     field: { name: 'World Stage', len: 1.2, wid: 1.12, cover: 1.2, gaps: 0.95, snake: 1.25, theme: 0, seed: 16, wx: 'clear', extra: [[0.37, 0.725, 5], [0.63, 0.59, 1], [0.19, 0.585, 3], [0.81, 0.72, 2], [0.5, 0.66, 5]],
-      lay: { 5: 33, 7: 4, 10: 36 }, plan: [[0.5, 0.5, 'A', 0], [0.06, 0.54, 'w', 1], [0.06, 0.64, 'w', 1], [0.32, 0.6, 'w', 0], [0.68, 0.58, 'B', 0], [0.5, 0.72, 'w', 1], [0.88, 0.68, 'w', 0]],
+      lay: { 5: 43, 7: 10, 10: 17 }, plan: [[0.5, 0.5, 'A', 0], [0.06, 0.54, 'w', 1], [0.06, 0.64, 'w', 1], [0.32, 0.6, 'w', 0], [0.68, 0.58, 'B', 0], [0.5, 0.72, 'w', 1], [0.88, 0.68, 'w', 0]],
       kinds: [[1.5, 0.55], [0.85, 0.85], [1.0, 0.85], [1.0, 0.9], [1.5, 0.5], [0.9, 0.9]], rk: [0, 2, 3, 1, 5, 2], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 2.4, 0.95], [0.88, 0.95, 7, 2.4, 0.95]] } }
 ];
 /* How each place is lit and what it stands on. sky: top and horizon colours. sun: strength and where it stands.
@@ -434,11 +434,12 @@ function buildField(MAP, FIELD, n) {
   const solid = (mesh, col) => { mesh.castShadow = mesh.receiveShadow = true; FG.add(mesh); col.src = mesh; COL.push(col); };
   PB.bunkers(FIELD, n).forEach((q, i) => {
     const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L;
-    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); if (q.turn) g.rotation.y = Math.PI / 2; const r = SKIN[MAP.skins[q.kind]](g, q.turn ? hz : hx, q.turn ? hx : hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
+    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); g.rotation.y = (q.turn ? Math.PI / 2 : 0) + (q.tilt || 0); const r = SKIN[MAP.skins[q.kind]](g, q.turn ? hz : hx, q.turn ? hx : hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
     const mt = M.bunk[q.kind]; let m, col;
     if (q.kind === 1) { const h = 2.3; m = new THREE.Mesh(new THREE.CylinderGeometry(hx, hx, h, 22), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz: hx, h, kind: 'cyl' }; }
     else if (q.kind === 2) { const h = 2.4, top = 0.38, geo = new THREE.CylinderGeometry(top * Math.SQRT2, Math.SQRT2, h, 4); geo.rotateY(Math.PI / 4); m = new THREE.Mesh(geo, mt); m.scale.set(hx, 1, hz); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'pyr', top }; }
     else { const h = q.kind === 0 ? 2.0 : 2.1; m = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, h, hz * 2), mt); m.position.set(x, h / 2, z); col = { x, z, hx, hz, h, kind: 'box' }; }
+    if (q.tilt && q.kind !== 1) m.rotation.y = q.tilt;
     solid(m, col);
   });
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here

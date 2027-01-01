@@ -147,16 +147,16 @@
 
   /* ---------- Big maps (the 3D game, 5 a side and up) ----------
      PB.bigField(F, n) turns a map into a full-size one: about twice the ground or more, several rows deep, cover off the
-     straight rows, walls that stand end-on, and no lane you can shoot from one end to the other. F.plan is the map's own
+     straight rows, walls that stand end-on, a few long angled shooting lanes, and none from one end to the other. F.plan is the map's own
      shape: its landmarks, [x, y, piece, end-on], given for one half and turned round for the other so both ends are the
      same. F.lay is which of the seeded layouts to use at each size: the best of 45 tried (open lanes, sight, stalls). piece is 'A' or 'B' (the map's two big pieces) or 'w' (a long wall). The rest is filled in round them from the
      map's seed, then every long open lane is found and blocked. 3 a side and the manager's own match never use any of this.
      A big field's len is its true length in home fields, and the engine keeps true distances on it (X.kx, X.asp). */
-  PB.BIG = { size: { 5: [1.25, 1.24], 7: [1.55, 1.36], 10: [1.95, 1.48] }, cell: 9.2, gap: 1.7, up: 28, across: 31, wall: [2.0, 0.5], home: { 5: 5, 7: 26, 10: 30 } };   // metres: how far apart cover stands, the narrowest way through, the longest open lane up the field and across it
+  PB.BIG = { size: { 5: [1.25, 1.24], 7: [1.55, 1.36], 10: [1.95, 1.48] }, lanes: { 5: 1, 7: 2, 10: 2 }, cell: 10.5, gap: 1.9, up: 31, across: 33, wall: [2.0, 0.5], home: { 5: 28, 7: 13, 10: 5 } };   // metres: how far apart cover stands, the narrowest way through, the longest straight lane up the field and across it. lanes: how many pairs of shooting lanes
   PB.bigField = function (F, n) {
     const Z = PB.BIG.size[n]; if (!Z) return F; F = F || PB.FIELD0; const plain = F === PB.FIELD0 || !!F.home;
     const w = Z[0] * (plain ? 1 : clamp(1 + (F.wid - 1.05) * 0.7, 0.92, 1.08)), l = Z[1] * (plain ? 1 : clamp(1 + (F.len - 1.1) * 0.5, 0.94, 1.08));
-    return Object.assign({}, F, { len: l, home: F.home, big: { w, l, lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], bk: null } });
+    return Object.assign({}, F, { len: l, home: F.home, big: { w, l, lanes: PB.BIG.lanes[n], lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], bk: null } });
   };
   const inBox = (x, y, q, mx, my) => Math.abs(x - q.x) < q.hw + mx && Math.abs(y - q.y) < q.hh + my;
   function bigBunkers(F) {
@@ -165,17 +165,26 @@
     const kinds = F.kinds || BK, small = F.rk || [0, 1, 2, 3, 2, 1], sets = F.set || [], plan = F.plan || [[0.5, 0.5, 'w', 1], [0.28, 0.56, 'w', 0], [0.72, 0.6, 'w', 1], [0.12, 0.64, 'w', 1], [0.88, 0.7, 'w', 0], [0.5, 0.7, 'w', 0]];
     const size = (k, turn) => { let d; if (k === 'A' || k === 'B') { const e = sets[k === 'A' ? 0 : 1]; d = e ? [e[3], e[4], e[2]] : [2.6, 0.6, 0]; } else if (k === 'w') d = [Math.max(C.wall[0], kinds[0][0]), kinds[0][1], 0]; else d = [kinds[k][0], kinds[k][1], k];
       return { hx: (turn ? d[1] : d[0]) * U, hz: (turn ? d[0] : d[1]) * U, kind: d[2] }; };
-    let join = false;
+    let join = false, ends = false; const lanes = [];
+    // Shooting lanes: long, on an angle, kept clear, and held from cover at each end. None runs from end line to end line.
+    const inLaneOne = (a, o) => { const x = o.mx, z = o.mz, d = o; for (let k = 0; k <= 40; k++) { const t = k / 40; if (Math.hypot(Math.max(0, Math.abs(a[0] + (a[2] - a[0]) * t - x) - d.hx), Math.max(0, Math.abs(a[1] + (a[3] - a[1]) * t - z) - d.hz)) < 1.1) return true; } return false; }, inLane = (x, z, d) => lanes.some(a => inLaneOne(a, { mx: x, mz: z, hx: d.hx, hz: d.hz }));
     // Metres from here on, 0 to W and 0 to L. A piece fits if everything already down, and its own other half, leaves a way through.
-    const clear = (x, z, d, g) => { if (x - d.hx < -0.2 || x + d.hx > W + 0.2 || z + d.hz > L * 0.905 || z - d.hz < L * 0.095) return false;
+    const clear = (x, z, d, g) => { if (!ends && inLane(x, z, d)) return false; if (x - d.hx < -0.2 || x + d.hx > W + 0.2 || z + d.hz > L * 0.905 || z - d.hz < L * 0.095) return false;
       const far = (ox, oz, oh, ov) => Math.max(Math.abs(x - ox) - oh - d.hx, Math.abs(z - oz) - ov - d.hz) >= g;
       const self = Math.hypot(x - W / 2, z - L / 2) < 0.05 || far(W - x, L - z, d.hx, d.hz); if (!self) return false; let n = 0;
       return out.every(q => far(q.mx, q.mz, q.hx, q.hz) || (join && ++n < 2 && !q.join && Math.max(Math.abs(x - q.mx) - q.hx - d.hx, Math.abs(z - q.mz) - q.hz - d.hz) > -0.3 && Math.max(Math.abs(x - q.mx) - q.hx - d.hx, Math.abs(z - q.mz) - q.hz - d.hz) < 0.08)); };   // join: it may butt up against one other piece, which makes a corner
-    const put = (x, z, k, turn, g) => { const d = size(k, turn); if (!clear(x, z, d, g == null ? C.gap : g)) return false;
+    const put = (x, z, k, turn, g) => { const d = size(k, turn); if (typeof k === 'number') { const m = 0.88 + r() * 0.3; d.hx *= m; d.hz *= m; }   // no two quite the same size
+      if (!clear(x, z, d, g == null ? C.gap : g)) return false;
       const one = (ox, oz, id) => out.push({ x: ox / W, y: oz / L, hw: d.hx / W, hh: d.hz / L, kind: d.kind, id, turn: turn ? 1 : 0, mx: ox, mz: oz, hx: d.hx, hz: d.hz, join });
       const i = out.length; one(x, z, 'g' + i); if (Math.hypot(x - W / 2, z - L / 2) >= 0.05) one(W - x, L - z, 'G' + i); return true; };
-    plan.forEach(e => { for (let t = 0; t < 14; t++) { const a = t * 2.4, d = t * 0.35; if (put(e[0] === 0.5 && e[1] === 0.5 ? W / 2 : clamp(e[0] * W + Math.cos(a) * d, 0, W), e[0] === 0.5 && e[1] === 0.5 ? L / 2 : e[1] * L + Math.sin(a) * d, e[2], e[3])) break; } });
     const any = () => small[Math.floor(r() * small.length)];
+    for (let i = 0; i < G.lanes; i++) for (let t = 0; t < 30; t++) {
+      const sx = r() < 0.5 ? 1 : -1, x0 = W * (0.08 + 0.84 * (i + r()) / G.lanes), x1 = x0 + sx * (8 + r() * 11), z0 = L * (0.74 + r() * 0.1), z1 = L * (0.2 + r() * 0.12); if (x1 < 2.5 || x1 > W - 2.5 || x0 < 2.5 || x0 > W - 2.5) continue;
+      const a = [x0, z0, x1, z1], b = [W - x0, L - z0, W - x1, L - z1], k = any(), q = any(), d = size(k, 0), e = size(q, 0); ends = true;
+      const n = out.length, one = put(x0 - sx * (d.hx + 0.6), z0 - d.hz - 0.8, k, 0), two = one && put(x1 + sx * (e.hx + 0.6), z1 + e.hz + 0.8, q, 0); ends = false;
+      if (!two || out.slice(0, n).some(o => inLaneOne(a, o))) { out.length = n; continue; }
+      lanes.push(a, b); break; }
+    plan.forEach(e => { for (let t = 0; t < 20; t++) { const a = t * 2.4, d = t * 0.35; if (put(e[0] === 0.5 && e[1] === 0.5 ? W / 2 : clamp(e[0] * W + Math.cos(a) * d, 0, W), e[0] === 0.5 && e[1] === 0.5 ? L / 2 : e[1] * L + Math.sin(a) * d, e[2], e[3])) break; } });
     // Cover, every other row shifted half a step, each piece nudged off its mark.
     const step = C.cell * (1 - ((F.cover || 1) - 1) * 0.35), nr = Math.max(3, Math.round(L * 0.4 / (step * 0.92))), nc = Math.round(W / step);
     for (let a = 0; a <= nr; a++) for (let b = 0; b <= nc; b++) {
@@ -191,11 +200,17 @@
       for (let g = C.gap; g >= 1.1 && !done; g -= 0.1) for (let e = (join = g < C.gap - 0.05, 0); e < 60 && !done; e++) { const along = (o.a + o.b) / 2 + (r() - 0.5) * (o.b - o.a) * Math.min(0.8, 0.1 + e / 50), off = (r() - 0.5) * 2.2, k = e < 8 ? 'w' : any(), turn = e < 8 ? (o.vert ? 0 : 1) : r() < 0.5 ? 1 : 0, d = size(k, turn);
         const x = o.vert ? clamp(o.u + off, d.hx - 0.15, W - d.hx + 0.15) : along, z = o.vert ? along : o.u + off; if (Math.abs(o.u - (o.vert ? x : z)) >= (o.vert ? d.hx : d.hz)) continue; done = put(x, z, k, turn, g); }
       join = false; if (!done) skip.add((o.vert ? 'v' : 'h') + Math.round(o.u * 10) + ':' + Math.round(o.a)); }
+    // Nobody is shot standing in his start gate: any line from gate to gate gets something in the way.
+    const shut = (x0, x1) => out.some(q => hitsBox(x0 * W, L * 0.95, x1 * W, L * 0.05, { x: q.mx, y: q.mz, hw: q.hx - 0.1, hh: q.hz - 0.1 }));
+    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) { const x0 = 0.3 + i * 0.02, x1 = 0.3 + j * 0.02; if (shut(x0, x1)) continue;
+      for (let t = 0, ok = false; t < 90 && !ok; t++) { const last = t > 60, u = last ? 0.065 + r() * 0.05 : 0.08 + r() * 0.84, k = t % 3 ? any() : 'w'; join = t > 30; ends = last; ok = put((x0 + (x1 - x0) * u) * W + (r() - 0.5), L * (0.95 - 0.9 * u), k, 0, t > 30 ? 1.1 : C.gap); } join = ends = false; }   // the last tries stand right in front of the gate, past the end of any shooting lane
     // Where a player can stand behind each piece, for each end: in the middle of a small one, at either end of a big one.
     const mx = 0.42 / W, my = 0.42 / L;
     out.posts = [1, -1].map(dir => { const P = []; out.forEach(q => { const y = q.y + dir * (q.hh + 0.75 / L); if (y < 0.03 || y > 0.97) return;
       (q.hx <= 1.9 ? [0] : [-(q.hx - 0.7), q.hx - 0.7]).forEach(o => { const x = q.x + o / W; if (x < 0.015 || x > 0.985 || out.some(c => inBox(x, y, c, mx, my))) return; P.push({ x, y, by: q }); }); }); return P; });
-    out.kx = G.w; out.ky = G.l; out.big = 1; out.W = W; out.L = L;
+    // Set down by hand, not by ruler: small pieces stand a little crooked. Only for the eye, and never enough to matter to a shot.
+    out.forEach((q, i) => { const t = ((Math.sin(i * 12.9898 + W) * 43758.5453) % 1); q.tilt = t * Math.min(0.17, 0.15 / Math.max(q.hx, q.hz)); });
+    out.lanes = lanes; out.kx = G.w; out.ky = G.l; out.big = 1; out.W = W; out.L = L;
     return (G.bk = out);
   }
   /* The way round: a run on a big map goes round the cover, not through it. Half-metre squares, the shortest way, then
@@ -704,7 +719,7 @@
      PB.hornInit(X, att) switches it on for one point; without it a point is exactly as before. Times are in the
      engine's own ticks and stretch in real time like everything else. */
   PB.HORN = { plant: 1.2, fuse: 6, defuse: 2.2, clock: 36, zone: 0.1, pick: 0.055, touch: 0.07, wait: 4, rest: 1.5, hop: 0.42, rush: 0.55, focus: 5, open: 5, load: 2, size: 5, toWin: 3,
-    big: { fuse: 0.9, defuse: 1.5, at: 0.4 } };   // on the big maps: fuse and shut-off times, and how near the middle the target stands (attack wins about 37 in 100 there, 36 on the old ones)
+    big: { fuse: 0.9, defuse: 1.25, at: 0.4 } };   // on the big maps: fuse and shut-off times, and how near the middle the target stands (attack wins about 44 in 100 there, 36 on the old ones)
   PB.hornInit = function (X, att) {
     att = att ? 1 : 0; const def = 1 - att, kx = X.kx || 1, asp = X.asp || PB.GEO.asp, dir = att === 0 ? 1 : -1, at = X.ky ? PB.HORN.big.at : 0.3, ty = def === 1 ? at : 1 - at;
     const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp);
