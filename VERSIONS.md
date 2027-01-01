@@ -175,3 +175,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 167 | Jan 01 10:06 | Drills with tricks: Rhythm run builds from one row to four with black ones to leave, Snap shots fakes, pairs and distance, sound and streaks |
 | 168 | Jan 01 10:23 | Smoother 3D with the same look: lighter on phones and memory |
 | 169 | Jan 01 10:46 | First screen no longer gets stuck in a browser that cannot save; signing out only signs out this device |
+| 170 | Jan 01 11:27 | Your stats on the trophy room wall; KDR in World; HQ back to League and World |

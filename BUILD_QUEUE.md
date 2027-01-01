@@ -1414,6 +1414,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
 - Tests: blockedtest.js (new), authtest2.js.
 
+## Your stats on the wall, and KDR in World (1/1, released in 170)
+- He saw the first version (a You tab with its own switches) and said it was clunky: too much shown, too many taps. His idea: put your stats on the wall of the trophy room. That cleans up HQ and gives the room a reason.
+- HQ rankings are League and World again. World has five columns: Titles, Win %, Rating, KDR, Mini-games (Shots, Calls and Rhythm added up). A tap on a name opens one line of detail; yours has "See your wall".
+- `youWall`: four brass frames above the trophy case, all at once, no switches. The HQ shelf shows your KDR.
+- KDR is the person's, all his teams added up. Sorted by KDR the table is real people only, one line each. 10 points played to be ranked.
+- `youRow` sends ten numbers to `board.you`; `peopleRows` checks what comes back. Impossible records are thrown away. A believable fake cannot be caught: the numbers come from the player's own device.
+- Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
+- The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
+- Tests: ranktest.js.
+
 ## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
 - Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
 - His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.
