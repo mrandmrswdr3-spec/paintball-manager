@@ -165,3 +165,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 157 | Jan 01 00:23 | Play online button on HQ |
 | 158 | Jan 01 00:33 | Team uniform in 3D, and the gear specialist runs the Gear room |
 | 159 | Jan 01 00:44 | A better Apocalypse: a dead city with moving fire and smoke, same layout |
+| 160 | Jan 01 00:55 | 3D: your paint is drawn smaller near the barrel, same size far away |
