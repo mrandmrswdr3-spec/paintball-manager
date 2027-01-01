@@ -4,8 +4,9 @@ const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};const 
 const html=src('index.html').replace(/<script (?:type="module" )?src="([a-z0-9]+)\.js(\?v=\d+)?"><\/script>/g,(m,f)=>'<script>'+src(f+'.js').replace(/<\/script/g,'<\\/script')+'</script>');
 function boot(save,extra){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){const L=w.localStorage;L.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}));L.setItem('paintball-manager-news','9999');if(save)L.setItem(K,JSON.stringify(save));Object.entries(extra||{}).forEach(([k,v])=>L.setItem(k,JSON.stringify(v)));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));w.HTMLMediaElement.prototype.play=()=>Promise.resolve()}});
   const w=dom.window,d=w.document;const g={w,d,errs,S:()=>JSON.parse(w.localStorage.getItem(K)),has:s=>!!d.querySelector(s),click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},tips:()=>{for(let i=0;i<10;i++)['ob-skip','ob-pick','tour-skip','tip-ok','toast-ok','pop-ok'].forEach(a=>{const b=d.querySelector('[data-act='+a+']');if(b)b.click()})}};return g}
+const walk=g=>{const b=g.d.createElement('button');b.dataset.act='room';b.dataset.k='trophy';g.d.querySelector('#app').appendChild(b);b.click()};
 let g=boot();g.d.querySelector('#team-name').value='Mine';g.click('[data-act=start]');g.tips();let s=g.S();s.ob=0;s.cash=5000;s.t=Date.now()+5000;
-g=boot(s);g.tips();g.click('[data-tab=hq]');g.tips();g.click('[data-act=room][data-k=trophy]');ok(/whoever you play as/.test(g.d.querySelector('#youcard').textContent),'the You tab is there before there is anything in it');
+g=boot(s);g.tips();g.click('[data-tab=hq]');g.tips();walk(g);ok(/Play a match in 3D/.test(g.d.querySelector('#youwall').textContent),'the wall is there before there is anything on it');g.click('[data-act=room][data-k=""]');
 g.click('[data-tab=events]');g.tips();g.click('[data-act=enter]');g.tips();const live=()=>{const z=g.S();z.tour.live=Object.assign({sa:0,sb:0,k:0,odds:50,lastOpp:null},z.tour.live,{mid:'zz'});z.t=Date.now()+1e5+(live.n=(live.n||0)+1)*1e4;return z};
 const P=(w,me,outs)=>({w,opp:'hold',me,outs:outs.map(o=>({who:o[0],by:o[1]})),used:0});
 // part-way: one point as player 0, then one as player 2
@@ -24,5 +25,5 @@ g.tips();
 {const z=g.S();z.t=Date.now()+9e5;g=boot(z,{[Q]:[{s:1,tags:2,out:0,end:0,won:0},{s:1,tags:1,out:1,end:1,won:1},{s:2,tags:3,out:1,end:1,won:0}]});const p=g.S().you.p,left=JSON.parse(g.w.localStorage.getItem(Q));
  ok(p.pts===2&&p.tags===3&&p.outs===1&&p.m===1&&p.w===1,'live points against a person are counted apart');ok(left.length===1&&left[0].s===2,'another team\'s points wait for that team');
  const z2=g.S();z2.t=Date.now()+1e6;g=boot(z2,{[Q]:left});ok(g.S().you.p.pts===2,'and nothing is counted twice')}
-g.tips();g.click('[data-tab=hq]');g.tips();g.click('[data-act=room][data-k=trophy]');const t=g.d.querySelector('#youcard').textContent;ok(/3\.00/.test(t)&&/Vs people/.test(t)&&!/NaN|undefined/.test(t),'the card adds it up: '+t.replace(/\s+/g,' ').slice(0,90));
+g.tips();g.click('[data-tab=hq]');g.tips();walk(g);const t=g.d.querySelector('#youwall').textContent;ok(/3\.00/.test(t)&&/Vs people/.test(t)&&/Your KDR/.test(t)&&!/NaN|undefined/.test(t),'the card adds it up: '+t.replace(/\s+/g,' ').slice(0,90));
 ok(!g.errs.length,'no page errors '+g.errs.join());process.exit(0);

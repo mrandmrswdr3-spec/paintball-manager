@@ -44,7 +44,7 @@
     try {
       const tone = (at, f0, f1, d, type, v) => { const t = AC.currentTime + at, q = AC.createOscillator(), g = AC.createGain(); q.type = type; q.frequency.setValueAtTime(f0, t); q.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); q.connect(g); g.connect(AC.destination); q.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; q.start(t); q.stop(t + d + 0.02); };
       if (kind === 'hit') { const f = 440 * Math.pow(2, Math.min(12, n || 0) / 12); tone(0, 520, 90, 0.06, 'square', 0.1); tone(0.02, f, f * 1.2, 0.11, 'triangle', 0.2); }      // the pitch climbs with the streak
-      else if (kind === 'pad') tone(0, PADS[n], PADS[n], 0.22, 'triangle', 0.24);
+      else if (kind === 'pad') tone(0, PADS[n % PADS.length], PADS[n % PADS.length], 0.22, 'triangle', 0.24);
       else if (kind === 'wide') tone(0, 360, 80, 0.06, 'square', 0.05);
       else if (kind === 'bad') tone(0, 200, 60, 0.32, 'sawtooth', 0.2);
       else if (kind === 'up') [523, 659, 784].forEach((f, i) => tone(i * 0.08, f, f, 0.14, 'triangle', 0.22));
@@ -210,43 +210,69 @@
     return T;
   }
 
-  /* ---- 2. Coach's call: your player runs a route from bunker to bunker. Tap the same route. One stop longer each level. ---- */
+  /* ---- 2. Call it out: they peek out, then hide. Tap every bunker with a player behind it. More of them and less time each
+     level; later some run to a new bunker and you have to follow them. The lady is not one of them. ---- */
   function calls(host, o, done) {
-    const T = stage(host), ctx = T.ctx, bg = field(T, 0.2, true);
-    let seq = [], tShow = 0, inp = 0, flash = null, tIn = 0, phase = '', best = 0, trail = [], goAt = 0; const me = { a: 4, b: 4, t: -9999, d: 1 };
+    const T = stage(host), ctx = T.ctx, bg = field(T, 0.2, true), PER = 2;      // rounds to a level
+    let men = [], phase = '', at = 0, tIn = 0, best = 0, rounds = 0, runs = [], flash = null, call = null;
     const R = runOf(T, o, done, () => ({ best }));
-    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * 1.5), out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const z = [0.76, 0.88, 1][r]; out.push({ x: W / 2 + (c - 1) * w * 0.33 * z, y: H * [0.43, 0.66, 0.91][r], s: Math.min(w * 0.19, H * 0.135) * z, k: ['dorito', 'can', 'brick', 'temple', 'wing', 'dorito', 'can', 'temple', 'can'][r * 3 + c], col: VINYL[[1, 0, 2, 4, 3, 0, 2, 1, 4][r * 3 + c]] }); } return out; };
-    const step = () => Math.max(260, 640 * Math.pow(0.94, R.lv));
-    const go = (i, t, d) => { me.a = me.b; me.b = i; me.t = t; me.d = d; };
-    const call = () => { seq = []; let last = me.b; for (let i = 0; i < 3 + R.lv; i++) { let n; do { n = Math.floor(Math.random() * 9); } while (n === last); seq.push(n); last = n; } phase = 'show'; tShow = T.clock() + 700; inp = 0; trail = []; R.shown = -1; };
-    const again = ms => { phase = 'wait'; goAt = T.clock() + ms; };
-    const bad = i => { flash = { i, t: T.clock(), ok: 0 }; R.miss(); again(1100); };
+    const NEW = { 2: 'NOT THE LADY', 3: 'NOW THEY RUN', 4: 'BIGGER FIELD', 7: 'BIGGER FIELD' };
+    const SAY = { dorito: 'DORITO', can: 'CAN', brick: 'BRICK', temple: 'TEMPLE', wing: 'WING' };
+    // The field grows: 9 bunkers, 12 from level 5, 15 from level 8. A tall screen gets rows going back, a wide one gets columns.
+    // The size is set when a round is dealt and kept until the next, even if the phone is turned.
+    let G = { c: 3, r: 3 }; const grow = () => { const x = R.lv >= 7 ? 2 : R.lv >= 4 ? 1 : 0; G = T.W > T.H * 1.1 ? { c: 3 + x, r: 3 } : { c: 3, r: 3 + x }; };
+    const kind = i => KINDS[(Math.floor(i / G.c) * 2 + i % G.c + 1) % 5], rowName = i => ({ 3: ['BACK', 'MID', 'FRONT'], 4: ['DEEP', 'BACK', 'MID', 'FRONT'], 5: ['DEEP', 'BACK', 'MID', 'FRONT', 'CLOSE'] })[G.r][Math.floor(i / G.c)];
+    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * (1.5 + (G.c - 3) * 0.3)), out = [], top = { 3: 0.43, 4: 0.39, 5: 0.36 }[G.r], tall = { 3: 0.135, 4: 0.115, 5: 0.1 }[G.r]; for (let r = 0; r < G.r; r++) for (let c = 0; c < G.c; c++) { const u = r / (G.r - 1), z = 0.76 + 0.24 * u; out.push({ x: W / 2 + (c - (G.c - 1) / 2) * w * (0.99 / G.c) * z, y: H * (top + (0.915 - top) * (u * 0.9 + u * u * 0.1)), s: Math.min(w * 0.57 / G.c, H * tall) * z, k: kind(r * G.c + c), col: VINYL[(r * 3 + c * 2 + 1) % 5] }); } return out; };
+    const many = () => Math.min(G.c * G.r / 3 + 2, 2 + Math.floor((R.lv + 1) * 0.5)), peek = () => Math.max(900, 3000 * Math.pow(0.88, R.lv)), stride = () => Math.max(240, 800 * Math.pow(0.93, Math.max(0, R.lv - 3)));
+    const foes = () => men.filter(m => m.foe), to = (ph, t) => { phase = ph; at = t; };
+    const deal = t => {
+      grow(); const ids = Array.from({ length: G.c * G.r }, (_, i) => i).sort(() => Math.random() - 0.5), n = many(), her = R.lv >= 2 && Math.random() < 0.6;
+      men = ids.slice(0, n + (her ? 1 : 0)).map((i, k) => ({ pad: i, from: i, side: Math.random() < 0.5 ? -1 : 1, foe: k < n, v: Math.floor(Math.random() * 16), got: false }));
+      runs = []; if (R.lv >= 3) { const c = 1 + Math.floor((R.lv - 3) / 2), pos = men.map(m => m.pad); let last = -1; for (let q = 0; q < c; q++) { const fs = pos.map((_, i) => i).filter(i => men[i].foe && (i !== last || n < 2)), i = fs[Math.floor(Math.random() * fs.length)], free = ids.filter(x => !pos.includes(x)); const b = free[Math.floor(Math.random() * free.length)]; runs.push({ m: men[i], a: pos[i], b }); pos[i] = b; last = i; } }
+      call = null; to('show', t + 450);
+    };
+    const miss = (i, t) => { flash = { i, t, ok: 0 }; R.miss(); to('reveal', t); };
     T.c.addEventListener('pointerdown', e => {
       const [x, y] = T.at(e), t = T.clock();
-      if (R.st === 'ready') { R.st = 'play'; call(); return; }
+      if (R.st === 'ready') { R.st = 'play'; deal(t); return; }
       if (R.st !== 'play' || phase !== 'in') return;
       let hit = -1, bd = 1; pads().forEach((p, i) => { const d = Math.hypot((p.x - x) / (p.s * 0.95), (p.y - p.s * 0.45 - y) / (p.s * 0.95)); if (d < bd) { bd = d; hit = i; } });
-      if (hit < 0) return;
-      if (hit !== seq[inp]) return bad(hit);
-      inp++; tIn = t; flash = { i: hit, t, ok: 1 }; go(hit, t, 170); trail.push(hit); R.good(hit); R.part = inp / seq.length;
-      if (inp >= seq.length) { best = seq.length; R.up(false); again(1000); }
+      if (hit < 0) return; const m = men.find(q => q.pad === hit); if (m && m.got) return;
+      if (!m || !m.foe) return miss(hit, t);
+      m.got = true; m.gotAt = t; best++; tIn = t; flash = { i: hit, t, ok: 1 }; call = { w: rowName(hit) + ' ' + SAY[kind(hit)] + '!', t }; R.good(hit);
+      const n = foes().length, g = foes().filter(q => q.got).length; R.part = (rounds + g / n) / PER;
+      if (g === n) { rounds++; to('won', t); if (rounds >= PER) { rounds = 0; R.up(false, NEW[R.lv + 1]); } }
     });
     T.loop(() => {
-      const W = T.W, H = T.H, t = T.clock(), P = pads(); let lit = -1;
-      bg();
+      const W = T.W, H = T.H, t = T.clock(); bg();
       if (R.st === 'play') {
-        if (phase === 'show' && t >= tShow) { const i = Math.floor((t - tShow) / step()); if (i >= seq.length) { phase = 'in'; tIn = t; } else { if (i !== R.shown) { R.shown = i; snd(o, 'pad', seq[i]); go(seq[i], t, step() * 0.4); } if ((t - tShow) % step() < step() * 0.76) lit = seq[i]; } }
-        else if (phase === 'in' && t - tIn > 6000) bad(seq[inp]);
-        else if (phase === 'wait' && t >= goAt) { R.part = 0; call(); }
+        if (phase === 'show' && t >= at + peek()) { men.forEach(m => { m.from = m.pad; }); to(runs.length ? 'run' : 'dark', t + (runs.length ? 350 : 0)); }
+        else if (phase === 'run' && t >= at + runs.length * (stride() + 120)) { runs.forEach(q => { q.m.pad = q.b; }); to('dark', t); }
+        else if (phase === 'dark' && t >= at + 350) { to('in', t); tIn = t; }
+        else if (phase === 'in' && t - tIn > 6000) miss(-1, t);
+        else if (phase === 'reveal' && t >= at + 1700) { R.part = rounds / PER; deal(t); }
+        else if (phase === 'won' && t >= at + (t - R.upAt < 2000 && R.note ? 1900 : 1000)) deal(t);
       }
-      if (trail.length > 1) { ctx.lineCap = ctx.lineJoin = 'round'; [[11, 'rgba(20,23,26,.5)'], [6, o.you]].forEach(q => { ctx.lineWidth = q[0]; ctx.strokeStyle = q[1]; ctx.beginPath(); trail.forEach((i, n) => ctx[n ? 'lineTo' : 'moveTo'](P[i].x, P[i].y + 3)); ctx.stroke(); }); }
-      const f = clamp((t - me.t) / me.d, 0, 1), A = P[me.a], B = P[me.b], my = A.y + (B.y - A.y) * f + 6, mx = A.x + A.s * 0.6 + (B.x + B.s * 0.6 - A.x - A.s * 0.6) * f, ms = (A.s + (B.s - A.s) * f) * 1.02, run = f < 1; let drawn = R.st === 'ready';
-      const mine = () => { drawn = true; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(mx, my, ms * 0.26, ms * 0.07, 0, 0, 7); ctx.fill(); player(ctx, mx, my - (run ? Math.abs(Math.sin(f * 9)) * 7 : 0), ms, o.you, B.x < A.x && run, run ? (B.x < A.x ? -0.16 : 0.16) : 0); };
-      if (R.st !== 'ready') P.forEach((p, i) => { if (!drawn && my < p.y) mine(); const fl = flash && flash.i === i && t - flash.t < 420 ? (flash.ok ? '#7CFC8A' : '#ff3b2e') : null, on = i === lit; bunker(ctx, p.x, p.y, p.s * (on || fl ? 1.12 : 1), p.k, p.col, on ? '#fff2b0' : fl); });
-      if (!drawn) mine();
-      if (R.st === 'ready') { const h = Math.min(H * 0.28, W * 0.4); bunker(ctx, W / 2 - h * 0.45, H * 0.76, h * 0.7, 'dorito', VINYL[1], '#fff2b0'); player(ctx, W / 2 + h * 0.3, H * 0.77, h, o.you); title(ctx, W, H, "COACH'S CALL", 'Watch his route. Tap it back.'); startHint(ctx, W, H); return; }
-      const y = Math.max(76, H * 0.13); if (t - R.upAt > 900 && R.st === 'play') { const w = phase === 'show' ? 'WATCH' : phase === 'in' ? 'YOUR TURN' : ''; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 24, true); ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(w, W / 2, y); ctx.fillStyle = phase === 'show' ? '#fff' : GOLD; ctx.fillText(w, W / 2, y);
-        if (phase === 'in') { const gap = Math.min(20, (W - 40) / seq.length); for (let i = 0; i < seq.length; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - (seq.length - 1) / 2) * gap, y + 26, Math.min(6, gap * 0.36), 0, 7); ctx.fillStyle = i < inp ? GOLD : 'rgba(255,255,255,.35)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); } } }
+      const P = pads();      // after the phase has moved on: a new deal can be on a bigger field
+      // Who can be seen right now, and how far out he is leaning.
+      const seen = [], pk = (m, pad, f) => { const p = P[pad], h = p.s * 1.42; if (f > 0.02) seen.push({ m, x: p.x + m.side * p.s * (0.12 + 0.36 * f), y: p.y - p.s * 0.03, z: p.y - 0.5, h, lean: m.side * 0.1 * f, flip: m.side < 0 }); };
+      if (phase === 'show') men.forEach(m => pk(m, m.pad, clamp(Math.min(t - at, at + peek() - t) / 140, 0, 1)));
+      if (phase === 'run') { const len = stride() + 120, q = runs[Math.floor((t - at) / len)], f = clamp(((t - at) % len) / stride(), 0, 1); if (t >= at && q && f < 1) { const A = P[q.a], B = P[q.b], y = A.y + (B.y - A.y) * f; seen.push({ m: q.m, x: A.x + (B.x - A.x) * f, y: y - 2 - Math.abs(Math.sin(f * 12)) * 6, z: y - 0.5, h: (A.s + (B.s - A.s) * f) * 1.42, lean: B.x < A.x ? -0.16 : 0.16, flip: B.x < A.x }); } }
+      if (phase === 'in' || phase === 'won') men.forEach(m => { if (m.got) pk(m, m.pad, clamp((t - m.gotAt) / 120, 0, 1)); });
+      if (phase === 'reveal') men.forEach(m => pk(m, m.pad, m.got ? 1 : clamp((t - at) / 140, 0, 1)));
+      const draw = R.st === 'ready' ? [] : P.map((p, i) => ({ z: p.y, b: i })).concat(seen).sort((a, b) => a.z - b.z);
+      draw.forEach(d => {
+        if (d.b != null) { const p = P[d.b], fl = flash && flash.i === d.b && t - flash.t < 420 ? (flash.ok ? '#7CFC8A' : '#ff3b2e') : null; bunker(ctx, p.x, p.y, p.s * (fl ? 1.1 : 1), p.k, p.col, fl); return; }
+        if (d.m.foe) player(ctx, d.x, d.y, d.h, o.them, d.flip, d.lean); else lady(ctx, d.x, d.y, d.h, d.m.v, d.flip, d.lean * 0.5);
+        if (d.m.got && (phase === 'in' || phase === 'won' || phase === 'reveal')) splat(ctx, d.x, d.y - d.h * 0.5, d.h * 0.16, o.you);
+      });
+      if (R.st === 'ready') { const h = Math.min(H * 0.28, W * 0.4); player(ctx, W / 2 + h * 0.34, H * 0.76, h, o.them, false, 0.08); bunker(ctx, W / 2 - h * 0.1, H * 0.77, h * 0.72, 'dorito', VINYL[1]); title(ctx, W, H, 'CALL IT OUT', 'Remember who is where. Tap their bunkers.'); startHint(ctx, W, H); return; }
+      const y = Math.max(76, H * 0.13), big = (w, yy, px, col) => { font(ctx, px, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(w, W / 2, yy); ctx.fillStyle = col; ctx.fillText(w, W / 2, yy); };
+      if (t - R.upAt > (R.note ? 1900 : 900) && R.st === 'play') {
+        const w = { show: 'WATCH', run: 'FOLLOW THEM', in: 'CALL IT OUT' }[phase]; if (w) big(w, y, 24, phase === 'in' ? GOLD : '#fff');
+        if (phase === 'in') { const n = foes().length, g = foes().filter(m => m.got).length; for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - (n - 1) / 2) * 20, y + 26, 6, 0, 7); ctx.fillStyle = i < g ? GOLD : 'rgba(255,255,255,.35)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); } }
+      }
+      if (call && t - call.t < 700 && (phase === 'in' || t - R.upAt > 900)) big(call.w, y + 56, 20, '#fff');
       R.hud();
     });
     return T;

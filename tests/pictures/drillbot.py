@@ -6,12 +6,12 @@ PAGE=re.search(r'PAGE="""(.*?)"""',open(ROOT+'/tests/pictures/drills.py').read()
 def hook(src):
     a=src.index('function targets'); b=src.index('function calls'); c=src.index('function rhythm'); L='    T.loop(() => {'
     f=lambda t,x: t.replace(L,'window._d='+x+';\n'+L,1)
-    return src[:a]+f(src[a:b],'{live,spots,at,R,T}')+f(src[b:c],'{pads,R,T,get seq(){return seq},get inp(){return inp},get phase(){return phase}}')+f(src[c:],'{notes,laneX,lineY,time,held,R,T}')
+    return src[:a]+f(src[a:b],'{live,spots,at,R,T}')+f(src[b:c],'{pads,R,T,get men(){return men},get phase(){return phase}}')+f(src[c:],'{notes,laneX,lineY,time,held,R,T}')
 BOT="""(k)=>{const c=document.querySelector('canvas'),ev=(t,x,y,id)=>{const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent(t,{clientX:r.left+x,clientY:r.top+y,pointerId:id||1,pointerType:'touch',bubbles:true}))};
  ev('pointerdown',100,300);ev('pointerup',100,300);const D=window._d;window.log=[];let lv=-1,holding=null;
  window.bot=setInterval(()=>{const t=D.T.clock();if(D.R.lv!==lv){lv=D.R.lv;log.push([lv+1,Math.round(t/1000)])}
   if(k==='tg'){const m=D.live.find(m=>m.foe&&!m.gone&&t-m.t>380);if(m){const a=D.at(m,D.spots(),t);ev('pointerdown',a.x,a.y-a.h*.5)}}
-  if(k==='call'&&D.phase==='in'&&!(window.n=(window.n||0)+1)%8===0){const p=D.pads()[D.seq[D.inp]];ev('pointerdown',p.x,p.y-p.s*.4)}
+  if(k==='call'&&D.phase==='in'&&!(window.n=(window.n||0)+1)%8===0){const m=D.men.find(m=>m.foe&&!m.got);if(!m)return;const p=D.pads()[m.pad];ev('pointerdown',p.x,p.y-p.s*.4)}
   if(k==='beat'){const q=D.time();if(holding){if(q>holding.t+holding.len+30){ev('pointerup',9,9,7);holding=null}}else{const n=D.notes.find(n=>!n.j&&!n.bad&&q>=n.t-20);if(n){ev('pointerdown',D.laneX(n.l),D.lineY(),7);if(n.len)holding=n;else ev('pointerup',9,9,7)}}}},15)}"""
 BOT=BOT.replace("!(window.n=(window.n||0)+1)%8===0","(window.n=(window.n||0)+1)%12===0")
 async def main():

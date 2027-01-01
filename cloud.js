@@ -238,7 +238,9 @@
     async ownerReport() { if (!sess) return null; return call('/rest/v1/rpc/owner_report', { method: 'POST', body: {} }, await token()); },
     async board() { return call('/rest/v1/board?select=user_id,slot,name,color,wins,losses,titles,tier,rating,week&order=tier.desc,titles.desc,wins.desc,rating.desc&limit=500', {}, await token()); },
     // Mini-game bests, asked for on their own: a server without those columns still gives the rest of the leaderboard.
-    async scores() { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
+    // Everyone's own 3D record, on its own for the same reason as the scores: a server without the column still gives the rest.
+    async people() { return call('/rest/v1/board?select=user_id,slot,you&you=not.is.null&limit=500', {}, await token()); },
+    async scores(since) { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat' + (since ? '&updated_at=gte.' + since : '') + '&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
     // Only this device. Without scope=local the server ends the sign-in on every phone and computer the account is on.
     async signOut() {
       const t = sess && sess.at; if (sess) note('out', { why: 'you signed out', who: sess.name }); jset(LOST, null); sess = null; keep();
@@ -253,7 +255,7 @@
       if (!sess) return null;
       // This adapter belongs to ONE account. If the account changes under this page (another tab signed in as someone
       // else), it stops, so this page's team is never written into a different account's save.
-      let sent = '';
+      let sent = '', sentYou = '';
       const uid = sess.id, mine = tk => { if (!sess || sess.id !== uid) throw new Error('account changed'); return tk; };
       return {
         name: 'your game account',
@@ -269,6 +271,8 @@
           // Mini-game bests go on that line separately, and only when they change. A server without the columns answers 400: leave it until the next visit.
           const now = meta.scores && JSON.stringify(meta.scores);
           if (line && now && now !== sent) { try { await call('/rest/v1/board?user_id=eq.' + uid + '&slot=eq.' + slotNow(), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: meta.scores }, mine(await token())); sent = now; } catch (e) { if (e && e.status === 400) sent = now; } }
+          const yo = 'you' in meta && JSON.stringify(meta.you);
+          if (line && yo && yo !== sentYou) { try { await call('/rest/v1/board?user_id=eq.' + uid + '&slot=eq.' + slotNow(), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { you: meta.you } }, mine(await token())); sentYou = yo; } catch (e) { if (e && e.status === 400) sentYou = yo; } }
         },
         // Deleting a team removes its save and its leaderboard line.
         async clear() {
