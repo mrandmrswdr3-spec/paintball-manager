@@ -88,6 +88,8 @@ if (MATCH) {
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
 }
 // The paint in the hopper (PB.PAINT). Only a real match says; practice, and a team that has not opened paint yet, plays as before.
+const AWAY = !!MATCH && MATCH.gnd === 'a', THEIRS = MATCH ? String(MATCH.opp.name || 'Rivals').toUpperCase().replace(/[<>&"]/g, '') : '';   // league matches: whose field this is
+const GROUND = !MATCH || !MATCH.gnd ? '' : AWAY ? 'AWAY · ' + THEIRS + (/S$/.test(THEIRS) ? '’' : '’S') + ' FIELD' : 'HOME · YOUR FIELD';
 const paintLeft = () => MATCH.paint.left - RES.points.reduce((t, p) => t + (p.pg === MATCH.paint.use ? p.used | 0 : 0), 0);
 const paintGrade = () => !MATCH || !MATCH.paint || !PB.PAINT[MATCH.paint.use] ? null : MATCH.paint.use !== 'prac' && paintLeft() > 0 ? MATCH.paint.use : 'prac';
 const paintFire = () => PB.FIRE[MATCH && MATCH.paint && MATCH.paint.fire] || PB.FIRE.norm;
@@ -400,7 +402,7 @@ function buildField(MAP, FIELD, n) {
   if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); }
   FG = new THREE.Group(); scene.add(FG); COL.length = 0;
   const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
-  const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['noise', 0x41b05c, 2] : K.ground;   // your home field: your complex, your surface
+  const mine = look === 'turf' && !AWAY && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['noise', 0x41b05c, 2] : K.ground;   // your home field: your complex, your surface
   W = W0 * size.w; L = L0 * size.l; SPEC.set(0, 20 + W * 0.2, L / 2 + 6);
   setSky(K.sky[0], K.sky[1]); scene.background.set(K.sky[1]); scene.fog.color.set(K.sky[1]); scene.fog.near = K.fog[0]; scene.fog.far = K.fog[1]; CLOUDS.visible = !!K.clouds;
   hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2];
@@ -444,6 +446,8 @@ function buildField(MAP, FIELD, n) {
   if (look === 'turf') { ring(5, M.net); posts(5, M.dark);
     if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
       sponsors: (SAVE.sponsors || []).map(id => (PB.SPONSORS.find(x => x.id === id) || {}).name).filter(Boolean) })); }
+  // an away league match: their complex, their name on the boards, their colour on the seats. Bigger in a higher league.
+  if (look === 'turf' && AWAY) { const d = clamp(MATCH.div | 0, 0, 5), k = [1, 1, 2, 2, 3, 3][d]; FG.add(buildComplex(THREE, KIT, { W, L, lv: { field: k, stands: k, conc: Math.max(1, k - 1), gym: k - 1, shop: k - 1 }, color: team.them, name: MATCH.opp.name, fans: [0, 110, 650, 2600][k], surface: 'grass', sponsors: [] })); }
   if (look === 'warehouse') {   // four walls and a roof you only see from inside, roller doors, high windows, beams and strip lights
     ring(7.4, tm('ribs', 0x8f9ca8, 1.6), 1.6); const yb = MAT.yel || (MAT.yel = new THREE.MeshLambertMaterial({ color: 0xe2b100 })); sheet(NX * 2, 1.1, 0, 0.55, -NZ + 0.02, 0, yb); sheet(NX * 2, 1.1, 0, 0.55, NZ - 0.02, Math.PI, yb);
     const rg = new THREE.PlaneGeometry(NX * 2, NZ * 2); planeUV(rg, NX * 2, NZ * 2, 2); const roof = new THREE.Mesh(rg, tm('ribs', 0x5d646d, 2)); roof.rotation.x = Math.PI / 2; roof.position.y = 7.4; FG.add(roof);
@@ -794,7 +798,7 @@ function newPoint() {
   BALLS.forEach(killBall); setFlags();
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
-  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
+  G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', GROUND && !RES.points.length ? GROUND : G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
 }
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
@@ -1180,7 +1184,7 @@ function frame(ts) {
 function advance(dt) {
   if (G.state === 'menu' || G.state === 'end' || !X) return;
   G.now += dt;
-  if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), WX[G.wx] ? WX[G.wx].tip : '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
+  if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), GROUND && !RES.points.length ? GROUND : WX[G.wx] ? WX[G.wx].tip : '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
   if (G.state === 'play') {
     if (H.alive) human(dt);
     G.acc += dt * (H.alive || PVP ? 1 : 4);                       // once you are out the rest plays through fast
@@ -1266,7 +1270,7 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   $('#m-wx').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.wxPick = b.dataset.w; try { localStorage.setItem('paintball-arena-wx', G.wxPick); } catch (er) { /* not kept */ } setup(G.map, N); });
   $('#m-map').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(+b.dataset.m, N); });
   $('#m-size').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setup(G.map, +b.dataset.n); });
-  setup(m0, n0); hornNote();
+  setup(m0, n0); hornNote(); if (GROUND) { const el = document.createElement('div'); el.id = 'm-ground'; el.className = AWAY ? 'away' : 'home'; el.textContent = GROUND; $('#m-team').after(el); }
   if (paintGrade()) $('#m-note').textContent += ' · ' + PB.PAINT[paintGrade()].n.toUpperCase() + ' PAINT';
   if (MATCH && WX[G.wx]) $('#m-note').textContent += ' · ' + PB.WX[G.wx].name.toUpperCase();
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });

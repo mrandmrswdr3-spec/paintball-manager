@@ -270,7 +270,7 @@
   function rankCard() {
     if (!ui.rankTab) { try { ui.rankTab = localStorage.getItem('paintball-manager-rank') || 'league'; } catch (e) { ui.rankTab = 'league'; } }   // it opens on the one he last looked at
     const world = !!(window.PBAuth && window.PBAuth.enabled), k = world && ui.rankTab === 'world' ? 'world' : 'league';
-    const league = lg() ? `<div id="lgtable"><div class="eyebrow">Season standings</div>${lgStandings()}</div>` : `<div class="muted">🔒 The league opens when you win the ${esc(PB.TIERS[0].name)}.</div>`;
+    const league = lg() ? `<div id="lgtable"><div class="eyebrow">Season standings</div>${lgStandings()}</div>${talkCard()}` : `<div class="muted">🔒 The league opens when you win the ${esc(PB.TIERS[0].name)}.</div>`;
     return `<div class="card" id="rankcard">${world ? `<div class="seg" style="grid-template-columns:1fr 1fr">${[['league', 'League'], ['world', 'World']].map(([v, l]) => `<button data-act="rank" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>` : ''}${k === 'world' ? boardCard() : league}</div>`;
   }
   // Team slots: one player, up to three teams. Switching saves this team, then loads the other one.
@@ -516,6 +516,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 145, t: 'Home, away and league talk', d: 'League matches are home or away now, and every screen says which. Away you play at the rival\'s own field, with their name on the boards in 3D. Their captain has something to say before and after: tap a reply. The captains are the computer, never a real person.' },
     { v: 144, t: 'One leaderboard', d: 'World rankings on HQ show every score for every team on one page: titles, win %, rating and all three mini-games. Gold is the best in the world. Tap a heading to sort by it.' },
     { v: 143, t: 'One team list', d: 'The list on the Team page now looks the same every day, tournament days too, and shows each player\'s age beside his name.' },
     { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
@@ -1595,8 +1596,8 @@
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
     const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
-      ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? 'vs ' + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">' + (t.side ? 'Back to the week' : 'Start the next week') + '</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
-      : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]}</h2><div class="muted">${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
+      ? `<div class="eyebrow">${t.league ? (t.done ? 'League match played' : 'League match today') : t.done ? 'Tournament over' : 'Tournament in progress'}</div><h2>${t.league ? (t.gnd ? (t.gnd === 'h' ? 'Home vs ' : 'Away at ') : 'vs ') + esc(t.entrants[1].name) : esc(tier.name)}</h2>${t.done ? '<button class="btn go wide" data-act="finish">' + (t.side ? 'Back to the week' : 'Start the next week') + '</button><button class="btn ghost wide" data-tab="events">See the result</button>' : '<button class="btn go wide" data-tab="events">Go to your next match</button>'}`
+      : lg() ? `<div class="eyebrow">Season ${lg().yr} · week ${lg().wk} of ${CAL.length} · ${DIV_NAME[lg().div]} League</div><h2>${lgKind() === 'L' ? lgVs() : CAL_NAME[lgKind()]}</h2><div class="muted">${['1st', '2nd', '3rd', '4th', '5th'][lgPos() - 1]} at ${lg().w}–${lg().l}. Top two go up.</div><button class="btn go wide" data-tab="events">${lgKind() === 'L' ? 'Go to the match' : 'See this week'}</button>`
       : `<div class="eyebrow">Tournament day</div><h2>${esc(tier.name)}</h2><div class="muted">${tier.size} teams · Entry ${money(feeFor(S.unlocked))} · Winner takes ${money(tier.prize)}</div><button class="btn go wide" data-tab="events">Pick a tournament</button>`;
     const trophies = S.trophies.map((n, i) => n ? `<span class="tag gold">${esc(PB.TIERS[i].name)} ×${n}</span>` : '').join('');
     const lineup = S.lineup.map((id, i) => { const p = byId(id); return `<button class="rowbtn" data-act="open-player" data-id="${p.id}"><span><span class="slot">${PB.SLOT_NAME[PB.SLOTS[i]]}</span> &nbsp;${esc(p.name)}</span><span class="tag ${p.pref === PB.SLOTS[i] ? 'you' : 'line'}">${p.pref === PB.SLOTS[i] ? 'In position' : 'Out of position'} ›</span></button>`; }).join('');
@@ -1824,7 +1825,7 @@
   function callsCard() {
     const sat = !prepping(), left = PB.PREP_DAYS + 1 - S.day, L = lg(), rest = sat ? 0 : S.players.filter(needsRest).length, ideas = meetingIdeas().filter(x => x.a.act || x.a.opts).length;
     const fanFree = fansOn() && FANEV.some(e => !fanEvWhy(e)), fanDone = S.fanEvWk === (S.week || 0);
-    const end = L ? (lgKind() === 'L' ? 'vs ' + esc(lgRival().name) : esc(CAL_NAME[lgKind()])) : 'Tournament day';
+    const end = L ? (lgKind() === 'L' ? lgVs() : esc(CAL_NAME[lgKind()])) : 'Tournament day';
     // Two groups (12/30: "make it clear of the options you have to spend the day"): what is free, then what uses the day. Every card that uses days says how many.
     const card = (k, pic, name, say, btn, lock, uses) => !deskOn && !lock && (k === 'fans' || k === 'event') && ui.fold !== k ? `<button class="callbar" data-act="fold" data-k="${k}" aria-expanded="false"><img src="img/hq-${pic}.jpg" alt=""><span><b>${name}</b><span>${say}${uses ? ' · ' + uses.toLowerCase() : ''}</span></span><i aria-hidden="true">+</i></button>` : `<div class="call${lock ? ' locked' : ''}" data-call="${k}"><div class="callpic"><img src="img/hq-${pic}.jpg" alt="">${uses && !lock ? `<span class="tag gold">${uses}</span>` : ''}</div><div class="callin"><div><h3>${name}</h3><div>${say}</div></div>${lock ? `<div class="calllock">${LOCK_SVG}</div>` : btn}</div></div>`;
     const staff = staffOpen(), fans = fansOn(), rung = k => { const w = LADDER.find(r => r.k === k).when; return w; };
@@ -1867,7 +1868,7 @@
   function teamDay() {
     if (S.ob) return '';
     // One list, in one place, every day of the week (his call 12/31). When there is no day to spend it is the same list, to read only.
-    const on = weekOn() && !S.tour && prepping(), L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? 'League match vs ' + esc(lgRival().name) : CAL_NAME[lgKind()]) : 'Tournament day';
+    const on = weekOn() && !S.tour && prepping(), L = lg(), wk = L ? L.wk : (S.week || 1), end = L ? (lgKind() === 'L' ? lgVs() : CAL_NAME[lgKind()]) : 'Tournament day';
     const left = PB.PREP_DAYS + 1 - S.day, lock = openStage() < 1, hasCoach = S.staff.coach > 0;
     const job = p => S.jobs[p.id] || 'work';
     const row = p => { const f = dayFlag(p), cw = on ? coachWord(p) : null, j = on ? job(p) : '';
@@ -2793,6 +2794,59 @@
     return [{ name: S.name, w: L.w, l: L.l, you: true }].concat(L.rivals.map(r => ({ name: r.name, w: r.w, l: r.l, rating: r.rating }))).sort((a, b) => rate(b) - rate(a) || b.w - a.w || (b.you ? 1 : 0) - (a.you ? 1 : 0)); };
   const lgPos = () => lgTable().findIndex(t => t.you) + 1;
   const lgRival = () => { const L = lg(); return L.rivals[L.sched[lgMatchNo() - 1]]; };
+  /* ---- Home and away. Matches take turns, home first. The order the rivals come in means each one is met once at home
+     and once away. At home it is your own field, the one your complex stands round. Away it is the rival's own field,
+     the same one all season. ---- */
+  const lgHome = no => no % 2 === 1;
+  const ofTeam = n => esc(n) + (/s$/i.test(n) ? '’' : '’s');
+  const lgField = () => {
+    const L = lg(), wx = fieldOf(L.div).wx, r = lgRival();
+    if (lgHome(lgMatchNo())) return Object.assign({}, PB.FIELD0, { name: 'Your home field', wx, home: 1 });
+    const f = rung('t1') ? PB.genField(PB.rng(hashStr((S.gid || 'x') + ':ground:' + L.yr + ':' + r.name)), L.div) : Object.assign({}, PB.FIELD0);
+    f.name = r.name + (/s$/i.test(r.name) ? '’' : '’s') + ' field'; f.wx = wx; return f;
+  };
+  const groundTag = home => `<span class="tag ground ${home ? 'home' : 'away'}">${home ? 'Home' : 'Away'}</span>`;
+  const lgVs = () => (lgHome(lgMatchNo()) ? 'Home vs ' : 'Away at ') + esc(lgRival().name);
+  // The bar over a league match, all the way through: whose field this is.
+  const groundBar = t => !t || !t.gnd ? '' : `<div class="groundbar ${t.gnd === 'h' ? 'home' : 'away'}"><b>${t.gnd === 'h' ? 'Home' : 'Away'}</b><span>${t.gnd === 'h' ? 'You are on your own field' : 'You are at ' + ofTeam(t.entrants[1].name) + ' field'}</span></div>`;
+
+  /* ---- League talk. One short post from a rival's captain: before a league match, and after it. Everything he says comes
+     from what really happened, and it is worked out from the season each time, so nothing but your reply is saved
+     (L.rep). You tap one of three replies and he answers once. It changes nothing in the game: no mood, no odds.
+     No real person is ever on the other end. ---- */
+  const TALK_TONE = ['nice', 'joke', 'bold'];
+  function talkPost() {
+    const L = lg(); if (!L || S.ob) return null;
+    const m = lgMatchNo(), due = lgKind() === 'L' && L.res[m - 1] == null;   // the match coming up, or the last one played
+    if (!due && L.res[m - 1] == null) return null;
+    const i = L.sched[m - 1], r = L.rivals[i], first1 = L.sched.indexOf(i), last1 = L.sched.lastIndexOf(i), again = m - 1 === last1, home = lgHome(m), key = (due ? 'b' : 'a') + m;
+    const weekOf = n => { let c = 0; return CAL.findIndex(k => k === 'L' && ++c === n) + 1; };
+    const pick = a => a[hashStr((S.gid || 'x') + ':talk:' + L.yr + ':' + key) % a.length], won = L.res[m - 1] === 1, sc = (L.sc || [])[m - 1], close = sc && Math.abs(sc[0] - sc[1]) === 1, prev = L.res[first1];
+    let say, back;
+    if (due) {
+      const told = again && L.rep ? L.rep['a' + (first1 + 1)] : null;
+      if (again && told === 2 && prev === 1) say = ['You talked big after the last one. Now back it up.'];
+      else if (again && prev === 1) say = home ? ['You beat us at our place. Now we come to yours.', 'We remember the last one. See you Saturday.'] : ['You beat us at your place. Not at ours.', 'You won the first one. Our field this time.'];
+      else if (again && prev === 0) say = home ? ['We beat you once. Your own field won’t save you.', 'Same result as last time? We think so.'] : ['You lost at home. It gets louder at our place.', 'We beat you once. Come and try it here.'];
+      else say = home ? ['First time at your field. Nice place. We’ll take the win with us.', 'Save us some parking on Saturday.'] : ['Welcome to our field. We know every bunker.', 'Long drive for you on Saturday. Longer one home.'];
+      if (!again && r.w + r.l >= 2 && r.l === 0) say = ['We are ' + r.w + '–0. Want to guess what comes next?'];
+      back = ['Same to you. See you Saturday.', 'Ha! Bring snacks.', 'We’ll see on Saturday.'];
+    } else {
+      const next = again ? '' : ' See you in week ' + weekOf(last1 + 1) + '.', both = again && prev != null;
+      if (won) say = (close ? ['You got lucky Saturday.', 'One point. That’s all it was.'] : ['OK, you were better. This time.', 'We had a bad day. It happens.']).map(s => s + next);
+      else say = (close ? ['That was close. We’ll take it.', 'You made us work for that one.'] : ['Was that your best team?', 'Easy Saturday for us.']).map(s => s + next);
+      if (both) say = won ? (prev ? ['Twice in one season. Fine. You earned it.'] : ['One each. We settle it next season.']) : (prev ? ['One each. You’re not better than us.'] : ['Two out of two. Better luck next season.']);
+      back = won ? ['Respect. Good match.', 'Ha! OK, that was funny.', 'Keep talking. We’re training.'] : ['Thanks. You played hard.', 'Ha! No hard feelings.', 'Big words. Look at the score.'];
+    }
+    const mine = due ? ['Good luck to you', 'Bring a towel', 'You’re going down'] : won ? ['Good match', 'Lucky is my middle name', 'Get used to it'] : ['Well played', 'My dog ate our game plan', 'We want you again'];
+    const rep = L.rep && L.rep[key] != null ? L.rep[key] : null;
+    return { key, due, team: r.name, who: r.players[0].name, home, say: pick(say), mine, rep, back: rep == null ? '' : back[rep] };
+  }
+  function talkCard() {
+    const P = talkPost(); if (!P) return '';
+    return `<div class="talk" id="talk"><div class="eyebrow">League talk</div><div class="said them"><small>${esc(first(P.who))}, ${esc(P.team)} captain</small>${esc(P.say)}</div>
+      ${P.rep == null ? `<div class="talkrow">${P.mine.map((s, i) => `<button data-act="talk" data-k="${P.key}" data-n="${i}">${s}</button>`).join('')}</div>` : `<div class="said you">${P.mine[P.rep]}</div><div class="said them">${P.back}</div>`}</div>`;
+  }
   // The opponent for this week's league match, in the size being played.
   const lgOpp = n => {
     const r = lgRival(), base = r.players; let ps;
@@ -2804,7 +2858,7 @@
   function lgEnter(n) {
     const L = lg(); n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
     if (!L || lgKind() !== 'L' || S.tour || prepping() || sizeWhy(n) || !lineupFor(n)) return;
-    S.tour = { tier: L.div, n, league: true, field: fieldOf(L.div), round: 0, entrants: [{ you: true }, lgOpp(n)], rounds: [], done: false, result: null, champ: '' };
+    S.tour = { tier: L.div, n, league: true, gnd: lgHome(lgMatchNo()) ? 'h' : 'a', field: lgField(), round: 0, entrants: [{ you: true }, lgOpp(n)], rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; rollRound();
   }
   // The other league results this week: two of the three rivals who are not playing you meet, the third sits out.
@@ -2861,7 +2915,7 @@
   function lgStrip() {
     const L = lg(); let m = 0;
     return `<div class="calrow">${CAL.map((k, i) => { const wk = i + 1, past = wk < L.wk, now = wk === L.wk; let res = ''; if (k === 'L') { res = L.res[m] == null ? '' : (L.res[m] ? 'W' : 'L'); m++; }
-      return `<span class="cal ${now ? 'now' : past ? 'past' : ''} ${res === 'W' ? 'w' : res === 'L' ? 'l' : ''}" title="Week ${wk}: ${CAL_NAME[k]}"><b>${k === 'L' ? (res || '•') : k === 'C' ? 'Camp' : k === 'S' ? 'Spon' : k === 'T' ? 'Try' : 'Final'}</b><small>${wk}</small></span>`; }).join('')}</div>`;
+      return `<span class="cal ${now ? 'now' : past ? 'past' : ''} ${res === 'W' ? 'w' : res === 'L' ? 'l' : ''}" title="Week ${wk}: ${CAL_NAME[k]}${k === 'L' ? (lgHome(m) ? ', home' : ', away') : ''}"><b>${k === 'L' ? (res || (lgHome(m) ? 'Home' : 'Away')) : k === 'C' ? 'Camp' : k === 'S' ? 'Spon' : k === 'T' ? 'Try' : 'Final'}</b><small>${wk}</small></span>`; }).join('')}</div>`;
   }
   function lgStandings() {
     const T = lgTable();
@@ -2882,8 +2936,8 @@
     const L = lg(), k = lgKind(), prep = prepping(), five5 = rung('t2') && S.players.length >= 5, pos = lgPos();
     let week = '';
     if (k === 'L') { const r = lgRival(), o3 = lgOpp(3);
-      week = `<div class="card" style="border-color:var(--you)"><div class="row"><div><div class="eyebrow">League match ${lgMatchNo()} of 8</div><h3>vs ${esc(r.name)}</h3></div><span class="tag gold">${money(lgPay())} to win</span></div>
-        <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(fieldOf(L.div))}</div>
+      week = `<div class="card" style="border-color:var(--you)"><div class="row"><div><div class="eyebrow">League match ${lgMatchNo()} of 8 ${groundTag(lgHome(lgMatchNo()))}</div><h3>${lgHome(lgMatchNo()) ? 'vs' : 'at'} ${esc(r.name)}</h3></div><span class="tag gold">${money(lgPay())} to win</span></div>
+        <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · ${fieldLine(lgField())}</div>
         <button class="btn go wide" data-act="lg-enter" data-n="${evN()}" ${ui.tour >= 0 ? 'disabled' : ''}>${prep ? 'Run to Friday and play · ' + evN() + ' v ' + evN() : 'Play the league match · ' + evN() + ' v ' + evN()}</button></div>`; }
     else if (k === 'G') week = L.invite != null
       ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>${pos <= 2 ? 'You finished the league in the top two.' : 'Your ' + esc(PB.TIERS[GRAND - 1].name) + ' win this season is your way in.'} Your invitation is below. Win it and you go up a division for certain.</div></div>`
@@ -3055,9 +3109,10 @@
     }).join('')).join('');
     if (t.done && t.league) {
       const won = t.result === 'lgwin';
-      return `<div class="eyebrow">${DIV_NAME[t.tier]} League · match ${lgMatchNo()} of 8</div>
+      return `<div class="eyebrow">${DIV_NAME[t.tier]} League · match ${lgMatchNo()} of 8 ${t.gnd ? groundTag(t.gnd === 'h') : ''}</div>
         <div class="title">${won ? '<em>League win</em>' : 'League loss'}</div>
         ${lastCard()}
+        ${talkPost() ? '<div class="card">' + talkCard() + '</div>' : ''}
         <div class="card soft"><div class="eyebrow">Season standings · ranked by win rate</div>${lgStandings()}</div>
         <button class="btn go wide" data-act="finish">${t.side ? 'Back to the week' : 'Back to HQ'}</button>`;
     }
@@ -3093,7 +3148,7 @@
         ${t.report ? '<div class="muted">Your scout is right about ' + Math.round(t.q * 100) + '% of the time.</div>' : ''}</div>
       <div class="card soft"><div class="eyebrow">Team rankings · ${t.entrants.length} teams left</div>${rankings}</div>
       <div class="card soft"><div class="eyebrow">Bracket</div><div class="bracket">${played}${upcoming.length ? '<div class="eyebrow" style="margin-top:6px">Also this round</div>' + upcoming.join('') : ''}</div></div>` : '';
-    return `<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n > 3 ? t.n + ' v ' + t.n + ' · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>vs ${esc(opp.name)}</h2></div><span class="tag gold">${t.host ? 'Your event · crowd of ' + t.host.plan.crowd.toLocaleString('en-US') : money(t.league ? lgPay() : prizeOf(t.tier, t.n)) + ' to win'}</span></div>
+    return `${groundBar(t)}<div class="row"><div><div class="eyebrow">${t.league ? DIV_NAME[t.tier] + ' League · match ' + lgMatchNo() + ' of 8' : esc(tier.name)} · ${t.n > 3 ? t.n + ' v ' + t.n + ' · ' : ''}${t.league ? 'week ' + lg().wk : rn}</div><h2>${t.gnd === 'a' ? 'at' : 'vs'} ${esc(opp.name)}</h2></div><span class="tag gold">${t.host ? 'Your event · crowd of ' + t.host.plan.crowd.toLocaleString('en-US') : money(t.league ? lgPay() : prizeOf(t.tier, t.n)) + ' to win'}</span></div>
       ${t.rounds.length && S.last ? `<div class="muted">Last round: ${S.last.won ? 'won' : 'lost'} ${S.last.score[0]}–${S.last.score[1]} vs ${esc(S.last.opp)}${S.last.cash ? ', earned ' + money(S.last.cash) : ''}.</div>` : ''}
       <div class="card">
         <div class="versus"><div><div class="eyebrow">You</div><div class="big">${mine}</div></div><div class="vs">vs</div><div><div class="eyebrow">Them</div><div class="big" style="color:var(--them)">${opp.rating}</div></div></div>
@@ -3113,7 +3168,7 @@
   }
 
   function viewMatch() {
-    return `<div class="score"><span class="t">${esc(S.name)}</span><span class="n"><span class="a" id="sa">0</span>–<span class="b" id="sb">0</span></span><span class="t">${esc(match.opp.name)}</span></div>
+    return `${groundBar(S.tour)}<div class="score"><span class="t">${esc(S.name)}</span><span class="n"><span class="a" id="sa">0</span>–<span class="b" id="sb">0</span></span><span class="t">${esc(match.opp.name)}</span></div>
       <div id="youtut" hidden></div>
       <div class="fieldwrap"><canvas id="field" role="img" aria-label="Paintball field showing the match"></canvas></div>
       <div id="ticker" aria-live="polite"></div>
@@ -3517,6 +3572,7 @@
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
       paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0, fire: fireNow() } : null,
+      gnd: t.gnd || null, div: t.tier,
       opts: Object.assign(fatigue(opp), { openA: opensSet() ? opens().slice() : null }) };
     try { localStorage.removeItem(A_RESULT); localStorage.setItem(A_MATCH, JSON.stringify(pack)); } catch (e) { return; }
     save();
@@ -3774,7 +3830,7 @@
     t.rounds.push(round);
     let cash = 0;
     if (t.league) {         // one match, no bracket: it goes on the league table
-      const L = lg(), rv = lgRival(); L.res[lgMatchNo() - 1] = m.won ? 1 : 0;
+      const L = lg(), rv = lgRival(); L.res[lgMatchNo() - 1] = m.won ? 1 : 0; (L.sc = L.sc || [])[lgMatchNo() - 1] = m.score.slice(0, 2);
       if (m.won) { S.wins++; L.w++; rv.l++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += lgPay(); S.lossRun = 0; }
       else { S.losses++; L.l++; rv.w++; addFans(-Math.ceil((S.fans || 0) * 0.02)); cash += Math.round(PB.TIERS[t.tier].prize * LG_LOSS / 10) * 10; S.lossRun = (S.lossRun || 0) + 1; }
       lgOthers(); t.done = true; t.result = m.won ? 'lgwin' : 'lgloss';
@@ -4211,6 +4267,7 @@
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;
       case 'lg-sp': lgSpecial(d.k); break;
+      case 'talk': { const P = talkPost(), L = lg(), n = +d.n; if (P && P.key === d.k && P.rep == null && TALK_TONE[n]) { (L.rep = L.rep || {})[P.key] = n; } break; }
       case 'lg-ok': S.lgLast = null; ui.lgNew = 0; break;
       case 'week-end': endWeek(); save(); return;
       case 'plan': S.plan = d.k; break;

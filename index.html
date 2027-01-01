@@ -412,6 +412,10 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
 .planbtn{border:3px solid var(--ink);border-radius:10px}
 .seg button,.plan,.pick button,.brow{border:2px solid var(--ink)}
 .cal{border:1.5px solid var(--ink)}
+.tag.ground{margin-left:6px}.tag.ground.home{background:var(--you);color:#fff}.tag.ground.away{background:var(--them);color:#fff}
+.groundbar{display:flex;align-items:center;gap:10px;border:3px solid var(--ink);border-radius:10px;padding:8px 12px;color:#fff;font-size:16px;line-height:1.15}.groundbar b{font:400 17px/1 var(--display);text-transform:uppercase}.groundbar.home{background:var(--you)}.groundbar.away{background:var(--them)}
+.talk{display:grid;gap:8px;margin-top:6px}.said{border:2px solid var(--ink);border-radius:12px;padding:8px 12px;max-width:88%;font-size:17px;line-height:1.25}.said small{display:block;font-size:14px;color:var(--ink2);padding-bottom:2px}.said.them{background:#fff;justify-self:start;border-bottom-left-radius:2px}.said.you{background:var(--gold);color:var(--ink);justify-self:end;border-bottom-right-radius:2px}
+.talkrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.talkrow button{font:700 15.5px/1.15 var(--cond);border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);padding:8px 6px;min-height:48px;cursor:pointer}
 .planbtn[aria-pressed="true"],.seg button[aria-pressed="true"]{border-color:var(--ink)}
 .plan[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 8px 0 0 var(--you)}
 .statgrid .cell{background:#ede6d3}

@@ -1216,3 +1216,10 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 ## One team list, ages beside names (12/31 evening, released in 143)
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
+
+## Home and away, and league talk (12/31 night, branch `league-talk`, NOT released)
+- He asked for league talk from the computer teams, and "home and away need to be clear, and you need to know you are at the opposing field".
+- Home and away: match number odd is home, even is away (`lgHome`), so each rival is met once at each. No save change for that. `lgField`: home is the plain home field (so your complex now stands round it in 3D); away is the rival's own field, the same all season. Weather still comes from the week. `S.tour.gnd` is 'h' or 'a'; a match begun before this has none and shows no bar. No home advantage: it is only where you play.
+- Shown on HQ, the calendar, the match card, a bar over the match page and the match being played, the result, the 3D first screen and the first count-in. In 3D an away field has the rival's complex (their name, their colour, bigger in a higher league).
+- League talk: `talkPost` works the line out from the season each time. Saved: `L.sc` (scores) and `L.rep` (your replies). One post before a match, one after. On the league card at HQ and on the result page. Changes no mood, odds or money.
+- Tests: `talktest.js` plays a whole season. Pictures: `tests/pictures/talk.py`.
