@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 143.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 147.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -79,7 +79,8 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - **Sign-in** still drops from the Home Screen icon. Waiting on his picture of Account, "Sign-in details".
 
 ## Not checked by a person
-- A whole career at the complex prices from version 134 (all 15 levels cost about four times what they did).
+- Livelier 3D computer players (147): whether they feel jumpy on the big maps, and his lane-then-charge move at 3 v 3. Notes in `BUILD_QUEUE.md`.
+- A whole career at the complex prices from version 134 (all 15 levels cost about four times what they did), and the endless levels past 3 from version 148.
 - Play a friend (136) on two real phones.
 - Career pay from version 122 (five top doctors earn about $50,000 a week) and whether staff wages now sink a top-league team.
 - Phone turned sideways: a blind fix in 119. The 3D match may still not turn.

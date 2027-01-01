@@ -1228,7 +1228,25 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 44 in 100 (36 before). Fuse a little shorter, shut-off a quarter longer, target nearer the middle.
 - Tests: `tests/bigmaptest.js`.
 - Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
-- Branch complex-v3 (12/31 night, not released). His words: "Nothing ever needs to max out. Attendance needs to be known for home events. We need to know how to sell and price food. What is good and bad? fan sentiment to the menu. If i train the chef and no additional people buy at the same price what does it get you?"
+
+## 12/31: a tab and a lab for every piece of gear (released in 146)
+- His ask: research per piece of gear, not one for the team; "Team gear" goes away and each piece gets a tab next to Markers. The Gear room is now Markers, Uniform, Shoes, Masks, Paint (`ui.baySeg` is '', kit, shoe, mask, paint).
+- `S.gear.proj` became `S.gear.projs[piece] = { f, w }`; `S.labDone` is now a list. A running project carries over when an old save loads. The shoe still does one project at a time (sole, spikes or support). The marker partner's research sits under the parts on the Markers tab.
+- The books category "Team gear" is renamed "Uniform, shoes, masks" and old saves are converted.
+- STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
+- Tests: labtest.js; pictures: gear5.py.
+
+## Livelier computer players in 3D (12/31 evening, released in 147)
+- His ask: CPU players are a little easy and very predictable. More movement, more communication, slightly harder in 3D, same strength in Sim. His own winning move: lane the edge runners at the break, charge the empty side, shoot down the lanes.
+- Why they were predictable: each plan sent everyone to the same bunkers, so a map had exactly three openings. They then mostly stayed put, and kept ducking even with him standing beside them.
+- Now (`PB.MIX` in engine.js, `MIX` by level in arena.js, only when `X.rt.mix` is set; off in PvP): about half break to another bunker (two in three edge runners), runners may dive out of a lane, settled players change bunkers one at a time, no steady snap-shot beat, someone fills a side left empty, one you get beside turns and shoots or runs, a shout makes the rest quicker onto you, and they are surer of you past the 50 (`DEEP`). Aim at you is up 25% at every level (`SHARP`).
+- Callouts reuse the one tag: GOT ONE, X IS OUT, X: COVER ME, MOVING LEFT, THEY SEE YOU, THEY SEE YOU COMING. At most one every three seconds, runners first.
+- Measured with scripted players: `tests/pictures/hard3d.py` (styles 0, 1, 2). Sim: 3,000 same-dice points identical (`node livelytest.js <old engine.js>`).
+- On 145's big maps, 5 v 5, 90 points a level: the scripted player wins 45% (was 51%) with lane-and-charge and 35% (was 42%) peeking. At 3 v 3 and the old small 5 v 5, his charge move at State won 85% of the time it got going (was 90%), and he was tagged doing it 34% (was 19%). On the big maps the charge almost never got going in the test, so it is not measured there.
+- Full `runall.sh` (65) and `opentest` pass. Not played by a person. If they feel jumpy on big maps, raise `move` in `MIX` (arena.js).
+
+## The complex: no top level, attendance, food opinions (released 12/31 night, in 148)
+- His words: "Nothing ever needs to max out. Attendance needs to be known for home events. We need to know how to sell and price food. What is good and bad? fan sentiment to the menu. If i train the chef and no additional people buy at the same price what does it get you?"
   - Buildings have no top level. Past 3: +35% cost and an hour more each (a day at most). Field +10 fans, seating +1,000 seats, food +1 dish (10 in all) and 5% faster lines, gym +1 energy, shop +15%. Helpers: lvNum, cxCost, cxMin, cxName, PB.hostSeats. Builders go to 5, one for each building. The 3D stands add rows up to level 9; the other buildings look the same past 3.
   - Attendance: on the Seats card, this week, last week and the last five hosted events (S.cx.gate, written from now on).
   - Fan opinion: price against foodWorth gives Bargain, Good deal, Fair, Pricey, Rip-off. Fair holds the best money for all ten dishes at chef 0 to 30 (checked). Under 0.85 brings fans, over 1.35 loses them.

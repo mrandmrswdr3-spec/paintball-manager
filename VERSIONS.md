@@ -151,3 +151,5 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 143 | Dec 31 19:41 | One team list that looks the same every day, with each player's age beside his name |
 | 144 | Dec 31 20:01 | One leaderboard: every score for every team on one page |
 | 145 | Dec 31 20:13 | Bigger maps at 5 v 5 and up: full-size fields, angled shooting lanes, no lane from end to end |
+| 146 | Dec 31 20:35 | Gear room: a tab and a research lab for every piece of gear |
+| 147 | Dec 31 20:56 | Smarter opponents in 3D: varied openings, more movement, callouts, and an answer to the charge |
