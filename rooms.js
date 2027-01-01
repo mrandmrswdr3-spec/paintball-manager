@@ -7,7 +7,7 @@
       players            [{ n: last name, num }] for the locker room
       jersey(ctx, w, h, player)   draws a jersey (the game's own drawing)
       lens, shell        mask colours
-      gym                gym level, 1 to 3
+      gym                gym level, 1 and up; trainer: { n, lv } or null, who runs it
       screen             lines for the office screen
       cases              [{ t: title, s: small line, cups: [rank, ...] }] one for each season, oldest first
       best               the rank of the best trophy ever won, or -1 */
@@ -73,26 +73,51 @@ export function buildRoom(THREE, K, kind, o) {
 
   // ---------------------------------------------------------------- gym: more racks, more people, more room with each level
   if (kind === 'gym') {
-    const lv = Math.max(1, Math.min(3, o.gym | 0)), cols = [2, 3, 5][lv - 1], rows = [1, 2, 3][lv - 1], sx = 3.1, sz = 3.3, w = cols * sx + [1.6, 2.4, 3][lv - 1], d = rows * sz + 4.4, h = [3.4, 4.6, 6][lv - 1];
-    shell(w, d, h, tm('noise', 0x2c3034, 1.5), lv === 1 ? tm('ribs', 0xa9b0b4, 1.2) : lv === 2 ? tm('brick', 0xb58a74, 2.2) : tm('noise', 0xdfe3e6, 3), mat(0x5b6167));
-    const nl = Math.max(2, cols - 1); for (let i = 0; i < nl; i++) lamp((i - (nl - 1) / 2) * (w / nl), 0, h, 0.3, d * 0.7);
-    light(-w / 4, h - 0.5, 0, 0xffffff, 14 + lv * 8, w * 2.4); light(w / 4, h - 0.5, 0, 0xffffff, 14 + lv * 8, w * 2.4);
-    bx(g, w, 0.5, 0.05, you, 0, 1.25, -d / 2 + 0.03); [-1, 1].forEach(s => bx(g, 0.05, 0.5, d, you, s * (w / 2 - 0.03), 1.25, 0));
-    words(g, Math.min(w * 0.7, 8), Math.min(w * 0.7, 8) * 0.13, 0, h * (lv === 1 ? 0.84 : 0.68), -d / 2 + 0.06, [name], null, lv === 3 ? ink : '#ffffff', 768);
-    const plate = (q, x, y, z, r) => { const p = cy(q, r, 0.05, black, x, y, z, null, 18); p.rotation.z = Math.PI / 2; const c = cy(q, r * 0.45, 0.055, you, x, y, z, null, 14); c.rotation.z = Math.PI / 2; };
-    const bar = (q, y, z) => { cy(q, 0.018, 2.1, chrome, 0, y, z, null, 8).rotation.z = Math.PI / 2; [-1, 1].forEach(s => { plate(q, s * 0.82, y, z, 0.22); plate(q, s * 0.89, y, z, 0.22); }); };
+    /* Each level adds something you can see (GYM_ADDS in game.js says it in words):
+       1 a bare shed, 2 brick, mats and boxes, 3 a full hall, 4 treatment corner, 5 sprint lane, 6 mirrors and light strips,
+       7 a balcony of bikes, 8 ice baths, 9 a wall of windows, 10 gold and a polished floor, then a banner a level (up to 8). */
+    const L = Math.max(1, o.gym | 0), lv = Math.min(3, L), big = L > 3, cols = big ? 4 : [2, 3, 5][lv - 1], rows = big ? 4 : [1, 2, 3][lv - 1], sx = 3.1, sz = 3.3, wing = big ? 4.6 : 0, w = big ? 19.5 : cols * sx + [1.6, 2.4, 3][lv - 1], d = rows * sz + 4.4 + (big ? 3.6 : 0) + (L > 6 ? 1.6 : 0), h = [3.1, 4.6, 6][lv - 1] + (L > 6 ? 1.2 : 0), B = -d / 2, rich = L >= 10;
+    const gold = METAL[2], acc = rich ? gold : you, strip = MAT['glow' + col] || (MAT['glow' + col] = new THREE.MeshBasicMaterial({ color: col }));
+    shell(w, d, h, L === 1 ? tm('crack', 0x8a8378, 2.4) : rich ? shiny('gymfloor', 0x59616b, 0x4a5058) : tm('noise', L > 5 ? 0x4a5058 : 0x2c3034, 1.5), L === 1 ? tm('ribs', 0x8d8a80, 1.2) : lv === 2 ? tm('brick', 0xb58a74, 2.2) : tm('noise', L > 5 ? 0x75818d : 0xdfe3e6, 3), L === 1 ? tm('ribs', 0x6f6a60, 1.2) : mat(L > 5 ? 0x4a525a : 0x5b6167));
+    if (L === 1) { [-1, 1].forEach(s => { cy(g, 0.01, 0.5, black, s * 1.6, h - 0.25, 0, null, 6); part(g, new THREE.SphereGeometry(0.08, 12, 8), glow, s * 1.6, h - 0.55, 0); }); light(0, h - 0.6, 0.3, 0xffd9a0, 9, 14); [-1.3, 0, 1.3].forEach(x => bx(g, 0.1, 0.12, d, wood2, x * 1.6, h - 0.06, 0)); }
+    else { const nl = Math.max(2, cols - 1); for (let i = 0; i < nl; i++) lamp((i - (nl - 1) / 2) * (w / nl), 0, h, 0.3, d * 0.7); light(-w / 4, h - 0.5, 0, 0xffffff, 14 + lv * 8 + wing * 9, w * 2.4); light(w / 4, h - 0.5, 0, 0xffffff, 14 + lv * 8 + wing * 9, w * 2.4); }
+    if (L > 1) { bx(g, w, L > 5 ? 0.12 : 0.5, 0.05, L > 5 ? strip : you, 0, 1.25, B + 0.03); [-1, 1].forEach(s => bx(g, 0.05, L > 5 ? 0.12 : 0.5, d, L > 5 ? strip : you, s * (w / 2 - 0.03), 1.25, 0)); }
+    const nameW = L === 1 ? 3 : Math.min(w * 0.55, 8);
+    words(g, nameW, nameW * 0.13, 0, L === 1 ? h * 0.86 : L > 6 ? h - 0.75 : h * 0.68, B + 0.06, [name], L === 1 ? '#8a5a34' : null, rich ? '#f2b705' : lv === 3 && L < 6 ? ink : '#ffffff', 768);
+    const plate = (q, x, y, z, r) => { const p = cy(q, r, 0.05, black, x, y, z, null, 18); p.rotation.z = Math.PI / 2; const c = cy(q, r * 0.45, 0.055, L === 1 ? steel : acc, x, y, z, null, 14); c.rotation.z = Math.PI / 2; };
+    const bar = (q, y, z) => { cy(q, 0.018, 2.1, chrome, 0, y, z, null, 8).rotation.z = Math.PI / 2; [-1, 1].forEach(s => { plate(q, s * 0.82, y, z, 0.22); if (L > 1) plate(q, s * 0.89, y, z, 0.22); }); };
     const SK = [0xe9b98f, 0xb97a50, 0x7a4b2e, 0xf0c9a4].map(c => mat(c));
-    const person = (q, x, z, ry, i, armsUp) => { const m = grp(x, 0, z, ry, q), sk = SK[i % 4]; [-1, 1].forEach(s => { bx(m, 0.15, 0.78, 0.17, dark, s * 0.1, 0.42, 0); bx(m, 0.15, 0.08, 0.27, cream, s * 0.1, 0.04, 0.05); }); bx(m, 0.44, 0.58, 0.24, i % 3 === 2 ? cream : you, 0, 1.1, 0); part(m, new THREE.SphereGeometry(0.13, 14, 10), sk, 0, 1.56, 0); part(m, new THREE.SphereGeometry(0.137, 14, 8, 0, 7, 0, 1.35), [black, wood2, wood][i % 3], 0, 1.575, -0.012);
-      [-1, 1].forEach(s => { if (armsUp) { bx(m, 0.1, 0.34, 0.1, sk, s * 0.32, 1.44, 0.04); } else { bx(m, 0.1, 0.56, 0.12, sk, s * 0.28, 1.08, 0.03); } }); };
-    let k = 0; const z0 = -d / 2 + 1.7;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const q = grp((c - (cols - 1) / 2) * sx, 0, z0 + r * sz), HT = 2.35;
-      bx(q, 2.5, 0.04, 2.3, you, 0, 0.02, 0.35); bx(q, 2.3, 0.045, 2.1, black, 0, 0.022, 0.35); crest(q, 0.36, 0, 0.052, 1.05, true);
-      [-1, 1].forEach(a => [-0.5, 0.45].forEach(b => bx(q, 0.08, HT, 0.08, you, a * 0.62, HT / 2, b))); [-0.5, 0.45].forEach(b => bx(q, 1.32, 0.08, 0.08, you, 0, HT, b)); [-1, 1].forEach(a => { bx(q, 0.08, 0.08, 0.95, you, a * 0.62, HT, 0); bx(q, 0.08, 0.08, 0.95, you, a * 0.62, 0.1, 0); bx(q, 0.05, 0.05, 0.4, chrome, a * 0.62, 0.8, 0.62); });
-      const busy = k % 3 !== 2; bar(q, busy ? 1.6 : 1.3, busy ? 0.62 : 0.56); if (busy) person(q, 0, 0.6, 0, k, true); if (k % 2 === 0) person(q, 1.12, 0.75, -1.3, k + 1, false); k++; }
-    // dumbbells down one side, and boxes and balls down the other from level 2
-    { const q = grp(-w / 2 + 0.4, 0, d / 2 - 2, Math.PI / 2); [0.35, 0.75].forEach(y => { bx(q, 2.4, 0.05, 0.4, dark, 0, y, 0); for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4; [-1, 1].forEach(s => bx(q, 0.13, 0.13, 0.1, i % 2 ? you : black, x, y + 0.1, s * 0.1)); bx(q, 0.04, 0.04, 0.12, chrome, x, y + 0.1, 0); } }); }
+    const person = (q, x, z, ry, i, armsUp, shirt) => { const m = grp(x, 0, z, ry, q), sk = SK[i % 4]; [-1, 1].forEach(s => { bx(m, 0.15, 0.78, 0.17, dark, s * 0.1, 0.42, 0); bx(m, 0.15, 0.08, 0.27, cream, s * 0.1, 0.04, 0.05); }); bx(m, 0.44, 0.58, 0.24, shirt || (i % 3 === 2 ? cream : you), 0, 1.1, 0); part(m, new THREE.SphereGeometry(0.13, 14, 10), sk, 0, 1.56, 0); part(m, new THREE.SphereGeometry(0.137, 14, 8, 0, 7, 0, 1.35), [black, wood2, wood][i % 3], 0, 1.575, -0.012);
+      [-1, 1].forEach(s => { if (armsUp) { bx(m, 0.1, 0.34, 0.1, sk, s * 0.32, 1.44, 0.04); } else { bx(m, 0.1, 0.56, 0.12, sk, s * 0.28, 1.08, 0.03); } }); return m; };
+    const post = L === 1 ? tm('noise', 0x8b5a3c, 0.6) : L > 5 ? black : you;   // rusty, then team colour, then black with a light on it
+    let k = 0; const z0 = B + 1.7 + (L > 6 ? 1.6 : 0);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const q = grp(big ? [-7, -3.9, 3.9, 7][c] : (c - (cols - 1) / 2) * sx, 0, z0 + r * sz), HT = 2.35;
+      if (L > 1) { bx(q, 2.5, 0.04, 2.3, acc, 0, 0.02, 0.35); bx(q, 2.3, 0.045, 2.1, black, 0, 0.022, 0.35); crest(q, 0.36, 0, 0.052, 1.05, true); }
+      [-1, 1].forEach(a => [-0.5, 0.45].forEach(b => bx(q, 0.08, HT, 0.08, post, a * 0.62, HT / 2, b))); [-0.5, 0.45].forEach(b => bx(q, 1.32, 0.08, 0.08, post, 0, HT, b)); if (L > 5) bx(q, 1.1, 0.035, 0.02, rich ? glow : strip, 0, HT, 0.5); [-1, 1].forEach(a => { bx(q, 0.08, 0.08, 0.95, post, a * 0.62, HT, 0); bx(q, 0.08, 0.08, 0.95, post, a * 0.62, 0.1, 0); bx(q, 0.05, 0.05, 0.4, chrome, a * 0.62, 0.8, 0.62); });
+      const busy = L === 1 ? k === 0 : k % 3 !== 2; bar(q, busy ? 1.6 : 1.3, busy ? 0.62 : 0.56); if (busy) person(q, 0, 0.6, 0, k, true); if (L > 1 && k % 2 === 0) person(q, 1.12, 0.75, -1.3, k + 1, false); k++; }
+    // dumbbells down one side, and boxes down the other from level 2
+    { const q = grp(-w / 2 + 0.4, 0, d / 2 - 2, Math.PI / 2); (L === 1 ? [0.35] : [0.35, 0.75]).forEach(y => { bx(q, 2.4, 0.05, 0.4, L === 1 ? wood2 : dark, 0, y, 0); for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4; [-1, 1].forEach(s => bx(q, 0.13, 0.13, 0.1, i % 2 && L > 1 ? acc : black, x, y + 0.1, s * 0.1)); bx(q, 0.04, 0.04, 0.12, chrome, x, y + 0.1, 0); } }); }
     if (lv >= 2) { const q = grp(w / 2 - 0.6, 0, d / 2 - 2); [0, 1, 2].forEach(i => bx(q, 0.7, 0.35 + i * 0.2, 0.55, wood, 0, (0.35 + i * 0.2) / 2, -0.9 + i * 0.75)); }
-    return { g, cam: { at: [0, [1.95, 2.9, 4.3][lv - 1], d / 2 - 0.35], yaw: 0, range: 0.6, pitch: [-0.12, -0.2, -0.3][lv - 1], fov: 60 } };
+    const FZ = d / 2 - 5.9;   // the open floor in front of the racks
+    // 4: the trainer's treatment corner, on the right
+    if (L > 3) { bx(g, 4.6, 0.03, 3.2, cream, 3.9, 0.015, FZ); bx(g, 4.4, 0.032, 3, mat(0x9fb9c6), 3.9, 0.016, FZ); [2.75, 4.75].forEach((x, i) => { const q = grp(x, 0, FZ - 0.1, -0.12); bx(q, 0.8, 0.14, 2, acc, 0, 0.78, 0); bx(q, 0.72, 0.1, 0.4, cream, 0, 0.9, -0.75); [-1, 1].forEach(a => [-1, 1].forEach(b => bx(q, 0.06, 0.72, 0.06, steel, a * 0.34, 0.36, b * 0.85))); if (!i) { bx(q, 0.42, 0.22, 0.6, you, 0, 0.97, -0.25); part(q, new THREE.SphereGeometry(0.13, 14, 10), SK[1], 0, 1.03, -0.72); bx(q, 0.36, 0.16, 0.85, dark, 0, 0.94, 0.47); } }); }
+    // 5: a turf sprint lane with sleds, on the left
+    if (L > 4) { bx(g, 3, 0.03, d - 1, tm('grass', 0x3f9a4a, 2), 0, 0.02, 0); for (let i = 0; i < 9; i++) bx(g, 3, 0.035, 0.07, cream, 0, 0.022, B + 1.5 + i * (d - 3) / 8); [[-0.75, FZ - 2], [0.75, FZ - 5]].forEach((a, i) => { const q = grp(a[0], 0, a[1]); bx(q, 0.7, 0.08, 1, black, 0, 0.1, 0); [-1, 1].forEach(s => bx(q, 0.06, 1, 0.06, acc, s * 0.28, 0.6, 0.4)); cy(q, 0.24, 0.24, acc, 0, 0.26, -0.1, null, 18); const m = person(q, 0, 0.95, Math.PI, i + 1, false); m.rotation.x = -0.3; }); }
+    // 6: mirrors down both sides
+    if (L > 5) [-1, 1].forEach(s => { for (let i = 0; i < 4; i++) { const z = B + 1.9 + i * 1.75; if (s > 0 && z > -1.4) return; bx(g, 0.03, 2, 1.65, shiny('mirror', 0x9fb4c4, 0xffffff), s * (w / 2 - 0.02), 2.45, z); } });
+    // 7: a balcony of bikes along the back
+    if (L > 6) { const y = 2.95; bx(g, w, 0.18, 2, dark, 0, y, B + 1); bx(g, w, 0.07, 0.04, rich ? glow : strip, 0, y, B + 2.02); bx(g, w, 0.06, 0.06, chrome, 0, y + 1.05, B + 1.95); for (let i = 0; i <= 12; i++) bx(g, 0.05, 1, 0.05, steel, -w / 2 + 0.1 + i * (w - 0.2) / 12, y + 0.55, B + 1.95); for (let i = 0; i < 5; i++) bx(g, 0.18, y, 0.18, dark, -w / 2 + 0.6 + i * (w - 1.2) / 4, y / 2, B + 1.9);
+      for (let i = 0; i < 9; i++) { const q = grp((i - 4) * (w / 10), y + 0.09, B + 1.05); bx(q, 0.12, 0.5, 0.9, black, 0, 0.35, 0); const wh = cy(q, 0.28, 0.08, acc, 0, 0.32, 0.45, null, 18); wh.rotation.z = Math.PI / 2; bx(q, 0.5, 0.05, 0.05, chrome, 0, 1, 0.38); bx(q, 0.05, 0.5, 0.05, chrome, 0, 0.75, 0.38); if (i % 2 === 0) { bx(q, 0.36, 0.5, 0.24, i % 4 ? cream : you, 0, 1.1, -0.15); part(q, new THREE.SphereGeometry(0.13, 12, 9), SK[i % 4], 0, 1.5, -0.08); } } }
+    // 8: ice baths at the back on the right
+    if (L > 7) [0, 1].forEach(i => { const q = grp(-4.75 + i * 1.95, 0, FZ); cy(q, 0.8, 0.85, i ? steel : chrome, 0, 0.42, 0, null, 24); cy(q, 0.72, 0.03, MAT.ice || (MAT.ice = new THREE.MeshBasicMaterial({ color: 0x8fe0ff })), 0, 0.86, 0, null, 24); for (let j = 0; j < 7; j++) bx(q, 0.13, 0.08, 0.13, cream, Math.cos(j * 2.4) * 0.45, 0.89, Math.sin(j * 2.4) * 0.45).rotation.y = j; if (!i) { bx(q, 0.4, 0.3, 0.24, SK[0], 0, 1, 0); part(q, new THREE.SphereGeometry(0.13, 12, 9), SK[0], 0, 1.3, 0); } });
+    // 9: tall windows high on the back wall, each side of the name
+    if (L > 8) [-1, 1].forEach(s => [0, 1, 2].forEach(i => { const x = s * (nameW / 2 + 1.3 + i * 1.9); if (Math.abs(x) > w / 2 - 0.8) return; bx(g, 1.7, 2.4, 0.06, black, x, h - 1.7, B + 0.04); bx(g, 1.52, 2.2, 0.07, MAT.day || (MAT.day = new THREE.MeshBasicMaterial({ color: 0xbfe3f7 })), x, h - 1.7, B + 0.05); bx(g, 0.05, 2.2, 0.08, black, x, h - 1.7, B + 0.06); }));
+    // 10: gold edging; after that one more banner for every level
+    if (rich) { bx(g, nameW + 0.6, 0.07, 0.08, gold, 0, h - 0.1, B + 0.08); bx(g, nameW + 0.6, 0.07, 0.08, gold, 0, h - 1.42, B + 0.08); const nb = Math.min(8, L - 9); for (let i = 0; i < nb; i++) { const q = grp((i % 2 ? 1 : -1) * (2.9 + Math.floor(i / 2) * 1.5), h, B + 5); bx(q, 1.1, 0.05, 0.05, gold, 0, -0.1, 0); bx(q, 1, 1.25, 0.03, you, 0, -0.75, 0); crest(q, 0.38, 0, -0.72, 0.025); } }
+    // the trainer runs this room: he stands by his board, or the board says the job is open
+    { const T = o.trainer, q = L > 3 ? grp(1.75, 0, FZ - 0.9, -0.1) : grp([0.75, 1.6, 1.5][lv - 1], 0, [0.2, 1.4, 1.9][lv - 1], -0.15); bx(q, 1.3, 0.62, 0.05, black, 0.55, 1.95, -0.35); [-1, 1].forEach(s => bx(q, 0.05, 1.7, 0.05, steel, 0.55 + s * 0.55, 0.85, -0.38)); words(q, 1.22, 0.54, 0.55, 1.95, -0.32, T ? [T.n.toUpperCase(), 'ATHLETIC TRAINER'] : ['JOB OPEN', 'ATHLETIC TRAINER'], '#f4efe2', ink, 384);
+      if (T) { const m = person(q, -0.35, 0.1, 0, T.n.length, false, mat(0xffffff)); bx(m, 0.3, 0.38, 0.03, wood, 0.2, 1.12, 0.2); bx(m, 0.25, 0.32, 0.035, cream, 0.2, 1.12, 0.205); bx(m, 0.46, 0.06, 0.25, you, 0, 1.38, 0); } }
+    return { g, cam: { at: [0, [1.8, 2.9, 4.1][lv - 1], d / 2 - 0.35], yaw: 0, range: L > 3 ? 0.8 : 0.6, pitch: [-0.1, -0.2, -0.3][lv - 1] + (L > 6 ? 0.04 : 0), fov: 60 } };
   }
 
   // ---------------------------------------------------------------- trophy room: a lit glass case for each season
