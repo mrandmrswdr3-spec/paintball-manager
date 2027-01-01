@@ -3,16 +3,16 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798819617';
-import { makeWarehouse } from './warehouse3d.js?v=1798819617';
-import { makeWest } from './west3d.js?v=1798819617';
-import { makeArmy } from './army3d.js?v=1798819617';
-import { makeRuin } from './ruin3d.js?v=1798819617';
-import { makeFigures } from './figure3d.js?v=1798819617';
-import { makeTimber } from './timber3d.js?v=1798819617';
-import { makeYard } from './yard3d.js?v=1798819617';
-import { makeAir } from './air3d.js?v=1798819617';
-import { buildComplex } from './stadium.js?v=1798819617';
+import { makeKit } from './kit3d.js?v=1798820615';
+import { makeWarehouse } from './warehouse3d.js?v=1798820615';
+import { makeWest } from './west3d.js?v=1798820615';
+import { makeArmy } from './army3d.js?v=1798820615';
+import { makeRuin } from './ruin3d.js?v=1798820615';
+import { makeFigures } from './figure3d.js?v=1798820615';
+import { makeTimber } from './timber3d.js?v=1798820615';
+import { makeYard } from './yard3d.js?v=1798820615';
+import { makeAir } from './air3d.js?v=1798820615';
+import { buildComplex } from './stadium.js?v=1798820615';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -119,6 +119,7 @@ const canvas = $('#gl');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('#menu .box').innerHTML = '<h1>No 3D here</h1><div>This device or browser cannot draw 3D.</div><a class="btn" href="index.html">‹ Manager</a>'; throw e; }
+renderer.debug.checkShaderErrors = /[?&]check=1/.test(location.search);   // asking for the error report makes a phone stop and wait for every surface: only the test scripts ask, with ?check=1
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd0f2); scene.fog = new THREE.Fog(0x9fd0f2, 55, 140);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.order = 'YXZ'; scene.add(camera);
@@ -223,22 +224,33 @@ const SHADOW = window.matchMedia && window.matchMedia('(pointer: coarse)').match
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 /* Detail. 2: shadows and sharp surfaces. 1: no shadows. 0: no shadows and a softer picture. The game watches how fast
    it is drawing while you play and steps down by itself on a device that cannot keep up; the level is remembered. */
-let Q = 2; try { const v = localStorage.getItem('paintball-arena-q'); if (v != null && v !== '') Q = clamp(+v | 0, 0, 2); } catch (e) { /* full detail */ }
+// (kept as 'paintball-arena-q' until 1/1/27: renamed so that phones the old game had turned down for good start full again)
+let Q = 2; try { const v = localStorage.getItem('paintball-arena-detail'); if (v != null && v !== '') Q = clamp(+v | 0, 0, 2); } catch (e) { /* full detail */ }
+/* Sharpness. A device that cannot keep up first gets a slightly softer picture, a step at a time, and keeps its shadows.
+   A step that does not help is taken back: some phones hold every game at 30 to save battery. Only then does detail drop. */
+const SOFTER = [1, 0.85, 0.72, 0.6]; let softer = 0, paceWas = 0, paceStuck = false;
+const sharpness = () => Q === 0 ? Math.min(1, window.devicePixelRatio || 1) * 0.8 : Math.max(Math.min(1, window.devicePixelRatio || 1), Math.min(2, window.devicePixelRatio || 1) * SOFTER[softer]);
+function pace(fps) {
+  const set = r => { softer = r; renderer.setPixelRatio(sharpness()); fit(); };
+  if (paceWas) { const helped = fps > paceWas * 1.08; paceWas = 0; if (!helped) { paceStuck = true; set(softer - 1); return; } }
+  if (fps < 48 && !paceStuck && Q > 0) { const p = sharpness(), r = softer + 1; if (r < SOFTER.length) { set(r); if (sharpness() < p) { paceWas = fps; return; } set(r - 1); } paceStuck = true; }
+  if (fps < 24 && Q > 0) { setQ(Q - 1); paceStuck = false; }
+}
 let lowerFigs = null;      // set once the players exist
 function setQ(q) {
   Q = clamp(q | 0, 0, 2); const sh = Q >= 2;
   if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; sun.castShadow = sh; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); if (sh) renderer.shadowMap.needsUpdate = true; }
   Object.keys(TEX).forEach(k => { const a = Q === 0 ? 1 : 4; if (TEX[k].anisotropy !== a) { TEX[k].anisotropy = a; TEX[k].needsUpdate = true; } });
-  renderer.setPixelRatio(Q === 0 ? Math.min(1, window.devicePixelRatio || 1) * 0.8 : Math.min(2, window.devicePixelRatio || 1)); fit();
+  renderer.setPixelRatio(sharpness()); fit();
   if (lowerFigs) lowerFigs();
   const el = document.querySelector('#m-detail'); if (el) el.textContent = 'Detail: ' + ['low', 'medium', 'full'][Q];
-  try { localStorage.setItem('paintball-arena-q', String(Q)); } catch (e) { /* not kept */ }
+  try { localStorage.setItem('paintball-arena-detail', String(Q)); } catch (e) { /* not kept */ }
 }
 if (Q < 2) setQ(Q);
 sun.castShadow = true; sun.shadow.mapSize.set(SHADOW, SHADOW); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun.target);
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;
 const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace;
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })));
+{ const dome = new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = 2; scene.add(dome); }
 const hexOf = n => '#' + ('00000' + n.toString(16)).slice(-6);
 function setSky(top, hor) { const g = skyC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, hexOf(top)); gr.addColorStop(0.27, hexOf(top)); gr.addColorStop(0.5, hexOf(hor)); gr.addColorStop(1, hexOf(hor)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyT.needsUpdate = true; }
 let FG = null;
@@ -300,8 +312,11 @@ function weather(dt) {
   }
   (S.dots ? wxDots : wxLines).geometry.attributes.position.needsUpdate = true;
 }
+let shown = '';
 function buildField(MAP, FIELD, n) {
   if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); }
+  if (shown && shown !== MAP.look) { Object.keys(MAT).forEach(k => { const t = MAT[k].map; if (t && Object.keys(TEX).some(q => q.startsWith('wh:') && TEX[q] === t)) delete MAT[k]; }); Object.keys(TEX).forEach(k => { if (k.startsWith('wh:')) { TEX[k].dispose(); delete TEX[k]; } }); }   // the last map's pictures, or memory fills up as you play one map after another. Not dispose() on the surface: that throws away its compiled program, and the next map waits for it again
+  shown = MAP.look;
   FG = new THREE.Group(); scene.add(FG); COL.length = 0;
   const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
   const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['wh:airturf1', 0xffffff, 6] : K.ground;   // your home field: your complex, your surface
@@ -313,7 +328,7 @@ function buildField(MAP, FIELD, n) {
   const hd = HD[look]; hd.ready();
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; FG.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; ground.renderOrder = 1; FG.add(ground);   // the ground after what stands on it, the sky last: nothing hidden is painted first
   setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
   const lineM = hd.line();
@@ -337,7 +352,7 @@ function buildField(MAP, FIELD, n) {
   if (mine) FG.add(buildComplex(THREE, KIT, { W, L, lv: mine.lv || {}, jobs: (mine.jobs || []).reduce((a, j) => { a[j.k] = true; return a; }, {}), color: team.color, name: team.name, fans: SAVE.fans || 0, surface: mine.surface,
       sponsors: (SAVE.sponsors || []).map(id => (PB.SPONSORS.find(x => x.id === id) || {}).name).filter(Boolean) }));
   hd.building({ root: FG, W, L, NX, NZ, COL, mine: !!mine, us: new THREE.Color(team.color).getHex(), them: new THREE.Color(team.them).getHex(), side: SIDE, fair: G.wx === 'clear' || G.wx === 'hot' });
-  weld(FG); renderer.shadowMap.needsUpdate = true;
+  weld(FG); KIT.tidy(FG); renderer.shadowMap.needsUpdate = true;
 }
 function inside(c, x, y, z) {
   if (y < 0 || y > c.h) return false; const dx = Math.abs(x - c.x), dz = Math.abs(z - c.z);
@@ -364,7 +379,12 @@ function pushOut(p, r) {
    a player, so a 10-a-side game stays cheap to draw. ---- */
 const FIGS = makeFigures(THREE, PB);
 const figLevel = n => Math.min(Q, n > 5 ? 0 : n > 3 && SHADOW < 2048 ? 1 : 2);      // SHADOW is small on a phone
-lowerFigs = () => F.forEach(f => f.fig.setLevel(figLevel(N)));
+lowerFigs = () => F.forEach(f => { f.lod = figLevel(N); f.fig.setLevel(f.lod); });
+// A player close to you is drawn finer, one across the field with fewer sides. Looked at four times a second.
+function nearFigs() {
+  const base = figLevel(N); F.forEach(f => { if (!f.g.visible) return; const d = f.g.position.distanceTo(camera.getWorldPosition(FIGV)), l = d > 26 || (f.lod === 0 && d > 23) ? 0 : d < 10 || (f.lod > base && d < 12) ? Math.min(Q, base + 1) : base; if (f.lod !== l) { f.lod = l; f.fig.setLevel(l); } });
+}
+const FIGV = new THREE.Vector3();
 function makeFig(kit, o, n) {
   const g = new THREE.Group(), fig = FIGS.build(kit, o, figLevel(n)); g.add(fig.body);
   const sh = new THREE.Mesh(GEO.shade, M.shade); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
@@ -1010,7 +1030,7 @@ window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
 function frame(ts) {
   requestAnimationFrame(frame);
   const real = G.last ? (ts - G.last) / 1000 : 0.016, dt = Math.min(0.05, real); G.last = ts;
-  if (G.state === 'play' && real < 0.3) { G.pw = (G.pw || 0) + real; G.pf = (G.pf || 0) + 1; if (G.pw >= 2) { if (G.pf / G.pw < 24 && Q > 0) setQ(Q - 1); G.pw = G.pf = 0; } }   // too slow for two seconds: less detail
+  if (G.state === 'play' && real < 0.3) { G.pw = (G.pw || 0) + real; G.pf = (G.pf || 0) + 1; if (G.pw >= 2) { pace(G.pf / G.pw); G.pw = G.pf = 0; } }
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
   if (PVP) PVP.frame();
@@ -1022,6 +1042,7 @@ function frame(ts) {
   const lh = $('#lockhint'), free = inMatch() && document.body.classList.contains('mouse') && !locked(); lh.hidden = !free;
   if (free) { const t = lockRefused() ? (framed ? 'OPEN THE GAME IN ITS OWN TAB TO AIM · OR SWIPE WITH TWO FINGERS' : 'THIS BROWSER WILL NOT CAPTURE THE POINTER · SWIPE WITH TWO FINGERS TO LOOK') : 'CLICK TO AIM'; if (lh.textContent !== t) lh.textContent = t; }
   const hd = HD[MAPS[G.map].look]; if (hd && hd.tick) hd.tick(ts / 1000);   // fire and smoke on the maps that have them
+  if (ts - (G.lodAt || 0) > 250 && inMatch()) { G.lodAt = ts; nearFigs(); }
   renderer.render(scene, camera);
 }
 function advance(dt) {
@@ -1133,4 +1154,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798819617').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798820615').then(m => { PVP = m.start(window.__arena); }); }
