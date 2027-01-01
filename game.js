@@ -612,7 +612,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 169, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
+    { v: 170, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
+    { v: 169, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
     { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
     { v: 167, t: 'Drills with tricks', d: 'Rhythm run starts with one row and builds to four, with black ones to leave alone. Snap shots: they spread out, fake, come two at once and back up. Every drill has sound and counts how many you get in a row.' },
     { v: 166, t: 'Your real team, on a real field', d: 'The Team page shows your players the way they look in the 3D match, in your uniform, standing on your own field. Upgrade Home turf and the seating at the Complex and watch it change.' },
@@ -758,9 +759,14 @@
   }
   /* ---------- Before you play: what the game keeps, agreed to once per device and written into the save ---------- */
   const OK_KEY = 'paintball-manager-ok', OK_V = 2;
-  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : null; } catch (e) { return null; } }
+  // Some browsers keep nothing (private window, blocked cookies, some in-app browsers). The answer is then held for this
+  // visit only. Before this, both buttons redrew the same screen and nobody could get in.
+  let okMem = null;
+  const keeps = (() => { try { const k = 'paintball-manager-try'; localStorage.setItem(k, '1'); const y = localStorage.getItem(k) === '1'; localStorage.removeItem(k); return y; } catch (e) { return false; } })();
+  function consent() { try { const c = JSON.parse(localStorage.getItem(OK_KEY)); return c && c.v === OK_V ? c : okMem; } catch (e) { return okMem; } }
   function setConsent(track) {
     const c = { v: OK_V, t: new Date().toISOString(), track: !!track };
+    okMem = keeps ? null : c;
     try { localStorage.setItem(OK_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
     if (!c.track) { try { localStorage.removeItem('paintball-manager-dev'); } catch (e) { /* ignore */ } }   // no counting, no device id
     if (S) { S.ok = c; save(); }
@@ -777,7 +783,7 @@
       <div><b>Under 13?</b> A parent should read this and make the choice with you. Sign in with a username: it needs no email.</div>`;
   const POLICY = '<div><a href="privacy.html" style="color:inherit;font-weight:700">Read the full privacy policy</a></div>';   // the written policy: privacy.html, a page of its own
   function viewPrivacy() {
-    return `<div class="title">Before you <em>play</em>.</div>
+    return `<div class="title">Before you <em>play</em>.</div>${keeps ? '' : '\n      <div class="card" id="nokeep" style="border-color:var(--bad)"><div><b>This browser is not saving.</b> You can look around, but your team will be gone when you close it. To keep it, open the link in Safari or Chrome, not a private window.</div></div>'}
       <div class="card">${PRIVACY}${POLICY}</div>
       <div class="card soft"><div><b>Please help us make the game better.</b> If you say yes, the game counts how long you play and which screens you use. That is all. The game works the same either way, and you can change your mind on the Account screen.</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn wide" data-act="ok-yes">Yes, count it</button><button class="btn wide" data-act="ok-notrack">No thanks</button></div>`;
@@ -1514,7 +1520,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798820615'), import('./shoe3d.js?v=1798820615'), import('./mask3d.js?v=1798820615'), import('./uni3d.js?v=1798820615')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798821988'), import('./shoe3d.js?v=1798821988'), import('./mask3d.js?v=1798821988'), import('./uni3d.js?v=1798821988')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1596,7 +1602,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798820615'), import('./stadium.js?v=1798820615'), import('./rooms.js?v=1798820615')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798821988'), import('./stadium.js?v=1798821988'), import('./rooms.js?v=1798821988')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2285,7 +2291,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798820615'), import('./field3d.js?v=1798820615'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798821988'), import('./field3d.js?v=1798821988'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);

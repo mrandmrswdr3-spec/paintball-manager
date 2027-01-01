@@ -1408,7 +1408,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
 - Bots: drillbot.py, snaphit.py, drillnew.py.
 
-## Your stats on the wall, and KDR in World (1/1, branch `people-rank`)
+## Stuck on the first screen, and signing out everywhere (1/1, his report, released in 169)
+- A new player could not get past "Before you play". Reproduced: if the browser blocks storage (private window, blocked cookies, some in-app browsers), both buttons redrew the same screen. Now the answer is held for the visit and the screen says the team will not be kept. NOT confirmed that this was that phone's cause.
+- Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
+- Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
+- Tests: blockedtest.js (new), authtest2.js.
+
+## Your stats on the wall, and KDR in World (1/1, released in 170)
 - He saw the first version (a You tab with its own switches) and said it was clunky: too much shown, too many taps. His idea: put your stats on the wall of the trophy room. That cleans up HQ and gives the room a reason.
 - HQ rankings are League and World again. World has five columns: Titles, Win %, Rating, KDR, Mini-games (Shots, Calls and Rhythm added up). A tap on a name opens one line of detail; yours has "See your wall".
 - `youWall`: four brass frames above the trophy case, all at once, no switches. The HQ shelf shows your KDR.
