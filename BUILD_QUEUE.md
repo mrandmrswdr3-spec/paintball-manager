@@ -1254,7 +1254,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
   - Hosted events: the stands earn by his own menu and prices, not a flat number.
   - Still has a top: merchandise (Team shop is the last of four).
 
-## Realistic shooting and the crosshair (branch `real-shooting`, NOT released: waiting on his yes)
+## Realistic shooting and the crosshair (12/31, released in 150)
 - His words: "realistic shooting and accuracy." / "I have noticed the crosshairs are not perfect... Normally the paint is below the crosshairs."
 - Why paint was low: the crosshair was centred, but drop was never allowed for. Full air, Accuracy 50: 6 cm low at 10 m, 28 at 20, 64 at 30, 1 m at 37. Low air (0.3) made it 48 cm at 20 m. Meant as drop, but too much close in.
 - Bug fixed: aiming over a far player's head to allow for the drop made the scatter about 1.5 times wider (1.3 m to 2.0 m at 37 m).
