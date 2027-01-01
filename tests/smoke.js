@@ -50,7 +50,7 @@ for(let n=0;n<400&&tours<200;n++){
 }
 console.log('advice taps',adv,'no-effect taps',stuck);const st=S();console.log('tournaments',tours,'matches',matches,'record',st.wins+'-'+st.losses,'cash',st.cash,'unlocked',st.unlocked,'trophies',st.trophies.join(','));
 console.log(log.join(' '));
-click('[data-tab=team]');const sg=d.querySelector('[data-act=sign]:not([disabled])');if(sg){sg.click();
+click('[data-tab=team]');click('[data-act=team-tab][data-k=recruits]');const sg=d.querySelector('[data-act=sign]:not([disabled])');if(sg){sg.click();
  click('[data-tab=hq]');click('[data-tab=team]');const bp=S().players.find(p=>!S().lineup.includes(p.id));(click(`[data-act=sq-tap][data-id=\"${bp.id}\"]`),click('[data-act=open-player]'));
  click('[data-act=close-player]');{const f0=S().lineup[0];click(`[data-act=sq-tap][data-id="${bp.id}"]`);click(`[data-act=sq-tap][data-id="${f0}"]`);}console.log('bench player now Front:',S().lineup[0]===bp.id);
  const benched=S().players.find(p=>!S().lineup.includes(p.id));(click(`[data-act=sq-tap][data-id=\"${benched.id}\"]`),click('[data-act=open-player]'));

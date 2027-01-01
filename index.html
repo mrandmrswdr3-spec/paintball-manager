@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="146">
+<meta name="build" content="149">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -482,6 +482,8 @@ body.desk #view[data-dtab="team"] .dmain,body.desk #view[data-dtab="shop"] .dmai
 body.desk #view[data-dtab="events"] .dmain{flex:0 0 470px}
 body.desk #view[data-dtab="cx"] .dmain{flex:9 1 0}
 body.desk #view[data-dtab="cx"] .dside{flex:5 1 0}
+#recruits{display:flex;flex-direction:column;gap:12px}
+.teamseg button{font-size:15px;letter-spacing:0;padding:10px 0}
 body.desk #recruits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 body.desk #recruits>:not(.card){grid-column:1 / -1}
 body.desk .bay{margin:-22px -28px -30px;padding:22px 28px 30px}
@@ -547,6 +549,9 @@ details.moreagents{display:grid;gap:8px}
 .dayface b{font:700 13px/1 var(--cond)}
 .coachtag{min-height:26px;padding:2px 7px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:700 11.5px/1 var(--cond);letter-spacing:.02em}
 details.agent{border:2.5px solid var(--ink);border-radius:12px;background:#fff;padding:0 10px}
+details.tprow .pname small{display:block;font:600 13px/1.2 var(--cond);color:var(--ink2);margin-top:2px}
+details.tprow summary{min-height:54px}details.tprow .lbdot{flex:none}details.tprow.me{outline:3px solid var(--you)}
+#topcard .tpstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}#topcard .tpstats small{display:block;font:600 13px/1.1 var(--cond);color:var(--ink2)}#topcard .tpstats b{font:700 18px/1.2 var(--cond)}
 details.agent[open]{padding-bottom:10px;display:grid;gap:8px}
 details.agent summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}
 details.agent summary::-webkit-details-marker{display:none}
@@ -722,6 +727,11 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
 .lockers{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
 .lockers button{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;overflow:hidden}
 .lockers button b{font:400 15px/1 var(--display);color:var(--you)}
+.say{display:inline-block;border-radius:6px;padding:4px 8px;font:700 15px/1 var(--cond);color:#fff;background:var(--good)}.say.warn{background:var(--gold);color:var(--ink)}.say.bad{background:var(--bad)}
+.moodbar{height:10px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}.moodbar i{display:block;height:100%}
+[data-fmood]{display:grid;gap:6px}
+.lvtag{font:700 15px/1 var(--cond);white-space:nowrap}.cxtile .lvtag{font-size:14px;line-height:7px;color:var(--ink)}
+.gate{border-top:2px solid var(--line);padding-top:10px;display:grid;gap:7px}.gate .row b{text-align:right}
 </style>
 </head>
 <body>
@@ -746,11 +756,11 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798770915"></script>
-<script src="advice.js?v=1798770915"></script>
-<script src="storage.js?v=1798770915"></script>
-<script src="cloud.js?v=1798770915"></script>
-<script src="practice.js?v=1798770915"></script>
-<script src="game.js?v=1798770915"></script>
+<script src="engine.js?v=1798774066"></script>
+<script src="advice.js?v=1798774066"></script>
+<script src="storage.js?v=1798774066"></script>
+<script src="cloud.js?v=1798774066"></script>
+<script src="practice.js?v=1798774066"></script>
+<script src="game.js?v=1798774066"></script>
 </body>
 </html>
