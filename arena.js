@@ -672,7 +672,7 @@ function balls(dt) {
       if (b.hitWho >= 0 && b.life >= b.max) { burst(p, b.t, 8); killBall(b); break; }                                  // the engine already decided this one lands
       if (p.y <= 0.03) { lp.set(p.x, 0.014, p.z); splat(lp, UP, b.t); killBall(b); break; }
       if (Math.abs(p.x) > W / 2 + 1.2 || Math.abs(p.z) > L / 2 + 1.5 || b.life > 3) { killBall(b); break; }   // the netting
-      let hitC = null; for (const c of COL) if (inside(c, p.x, p.y, p.z)) { hitC = c; break; }
+      let hitC = null; for (const c of COL) if (c !== b.past && inside(c, p.x, p.y, p.z)) { if (b.kind === 'me' && c.tri) { ray.direction.copy(b.vel).normalize(); ray.origin.copy(tmpA).addScaledVector(ray.direction, -Math.min(0.25, b.life * 40)); if (rayTri(c.tri, 2 * Math.hypot(c.hx, c.hz) + 0.6) < 0) { b.past = c; continue; } } hitC = c; break; }   // your paint only stops on what is drawn
       if (hitC) { burst(landOn(hitC, tmpA, b.vel, b.t), b.t, 5, sN); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
@@ -870,24 +870,48 @@ function endMatch() {
 
 // On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.
 function onTarget(dir) { return aimedAt(dir) >= 0; }
+// How far along a line the first thing you can SEE is (reach if nothing). A bunker's solid shape is a plain box or drum, and
+// many are drawn smaller than that, so a line through an empty corner of the box carries on.
+const wd = new THREE.Vector3();
+function wallAt(o, dir, reach) {
+  let best = reach; wd.copy(dir).normalize();
+  for (const c of COL) {
+    const R = Math.hypot(c.hx, c.hz), mid = (c.x - o.x) * wd.x + (c.z - o.z) * wd.z, flat = wd.x * wd.x + wd.z * wd.z, t0 = flat > 1e-6 ? mid / flat : 0;
+    if (Math.hypot(o.x + wd.x * t0 - c.x, o.z + wd.z * t0 - c.z) > R) continue;
+    const half = R / Math.sqrt(Math.max(flat, 1e-6)), end = Math.min(best, t0 + half);
+    for (let t = Math.max(0, t0 - half); t <= end; t += 0.05) { if (!inside(c, o.x + wd.x * t, o.y + wd.y * t, o.z + wd.z * t)) continue;
+      if (!c.tri) { best = t; break; } ray.origin.copy(o); ray.direction.copy(wd); const d = rayTri(c.tri, best); if (d >= 0) best = d; break; }
+  }
+  return best;
+}
+const eye = new THREE.Vector3(), muz = new THREE.Vector3(), seg = new THREE.Vector3();
+// Where your ball starts: the tip of the barrel you see. Beside an edge the barrel can be behind the bunker while your eye is
+// past it; then the ball starts nearer your eye line, so what the crosshair can see, the paint can reach.
+function muzzle(dir, right, dist, out) {
+  eye.set(H.x, EYE, H.z); const open = Math.min(wallAt(eye, dir, 60), dist);
+  if (open > 0.95) for (const k of [1, 0.5, 0.2]) { out.copy(eye).addScaledVector(dir, 0.82).addScaledVector(right, 0.19 * k); out.y -= 0.195 * k;
+    seg.copy(out).sub(eye); const a = seg.length(); if (wallAt(eye, seg, a) < a) continue;
+    muz.copy(eye).addScaledVector(dir, dist).sub(out); if (wallAt(out, muz, open) >= Math.min(open, muz.length()) - 0.4) return out; }
+  return out.copy(eye).addScaledVector(dir, Math.min(0.82, Math.max(0.05, open - 0.1)));
+}
 // Which opponent the crosshair is on, with nothing solid in between: his number, or -1.
 function aimedAt(dir) {
   for (let i = N; i < 2 * N; i++) {
     const f = F[i]; if (!X.ps[i].alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
     const px = f.x - H.x, py = 1.1 - EYE, pz = f.z - H.z, t = px * dir.x + py * dir.y + pz * dir.z; if (t < 1.5 || t > 60) continue;
     if (Math.hypot(px - dir.x * t, pz - dir.z * t) > 0.5 || Math.abs(py - dir.y * t) > 0.85) continue;
-    let clear = true; const n = Math.ceil(t / 0.3);
-    for (let k = 1; k < n && clear; k++) { const q = k / n * t, x = H.x + dir.x * q, y = EYE + dir.y * q, z = H.z + dir.z * q; for (const c of COL) if (inside(c, x, y, z)) { clear = false; break; } }
+    const clear = wallAt(eye.set(H.x, EYE, H.z), dir, t) >= t;
     if (clear) return i;
   }
   return -1;
 }
 // How far away the thing under the crosshair is: the first bunker, player or patch of ground along the line of sight.
 function aimDist(dir) {
+  const wall = Math.max(3, wallAt(eye.set(H.x, EYE, H.z), dir, 60));
   for (let d = 3; d < 60; d += 0.25) {   // never nearer than 3 m: closer than that the ball would leave the barrel at a silly angle
     const x = H.x + dir.x * d, y = EYE + dir.y * d, z = H.z + dir.z * d;
     if (y <= 0.02) return d;
-    for (const c of COL) if (inside(c, x, y, z)) return d;
+    if (d >= wall) return wall;
     if (y < H_BODY) for (let i = N; i < 2 * N; i++) { const f = F[i]; if (f.dead) continue; if (Math.hypot(x - f.x, z - f.z) < R_BODY) return d; }   // opponents only: your paint passes your own team
   }
   return 60;
@@ -921,11 +945,11 @@ function human(dt) {
     H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
-    const right = tmpB.set(cy, 0, -sy), from = new THREE.Vector3(H.x, EYE, H.z).addScaledVector(right, 0.2).addScaledVector(dir, 0.6); from.y -= 0.17;
+    const right = tmpB.set(cy, 0, -sy);
     // The marker sits low and to the right of your eye, so the ball is thrown at whatever the crosshair is on, and it is
     // sighted in: on full air it lands on the crosshair out to BALL.zero metres. Over that it drops. Nothing under the
     // crosshair (you are aiming over a far player's head to allow for the drop) sights it at 25 m, and never makes it wilder.
-    const acc = team.pl[G.slot].st.acc || 50, pw = G.pg ? PB.PAINT[G.pg].wob : 1, dist = Math.min(25, aimDist(dir));
+    const acc = team.pl[G.slot].st.acc || 50, pw = G.pg ? PB.PAINT[G.pg].wob : 1, dist = Math.min(25, aimDist(dir)), from = muzzle(dir, right, dist, new THREE.Vector3());
     const sd = Math.max(BALL.least, BALL.scat[0] - BALL.scat[1] * clamp(acc, 1, 150) / 99) * (1 + BALL.run * H.shake) * (1 + 2.2 * Math.pow(1 - air, 1.5)) * pw;
     const bell = () => rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1);                 // roughly bell-shaped: most balls near the middle, a few well wide
     const chop = Math.random() < (G.wx === 'hot' ? CHOP : 0) + (G.pg ? PB.PAINT[G.pg].chop : 0);                       // heat: this one burst in the marker and never left it
@@ -933,7 +957,7 @@ function human(dt) {
     const b0 = chop ? null : BALLS.find(q => !q.on);
     if (b0) { const z = Math.min(dist, BALL.zero), up = bell() * sd + sag(z) / z, side = bell() * sd, c = BALL.curve * pw, bend = bell() * c;
       b0.vel.set(H.x, EYE, H.z).addScaledVector(dir, dist).sub(from).normalize(); b0.vel.addScaledVector(right, side); b0.vel.y += up; b0.vel.normalize().multiplyScalar(BALL.speed * (0.7 + 0.3 * air));
-      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
+      b0.cx = right.x * bend; b0.cz = right.z * bend; b0.cy = bell() * c; b0.drag = BALL.drag; b0.pos.copy(from); b0.on = true; b0.m.visible = true; b0.m.material = M.ball[0]; b0.t = 0; b0.past = null; b0.kind = 'me'; b0.by = G.slot; b0.life = 0; b0.hitWho = -1; b0.max = 3; b0.g = BALL.g; if (PVP) PVP.fired(b0); }
     sound('pop', 0, 0.62 + 0.38 * air); hud();
   }
 }
@@ -1306,4 +1330,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798778986').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798779553').then(m => { PVP = m.start(window.__arena); }); }

@@ -158,3 +158,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 150 | Dec 31 22:27 | Real paint flight in 3D: lands on the crosshair to 20 m, drops past it; crosshair opens when shaky |
 | 151 | Dec 31 22:37 | Team mask in 3D: weight, lens, anti-fog and airflow, a partner, research, and selling it to fans |
 | 152 | Dec 31 22:49 | A better Warehouse: real-looking cover, building and floor; same layout |
+| 153 | Dec 31 22:59 | 3D: paint leaves the barrel tip and clears any edge the crosshair clears |
