@@ -1376,3 +1376,9 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Nothing in the game points at `pvp.html` any more. The page still works for an old link.
 - Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
 - A live match cannot be a tournament or pay anything yet.
+
+## 1/1/27: the Team page uses the 3D match players (branch team-real-players, not released)
+- His ask: "we now have a new look for the player in game. This page needs to use the updated graphics."
+- `figure()` in game.js gives a picture of the figure3d.js player in the team's uniform, name and number; the marker's metal follows how good his marker is. `fig3Shoot` takes one picture a frame and keeps it until something he wears changes, then the 3D is put away. Used on the field, the bench, the player card and the retired wall.
+- No 3D on the device: the old drawing (`figDrawn`). The old drawing also stays where he picks skin and hair, because a mask hides both.
+- The field behind them is still the flat drawing. Pictures: teamfigs.py.

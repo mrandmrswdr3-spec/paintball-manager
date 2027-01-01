@@ -561,6 +561,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 165, t: 'Your real players', d: 'The Team page shows your players the way they look in the 3D match: your uniform, their own numbers, and a marker that changes with the one they carry.' },
     { v: 164, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
     { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
     { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
@@ -2168,13 +2169,60 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (ui.lookId !== p.id) return `<button class="btn small ghost" data-act="look-open" data-id="${p.id}" style="align-self:flex-start">Change name and look</button>`;
     const L = lookOf(p), sw = (k, arr, cur) => `<div class="swatches">${arr.map((c, i) => `<button data-act="look-set" data-id="${p.id}" data-k="${k}" data-i="${i}" aria-pressed="${cur === i}" aria-label="${k === 'sk' ? 'Skin' : 'Hair colour'} ${i + 1}" style="background:${c}"></button>`).join('')}</div>`;
     return `<div class="card" id="lookcard"><div class="row"><div class="eyebrow">Name and look</div><button class="btn small ghost" data-act="look-open" data-id="0">Done</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figure(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:96px;flex:none">${figDrawn(p, 96)}</div><div style="flex:1;min-width:0"><div class="shoerow"><label for="p-name">Name<input type="text" id="p-name" maxlength="18" value="${esc(p.name)}" autocomplete="off"></label><button class="btn small" data-act="look-name" data-id="${p.id}">Save</button></div>${ui.lookErr ? '<div style="color:var(--bad)">' + esc(ui.lookErr) + '</div>' : ''}</div></div>
       <div class="eyebrow">Skin</div>${sw('sk', SKINS, L.sk)}<div class="eyebrow">Hair</div>${sw('hc', HAIRS, L.hc)}
       <div class="seg" style="grid-template-columns:repeat(${HAIR_STYLES},1fr)">${Array.from({ length: HAIR_STYLES }, (_, i) => `<button data-act="look-set" data-id="${p.id}" data-k="st" data-i="${i}" aria-pressed="${L.st === i}">Cut ${i + 1}</button>`).join('')}</div></div>`;
   }
   /* ---------- The squad on the field: every player drawn as a person, standing in his spot with his marker ---------- */
   // His look comes from his id, so he looks the same every time. The marker in his hands follows what he carries.
   function figure(p, w) {
+    const h = Math.round(w * 92 / 60), sig = figSig(p), url = fig3.pics.get(sig);
+    if (url) return `<img class="fig3" src="${url}" width="${w}" height="${h}" alt="" draggable="false">`;
+    if (fig3.bad || !window.WebGLRenderingContext) return figDrawn(p, w);
+    return `<span class="fig3" data-fig="${p.id}" data-w="${w}" style="width:${w}px;height:${h}px"></span>`;
+  }
+  /* His picture is the player from the 3D match (figure3d.js) in the team's uniform, with his own name and number. Each
+     one is photographed once, kept until something he wears changes, and the 3D is put away again. A device that cannot
+     do 3D keeps the drawing. A mask hides the face, so skin and hair show only where he picks them. */
+  const fig3 = { pics: new Map(), mod: null, busy: false, bad: false, r: null, raf: 0, off: 0 };
+  const FIG_METAL = ['#8d979f', '#aab1b8', '#c9ced3', '#59626b', '#2b3036', '#e7c14b'];       // by how good his marker is
+  const figSig = p => JSON.stringify([PB.kitOf(S), S.name, p.num || 0, lastName(p.name), PB.gunTier(mkOf(p))]);
+  const figWho = id => S.players.concat(S.retired || []).find(p => String(p.id) === id);
+  function fig3Shoot(p) {
+    const T = fig3.mod.T;
+    if (!fig3.r) {
+      const r = fig3.r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(300, 460, false); r.setClearColor(0x000000, 0);
+      const sc = fig3.scene = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0x6a7a70, 2.4));
+      const key = new T.DirectionalLight(0xfff4dc, 2.7); key.position.set(3, 5, -5); sc.add(key); const rim = new T.DirectionalLight(0xffffff, 1.6); rim.position.set(-4, 4, 4); sc.add(rim);
+      const c = fig3.cam = new T.PerspectiveCamera(20.5, 300 / 460, 0.1, 30); c.position.set(-0.06, 1.2, -5.35); c.lookAt(-0.06, 0.9, 0);
+    }
+    const f = fig3.mod.F.build(PB.kitOf(S), { chest: S.name, num: p.num || 1, name: lastName(p.name), metal: FIG_METAL[PB.gunTier(mkOf(p))] }, 2);
+    f.body.rotation.y = 0.55; fig3.scene.add(f.body); fig3.r.render(fig3.scene, fig3.cam); const url = fig3.r.domElement.toDataURL('image/png'); fig3.scene.remove(f.body); f.dispose();
+    if (fig3.r.getContext().isContextLost()) throw new Error('lost');
+    return url;
+  }
+  const fig3Fail = () => { fig3.bad = true; fig3.busy = false; document.querySelectorAll('[data-fig]').forEach(e => { const p = S && figWho(e.dataset.fig); if (p) e.outerHTML = figDrawn(p, +e.dataset.w); }); };
+  const fig3Away = () => { if (fig3.r) { fig3.r.dispose(); fig3.r.forceContextLoss(); fig3.r = null; } };      // a phone allows only a few 3D pictures at once
+  function fig3Mount() {
+    if (fig3.raf || fig3.bad || !S || !document.querySelector('[data-fig]')) return;
+    if (!fig3.mod) {
+      if (fig3.busy) return; fig3.busy = true;
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798815627')]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB) }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      return;
+    }
+    clearTimeout(fig3.off);
+    const one = () => {      // one a frame, so a tap is never held up
+      fig3.raf = 0; const e = S && document.querySelector('[data-fig]'); if (!e) { fig3.off = setTimeout(fig3Away, 4000); return; }
+      const p = figWho(e.dataset.fig); if (!p) { e.removeAttribute('data-fig'); return fig3Mount(); }
+      try {
+        const sig = figSig(p); if (!fig3.pics.has(sig)) { if (fig3.pics.size > 60) fig3.pics.clear(); fig3.pics.set(sig, fig3Shoot(p)); }
+        document.querySelectorAll(`[data-fig="${p.id}"]`).forEach(x => { x.outerHTML = figure(p, +x.dataset.w); });
+      } catch (err) { fig3Away(); return fig3Fail(); }
+      fig3.raf = requestAnimationFrame(one);
+    };
+    fig3.raf = requestAnimationFrame(one);
+  }
+  function figDrawn(p, w) {
     const L = lookOf(p), skin = SKINS[L.sk], hair = HAIRS[L.hc], style = L.st;
     const C = S.color, ink = '#14171a', m = mkOf(p);
     const bi = m ? Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)) : 0, br = m ? Math.max(0, PB.CATALOG.barrel.findIndex(x => x.id === m.barrel)) : 0;
@@ -3661,7 +3709,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
-    cx3Mount(); kitMount(); mk3Mount();
+    cx3Mount(); kitMount(); mk3Mount(); fig3Mount();
   }
   function fitPart(m, k, it) {
     if (!m || !it || it.slot !== k || m[k] === it.id) return false;
