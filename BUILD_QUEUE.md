@@ -1360,6 +1360,15 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
+## 1/1/27: strongholds, so a hold wins on some maps (released in 170)
+- His words: "You can't just rush every map and win", "World War II style bunker", "at least 3 maps have a higher probability of winning with a hold".
+- Army (bunker), Woods (log fort), Old West (saloon), 5 a side and up. Two at each end: two front walls with a firing slit, side walls, open back, 11 m of bare ground in front, a wall beyond it. `forts` on the map in `arena.js`, sizes `PB.BIG.fort`, art `arBunk`, `tbHold`, `wsHold`.
+- Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. All of it only where the map has `forts`: the other ten maps, 3 a side and the manager's own matches are the same to the last digit.
+- Equal computer teams, 480 fresh points at 5 v 5, hold's wins in 100: Army 39 to 63, Woods 40 to 67, Old West 41 to 74. 240 at 7 v 7: 56, 64, 68. 100 at 10 v 10: 51, 68, 60. Rush is still ahead on Army at 7 and 10.
+- Points last longer there: about 65 s before, 90 to 110 s now at 5 v 5. Flank beats a hold only about 1 in 4 to 1 in 3.
+- Not checked: a person playing it. 3 v 3 on these maps has no strongholds (small fields).
+- Tests: holdtest.js, bigmaptest.js. Picture scripts kept out of the repo.
+
 ## 1/1/27: lighter 3D, same look (released in 168)
 - His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
 - Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).

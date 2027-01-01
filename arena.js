@@ -152,25 +152,28 @@ const MAPS = [
     field: { name: 'Warehouse', len: 0.98, wid: 1, cover: 1.2, gaps: 0.85, snake: 1, theme: 0, seed: 3, wx: 'clear', extra: [[0.36, 0.72, 3], [0.64, 0.58, 1], [0.2, 0.575, 3]],
       lay: { 5: 10, 7: 15, 10: 35 }, plan: [[0.5, 0.5, 'A', 1], [0.2, 0.6, 'B', 1], [0.8, 0.67, 'A', 1], [0.5, 0.7, 'B', 0], [0.34, 0.56, 'w', 1], [0.66, 0.58, 'w', 1]],
       kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
-  { id: 'woods', name: 'Woods', look: 'woods', skins: ['tbLogs', 'tbTree', 'tbRock', 'tbFort', 'tbSpool', 'tbFallen', 'tbCabin'],
+  { id: 'woods', name: 'Woods', look: 'woods', skins: ['tbLogs', 'tbTree', 'tbRock', 'tbFort', 'tbSpool', 'tbFallen', 'tbCabin', 'tbHoldF', 'tbHoldS'],
     field: { name: 'Woods', len: 1.28, wid: 1.14, cover: 1.05, gaps: 1.15, snake: 1.2, theme: 0, seed: 5, wx: 'clear', extra: [[0.38, 0.73, 1], [0.62, 0.6, 2], [0.15, 0.6, 1], [0.85, 0.72, 1]],
-      lay: { 5: 7, 7: 5, 10: 15 }, plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
+      lay: { 5: 19, 7: 30, 10: 27 }, forts: { at: { 5: [[0.3, 0.75], [0.72, 0.78]], 7: [[0.3, 0.76], [0.72, 0.78]], 10: [[0.27, 0.76], [0.7, 0.78]] }, ground: 11, kinds: [7, 8] },
+      plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
       kinds: [[1.35, 0.45], [0.8, 0.8], [1.1, 0.9], [0.9, 0.85], [0.85, 0.85]], rk: [1, 2, 0, 1, 3, 4], ck: [0, 1, 4], set: [[0.12, 0.95, 5, 2.7, 0.93], [0.88, 0.95, 6, 2.1, 0.95]] } },
   { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['byCars', 'byDrums', 'byCab', 'byHeli', 'byBlocks', 'byTyres', 'byPlane', 'byBus'],
     field: { name: 'Boneyard', len: 1.15, wid: 1.1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 2, wx: 'clear', extra: [[0.39, 0.72, 1], [0.61, 0.58, 5], [0.17, 0.59, 4]],
       lay: { 5: 29, 7: 12, 10: 6 }, plan: [[0.5, 0.5, 'A', 1], [0.24, 0.62, 'B', 0], [0.76, 0.58, 'B', 1], [0.5, 0.74, 'w', 0]],
       kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } },
-  { id: 'army', name: 'Army', look: 'army', skins: ['arTank', 'arBags', 'arAmmo', 'arFuel', 'arTent', 'arPillbox', 'arBigTank', 'arTruck'],
+  { id: 'army', name: 'Army', look: 'army', skins: ['arTank', 'arBags', 'arAmmo', 'arFuel', 'arTent', 'arPillbox', 'arBigTank', 'arTruck', 'arBunkF', 'arBunkS'],
     field: { name: 'Army', len: 1.2, wid: 1.1, cover: 1.05, gaps: 1.05, snake: 1, theme: 0, seed: 4, wx: 'clear', extra: [[0.38, 0.72, 3], [0.62, 0.58, 1], [0.18, 0.585, 2]],
-      lay: { 5: 38, 7: 10, 10: 32 }, plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
+      lay: { 5: 20, 7: 14, 10: 1 }, forts: { at: { 5: [[0.33, 0.77], [0.69, 0.75]], 7: [[0.28, 0.77], [0.68, 0.75]], 10: [[0.3, 0.77], [0.72, 0.75]] }, ground: 11, kinds: [8, 9] },   // strongholds: PB.BIG.fort
+      plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
       kinds: [[1.9, 0.95], [1.3, 0.5], [1.0, 0.9], [0.85, 0.85], [1.2, 0.95], [1.1, 0.9]], rk: [0, 1, 4, 2, 5, 3], ck: [1, 3, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.95, 7, 3.2, 1.0]] } },
   { id: 'apocalypse', name: 'Apocalypse', look: 'ruins', skins: ['rnWall', 'rnRubble', 'rnWreck', 'rnFire', 'rnColumn', 'rnSkip', 'rnBus', 'rnHouse'],
     field: { name: 'Apocalypse', len: 1.1, wid: 1.05, cover: 1.15, gaps: 0.95, snake: 1, theme: 0, seed: 6, wx: 'clear', extra: [[0.37, 0.725, 1], [0.63, 0.59, 3], [0.2, 0.58, 4]],
       lay: { 5: 8, 7: 10, 10: 45 }, plan: [[0.4, 0.54, 'B', 0], [0.16, 0.62, 'A', 1], [0.74, 0.6, 'B', 1], [0.5, 0.7, 'A', 0], [0.9, 0.56, 'w', 0]],
       kinds: [[1.35, 0.5], [1.0, 0.9], [1.9, 0.9], [0.85, 0.85], [0.85, 0.85], [1.1, 0.9]], rk: [0, 2, 1, 5, 4, 0], ck: [0, 3, 4], set: [[0.12, 0.95, 6, 3.2, 1.0], [0.88, 0.945, 7, 2.8, 1.3]] } },
-  { id: 'west', name: 'Old West', look: 'west', skins: ['wsWagon', 'wsKegs', 'wsHay', 'wsOuthouse', 'wsStockade', 'wsRock', 'wsStore', 'wsJail'],
+  { id: 'west', name: 'Old West', look: 'west', skins: ['wsWagon', 'wsKegs', 'wsHay', 'wsOuthouse', 'wsStockade', 'wsRock', 'wsStore', 'wsJail', 'wsHoldF', 'wsHoldS'],
     field: { name: 'Old West', len: 1.18, wid: 1.12, cover: 0.95, gaps: 1.1, snake: 1, theme: 0, seed: 8, wx: 'clear', extra: [[0.38, 0.72, 1], [0.62, 0.585, 2], [0.17, 0.59, 5]],
-      lay: { 5: 40, 7: 38, 10: 40 }, plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
+      lay: { 5: 20, 7: 16, 10: 21 }, forts: { at: { 5: [[0.35, 0.78], [0.66, 0.76]], 7: [[0.3, 0.78], [0.66, 0.76]], 10: [[0.3, 0.78], [0.74, 0.76]] }, ground: 11, kinds: [8, 9] },
+      plan: [[0.5, 0.5, 'w', 0], [0.3, 0.56, 'A', 1], [0.3, 0.72, 'B', 1], [0.7, 0.62, 'A', 1], [0.5, 0.74, 'w', 0], [0.9, 0.6, 'w', 0]],
       kinds: [[1.9, 0.9], [0.85, 0.85], [1.0, 0.9], [0.8, 0.8], [1.35, 0.45], [1.1, 0.9]], rk: [0, 2, 3, 1, 4, 5], ck: [4, 1, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.945, 7, 2.9, 1.3]] } },
   /* Six more (12/28), fields getting richer on the way up the ladder. All our own shapes: no real maker's bunkers. */
   { id: 'tires', name: 'Tire Yard', look: 'yard', skins: ['tyWall', 'byTyres', 'tyTote', 'tyTotes2', 'whPallets', 'byDrums', 'tyPile', 'tyRow'],
@@ -342,6 +345,8 @@ function buildField(MAP, FIELD, n) {
     const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); if (q.tilt && q.kind !== 1) g.rotation.y = q.tilt; AI.cover(g, q.kind, hx, hz, i);
     COL.push(q.kind === 1 ? { src: g, x, z, hx, hz: hx, h: 2.3, kind: 'cyl' } : q.kind === 2 ? { src: g, x, z, hx, hz, h: 2.4, kind: 'pyr', top: 0.38 } : { src: g, x, z, hx, hz, h: q.kind === 0 ? 2.0 : 2.1, kind: 'box' });
   });
+  // the sill under a stronghold's firing slit: low, so you shoot over it, and you cannot walk out through the slit. The engine sees only the slit
+  (PB.bunkers(FIELD, n).forts || []).forEach((f, i) => { const g = new THREE.Group(), d = f.end ? -1 : 1, t = PB.BIG.fort, x = wx(f.x), z = wz(f.y) - d * (f.hh * L - t.thick); g.position.set(x, 0, z); FG.add(g); SKIN[MAP.skins[FIELD.forts.kinds[0]] + 'Sill'](g, t.slit, t.thick - 0.03); COL.push({ src: g, x, z, hx: t.slit, hz: t.thick - 0.03, h: 1.0, kind: 'box' }); });
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
   if (look === 'turf' && !FIELD.big) for (let k = -2; k <= 2; k++) { const g = new THREE.Group(); g.position.set(wx(0.035), 0, k * 2.3); FG.add(g); AI.cover(g, 9, 0.45, 0.85, k + 2); COL.push({ src: g, x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
   // each bunker's own triangles, taken before everything is welded together: paint is laid on these
