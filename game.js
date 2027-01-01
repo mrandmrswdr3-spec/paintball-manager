@@ -69,7 +69,7 @@
       s.season = cups + 1; s.s0 = { w: s.wins || 0, l: s.losses || 0, wk: s.week || 1 };
     }
     // 12/31: the league is played against the fixed world teams. A season under way keeps its table; only who the four are changes.
-    if (s.lg && s.lg.rivals && s.lg.rivals.some(r => r.world == null)) { const was = s.lg.rivals; s.lg.rivals = lgRivals(PB.clamp(s.lg.div | 0, 0, 5)); s.lg.rivals.forEach((r, i) => { r.w = (was[i] || {}).w || 0; r.l = (was[i] || {}).l || 0; }); }
+    if (s.lg && s.lg.rivals && s.lg.rivals.some(r => r.world == null)) { const was = s.lg.rivals; PB.worldLoad(s.world); worldRef = {}; s.lg.rivals = lgRivals(PB.clamp(s.lg.div | 0, 0, 5)); s.lg.rivals.forEach((r, i) => { r.w = (was[i] || {}).w || 0; r.l = (was[i] || {}).l || 0; }); }
     if (s.cx && s.cx.v !== 2) {   // 12/30: building prices went up and turf costs money. What a team already has, it keeps, at what it paid.
       const o = Object.assign({}, s.cx.lv); (s.cx.jobs || (s.cx.job ? [s.cx.job] : [])).forEach(j => { o[j.k] = Math.max(o[j.k] || 0, j.lv || 0); });
       s.cx.old = o; s.cx.oldCrew = s.cx.crew || 1; if (s.cx.surface === 'turf') s.cx.turf = 'kept'; s.cx.v = 2;
@@ -240,7 +240,7 @@
   const board = { scores: '', state: '', rows: [], cpu: true };
   try { board.cpu = localStorage.getItem('paintball-manager-cpu') !== '0'; } catch (e) { /* on */ }
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
-  const CPU = PB.WORLD.map(t => ({ cpu: true, user_id: 'cpu' + t.i, world: t.i, name: t.name, tier: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6][t.i], titles: t.titles, wins: 4 + t.i * 3, losses: 8 + t.i, rating: PB.worldTeam(t.i, 3).rating, color: t.color }));
+  const CPU = () => PB.WORLD.map(t => ({ cpu: true, user_id: 'cpu' + t.i, world: t.i, name: t.name, tier: t.best, titles: t.titles, wins: t.W, losses: t.L, rating: PB.worldTeam(t.i, 3).rating, color: t.color }));
   async function boardLoad() {
     const A = window.PBAuth; if (!A || !A.user()) return;
     board.state = 'loading'; render();
@@ -264,7 +264,7 @@
       ['win', 'Win %', r => ranked(r) ? Math.round(pc(r) * 100) : 0, (a, b) => ranked(b) - ranked(a) || pc(b) - pc(a) || b.wins - a.wins, `${BOARD_MIN} matches to be ranked.`],
       ['str', 'Rating', r => r.rating || 0, (a, b) => b.rating - a.rating, 'Team rating.']]
       .concat(['tg', 'call', 'beat'].map(k => [k, PRAC[k].b, game(k), (a, b) => game(k)(b) - game(k)(a), 'Best run. 100 points a level.']));
-    const by = COLS.find(c => c[0] === ui.boardBy) || COLS[0], all = board.rows.concat(board.cpu ? CPU : []).sort((a, b) => by[3](a, b) || title(a, b));
+    const by = COLS.find(c => c[0] === ui.boardBy) || COLS[0], all = board.rows.concat(board.cpu ? CPU() : []).sort((a, b) => by[3](a, b) || title(a, b));
     const top = {}; COLS.forEach(c => { top[c[0]] = Math.max(0, ...all.map(c[2])); });
     const mine = all.findIndex(isMe);
     const cell = (c, r) => { const v = c[2](r), t = v ? v + (c[0] === 'win' ? '%' : '') : c[0] === 'win' && n(r) ? 'New' : '–'; return `<span class="lbc${c === by ? ' by' : ''}${v && v === top[c[0]] ? ' top' : ''}${v ? '' : ' no'}">${t}</span>`; };
@@ -525,6 +525,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 150, t: 'Rivals are alive', d: 'Computer players learn, age and retire, and rookies take their place. Their teams earn money and buy gear, staff and a complex. One team goes up and one comes down in every league each season. Tap a rival in the standings to see its card.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
     { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
     { v: 147, t: 'Smarter opponents in 3D', d: 'Computer players no longer open every point the same way. They change bunkers, shout to each other, fill an empty side and turn on you when you charge. A little harder in 3D. Sim it is the same.' },
@@ -2168,7 +2169,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function topRows(pos) {
     const mine = S.players.filter(p => p.pref === pos).map(p => ({ p, me: 1, id: p.id, team: S.name, color: S.color, age: ageOf(p), c: car(p), fame: PB.fame(car(p), lg() ? lg().div : 0, p.soc) }));
     const free = (S.market || []).filter(p => p.pref === pos).map(p => ({ p, fa: 1, id: p.id, team: 'Free agent', color: '#fff', age: ageOf(p), c: car(p), fame: 0 }));
-    const cpu = []; PB.WORLD.forEach(t => t.players.forEach(p => { if (p.pref === pos) { const c = worldCar(p); cpu.push({ p, id: 'w' + p.wid, team: t.name, div: t.div, color: t.color, age: p.age, c, fame: PB.fame(c, t.div, 0) }); } }));
+    const cpu = []; PB.WORLD.forEach(t => t.players.forEach(p => { if (p.pref === pos) { const c = p.car; cpu.push({ p, id: 'w' + p.wid, team: t.name, div: t.div, color: t.color, age: p.age, c, fame: PB.fame(c, t.div, 0) }); } }));
     return mine.concat(free, cpu);
   }
   function viewTop() {
@@ -2177,12 +2178,12 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const all = topRows(pos).sort((a, b) => val(b) - val(a) || PB.ovr(b.p) - PB.ovr(a.p)), open = !!ui.topAll;
     const pick = (act, cur, list) => `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${list.map(([v, l]) => `<button data-act="${act}" data-k="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
     const stat = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
-    const end = r => r.me ? `<button class="btn small" data-act="open-player" data-id="${r.id}">His card</button>` : r.fa ? `<button class="btn small go" data-act="top-sign" data-id="${r.id}">See his offer</button>` : '<span class="muted">🔒 Signing him opens with contracts.</span>';
+    const end = r => r.me ? `<button class="btn small" data-act="open-player" data-id="${r.id}">His card</button>` : r.fa ? `<button class="btn small go" data-act="top-sign" data-id="${r.id}">See his offer</button>` : `<button class="btn small ghost" data-act="club" data-go="1" data-k="${r.p.team}" style="justify-self:start">His team</button><span class="muted">🔒 Signing him opens with contracts.</span>`;
     const row = (r, i) => `<details class="agent tprow${r.me ? ' me' : ''}"><summary><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span><span class="pname"><b>${esc(r.p.name)}</b><small>${esc(r.team)}${r.div != null ? ' · ' + DIV_NAME[r.div] : ''} · age ${r.age}</small></span><span class="ovr">${txt(r)}</span></summary>
       <div class="tpstats">${stat('Speed', Math.round(r.p.spd)) + stat('Accuracy', Math.round(r.p.acc)) + stat('Stamina', Math.round(r.p.sta)) + stat('Fame', r.fame.toLocaleString('en-US')) + stat('Matches', r.c.m) + stat('Wins', r.c.w) + stat('Tags', r.c.tags) + stat('Tag ratio', r.c.m ? ratioOf(r.c).toFixed(2) : '–')}</div>${end(r)}</details>`;
     const shown = all.map((r, i) => open || i < TOP_N || r.me ? row(r, i) : '').join('');
     const say = { ovr: 'Skill, without gear.', kd: `Tags for each time tagged out. ${TOP_MIN} matches to be ranked.`, fame: 'Tags, wins and titles. Worth more in a higher division.' }[by];
-    return `<div class="card" id="topcard">${pick('top-pos', pos, PB.SLOTS.map(k => [k, PB.SLOT_NAME[k]]))}${pick('top-by', by, [['ovr', 'Rating'], ['kd', 'Tag ratio'], ['fame', 'Fame']])}
+    return `${clubCard()}<div class="card" id="topcard">${pick('top-pos', pos, PB.SLOTS.map(k => [k, PB.SLOT_NAME[k]]))}${pick('top-by', by, [['ovr', 'Rating'], ['kd', 'Tag ratio'], ['fame', 'Fame']])}
       <div class="muted">${say}</div>${shown}<button class="btn small ghost" data-act="top-all" style="align-self:flex-start">${open ? 'Top ' + TOP_N : 'See all ' + all.length}</button></div>`;
   }
   // Recruit (12/31): everything about finding players. Free agents to sign today, and who is out there. Contract offers come here later.
@@ -2843,25 +2844,43 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (L.wild) return '<b>You are in:</b> you won the ' + cup + '. Invites go out in week ' + CAL.length + '.';
     return 'Two ways in: top two in the league (you are <b>' + pos + '</b>, ' + L.w + '–' + L.l + '), or win the ' + cup + '. Invites: week ' + CAL.length + '.';
   }
-  // The four teams of a division, always the same four.
-  const lgRivals = div => PB.WORLD.filter(t => t.div === div).map(t => { const e = PB.worldTeam(t.i, 5); return { name: t.name, style: t.style, players: e.players, drop: e.drop, rating: PB.worldTeam(t.i, 3).rating, world: t.i, w: 0, l: 0 }; });
-  /* What the world's players have done since this team started: S.world.st[wid] = [matches, wins, points, tags, outs], on top of
-     the past each one was made with. Their matches are played in the real match sim, so a tag means the same for everyone. */
-  const worldCar = p => { const a = ((S.world || {}).st || {})[p.wid] || [0, 0, 0, 0, 0], c = p.car; return { m: c.m + a[0], w: c.w + a[1], pts: c.pts + a[2], tags: c.tags + a[3], outs: c.outs + a[4], tw: c.tw }; };
-  function worldNote(team, from, won, points) {      // team: the players as they stood; from: where they start in the match's numbering
-    const st = (S.world = S.world || { st: {} }).st;
-    team.forEach((q, k) => { if (q.wid == null) return; const i = from + k, a = st[q.wid] || (st[q.wid] = [0, 0, 0, 0, 0]);
-      a[0]++; if (won) a[1]++; points.forEach(pt => { a[2]++; a[3] += pt.outs.filter(o => o.by === i).length; if (pt.outs.some(o => o.who === i)) a[4]++; }); });
-  }
-  function worldPlay(i, j) {
-    const a = PB.worldTeam(i, 5, Math.floor(R() * 3)), b = PB.worldTeam(j, 5, Math.floor(R() * 3)), m = PB.simulateMatch(a.players, b.players, PB.oppPlan(R, a.style), PB.oppPlan(R, b.style), R, { dropA: a.drop, dropB: b.drop });
-    worldNote(a.players, 0, m.won, m.points); worldNote(b.players, 5, !m.won, m.points); return m.won;
-  }
+  // The four clubs in a division this season.
+  const lgRivals = div => PB.worldDiv(div).map(t => { const e = PB.worldTeam(t.i, 5); return { name: t.name, style: t.style, players: e.players, drop: e.drop, rating: PB.worldTeam(t.i, 3).rating, world: t.i, w: 0, l: 0 }; });
+  /* The world lives in PB.WORLD; S.world is the same thing packed, written after every change. worldSync loads this team's
+     world when another team has been opened since (a slot, a save code, the account). */
+  let worldRef = null;
+  function worldSync() { const w = (S && S.world) || null; if (w !== worldRef) { PB.worldLoad(w); worldRef = w; } }
+  const worldKeep = () => { S.world = worldRef = PB.worldPack(); };
+  function worldNote(team, from, won, points) { worldSync(); PB.worldNote(team, from, won, points, R); worldKeep(); }
+  function worldPlay(i, j) { worldSync(); const w = PB.worldPlay(i, j, R); worldKeep(); return w; }
   // Every division you are not in plays its own league matches on the same calendar.
   function worldWeek() {
-    const L = lg(), w = (L ? L.wk : S.week || 1) - 1; if (CAL[w % CAL.length] !== 'L') return;
+    const L = lg(), w = (L ? L.wk : S.week || 1) - 1; if (CAL[w % CAL.length] !== 'L') return; worldSync();
     const o = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][w % 3];
-    for (let d = 0; d < 6; d++) if (!L || d !== L.div) { worldPlay(d * 4 + o[0], d * 4 + o[1]); worldPlay(d * 4 + o[2], d * 4 + o[3]); }
+    for (let d = 0; d < 6; d++) if (!L || d !== L.div) { const c = PB.worldDiv(d); PB.worldPlay(c[o[0]].i, c[o[1]].i, R); PB.worldPlay(c[o[2]].i, c[o[3]].i, R); }
+    worldKeep();
+  }
+  // The season ends for everybody: a year older, money in, clubs up and down. The paper gets the three lines worth reading.
+  function worldYear(div, pos) {
+    worldSync(); const z = PB.worldSeason(R, { div, first: pos === 1 }); worldKeep();
+    const N = i => PB.WORLD[i].name, out = [], nx = PB.clamp(S.unlocked, 0, 5);
+    if (z.champ[5] != null) out.push(N(z.champ[5]) + ' won the World League.');
+    const inn = z.up.concat(z.down).filter(m => m[1] === nx).map(m => N(m[0])); if (inn.length) out.push('New in your league: ' + inn.join(' and ') + '.');
+    const star = z.gone.slice().sort((a, b) => b[3] - a[3])[0], mv = z.move.slice(-1)[0];
+    if (star) out.push(star[0] + ' of ' + N(star[1]) + ' retired at ' + star[2] + ' with ' + star[3] + ' tags.');
+    if (mv) out.push(N(mv[2]) + ' signed ' + mv[0] + ' from ' + N(mv[1]) + '.');
+    S.wnews = { wk: S.week || 1, l: out };
+  }
+  const worldNews = () => S.wnews && (S.week || 1) - S.wnews.wk <= 3 && S.wnews.l.length ? `<div class="pworld"><b>Around the leagues</b>${S.wnews.l.slice(0, 4).map(x => `<p>${esc(x)}</p>`).join('')}</div>` : '';
+  /* A rival's card: stars for its gear, staff and complex. A better scout sees more: 1 its best player, 2 the whole team, 3 its money. */
+  function clubCard() {
+    const t = ui.club == null ? null : PB.WORLD[ui.club]; if (!t) return '';
+    const sc = S.staff.scout || 0, star = v => { const n = PB.clamp(v, 0, 5); return `<span class="stars" aria-label="${n} of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`; }, d = PB.clubForm(t) - t.was;
+    const P = t.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a)), pl = p => `<div class="row"><span><b>${esc(p.name)}</b> <span class="muted">${PB.SLOT_NAME[p.pref]} · age ${p.age}</span></span><b>${PB.ovr(p)}</b></div>`;
+    return `<div class="card soft" id="clubcard"><div class="row"><div><div class="eyebrow">${DIV_NAME[t.div]} League${t.pos ? ' · ' + ['1st', '2nd', '3rd', '4th'][t.pos - 1] + ' last season' : ''}</div><h3><span class="lbdot" style="display:inline-block;background:${t.color}"></span> ${esc(t.name)}</h3></div><button class="btn small ghost" data-act="club" data-k="${t.i}" aria-label="Close">✕</button></div>
+      <div class="row"><span>Strength <b>${PB.worldTeam(t.i, 3).rating}</b> · ${t.titles} title${t.titles === 1 ? '' : 's'}</span><span class="tag ${d > 1.5 ? 'you' : d < -1.5 ? 'out' : 'line'}">${d > 1.5 ? 'Stronger' : d < -1.5 ? 'Weaker' : 'Steady'}</span></div>
+      ${[['Gear', t.gear], ['Staff', t.staff], ['Complex', t.cx]].map(x => `<div class="row"><span>${x[0]}</span>${star(x[1])}</div>`).join('')}
+      ${sc >= 2 ? P.map(pl).join('') : sc === 1 ? '<div class="eyebrow">Best player</div>' + pl(P[0]) : ''}${sc >= 3 ? `<div class="row"><span>Money</span><b>${t.cash < 40 ? 'Tight' : t.cash < 150 ? 'Steady' : 'Rich'}</b></div>` : `<div class="muted">A ${sc ? 'better ' : ''}scout sees more.</div>`}</div>`;
   }
   function lgStart(yr) {
     const div = Math.min(PB.TIERS.length - 1, S.unlocked);
@@ -2870,7 +2889,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     S.lg = { yr: yr || 1, div, wk: 1, rivals, sched: order.concat(order.slice(1), order[0]), w: 0, l: 0, sp: null, invite: null, champ: 0, res: [] };
   }
   const lgTable = () => { const L = lg(), rate = t => t.w + t.l ? t.w / (t.w + t.l) : 0;
-    return [{ name: S.name, w: L.w, l: L.l, you: true }].concat(L.rivals.map(r => ({ name: r.name, w: r.w, l: r.l, rating: r.rating }))).sort((a, b) => rate(b) - rate(a) || b.w - a.w || (b.you ? 1 : 0) - (a.you ? 1 : 0)); };
+    return [{ name: S.name, w: L.w, l: L.l, you: true }].concat(L.rivals.map(r => ({ name: r.name, w: r.w, l: r.l, rating: r.rating, world: r.world }))).sort((a, b) => rate(b) - rate(a) || b.w - a.w || (b.you ? 1 : 0) - (a.you ? 1 : 0)); };
   const lgPos = () => lgTable().findIndex(t => t.you) + 1;
   const lgRival = () => { const L = lg(); return L.rivals[L.sched[lgMatchNo() - 1]]; };
   // The opponent for this week's league match, in the size being played.
@@ -2911,7 +2930,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     else if (pos === 1) cheer('League winners!', [DIV_NAME[L.div] + ' League', L.w + '–' + L.l], '🥇');
     S.lgHist = (S.lgHist || []).concat({ yr: L.yr, div: L.div, pos, w: L.w, l: L.l }).slice(-12);
     S.books = { ytd: {}, wks: 0 };
-    birthdays();
+    birthdays(); worldYear(L.div, pos);
     lgStart(L.yr + 1);
   }
   // The three weeks that are not a match. Each is one choice. Taking it uses the whole week; running a normal
@@ -2941,7 +2960,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }
   function lgStandings() {
     const T = lgTable();
-    return `<div class="rank head" style="grid-template-columns:24px 1fr 52px 52px"><span>#</span><span>Team</span><span>W–L</span><span>Win %</span></div>` + T.map((t, i) => `<div class="rank ${t.you ? 'me' : ''}" style="grid-template-columns:24px 1fr 52px 52px"><span>${i + 1}</span><span>${esc(t.name)}${t.you ? ' (you)' : ''}${i < 2 ? ' <span class="tag gold" style="font-size:10px;padding:1px 5px">Up</span>' : ''}</span><span>${t.w}–${t.l}</span><span>${t.w + t.l ? Math.round(t.w / (t.w + t.l) * 100) + '%' : '—'}</span></div>`).join('');
+    return `<div class="rank head" style="grid-template-columns:24px 1fr 52px 52px"><span>#</span><span>Team</span><span>W–L</span><span>Win %</span></div>` + T.map((t, i) => `<div class="rank ${t.you ? 'me' : ''}" style="grid-template-columns:24px 1fr 52px 52px"><span>${i + 1}</span><span>${t.world != null ? `<button class="clublink" data-act="club" data-k="${t.world}">${esc(t.name)}</button>` : esc(t.name)}${t.you ? ' (you)' : ''}${i < 2 ? ' <span class="tag gold" style="font-size:10px;padding:1px 5px">Up</span>' : ''}</span><span>${t.w}–${t.l}</span><span>${t.w + t.l ? Math.round(t.w / (t.w + t.l) * 100) + '%' : '—'}</span></div>`).join('') + clubCard();
   }
   function lgSpecialCard() {
     const L = lg(), k = lgKind(), opt = (act, title, sub, dis) => `<button class="rowbtn" data-act="lg-sp" data-k="${act}" ${dis ? 'disabled' : ''}><span><b>${title}</b><br><span class="muted">${sub}</span></span><span class="tag ${dis ? 'line' : 'you'}">${dis ? dis : 'Choose'}</span></button>`;
@@ -3004,7 +3023,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // Challenge a team off the leaderboard: one free day, the computer runs their side, nothing but pride at stake.
   // The server keeps a team's name and rating, not its players, so the squad is built to that team's strength.
   function chalRows() { const u = window.PBAuth && window.PBAuth.user && window.PBAuth.user(); const mine = r => u && r.user_id === u.id;
-    return board.rows.filter(r => !mine(r)).concat(CPU).filter(r => r && r.name).sort((a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating())).slice(0, 4); }
+    return board.rows.filter(r => !mine(r)).concat(CPU()).filter(r => r && r.name).sort((a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating())).slice(0, 4); }
   function chalCard() {
     if ((S.week || 1) < 2) return '';
     const left = daysLeft(), rows = chalRows();
@@ -3454,7 +3473,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     document.body.classList.toggle('desk', deskOn); view.setAttribute('data-dtab', deskOn ? ((tab === 'team' && ui.player) || tab === 'fin' || (tab === 'hq' && ui.room) || (tab === 'events' && S.tour) ? 'page' : tab) : '');
     if (ui.handed) { $('#tabs').hidden = true; const me1 = $('#me'); if (me1) me1.hidden = true; $('#cash').style.visibility = 'hidden'; view.innerHTML = `<div class="title">You're <em>signed in</em>.</div><div class="card"><div><b>Go back to the Paintball app.</b> It signs in by itself in a few seconds.</div><div class="muted">You can close this window.</div></div>`; return; }
     if (!consent()) { $('#tabs').hidden = true; const me0 = $('#me'); if (me0) me0.hidden = true; $('#tname').textContent = 'Paintball manager'; $('#trec').textContent = '3 v 3 tournament team'; $('#cash').style.visibility = 'hidden'; view.innerHTML = viewPrivacy(); return; }
-    PB.setSeason(S ? S.season || 1 : 1);
+    PB.setSeason(S ? S.season || 1 : 1); worldSync();
     if (S && !S.lg && !S.ob && !CLASSIC && S.trophies && S.trophies[0] > 0) { lgStart(1); ui.lgNew = 1; S.t = Date.now(); saveLocal(); cloudPush(); }   // a team from before seasons existed joins the league now
     useNote(); useClock();
     if (S && cxTick()) { S.t = Date.now(); saveLocal(); cloudPush(); }
@@ -3836,7 +3855,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const cap = !P ? '' : big ? 'The trophy comes home.' : P.won ? 'The crowd got its money\'s worth.' : P.champ ? esc(P.champ) + ' won it.' : 'Back to work on Monday.';
     return `<section class="paper" id="paper" aria-label="The Sunday Splat, your last event"><div class="pmast">The Sunday Splat</div><div class="pline"><span>${P ? 'Week ' + P.wk : 'First edition'}</span><span>${P ? esc(P.ev) : 'Coming soon'}</span></div>
       <h2>${P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><figure><img src="img/hq-${pic}.jpg" alt="">${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>
-      <div>${P ? P.r.slice(deskOn ? -3 : -1).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') + (P.star ? `<p><b>Star of the day</b><br>${esc(P.star.n)}, ${P.star.k} tag${P.star.k === 1 ? '' : 's'}</p>` : '') : '<p>Play an event and make the front page.</p>'}</div></div></section>`;
+      <div>${P ? P.r.slice(deskOn ? -3 : -1).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') + (P.star ? `<p><b>Star of the day</b><br>${esc(P.star.n)}, ${P.star.k} tag${P.star.k === 1 ? '' : 's'}</p>` : '') : '<p>Play an event and make the front page.</p>'}</div></div>${worldNews()}</section>`;
   }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
@@ -3885,7 +3904,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (t.host && t.done) hostSettle(t, t.result === 'champ');
     paperNote(t, ids, m, lv, opp, rn, tier);
     S.cash += cash; tally('prize', cash); book('in', 'Prize money', t.league ? 'League match' : tier.name, cash);
-    worldNote(opp.players, ids.length, !m.won, (lv.p3 || []).concat(m.points));
+    worldNote(opp.players, ids.length, !m.won, (lv.p3 || []).concat(m.points)); if (t.league && opp.world != null) { PB.worldWin(opp.world, !m.won); worldKeep(); }
     ids.forEach((id, i) => {
       const c = byId(id).car || (byId(id).car = {});
       ['m', 'w', 'pts', 'tags', 'outs', 'surv', 't', 'tw'].forEach(k => { if (!c[k]) c[k] = 0; });
@@ -4155,6 +4174,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'num-save': { const p = byId(ui.player), v = Math.round(+(($('#num-in') || {}).value)); if (!p || !(v >= 1 && v <= 99)) return; const o = S.players.find(x => x !== p && x.num === v); if (o) o.num = p.num; p.num = v; ui.numOpen = false; break; }
       case 'team-tab': ui.teamTab = d.k; break;
       case 'top-go': tab = 'team'; ui.books = ''; ui.room = ''; ui.player = 0; ui.teamTab = 'recruits'; ui.recTab = 'top'; render(); $('#view').scrollTop = 0; return;
+      case 'club': { const k = +d.k, shut = ui.club === k && !d.go; ui.club = shut ? null : k; render(); if (!shut) intoView($('#clubcard'), 'center'); return; }
       case 'rec-tab': ui.recTab = d.k; render(); return;
       case 'top-pos': ui.topPos = d.k; render(); return;
       case 'top-by': ui.topBy = d.k; render(); return;

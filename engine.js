@@ -1371,7 +1371,7 @@
     const out = [];
     const lv = Math.max(0, PB.TIERS.indexOf(tier) >= 0 ? PB.TIERS.indexOf(tier) : PB.TIERS.findIndex(t => t.name === tier.name)); // tougher fields carry better markers. A copy of a tier (a hosted event with its own size) is found by name.
     // World teams of this strength turn up as themselves. The rest of the field is local sides, which are nobody in particular.
-    const real = PB.WORLD.filter(t => t.div === lv && Math.abs(PB.TIERS0[lv].rating + [-3, -1, 1, 3][t.i % 4] - tier.rating) <= 4);
+    const real = PB.WORLD.filter(t => t.div === lv && Math.abs(PB.worldTeam(t.i, 3).rating - 3 * lv - tier.rating) <= 6);
     while (out.length < n && real.length) out.push(PB.worldTeam(real.splice(Math.floor(rand() * real.length), 1)[0].i, size));
     for (let i = out.length; i < n; i++) {
       const name = names.splice(Math.floor(rand() * names.length), 1)[0];
@@ -1636,8 +1636,7 @@
   };
 
   /* ---------- The world ----------
-     24 computer teams, four in each division, seven players each. They never change: same teams, players, skills and ages,
-     season after season (his ruling, 12/31). Only what they have done is added up, in the save (S.world.st).
+     24 computer teams, four in each division, seven players each: how every new game finds them.
      A row: name, colour, style, titles, players. A player: name, age, Speed, Accuracy, Stamina, then his past: matches, wins,
      points, tags, times tagged out, titles. In order Front, Front, Mid, Mid, Mid, Back, Back. wid = team x 7 + place. */
   PB.WORLD_DATA = [
@@ -1667,18 +1666,104 @@
     ["Crown Bunker Club", '#4d7c0f', 'flank', 13, [['Dov Osei', 22, 97, 97, 97, 40, 21, 100, 84, 62, 5], ['Quill Lockhart', 32, 97, 97, 90, 120, 63, 302, 180, 227, 13], ['Oona Pemberton', 31, 97, 97, 97, 38, 19, 94, 66, 67, 13], ['Perry Thackeray', 29, 97, 97, 97, 32, 12, 80, 47, 67, 13], ['Elio Iversen', 27, 97, 97, 97, 27, 17, 69, 57, 40, 11], ['Bram Bellweather', 29, 96, 97, 97, 96, 48, 242, 165, 176, 13], ['Jory Eastman', 23, 96, 97, 97, 48, 27, 121, 85, 83, 7]]]
   ];
 
-  PB.WORLD = PB.WORLD_DATA.map((t, i) => ({ i, name: t[0], color: t[1], style: t[2], titles: t[3], div: i >> 2, players: t[4].map((p, k) => ({
-    wid: i * 7 + k, team: i, name: p[0], pref: PB.rolesFor(7)[k], age: p[1], spd: p[2], acc: p[3], sta: p[4], car: { m: p[5], w: p[6], pts: p[7], tags: p[8], outs: p[9], tw: p[10] } })) }));
+  /* The world is alive (12/31): the 24 clubs stay, what is inside them moves. Players learn by playing, age and retire by the
+     same rules as yours, and a rookie takes the place. Each club has money, and gear, staff and a complex it buys with it.
+     Winning pays, but three things keep it even: everyone gets a base share for his division, what a club owns costs money
+     to keep up, and last place picks its rookies first. PB.WORLD is the live copy; a save holds it packed (S.world). */
+  PB.LIVE = { kit: ['gear', 'staff', 'cx'], top: 6, base: 100, step: 60, prize: [60, 40, 25, 15], keep: 11, over: 30, cost: 35, pull: 0.3, learn: 0.08, swaps: 2 };
+  const fresh = () => PB.WORLD_DATA.map((t, i) => ({ i, name: t[0], color: t[1], style: t[2], titles: t[3], div: i >> 2, best: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6][i],
+    cash: 60, gear: i >> 2, staff: i >> 2, cx: i >> 2, w: 0, l: 0, W: 4 + i * 3, L: 8 + i, was: 0, pos: 0, players: t[4].map((p, k) => ({
+      wid: i * 7 + k, team: i, name: p[0], pref: PB.rolesFor(7)[k], age: p[1], spd: p[2], acc: p[3], sta: p[4], tal: 0, car: { m: p[5], w: p[6], pts: p[7], tags: p[8], outs: p[9], tw: p[10] } })) }));
+  PB.WORLD = [];
+  const TK = ['titles', 'div', 'best', 'cash', 'gear', 'staff', 'cx', 'w', 'l', 'W', 'L', 'was', 'pos'], PK = ['name', 'age', 'spd', 'acc', 'sta', 'tal'], CK = ['m', 'w', 'pts', 'tags', 'outs', 'tw'];
+  PB.worldPack = () => ({ v: 2, tm: PB.WORLD.map(t => TK.map(k => t[k])), pl: PB.WORLD.map(t => t.players.map(p => PK.map(k => p[k]).concat(CK.map(k => p.car[k])))) });
+  PB.worldLoad = function (d) {
+    const W = fresh();
+    W.forEach(t => { const s = PB.clubSkill(t); t.was = PB.clubForm(t); t.players.forEach(p => { p.tal = clamp(PB.ovr(p) - Math.round(s), -9, 9); }); });
+    if (d && d.v === 2) W.forEach((t, i) => { TK.forEach((k, n) => { t[k] = d.tm[i][n]; }); t.players.forEach((p, k) => { const r = d.pl[i][k]; PK.forEach((q, n) => { p[q] = r[n]; }); CK.forEach((q, n) => { p.car[q] = r[PK.length + n]; }); }); });
+    else if (d && d.st) Object.keys(d.st).forEach(w => { const p = W[Math.floor(w / 7)].players[w % 7]; ['m', 'w', 'pts', 'tags', 'outs'].forEach((k, n) => { p.car[k] += d.st[w][n]; }); });      // version 149: only the stats had moved
+    PB.WORLD.length = 0; W.forEach(t => PB.WORLD.push(t));
+  };
+  PB.clubSkill = t => t.players.reduce((s, p) => s + PB.ovr(p), 0) / t.players.length;
+  PB.clubForm = t => Math.round((PB.clubSkill(t) + 3 * t.gear) * 10) / 10;      // how strong it is, gear and all, in the points a rating is made of
+  // What a club of this kind settles at: its division's level, moved a little by its staff and its complex.
+  PB.clubLevel = t => PB.TIERS[t.div].rating + clamp(1.2 * (t.staff - t.div) + 0.8 * (t.cx - t.div), -5, 5);
+  PB.worldDiv = d => PB.WORLD.filter(t => t.div === d);
+  PB.worldTable = d => PB.worldDiv(d).sort((a, b) => b.w / Math.max(1, b.w + b.l) - a.w / Math.max(1, a.w + a.l) || b.w - a.w || PB.clubSkill(b) - PB.clubSkill(a));
   PB.worldPlayer = wid => { const t = PB.WORLD[Math.floor(wid / 7)]; return t ? t.players[wid % 7] : null; };
   // A world team ready to play, n a side. mid: which of the three Mids starts when there is room for one. A 10 a side needs three more club mates, the same ones every time.
   PB.worldTeam = function (i, n, mid) {
-    const t = PB.WORLD[i], lv = t.div, M = 2 + (mid || 0) % 3, gear = { rof: 1 + 0.09 * lv, run: 0.3 + 0.08 * lv, fp: 2 * lv };
+    const t = PB.WORLD[i], lv = t.gear, M = 2 + (mid || 0) % 3, gear = { rof: 1 + 0.09 * lv, run: 0.3 + 0.08 * lv, fp: 2 * lv };
     const at = n === 3 ? [0, M, 5] : n === 5 ? [0, 1, M, 5, 6] : n === 10 ? [0, 1, -1, 2, 3, 4, 5, 6, -5, -6] : [0, 1, 2, 3, 4, 5, 6], rnd = PB.rng(7919 * (i + 1)), j = () => Math.round((rnd() - 0.5) * 6);
     const players = at.map(k => { const p = t.players[Math.abs(k)], o = { name: p.name, spd: p.spd, acc: p.acc, sta: p.sta };
       if (k < 0) { o.name = PB.staffName(rnd); ['spd', 'acc', 'sta'].forEach(s => { o[s] = clamp(o[s] + j(), 20, 97); }); } else o.wid = p.wid;
       return Object.assign(o, gear); });
-    return { name: t.name, style: t.style, players, rating: PB.rating(players), drop: PB.FATIGUE - Math.min(3, Math.ceil(lv * 0.6)), world: i };
+    return { name: t.name, style: t.style, players, rating: PB.rating(players), drop: PB.FATIGUE - Math.min(3, Math.ceil(t.staff * 0.6)), world: i };
   };
+  // A match goes on the players' records, and the young ones learn from it. from: where this team starts in the match's numbering.
+  PB.worldNote = function (team, from, won, points, rand) {
+    team.forEach((q, k) => { const p = q.wid == null ? null : PB.worldPlayer(q.wid); if (!p) return; const i = from + k, c = p.car, t = PB.WORLD[p.team];
+      c.m++; if (won) c.w++; points.forEach(pt => { c.pts++; c.tags += pt.outs.filter(o => o.by === i).length; if (pt.outs.some(o => o.who === i)) c.outs++; });
+      if (p.age < PB.AGE.fade && PB.ovr(p) < PB.clubLevel(t) + p.tal + 2 && rand() < PB.LIVE.learn * PB.ageTrain(p.age)) { const s = pick(rand, ['spd', 'acc', 'sta']); p[s] = Math.min(97, p[s] + 1); } });
+  };
+  PB.worldPlay = function (i, j, rand) {
+    const a = PB.worldTeam(i, 5, Math.floor(rand() * 3)), b = PB.worldTeam(j, 5, Math.floor(rand() * 3)), m = PB.simulateMatch(a.players, b.players, PB.oppPlan(rand, a.style), PB.oppPlan(rand, b.style), rand, { dropA: a.drop, dropB: b.drop });
+    PB.worldNote(a.players, 0, m.won, m.points, rand); PB.worldNote(b.players, 5, !m.won, m.points, rand); PB.worldWin(i, m.won); PB.worldWin(j, !m.won); return m.won;
+  };
+  PB.worldWin = (i, won) => { const t = PB.WORLD[i]; if (won) { t.w++; t.W++; } else { t.l++; t.L++; } };
+  const rookieName = rand => { const used = {}; PB.WORLD.forEach(t => t.players.forEach(p => { used[p.name] = 1; })); let n; const A = [], B = []; PB.WORLD_DATA.forEach(t => t[4].forEach(p => { const s = p[0].split(' '); A.push(s[0]); B.push(s[1]); }));
+    for (let q = 0; q < 60; q++) { n = pick(rand, A) + ' ' + pick(rand, B); if (!used[n]) break; } return n; };
+  /* The season is over. o.div is your division and o.first whether you finished on top of it. Returns what happened, for the paper:
+     { champ: [team by division], up: [[team, to]], down: [[team, to]], move: [[name, from, to]], gone: [[name, team, age, tags]], rook: [[name, team, place]] }. */
+  PB.worldSeason = function (rand, o) {
+    const LV = PB.LIVE, out = { champ: [], up: [], down: [], gone: [], rook: [], move: [] }, tabs = [0, 1, 2, 3, 4, 5].map(d => PB.worldTable(d).map(t => t.i));
+    tabs.forEach((tb, d) => tb.forEach((i, pos) => {
+      const t = PB.WORLD[i]; t.was = PB.clubForm(t); t.pos = pos + 1;
+      if (!pos && !(o && o.div === d && o.first)) { t.titles++; t.best = Math.max(t.best, d + 1); out.champ[d] = i; t.players.forEach(p => { p.car.tw++; }); }
+      t.cash += LV.base + LV.step * d + LV.prize[pos];
+    }));
+    // One up, one down between every two divisions, all at once.
+    for (let d = 0; d < 5; d++) { const a = tabs[d][0], b = tabs[d + 1][3]; out.up.push([a, d + 1]); out.down.push([b, d]); }
+    out.up.concat(out.down).forEach(m => { PB.WORLD[m[0]].div = m[1]; });
+    // A club that goes up signs players from the one that came down past it, spot for spot. That is how it can live up there.
+    const sign = (ai, bi, n) => { const a = PB.WORLD[ai], b = PB.WORLD[bi];
+      a.players.map((p, k) => [PB.ovr(b.players[k]) - PB.ovr(p), k]).filter(x => x[0] > 0).sort((x, y) => y[0] - x[0]).slice(0, n).forEach(x => {
+        const k = x[1], p = a.players[k], q = b.players[k]; a.players[k] = q; b.players[k] = p; [[q, a], [p, b]].forEach(z => { z[0].team = z[1].i; z[0].wid = z[1].i * 7 + k; }); out.move.push([q.name, bi, ai]); }); };
+    for (let d = 0; d < 5; d++) sign(out.up[d][0], out.down[d][0], LV.swaps);
+    // Nobody is above the World champions to take their stars, so the two clubs under them do.
+    sign(tabs[5][2], tabs[5][0], 1); sign(tabs[5][1], tabs[5][0], 1);
+    PB.WORLD.forEach(t => {
+      // Keep what he owns running, or let some of it go; then spend on whatever is furthest behind.
+      const keep = () => LV.kit.reduce((s, k) => s + LV.keep * t[k] + LV.over * Math.max(0, t[k] - t.div), 0) + 95 + LV.step * 0.45 * t.div;      // more than his division can pay for costs extra to run
+      while (t.cash < keep() && LV.kit.some(k => t[k] > 0)) { const k = LV.kit.slice().sort((a, b) => t[b] - t[a])[0]; t[k]--; t.cash += LV.cost * 0.3 * (t[k] + 1); }
+      t.cash = Math.max(0, t.cash - keep());
+      for (let q = 0; q < 2; q++) { const k = LV.kit.slice().sort((a, b) => t[a] - t[b] || rand() - 0.5)[0], c = LV.cost * (t[k] + 1); if (t[k] < LV.top && t[k] < t.div + 1 && t.cash >= c + 30) { t.cash -= c; t[k]++; } }
+      t.cash = Math.round(Math.min(t.cash, 400));
+      const save = PB.ageSave(t.staff, t.cx), lv = PB.clubLevel(t);
+      t.players.forEach(p => {
+        p.age++; const f = PB.ageFade(p.age); ['spd', 'acc', 'sta'].forEach(s => { for (let n = 0; n < f[s]; n++) if (rand() >= save) p[s] = Math.max(20, p[s] - 1); });
+        const gap = lv + p.tal - PB.ovr(p), up = p.age < PB.AGE.fade && gap > 0 ? Math.min(5, gap * LV.pull * PB.ageTrain(p.age)) : 0;
+        const slip = gap < -3 ? Math.min(3, (-gap - 3) * LV.pull) : 0;      // too good for a small club: without the coaching he slips back
+        ['spd', 'acc', 'sta'].forEach(s => { p[s] = clamp(p[s] + (up ? Math.floor(up + rand()) : 0) - (slip ? Math.floor(slip + rand()) : 0), 20, 97); });
+      });
+    });
+    // Retirements, and the rookies: the best of them go to the clubs that finished lowest.
+    for (let d = 0; d < 6; d++) {
+      const open = []; PB.worldDiv(d).forEach(t => t.players.forEach((p, k) => { const lv = PB.clubLevel(t); if (p.age >= PB.AGE.out || (p.age >= 35 && rand() < 0.2) || (p.age >= PB.AGE.fade && PB.ovr(p) < lv + p.tal - 9)) open.push({ t, k, p }); }));
+      const tal = open.map(() => Math.round((rand() + rand() + rand() - 1.5) * 9)).sort((a, b) => b - a);
+      // A club that came down finished last; one that came up finished first.
+      open.sort((a, b) => b.t.pos - a.t.pos || PB.clubSkill(a.t) - PB.clubSkill(b.t)).forEach((x, n) => {
+        const old = x.p; out.gone.push([old.name, x.t.i, old.age, old.car.tags]);
+        const q = PB.genPlayer(rand, clamp(PB.clubLevel(x.t) - 7 + tal[n] * 0.6, 24, 92), 0), lean = { F: [6, 0, -3], M: [-2, 0, 4], B: [-4, 7, -1] }[old.pref];
+        const c = ['spd', 'acc', 'sta'].map((s, z) => clamp(Math.round(q[s] + lean[z] - 2), 20, 97));
+        Object.assign(x.t.players[x.k], { name: rookieName(rand), age: 18 + Math.floor(rand() * 3), spd: c[0], acc: c[1], sta: c[2], tal: tal[n], car: { m: 0, w: 0, pts: 0, tags: 0, outs: 0, tw: 0 } });
+        out.rook.push([x.t.players[x.k].name, x.t.i, n]);
+      });
+    }
+    PB.WORLD.forEach(t => { t.w = 0; t.l = 0; const P = t.players, m = [2, 3, 4].map(k => P[k]).sort((a, b) => PB.ovr(b) - PB.ovr(a)); m.forEach((p, k) => { P[2 + k] = p; }); P.forEach((p, k) => { p.wid = t.i * 7 + k; }); });
+    return out;
+  };
+  PB.worldLoad(null);
   // Fame is earned: tags, wins and titles, worth more in a higher division, plus what his followers add.
   PB.FAME = { win: 2, title: 20, div: [1, 1.3, 1.7, 2.2, 3, 4] };
   PB.fame = (c, div, soc) => Math.round(((c.tags || 0) + PB.FAME.win * (c.w || 0) + PB.FAME.title * (c.tw || 0)) * PB.FAME.div[clamp(div | 0, 0, 5)] + Math.sqrt(soc || 0));

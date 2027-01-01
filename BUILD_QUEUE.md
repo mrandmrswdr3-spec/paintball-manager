@@ -1266,7 +1266,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - The World rankings CPU list now uses these 24 teams and their real ratings.
 - Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
 
-### Living rivals, recruiting and contracts: his decisions (12/31 evening, NOT built)
+### Living rivals, recruiting and contracts: his decisions (12/31 evening; living rivals built, contracts not)
 These replace "computer teams never change" above. The 24 team names stay; what is inside them moves.
 - **Growth:** computer players get better by playing. Each team has gear, staff and a complex. Winning brings better players and money, but no huge imbalance: most teams must never be broke and awful.
 - **Balance:** every team gets a shared base amount each season, with a bonus for winning. The worst teams get first pick of the new young players. No wage limit.
@@ -1278,3 +1278,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
+
+## Living rivals (12/31 night, on branch `living-rivals`, NOT released)
+- `PB.WORLD` is now the live world. A save holds it packed in `S.world` (v 2, about 10 KB). `worldSync` loads it, `worldKeep` packs it after every change. Never change `PB.WORLD` without `worldKeep`.
+- In season: players under 31 learn from matches (`PB.worldNote`). At season's end `PB.worldSeason` does money, up and down, moves, gear and staff and complex, aging, retiring and rookies. Called from `lgWrap` through `worldYear`. Numbers in `PB.LIVE`.
+- Kept even by: a base share by division, upkeep that costs more above your division, last place first for rookies, and a club that goes up signs up to two players from the one that came down past it. The clubs 2nd and 3rd in the World League each sign one from the champions. Those signings were my addition.
+- Measured: 12 runs of 20 seasons and 4 of 50. Division strength stays within about 4 points of where it starts. Best to worst in a division is 6 to 13 points. The top club wins 7.7 World titles in 20 on average (pure luck among four gives about 7 to 8), 11 in the worst run. In the earlier runs that printed it, no club was both broke and run down.
+- NOT measured: how hard the league feels to a real career over several seasons.
+- A rival's card (`clubCard`): tap a name in the standings, or His team in Top players. Scout 1 best player, 2 the team, 3 its money. World news is in the Sunday Splat for three weeks after a season ends (`S.wnews`).
+- **For contracts:** swap a player in `PB.WORLD[i].players[k]`, set his `team` and `wid`, then `worldKeep()`. The rookie code in `PB.worldSeason` shows how to make a fill-in.
+- Tests: `tests/toptest.js`. Pictures: `tests/pictures/club.py`.

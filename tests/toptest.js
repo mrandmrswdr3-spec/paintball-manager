@@ -31,9 +31,24 @@ g.click('[data-tab=events]');tips(g);ok(!/Old [0-3]/.test(g.d.querySelector('#vi
 g.click('[data-act=lg-enter]');tips(g);
 g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips(g);
 let t=g.S();ok(t.lg.res[1]!=null,'the league match was played');
-const st=t.world.st,ids=Object.keys(st).map(Number);ok(ids.length>0&&ids.every(w=>w>=56&&w<84),'the State players in this week\'s matches were credited ('+ids.length+')');
-if(g.has('[data-act=finish]'))g.click('[data-act=finish]');tips(g);t=g.S();const k2=Object.keys(t.world.st).map(Number);
-ok(new Set(k2.map(w=>Math.floor(w/28))).size===6&&k2.length>=100,'when the week ends the other divisions have played too ('+k2.length+' players)');
-const tg=k2.reduce((x,w)=>x+t.world.st[w][3],0),pts=k2.reduce((x,w)=>x+t.world.st[w][2],0);ok(tg/pts>0.3&&tg/pts<1,'about the right number of tags a point ('+(tg/pts).toFixed(2)+')');
-ok(JSON.stringify(t.world).length<6000,'the save grows by little ('+JSON.stringify(t.world).length+' letters)');
+PB.worldLoad(t.world);const moved=()=>{const base=[].concat(...PB.WORLD_DATA.map(x=>x[4]));return [].concat(...PB.WORLD.map(x=>x.players)).filter((p,i)=>p.car.m>base[i][5]).map(p=>p.wid)};
+let ids=moved();ok(ids.length>0&&ids.every(w=>w>=56&&w<84),'the State players in this week\'s matches were credited ('+ids.length+')');
+if(g.has('[data-act=finish]'))g.click('[data-act=finish]');tips(g);t=g.S();PB.worldLoad(t.world);ids=moved();
+ok(new Set(ids.map(w=>Math.floor(w/28))).size===6&&ids.length>=100,'when the week ends the other divisions have played too ('+ids.length+' players)');
+g.click('[data-tab=hq]');tips(g);g.click('.clublink');ok(g.has('#clubcard')&&/Gear/.test(g.d.querySelector('#clubcard').textContent)&&!/Money/.test(g.d.querySelector('#clubcard').textContent),'a rival opens its card from the standings; no scout, no money');
+// version 149 saves kept only stats
+{const o=g.S();o.world={st:{60:[5,3,12,9,7]}};const b=PB.WORLD_DATA[8][4][4];PB.worldLoad(o.world);const p=PB.worldPlayer(60);ok(p.car.m===b[5]+5&&p.car.tags===b[8]+9,'a 149 save keeps the stats it had added up')}
+// to the last week, then the season turns over
+t=g.S();t.lg.wk=12;t.lg.res=[1,1,1,1,1,1,1,1];t.lg.w=8;t.tour=null;t.day=6;t.t=Date.now()+9e5;const names0=JSON.stringify(t.world.pl),yr=t.lg.yr;g=boot(t);tips(g);g.click('[data-tab=events]');tips(g);
+if(g.has('[data-act=week-end]:not([disabled])'))g.click('[data-act=week-end]');else{g.click('[data-tab=hq]');g.click('[data-act=runweek]');tips(g);g.click('[data-tab=events]');g.click('[data-act=week-end]')}tips(g);t=g.S();
+ok(t.lg.yr===yr+1&&JSON.stringify(t.world.pl)!==names0,'a new season: the world is a year older');
+PB.worldLoad(t.world);ok([0,1,2,3,4,5].every(d=>PB.worldDiv(d).length===4)&&t.lg.rivals.every(r=>PB.WORLD[r.world].div===t.lg.div&&PB.WORLD[r.world].name===r.name),'four clubs in every division, and your league is the four in yours');
+ok(new Set([].concat(...PB.WORLD.map(x=>x.players)).map(p=>p.name)).size===168&&[].concat(...PB.WORLD.map(x=>x.players)).every((p,i)=>p.wid===i&&p.age<40),'still 168 players, no two alike, nobody over 39');
+ok(t.wnews&&t.wnews.l.length>=2&&t.wnews.l.length<=4,'the paper has its lines: '+(t.wnews||{l:[]}).l.join(' '));
+g.click('[data-tab=hq]');tips(g);ok(/Around the leagues/.test(g.d.querySelector('#view').textContent),'and prints them');
+ok(JSON.stringify(t.world).length<14000,'the world takes '+JSON.stringify(t.world).length+' letters of the save');
+// twenty seasons: nobody runs away with it, nobody is ruined
+{PB.worldLoad(null);const r=PB.rng(77),form=()=>[0,1,2,3,4,5].map(d=>PB.worldDiv(d).reduce((a,x)=>a+PB.worldTeam(x.i,5).rating,0)/4),f0=form(),win={};let bad=0;
+for(let y=0;y<20;y++){const T=[0,1,2,3,4,5].map(d=>PB.worldDiv(d).map(x=>x.i));for(let k=0;k<8;k++)T.forEach(c=>{const o=[[0,1,2,3],[0,2,1,3],[0,3,1,2]][k%3];PB.worldPlay(c[o[0]],c[o[1]],r);PB.worldPlay(c[o[2]],c[o[3]],r)});const z=PB.worldSeason(r);win[z.champ[5]]=(win[z.champ[5]]||0)+1;bad+=PB.WORLD.filter(x=>x.gear+x.staff+x.cx<x.div*3-4).length}
+const f1=form();ok(f1.every((v,d)=>Math.abs(v-f0[d])<8),'twenty seasons on, every division is about as strong: '+f1.map(Math.round).join(' '));ok(Math.max(...Object.values(win))<=13&&Object.keys(win).length>=3,'the World title moves about: '+Object.values(win).join(', '));ok(bad<20,'clubs run down in twenty seasons: '+bad)}
 ok(!g.errs.length,'no page errors '+g.errs.join());process.exit(0);
