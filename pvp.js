@@ -9,7 +9,7 @@
    The one who made the link (s=a) runs the field: his device moves the four computer players. Both send where they
    stand. The friend (s=b) draws everybody exactly where the first device drew them. Each player is number 0 to N-1 on
    his own device, so the friend's numbers are turned round: his 0, 1, 2 are the field's 3, 4, 5. */
-import { open, goodCode, RATE } from './net.js?v=1798786545';
+import { open, goodCode, RATE } from './net.js?v=1798787623';
 
 const ZONE = 2.6, WHY = ['', 'President is safe', 'President tagged', 'Ambush wiped out', 'Out of time'];
 
@@ -43,7 +43,7 @@ export function track() {
 
 export function start(A) {
   const Q = new URLSearchParams(location.search), code = location.hash.slice(1), guest = Q.get('s') === 'b', via = Q.get('via') === 'local' ? 'local' : '';
-  const { G, H, F } = A, PB = window.PB, $ = s => document.querySelector(s), home = 'pvp.html' + (via ? '?via=local' : '') + (guest ? '#' + code : '');
+  const { G, H, F } = A, PB = window.PB, $ = s => document.querySelector(s), home = Q.get('lobby') === '1' ? 'index.html' : 'pvp.html' + (via ? '?via=local' : '') + (guest ? '#' + code : '');      // lobby: both came from the game (live.js), so Leave goes back to it
   let ok = false; try { ok = sessionStorage.getItem('paintball-pvp-ok') === '1'; } catch (e) { /* no storage: ask again */ }
   if (!goodCode(code) || !ok) { location.replace(goodCode(code) ? 'pvp.html' + (via ? '?via=local' : '') + '#' + code : 'pvp.html'); return null; }   // nobody walks round the parent gate
 
