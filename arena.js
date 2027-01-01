@@ -3,11 +3,12 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798785187';
-import { makeWarehouse } from './warehouse3d.js?v=1798785187';
-import { makeWest } from './west3d.js?v=1798785187';
-import { makeArmy } from './army3d.js?v=1798785187';
-import { buildComplex } from './stadium.js?v=1798785187';
+import { makeKit } from './kit3d.js?v=1798785886';
+import { makeWarehouse } from './warehouse3d.js?v=1798785886';
+import { makeWest } from './west3d.js?v=1798785886';
+import { makeArmy } from './army3d.js?v=1798785886';
+import { makeRuin } from './ruin3d.js?v=1798785886';
+import { buildComplex } from './stadium.js?v=1798785886';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -158,7 +159,7 @@ const MAPS = [
     field: { name: 'Army', len: 1.2, wid: 1.1, cover: 1.05, gaps: 1.05, snake: 1, theme: 0, seed: 4, wx: 'clear', extra: [[0.38, 0.72, 3], [0.62, 0.58, 1], [0.18, 0.585, 2]],
       lay: { 5: 38, 7: 10, 10: 32 }, plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
       kinds: [[1.9, 0.95], [1.3, 0.5], [1.0, 0.9], [0.85, 0.85], [1.2, 0.95], [1.1, 0.9]], rk: [0, 1, 4, 2, 5, 3], ck: [1, 3, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.95, 7, 3.2, 1.0]] } },
-  { id: 'apocalypse', name: 'Apocalypse', look: 'ruins', skins: ['wall', 'rubble', 'wreck', 'firebarrels', 'column', 'skip', 'burntbus', 'ruin'],
+  { id: 'apocalypse', name: 'Apocalypse', look: 'ruins', skins: ['rnWall', 'rnRubble', 'rnWreck', 'rnFire', 'rnColumn', 'rnSkip', 'rnBus', 'rnHouse'],
     field: { name: 'Apocalypse', len: 1.1, wid: 1.05, cover: 1.15, gaps: 0.95, snake: 1, theme: 0, seed: 6, wx: 'clear', extra: [[0.37, 0.725, 1], [0.63, 0.59, 3], [0.2, 0.58, 4]],
       lay: { 5: 8, 7: 10, 10: 45 }, plan: [[0.4, 0.54, 'B', 0], [0.16, 0.62, 'A', 1], [0.74, 0.6, 'B', 1], [0.5, 0.7, 'A', 0], [0.9, 0.56, 'w', 0]],
       kinds: [[1.35, 0.5], [1.0, 0.9], [1.9, 0.9], [0.85, 0.85], [0.85, 0.85], [1.1, 0.9]], rk: [0, 2, 1, 5, 4, 0], ck: [0, 3, 4], set: [[0.12, 0.95, 6, 3.2, 1.0], [0.88, 0.945, 7, 2.8, 1.3]] } },
@@ -200,7 +201,7 @@ const LOOK = {
   woods: { sky: [0x7fa7b8, 0xb9cdb4], fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.35], sun: [1.9, -0.55, 1, 0.3], ground: ['grass', 0x56703f, 4], line: 0xe2b100 },
   boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['noise', 0xd2b684, 4], line: 0xffffff, clouds: 1 },
   army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['wh:campground', 0xffffff, 8], line: 0xffffff },
-  ruins: { sky: [0x4a4e5c, 0xd9a273], fog: [22, 120], hemi: [0xf0d6c0, 0x4a4038, 1.25], sun: [2.0, -0.7, 0.55, 0.3], ground: ['crack', 0x6a6c6e, 5], line: 0xe8e2c8 },
+  ruins: { sky: [0x4a4e5c, 0xd9a273], fog: [22, 120], hemi: [0xf0d6c0, 0x4a4038, 1.25], sun: [2.0, -0.7, 0.55, 0.3], ground: ['wh:deadroad', 0xffffff, 8], line: 0xe8e2c8 },
   west: { sky: [0x3f86d6, 0xf2ddb4], fog: [55, 200], hemi: [0xfff1d6, 0x9a6f48, 1.4], sun: [2.6, 0.45, 1, 0.5], ground: ['wh:sand', 0xffffff, 8], line: 0xffffff },
   yard: { sky: [0x7fb2dc, 0xe2dccb], fog: [45, 170], hemi: [0xfff6e2, 0x6b5a3e, 1.4], sun: [2.3, -0.4, 1, 0.5], ground: ['noise', 0x9a8460, 4], line: 0xffffff, clouds: 1 },
   airlow: { sky: [0x58a0e0, 0xd6ecf8], fog: [60, 180], hemi: [0xffffff, 0x5a7350, 1.45], sun: [2.3, 0.4, 1, 0.45], ground: ['grass', 0x6c9a4c, 3], line: 0xffffff, clouds: 1 },
@@ -284,26 +285,11 @@ const SKIN = {
     bx(g, 1.9, 0.2, 10.5, w, s * 0.15 * hx, 2 * r + 0.3, 0); bx(g, 0.9, 1.5, 0.12, 0xb5452c, -s * 0.9 * hx, 2 * r + 0.55, 0); bx(g, 0.8, 0.1, 3.2, w, -s * 0.9 * hx, 2 * r - 0.1, 0);
     bx(g, 1.2 * hx, 0.22, 2 * r + 0.02, 0xb5452c, 0, r, 0); bx(g, 0.06, 2.2, 0.2, 0x2a2d30, s * (hx + 0.02), r, 0); bx(g, 0.5 * hx, 0.5, 2 * r + 0.03, 0x2b3a44, s * 0.42 * hx, r * 1.35, 0); return { h: 2 * r }; },
   bus: busOf(0x4a9a94, 0x2b3a44, 0xe8e4d8),
-  // apocalypse
-  wall: (g, hx, hz, q, i) => { const m = tm('brick', 0xb07a62, 2.2), s = i % 2 ? 1 : -1; bx(g, 2 * hx, 2.0, 1.2 * hz, m, 0, 1.0, 0); bx(g, 1.3 * hx, 0.6, 1.2 * hz, m, s * 0.35 * hx, 2.3, 0); bx(g, 0.6 * hx, 0.5, 1.2 * hz, m, s * 0.7 * hx, 2.85, 0);
-    blob(g, 0.6, 0.35, 0.4, tm('noise', 0x97988f, 1.5), -s * 0.5 * hx, 0.2, hz * 0.75, i); [-0.5, -0.2].forEach(x => cy(g, 0.022, 0.7, 0x4a3a30, s * x * hx, 2.3, 0, null, 5)); return { h: 2.0 }; },
-  rubble: (g, hx, hz, q, i) => { const m = tm('noise', 0x9c9d94, 1.5); blob(g, hx * 1.1, 1.35, hz * 1.1, m, 0, 0.95, 0, i); blob(g, hx * 0.55, 0.6, hz * 0.6, m, -hx * 0.6, 0.35, hz * 0.5, i + 1); blob(g, hx * 0.5, 0.5, hz * 0.5, m, hx * 0.65, 0.3, -hz * 0.45, i + 2);
-    bx(g, 1.4, 0.18, 1.0, tm('crack', 0x8a8c88, 2), 0.1, 2.05, 0).rotation.z = 0.35; cy(g, 0.025, 1.2, 0x4a3a30, 0.3, 2.3, 0.2, null, 5); return { h: 2.2 }; },
-  wreck: (g, hx, hz, q, i) => { bx(g, 2 * hx, 1.55, 1.84 * hz, tm('noise', [0x5a4c42, 0x6b4332, 0x4a4c4e][i % 3], 1.5), 0, 1.2, 0); bx(g, 1.2 * hx, 0.5, 1.86 * hz, 0x1a1c1e, -0.1 * hx, 1.55, 0); bx(g, 1.8 * hx, 0.5, 1.2 * hz, 0x1b1e21, 0, 0.3, 0);
-    wheels(g, 0.38, hx * 0.62, hz * 0.84, 'z'); bx(g, 1.3 * hx, 0.22, 1.6 * hz, tm('crack', 0x8a8c88, 2), 0.1 * hx, 2.1, 0).rotation.z = 0.06; return { h: 2.2 }; },
-  firebarrels: (g, hx, hz, q, i) => { const r = drumsOf([0x5a4a3c, 0x6b3b2a, 0x3f4144])(g, hx, hz, q, i); const e = MAT.ember || (MAT.ember = new THREE.MeshBasicMaterial({ color: 0xff8a2a })); cy(g, hx * 0.4, 0.05, e, 0, 2.06, 0.46 * hx, null, 12).castShadow = false; return r; },
-  column: (g, hx, hz, q, i) => { const m = tm('noise', 0xabada6, 2); cy(g, hx * 0.95, 2.1, m, 0, 1.05, 0, null, 10); cy(g, hx * 0.7, 0.5, m, 0.12, 2.3, -0.1, hx * 0.5, 8); bx(g, 2.1 * hx, 0.3, 2.1 * hx, m, 0, 0.15, 0); [0.2, -0.15, 0.05].forEach((x, k) => cy(g, 0.022, 0.8, 0x4a3a30, x, 2.8, (k - 1) * 0.15, null, 5)); return { h: 2.3, round: 1 }; },
-  skip: (g, hx, hz, q, i) => { bx(g, 2 * hx, 1.9, 2 * hz, tm('ribs', [0x487a5c, 0x7a6846, 0x556a7c][i % 3], 1.2), 0, 1.05, 0); bx(g, 2 * hx + 0.08, 0.12, 2 * hz + 0.08, 0x2a2d2a, 0, 2.02, 0); blob(g, hx * 0.7, 0.3, hz * 0.6, 0x2f3338, 0, 2.15, 0, i); return { h: 2.1 }; },
-  burntbus: busOf(0x6a4a3c, 0x15171a, 0x3a3230),
-  ruin: (g, hx, hz, q) => { const s = q.y > 0.5 ? 1 : -1, sx = q.x < 0.5 ? -1 : 1, m = tm('brick', 0xa67660, 2.2), c = tm('noise', 0x9c9d94, 1.5);
-    bx(g, 2 * hx, 3.8, 0.4, m, 0, 1.9, s * (hz - 0.2)); bx(g, 0.4, 3.0, 2 * hz, m, sx * (hx - 0.2), 1.5, 0);                                   // the two walls left standing, on the outside
-    blob(g, hx * 0.95, 1.7, hz * 0.85, c, -sx * 0.1 * hx, 0.75, -s * 0.1 * hz, 1); blob(g, hx * 0.5, 1.0, hz * 0.6, c, -sx * 0.6 * hx, 0.5, -s * 0.4 * hz, 2);   // the floors that came down
-    bx(g, 2.2, 0.2, 1.4, tm('crack', 0x8a8c88, 2), 0, 2.3, 0).rotation.z = 0.3; [-0.5, 0.1, 0.6].forEach(x => bx(g, 0.9, 1.0, 0.42, 0x15171a, x * hx, 2.9, s * (hz - 0.2))); return { h: 2.3 }; },
   // the Timber Fort's fence
   palisade: (g, hx, hz) => { bx(g, 2 * hx, 2.1, 1.2 * hz, tm('planks', 0x9a7447, 1), 0, 1.05, 0); [-1, 0, 1].forEach(k => cy(g, 0.13, 2.4, 0x5e4528, k * (hx - 0.15), 1.2, 0.6 * hz + 0.1, 0.1, 8)); bx(g, 2 * hx + 0.1, 0.12, 1.3 * hz, 0x5e4528, 0, 2.16, 0); return { h: 2.1 }; },
 };
-const WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), AR = makeArmy(THREE, KIT), HD = { warehouse: WH, west: WS, army: AR };   // the redone maps, each in its own file
-Object.assign(SKIN, WH.skins, WS.skins, AR.skins);
+const WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), AR = makeArmy(THREE, KIT), RN = makeRuin(THREE, KIT), HD = { warehouse: WH, west: WS, army: AR, ruins: RN };   // the redone maps, each in its own file
+Object.assign(SKIN, WH.skins, WS.skins, AR.skins, RN.skins);
 /* ---- Sky, sun and shadows. The field never moves, so its shadows are worked out once when it is built. ---- */
 const SHADOW = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -478,14 +464,6 @@ function buildField(MAP, FIELD, n) {
     const t = at(-NX - 8, 5); bx(t, 3.2, 9, 3.2, tm('noise', 0xc4bda8, 3), 0, 4.5, 0); bx(t, 4.6, 1.9, 4.6, 0x2b3a44, 0, 9.95, 0); bx(t, 5, 0.3, 5, 0xb9b2a0, 0, 11.05, 0);
     tube(at(0, -NZ - 20), 9, 26, tm('ribs', 0xb5b9bc, 2), 0, 0, 0, 'x', null, 20);
     [[-NX - 5, -9], [-NX - 5.5, -3], [NX + 4.5, 14], [-NX - 5, 13]].forEach((o, i) => SKIN.cars(at(o[0], o[1], Math.PI / 2 + i * 0.2), 2.1, 0.95, null, i + 1));
-  }
-  if (look === 'ruins') {       // a low barrier; outside it what is left of the street
-    const cm = tm('noise', 0x8e908c, 2); [-NZ, NZ].forEach(z => bx(FG, NX * 2 + 0.5, 0.9, 0.5, cm, 0, 0.45, z)); [-NX, NX].forEach(x => bx(FG, 0.5, 0.9, NZ * 2, cm, x, 0.45, 0));
-    const smoke = MAT.smoke || (MAT.smoke = new THREE.MeshBasicMaterial({ color: 0x2a2624, transparent: true, opacity: 0.2, depthWrite: false }));
-    for (let i = 0; i < 14; i++) { const e = edge(i, 8 + r01() * 7), w = 8 + r01() * 6, d = 8 + r01() * 5, h = 7 + r01() * 11, g = at(e[0], e[1]), m = tm('windows', [0xa39a8e, 0x93877f, 0xaca292][i % 3], 12);
-      bx(g, w, h, d, m, 0, h / 2, 0); bx(g, w * 0.45, 2.6, d, m, -w * 0.275, h + 1.3, 0); if (i % 4 === 0) part(g, new THREE.ConeGeometry(4, 30, 10, 1, true), smoke, 1, h + 15, 0).castShadow = false; }
-    for (let i = 0; i < 6; i++) { const e = edge(i, 3.5), g = at(e[0], e[1], r01() * 3); cy(g, 0.09, 6, 0x3a3f44, 0, 3, 0, 0.07, 8).rotation.z = (r01() - 0.5) * 0.3; }
-    [[-NX - 4, -6], [NX + 4, 8], [NX + 4.5, -12]].forEach((o, i) => SKIN.wreck(at(o[0], o[1], Math.PI / 2 + i * 0.3), 2.1, 1.0, null, i));
   }
   weld(FG); renderer.shadowMap.needsUpdate = true;
 }
@@ -1198,6 +1176,7 @@ function frame(ts) {
   $('#cross').style.display = H.alive ? '' : 'none';
   const lh = $('#lockhint'), free = inMatch() && document.body.classList.contains('mouse') && !locked(); lh.hidden = !free;
   if (free) { const t = lockRefused() ? (framed ? 'OPEN THE GAME IN ITS OWN TAB TO AIM · OR SWIPE WITH TWO FINGERS' : 'THIS BROWSER WILL NOT CAPTURE THE POINTER · SWIPE WITH TWO FINGERS TO LOOK') : 'CLICK TO AIM'; if (lh.textContent !== t) lh.textContent = t; }
+  const hd = HD[MAPS[G.map].look]; if (hd && hd.tick) hd.tick(ts / 1000);   // fire and smoke on the maps that have them
   renderer.render(scene, camera);
 }
 function advance(dt) {
@@ -1309,4 +1288,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798785187').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798785886').then(m => { PVP = m.start(window.__arena); }); }
