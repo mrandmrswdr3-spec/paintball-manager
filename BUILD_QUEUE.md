@@ -1408,6 +1408,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
 - Bots: drillbot.py, snaphit.py, drillnew.py.
 
+## Stuck on the first screen, and signing out everywhere (1/1, his report, released in 169)
+- A new player could not get past "Before you play". Reproduced: if the browser blocks storage (private window, blocked cookies, some in-app browsers), both buttons redrew the same screen. Now the answer is held for the visit and the screen says the team will not be kept. NOT confirmed that this was that phone's cause.
+- Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
+- Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
+- Tests: blockedtest.js (new), authtest2.js.
 ## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
 - CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. THE FIELD GROWS (his call: "Small to get you hooked. Bigger when you're getting good"): 9 bunkers, 12 from L5, 15 from L8, with up to 7 players; rows going back on a phone, columns on a computer. His idea ("remember which bunker they are behind").
 - SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
