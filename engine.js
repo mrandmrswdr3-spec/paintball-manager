@@ -126,6 +126,7 @@
        set    big pieces placed by hand: [x, y, kind, half-width, half-depth], mirrored to the other end
      Without kinds a field is laid out exactly as before. */
   PB.bunkers = function (F, n) {
+    if (F && F.big) return bigBunkers(F);
     const plain = !F || F === PB.FIELD0 || !!F.home; F = F || PB.FIELD0;   // home: the home field with something added (the 3D game's weather), laid out as the home field
     const fm = fmtOf(n), kx = fm.k || 1, own = !!F.kinds;
     const LN = fm.x.slice().sort((a, b) => a - b), mid = (LN.length - 1) / 2, out = [];
@@ -143,8 +144,103 @@
     if (kx !== 1) out.kx = kx;
     return out;
   };
+
+  /* ---------- Big maps (the 3D game, 5 a side and up) ----------
+     PB.bigField(F, n) turns a map into a full-size one: about twice the ground or more, several rows deep, cover off the
+     straight rows, walls that stand end-on, a few long angled shooting lanes, and none from one end to the other. F.plan is the map's own
+     shape: its landmarks, [x, y, piece, end-on], given for one half and turned round for the other so both ends are the
+     same. F.lay is which of the seeded layouts to use at each size: the best of 45 tried (open lanes, sight, stalls). piece is 'A' or 'B' (the map's two big pieces) or 'w' (a long wall). The rest is filled in round them from the
+     map's seed, then every long open lane is found and blocked. 3 a side and the manager's own match never use any of this.
+     A big field's len is its true length in home fields, and the engine keeps true distances on it (X.kx, X.asp). */
+  PB.BIG = { size: { 5: [1.25, 1.24], 7: [1.55, 1.36], 10: [1.95, 1.48] }, lanes: { 5: 1, 7: 2, 10: 2 }, cell: 10.5, gap: 1.9, up: 31, across: 33, wall: [2.0, 0.5], home: { 5: 28, 7: 13, 10: 5 } };   // metres: how far apart cover stands, the narrowest way through, the longest straight lane up the field and across it. lanes: how many pairs of shooting lanes
+  PB.bigField = function (F, n) {
+    const Z = PB.BIG.size[n]; if (!Z) return F; F = F || PB.FIELD0; const plain = F === PB.FIELD0 || !!F.home;
+    const w = Z[0] * (plain ? 1 : clamp(1 + (F.wid - 1.05) * 0.7, 0.92, 1.08)), l = Z[1] * (plain ? 1 : clamp(1 + (F.len - 1.1) * 0.5, 0.94, 1.08));
+    return Object.assign({}, F, { len: l, home: F.home, big: { w, l, lanes: PB.BIG.lanes[n], lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], bk: null } });
+  };
+  const inBox = (x, y, q, mx, my) => Math.abs(x - q.x) < q.hw + mx && Math.abs(y - q.y) < q.hh + my;
+  function bigBunkers(F) {
+    const G = F.big; if (G.bk) return G.bk;
+    const C = PB.BIG, W = 28 * G.w, L = 28 * PB.GEO.asp * G.l, U = 28 * PB.GEO.ux, r = PB.rng(G.lay != null ? G.lay : (F.seed || 0) * 97 + Math.round(W * 10) + 5), out = [];   // U: one bunker unit in metres
+    const kinds = F.kinds || BK, small = F.rk || [0, 1, 2, 3, 2, 1], sets = F.set || [], plan = F.plan || [[0.5, 0.5, 'w', 1], [0.28, 0.56, 'w', 0], [0.72, 0.6, 'w', 1], [0.12, 0.64, 'w', 1], [0.88, 0.7, 'w', 0], [0.5, 0.7, 'w', 0]];
+    const size = (k, turn) => { let d; if (k === 'A' || k === 'B') { const e = sets[k === 'A' ? 0 : 1]; d = e ? [e[3], e[4], e[2]] : [2.6, 0.6, 0]; } else if (k === 'w') d = [Math.max(C.wall[0], kinds[0][0]), kinds[0][1], 0]; else d = [kinds[k][0], kinds[k][1], k];
+      return { hx: (turn ? d[1] : d[0]) * U, hz: (turn ? d[0] : d[1]) * U, kind: d[2] }; };
+    let join = false, ends = false; const lanes = [];
+    // Shooting lanes: long, on an angle, kept clear, and held from cover at each end. None runs from end line to end line.
+    const inLaneOne = (a, o) => { const x = o.mx, z = o.mz, d = o; for (let k = 0; k <= 40; k++) { const t = k / 40; if (Math.hypot(Math.max(0, Math.abs(a[0] + (a[2] - a[0]) * t - x) - d.hx), Math.max(0, Math.abs(a[1] + (a[3] - a[1]) * t - z) - d.hz)) < 1.1) return true; } return false; }, inLane = (x, z, d) => lanes.some(a => inLaneOne(a, { mx: x, mz: z, hx: d.hx, hz: d.hz }));
+    // Metres from here on, 0 to W and 0 to L. A piece fits if everything already down, and its own other half, leaves a way through.
+    const clear = (x, z, d, g) => { if (!ends && inLane(x, z, d)) return false; if (x - d.hx < -0.2 || x + d.hx > W + 0.2 || z + d.hz > L * 0.905 || z - d.hz < L * 0.095) return false;
+      const far = (ox, oz, oh, ov) => Math.max(Math.abs(x - ox) - oh - d.hx, Math.abs(z - oz) - ov - d.hz) >= g;
+      const self = Math.hypot(x - W / 2, z - L / 2) < 0.05 || far(W - x, L - z, d.hx, d.hz); if (!self) return false; let n = 0;
+      return out.every(q => far(q.mx, q.mz, q.hx, q.hz) || (join && ++n < 2 && !q.join && Math.max(Math.abs(x - q.mx) - q.hx - d.hx, Math.abs(z - q.mz) - q.hz - d.hz) > -0.3 && Math.max(Math.abs(x - q.mx) - q.hx - d.hx, Math.abs(z - q.mz) - q.hz - d.hz) < 0.08)); };   // join: it may butt up against one other piece, which makes a corner
+    const put = (x, z, k, turn, g) => { const d = size(k, turn); if (typeof k === 'number') { const m = 0.88 + r() * 0.3; d.hx *= m; d.hz *= m; }   // no two quite the same size
+      if (!clear(x, z, d, g == null ? C.gap : g)) return false;
+      const one = (ox, oz, id) => out.push({ x: ox / W, y: oz / L, hw: d.hx / W, hh: d.hz / L, kind: d.kind, id, turn: turn ? 1 : 0, mx: ox, mz: oz, hx: d.hx, hz: d.hz, join });
+      const i = out.length; one(x, z, 'g' + i); if (Math.hypot(x - W / 2, z - L / 2) >= 0.05) one(W - x, L - z, 'G' + i); return true; };
+    const any = () => small[Math.floor(r() * small.length)];
+    for (let i = 0; i < G.lanes; i++) for (let t = 0; t < 30; t++) {
+      const sx = r() < 0.5 ? 1 : -1, x0 = W * (0.08 + 0.84 * (i + r()) / G.lanes), x1 = x0 + sx * (8 + r() * 11), z0 = L * (0.74 + r() * 0.1), z1 = L * (0.2 + r() * 0.12); if (x1 < 2.5 || x1 > W - 2.5 || x0 < 2.5 || x0 > W - 2.5) continue;
+      const a = [x0, z0, x1, z1], b = [W - x0, L - z0, W - x1, L - z1], k = any(), q = any(), d = size(k, 0), e = size(q, 0); ends = true;
+      const n = out.length, one = put(x0 - sx * (d.hx + 0.6), z0 - d.hz - 0.8, k, 0), two = one && put(x1 + sx * (e.hx + 0.6), z1 + e.hz + 0.8, q, 0); ends = false;
+      if (!two || out.slice(0, n).some(o => inLaneOne(a, o))) { out.length = n; continue; }
+      lanes.push(a, b); break; }
+    plan.forEach(e => { for (let t = 0; t < 20; t++) { const a = t * 2.4, d = t * 0.35; if (put(e[0] === 0.5 && e[1] === 0.5 ? W / 2 : clamp(e[0] * W + Math.cos(a) * d, 0, W), e[0] === 0.5 && e[1] === 0.5 ? L / 2 : e[1] * L + Math.sin(a) * d, e[2], e[3])) break; } });
+    // Cover, every other row shifted half a step, each piece nudged off its mark.
+    const step = C.cell * (1 - ((F.cover || 1) - 1) * 0.35), nr = Math.max(3, Math.round(L * 0.4 / (step * 0.92))), nc = Math.round(W / step);
+    for (let a = 0; a <= nr; a++) for (let b = 0; b <= nc; b++) {
+      const x0 = (b + (a % 2 ? 0.5 : 0)) * W / nc, z0 = L / 2 + (a + 0.15) * L * 0.4 / nr, q = r(), k = q < 0.16 ? 'w' : q < 0.22 ? (r() < 0.5 ? 'A' : 'B') : any(), turn = r() < 0.45 ? 1 : 0;
+      for (let t = 0; t < 7; t++) { const kk = t > 3 && typeof k === 'string' ? any() : k, d = size(kk, turn); if (put(clamp(x0 + (r() - 0.5) * 2.6, d.hx, W - d.hx), z0 + (r() - 0.5) * 2.4, kk, turn)) break; } }
+    // Long open lanes: look along every line up the field and across it, and stand something in the middle of any that runs too far.
+    const open = vert => { let best = 0, at = null; const S = vert ? W : L, T = vert ? L : W;
+      for (let u = vert ? 0.3 : L * 0.14; u < (vert ? S : L * 0.86); u += 0.3) { const iv = []; out.forEach(q => { if (Math.abs(u - (vert ? q.mx : q.mz)) < (vert ? q.hx : q.hz)) iv.push(vert ? [q.mz - q.hz, q.mz + q.hz] : [q.mx - q.hx, q.mx + q.hx]); });
+        iv.sort((a, b) => a[0] - b[0]); let c = 0; iv.concat([[T, T]]).forEach(i => { const len = (i[0] - c) / (vert ? C.up : C.across); if (len > best && !skip.has((vert ? 'v' : 'h') + Math.round(u * 10) + ':' + Math.round(c))) { best = len; at = { u, a: c, b: i[0], vert }; } c = Math.max(c, i[1]); }); }
+      return best > 1 ? Object.assign(at, { best }) : null; };
+    const skip = new Set();
+    for (let t = 0; t < 400; t++) { const v = open(true), h = open(false), o = !v ? h : !h ? v : v.best >= h.best ? v : h; if (!o) break; let done = false;
+      for (let g = C.gap; g >= 1.1 && !done; g -= 0.1) for (let e = (join = g < C.gap - 0.05, 0); e < 60 && !done; e++) { const along = (o.a + o.b) / 2 + (r() - 0.5) * (o.b - o.a) * Math.min(0.8, 0.1 + e / 50), off = (r() - 0.5) * 2.2, k = e < 8 ? 'w' : any(), turn = e < 8 ? (o.vert ? 0 : 1) : r() < 0.5 ? 1 : 0, d = size(k, turn);
+        const x = o.vert ? clamp(o.u + off, d.hx - 0.15, W - d.hx + 0.15) : along, z = o.vert ? along : o.u + off; if (Math.abs(o.u - (o.vert ? x : z)) >= (o.vert ? d.hx : d.hz)) continue; done = put(x, z, k, turn, g); }
+      join = false; if (!done) skip.add((o.vert ? 'v' : 'h') + Math.round(o.u * 10) + ':' + Math.round(o.a)); }
+    // Nobody is shot standing in his start gate: any line from gate to gate gets something in the way.
+    const shut = (x0, x1) => out.some(q => hitsBox(x0 * W, L * 0.95, x1 * W, L * 0.05, { x: q.mx, y: q.mz, hw: q.hx - 0.1, hh: q.hz - 0.1 }));
+    for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) { const x0 = 0.3 + i * 0.02, x1 = 0.3 + j * 0.02; if (shut(x0, x1)) continue;
+      for (let t = 0, ok = false; t < 90 && !ok; t++) { const last = t > 60, u = last ? 0.065 + r() * 0.05 : 0.08 + r() * 0.84, k = t % 3 ? any() : 'w'; join = t > 30; ends = last; ok = put((x0 + (x1 - x0) * u) * W + (r() - 0.5), L * (0.95 - 0.9 * u), k, 0, t > 30 ? 1.1 : C.gap); } join = ends = false; }   // the last tries stand right in front of the gate, past the end of any shooting lane
+    // Where a player can stand behind each piece, for each end: in the middle of a small one, at either end of a big one.
+    const mx = 0.42 / W, my = 0.42 / L;
+    out.posts = [1, -1].map(dir => { const P = []; out.forEach(q => { const y = q.y + dir * (q.hh + 0.75 / L); if (y < 0.03 || y > 0.97) return;
+      (q.hx <= 1.9 ? [0] : [-(q.hx - 0.7), q.hx - 0.7]).forEach(o => { const x = q.x + o / W; if (x < 0.015 || x > 0.985 || out.some(c => inBox(x, y, c, mx, my))) return; P.push({ x, y, by: q }); }); }); return P; });
+    // Set down by hand, not by ruler: small pieces stand a little crooked. Only for the eye, and never enough to matter to a shot.
+    out.forEach((q, i) => { const t = ((Math.sin(i * 12.9898 + W) * 43758.5453) % 1); q.tilt = t * Math.min(0.17, 0.15 / Math.max(q.hx, q.hz)); });
+    out.lanes = lanes; out.kx = G.w; out.ky = G.l; out.big = 1; out.W = W; out.L = L;
+    return (G.bk = out);
+  }
+  /* The way round: a run on a big map goes round the cover, not through it. Half-metre squares, the shortest way, then
+     every corner that can be cut is cut. Returns the points to run to, the last one being where he was sent. */
+  function bigRoute(B, ax, ay, bx, by) {
+    const W = B.W, L = B.L, m = 0.45, pad = B.pad || (B.pad = B.map(q => ({ x: q.x, y: q.y, hw: q.hw + m / W, hh: q.hh + m / L })));
+    const see = (x0, y0, x1, y1) => { for (let i = 0; i < pad.length; i++) if (hitsBox(x0, y0, x1, y1, pad[i])) return false; return true; };
+    if (see(ax, ay, bx, by)) return [[bx, by]];
+    const S = 0.5, nx = Math.ceil(W / S) + 1, ny = Math.ceil(L / S) + 1;
+    if (!B.grid) { B.grid = new Uint8Array(nx * ny); pad.forEach(q => { for (let j = Math.max(0, Math.ceil((q.y - q.hh) * L / S)); j <= Math.min(ny - 1, Math.floor((q.y + q.hh) * L / S)); j++) for (let i = Math.max(0, Math.ceil((q.x - q.hw) * W / S)); i <= Math.min(nx - 1, Math.floor((q.x + q.hw) * W / S)); i++) B.grid[j * nx + i] = 1; }); }
+    const near = (x, y) => { const i0 = Math.round(x * W / S), j0 = Math.round(y * L / S); let b = -1, bd = 1e9; for (let d = 0; d < 9 && b < 0; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue; const u = i0 + i, v = j0 + j; if (u < 0 || v < 0 || u >= nx || v >= ny || B.grid[v * nx + u]) continue; const e = Math.hypot(u * S - x * W, v * S - y * L); if (e < bd) { bd = e; b = v * nx + u; } } return b; };
+    const s = near(ax, ay), g = near(bx, by); if (s < 0 || g < 0) return [[bx, by]];
+    if (B.some(q => inBox(bx, by, q, 0, 0))) { bx = (g % nx) * S / W; by = ((g / nx) | 0) * S / L; }   // sent inside something solid: he stops beside it
+    const gi = g % nx, gj = (g / nx) | 0, cost = new Float32Array(nx * ny).fill(1e9), from = new Int32Array(nx * ny).fill(-1), heap = [], est = k => Math.hypot(k % nx - gi, ((k / nx) | 0) - gj);
+    const push = (k, f) => { let i = heap.length; heap.push([f, k]); while (i) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; const t = heap[q]; heap[q] = heap[i]; heap[i] = t; i = q; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; const t = heap[c]; heap[c] = heap[i]; heap[i] = t; i = c; } } return top[1]; };
+    cost[s] = 0; push(s, est(s)); const shut = new Uint8Array(nx * ny);
+    while (heap.length) { const k = pop(); if (k === g) break; if (shut[k]) continue; shut[k] = 1; const i = k % nx, j = (k / nx) | 0;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if (!u && !v) continue; const a = i + u, b = j + v; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const q = b * nx + a; if (B.grid[q] || (u && v && (B.grid[j * nx + a] || B.grid[b * nx + i]))) continue;
+        const c = cost[k] + (u && v ? 1.4142 : 1); if (c < cost[q]) { cost[q] = c; from[q] = k; push(q, c + est(q)); } } }
+    if (from[g] < 0 && g !== s) return [[bx, by]];
+    const pts = [[bx, by]]; for (let k = g; k >= 0; k = from[k]) pts.push([(k % nx) * S / W, ((k / nx) | 0) * S / L]); pts.reverse();
+    const way = []; let x = ax, y = ay, i = 0; while (i < pts.length) { let j = pts.length - 1; while (j > i && !see(x, y, pts[j][0], pts[j][1])) j--; way.push(pts[j]); x = pts[j][0]; y = pts[j][1]; i = j + 1; }
+    return way;
+  }
+  PB.route = bigRoute;
+  // Places to stand behind cover, and how far behind a listed place he stands: every rule that sends a player to cover goes through these two.
+  const stands = (B, dir) => B.big ? B.posts[dir > 0 ? 0 : 1] : B, behind = B => B.big ? 0 : PB.OPEN_BEHIND;
   // How big a field is next to the home field (1 by 1): the 3D game builds its field to this.
-  PB.fieldSize = (F, n) => { const plain = !F || F === PB.FIELD0 || !!F.home; return { w: (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))) * (fmtOf(n).k || 1), l: plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)) }; };
+  PB.fieldSize = (F, n) => { if (F && F.big) return { w: F.big.w, l: F.big.l }; const plain = !F || F === PB.FIELD0 || !!F.home; return { w: (plain ? 1 : Math.max(0.74, Math.min(1, F.wid / 1.14))) * (fmtOf(n).k || 1), l: plain ? 1 : Math.max(0.68, Math.min(1, F.len / 1.28)) }; };
   // Does the straight line a-b pass through bunker q? (Segment against a box.)
   function hitsBox(ax, ay, bx, by, q) {
     let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
@@ -163,11 +259,15 @@
     const own = ownBk(p, B);
     if (!own) return [0];
     const e = own.hw + PB.LOS.edge / (B.kx || 1);
+    if (B.big && !p.you) {   // he leans only round an edge he is close to, and never into the next bunker or through the net
+      const S = [own.x - e, own.x + e].filter(x => Math.abs(x - p.x) * B.W < 2.5 && x > -0.5 / B.W && x < 1 + 0.5 / B.W && !B.some(q => inBox(x, p.y, q, 0.1 / B.W, 0.1 / B.L))).map(x => x - p.x);
+      return S.length ? S : [0]; }
     if (p.you) return [p.out ? own.x + p.out * e - p.x : own.x - p.x];   // a player you control leans one way, or is tucked in tight
     return [own.x - e - p.x, own.x + e - p.x];
   };
   function ownBk(p, B) {
     let own = null, best = PB.LOS.own;
+    if (B.big) { best = 1.9; for (let i = 0; i < B.length; i++) { const q = B[i], f = p.team === 0 ? p.y - q.y : q.y - p.y; if (f <= 0 || Math.abs(p.x - q.x) > q.hw + 0.3 / B.W) continue; const d = (f - q.hh) * B.L; if (d < best) { best = d; own = q; } } return own; }
     for (let i = 0; i < B.length; i++) { const q = B[i], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < best && (p.team === 0 ? q.y <= p.y : q.y >= p.y)) { best = d; own = q; } }
     return own;
   }
@@ -288,8 +388,8 @@
     const f = X.fl.f[p.carry]; f.by = -1; f.x = p.x; f.y = p.y; f.down = X.t; p.carry = null; X.fl.log.push({ t: X.t, k: 'drop', f: X.fl.f.indexOf(f), who });
   }
   function flagTick(X, t) {
-    const FL = X.fl, ps = X.ps, kx = X.kx || 1, K = PB.FLAG, rT = X.rt ? X.rt.T : 1;
-    const D = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    const FL = X.fl, ps = X.ps, kx = X.kx || 1, asp = X.asp || PB.GEO.asp, K = PB.FLAG, rT = X.rt ? X.rt.T : 1;
+    const D = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp);
     const count = tm => ps.filter(p => p.alive && p.team === tm).length;
     const log = (k, f, who) => FL.log.push({ t, k, f, who });
     const home = f => { f.x = f.hx; f.y = f.hy; f.home = true; f.by = -1; };
@@ -317,12 +417,12 @@
         p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; p.wide = false; };
       const spotOk = (p, x, y) => !X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006) && !ps.some(o => o.alive && o !== p && D(o.x, o.y, x, y) < 0.05);
       // Behind the nearest bunker that is not further up the field than he is.
-      const hide = p => { let q = null, bd = 9; X.bk.forEach(b => { const x = b.x, y = clamp(b.y + sg * PB.OPEN_BEHIND, 0.03, 0.97); if ((y - p.y) * sg < -0.02 || !spotOk(p, x, y)) return; const d = D(p.x, p.y, x, y); if (d < bd) { bd = d; q = { x, y }; } });
+      const hide = p => { let q = null, bd = 9; stands(X.bk, sg).forEach(b => { const x = b.x, y = clamp(b.y + sg * behind(X.bk), 0.03, 0.97); if ((y - p.y) * sg < -0.02 || !spotOk(p, x, y)) return; const d = D(p.x, p.y, x, y); if (d < bd) { bd = d; q = { x, y }; } });
         if (q) go(p, q.x, q.y); };
       // One run toward a place: straight there if it is close, else to the bunker within a run that gets him nearest.
       const hop = (p, gx, gy) => { const dg = D(p.x, p.y, gx, gy); if (dg <= K.hop) { go(p, gx, gy); return; }
         let q = null, bs = 99;
-        X.bk.forEach(b => { const x = b.x, y = clamp(b.y + sg * PB.OPEN_BEHIND, 0.03, 0.97), r = D(p.x, p.y, x, y); if (r < 0.04 || r > K.hop || !spotOk(p, x, y)) return; const d = D(x, y, gx, gy); if (d > dg - 0.03) return; const sc = d + K.eyes * eyes(p, x, y); if (sc < bs) { bs = sc; q = { x, y }; } });
+        stands(X.bk, sg).forEach(b => { const x = b.x, y = clamp(b.y + sg * behind(X.bk), 0.03, 0.97), r = D(p.x, p.y, x, y); if (r < 0.04 || r > K.hop || !spotOk(p, x, y)) return; const d = D(x, y, gx, gy); if (d > dg - 0.03) return; const sc = d + K.eyes * eyes(p, x, y); if (sc < bs) { bs = sc; q = { x, y }; } });
         if (q) go(p, q.x, q.y); else go(p, clamp(p.x + (gx - p.x) * K.hop / dg, 0.03, 0.97), clamp(p.y + (gy - p.y) * K.hop / dg, 0.03, 0.97)); };
       const eyes = (p, x, y) => { if (!PB.LOS.on) return 0; const d = { x, y, team, moving: false, alive: true }; let n = 0; ps.forEach(o => { if (o.alive && o.team !== team && PB.canSee(o, d, X.bk)) n++; }); return n; };
       const rested = p => !p.moving && p.settled >= K.rest * rT;
@@ -363,10 +463,30 @@
       frames: [{ pos: ps.map(p => [p.x, p.y]), alive: ps.map(() => true) }], shots: [], outs: [],
       C: { t: 0, gi: 0, hot: {}, field: F, cov: [0, 0], tw: [teamSkill(A, 'tw', fmt.roles), teamSkill(B, 'tw', fmt.roles)], com: [teamSkill(A, 'com', fmt.roles), teamSkill(B, 'com', fmt.roles)] } };
     if (fmt.k) X0.kx = fmt.k;   // a wider field (7 and 10 a side): distances across it count for more
+    if (F.big) { X0.kx = F.big.w; X0.ky = F.big.l; X0.asp = PB.GEO.asp * F.big.l;
+      // Off the break each player runs to the free cover nearest the spot his plan wants, at his own end.
+      [0, 1].forEach(tm => { const used = [], D = (a, x, y) => Math.hypot((a.x - x) * X0.kx, (a.y - y) * X0.asp); ps.forEach(p => { if (p.team !== tm) return; let q = null, bd = 9;
+        X0.bk.posts[tm].forEach(b => { if ((tm === 0 ? b.y < 0.505 : b.y > 0.495) || used.some(u => D(u, b.x, b.y) < 0.11)) return; const d = D(b, p.tx, p.ty); if (d < bd) { bd = d; q = b; } });
+        if (q) { used.push(q); p.tx = q.x; p.ty = q.y; } }); }); }
     if (PB.MODES[mode]) flagInit(X0, mode);
     return X0;
   };
   // Runs ticks until the point is decided, time runs out, or stop(X) says to pause after a tick. Returns true when paused.
+  // One tick of a run on a big map: along his way round the cover. step is in lengths of the home field.
+  function runBig(X, p, step) {
+    if (!p.way || p.wx !== p.tx || p.wy !== p.ty) { p.way = bigRoute(X.bk, p.x, p.y, p.tx, p.ty); p.wx = p.tx; p.wy = p.ty; }
+    let left = step * PB.GEO.asp;
+    while (left > 0 && p.way.length) { const q = p.way[0], dx = q[0] - p.x, dy = q[1] - p.y, d = Math.hypot(dx * X.kx, dy * X.asp); if (d <= left) { p.x = q[0]; p.y = q[1]; left -= d; p.way.shift(); } else { p.x += dx / d * left; p.y += dy / d * left; left = 0; } }
+    if (!p.way.length) { p.moving = false; p.way = null; }
+  }
+  // Nobody in sight on a big map: up to the next cover. Backs hang back and Mids stay home until the point is well on, so one man out does not open the whole side.
+  function bigUp(X, s, t, rand) {
+    const sg = s.team === 0 ? 1 : -1, late = t > X.ticks * 0.3 ? 1 : 0, lim = (s.role === 'B' ? 0.66 : s.role === 'M' ? 0.57 : 0.5) - late * 0.13, up = y => sg > 0 ? y : 1 - y; let best = null, bs = 1e9;
+    stands(X.bk, sg).forEach(b => { const dy = up(s.y) - up(b.y); if (dy < 0.03 || up(b.y) < lim) return; const r = Math.hypot((b.x - s.x) * X.kx, (b.y - s.y) * X.asp); if (r > 0.42) return;
+      if (X.ps.some(o => o.alive && o !== s && Math.hypot(((o.moving ? o.tx : o.x) - b.x) * X.kx, ((o.moving ? o.ty : o.y) - b.y) * X.asp) < 0.1)) return;
+      const sc = Math.abs(r - 0.24) + rand() * 0.12; if (sc < bs) { bs = sc; best = b; } });
+    if (best) { s.tx = best.x; s.ty = best.y; s.moving = true; s.settled = 0; }
+  }
   PB.pointRun = function (X, rand, stop) {
     const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
     const count = t => ps.filter(p => p.alive && p.team === t).length, LOS = PB.LOS.on && !!X.bk;
@@ -377,13 +497,14 @@
        One player on EACH side may be free (two people playing each other). X.rt.quiet = 1: everyone runs, nobody shoots.
        Without X.rt none of this runs and a point is exactly as before. */
     const RT = X.rt || null, rm = RT ? RT.m : 1, rT = RT ? RT.T : 1;
-    const kx = X.kx || 1, rv = (RT && RT.v) || 1;   // kx: how much wider than a 5-player field. rv: the 3D game's running speed for this field
+    const kx = X.kx || 1, asp = X.asp || PB.GEO.asp, rv = (RT && RT.v) || 1;   // kx: how much wider than a 5-player field. rv: the 3D game's running speed for this field
     while (X.t < X.ticks && X.winner < 0) {
       const t = ++X.t;
       for (const p of ps) {
         if (!p.alive) continue;
         if (p.free) { if (p.moving) p.settled = 0; else p.settled++; }
         else if (p.moving) {
+          if (X.bk.big) { runBig(X, p, (0.032 + 0.036 * p.st.spd / 99) * (F.wx === 'rain' ? PB.mudPace(p.st.spd, p.st.grip) : 1) / rm); if (!p.moving) p.settled = 0; continue; }
           const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx * kx, dy);
           const mud = F.wx === 'rain' ? PB.mudPace(p.st.spd, p.st.grip) : 1;   // in the mud a slow player bogs down much more than a fast one
           const step = (0.032 + 0.036 * p.st.spd / 99) * mud / F.len / rm * rv;   // a longer field is a longer run
@@ -404,8 +525,8 @@
       // down, one player leaves his bunker and runs a man down, to shoot him point blank from beside his own bunker.
       // A runner whose man is out does not stand in the open: he ducks behind the nearest bunker.
       if (LOS && PB.PUSH.on) ps.forEach(p => { if (!p.alive || p.mark == null || ps[p.mark].alive || p.moving) return; p.mark = null;
-        let q = null, bd = 9; X.bk.forEach(b => { const d = Math.hypot((b.x - p.x) * kx, (b.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; q = b; } });
-        if (q) { p.tx = q.x; p.ty = clamp(q.y + (p.team === 0 ? 1 : -1) * PB.OPEN_BEHIND, 0.03, 0.97); p.moving = true; p.settled = 0; } });
+        const sg = p.team === 0 ? 1 : -1; let q = null, bd = 9; stands(X.bk, sg).forEach(b => { const d = Math.hypot((b.x - p.x) * kx, (b.y - p.y) * asp); if (d < bd) { bd = d; q = b; } });
+        if (q) { p.tx = q.x; p.ty = clamp(q.y + sg * behind(X.bk), 0.03, 0.97); p.moving = true; p.settled = 0; } });
       if (LOS && PB.PUSH.on) for (let team = 0; team < 2; team++) {
         const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
         const late = t > X.ticks * PB.PUSH.late, up = own > opp;
@@ -414,7 +535,7 @@
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
         ps.forEach(p => { if (!p.alive || p.team !== team || p.moving || p.dug || p.you || p.job || p.settled < 2 || p.fr || p.carry != null) return;
-          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
+          ps.forEach((q, qi) => { if (!q.alive || q.team === team) return; const d = Math.hypot((q.x - p.x) * kx, (q.y - p.y) * asp); if (d < bd) { bd = d; best = p; mark = qi; } }); });
         if (!best) continue;
         const q = ps[mark], side = best.x <= q.x ? -1 : 1;
         best.mark = mark; best.tx = clamp(q.x + side * PB.PUSH.beside / kx, 0.04, 0.96); best.ty = q.y; best.moving = true; best.settled = 0; best.blind = 0;
@@ -422,7 +543,7 @@
       }
       // Real time only: a runner whose man has moved keeps after him.
       if (RT && LOS) ps.forEach(p => { if (!p.alive || p.mark == null || p.moving) return; const q = ps[p.mark]; if (!q.alive) return;
-        if (Math.hypot((q.x - p.x) * kx, (q.y - p.y) * PB.GEO.asp) > PB.PUSH.near * 0.8) { p.tx = clamp(q.x + (p.x <= q.x ? -1 : 1) * PB.PUSH.beside / kx, 0.04, 0.96); p.ty = q.y; p.moving = true; p.settled = 0; } });
+        if (Math.hypot((q.x - p.x) * kx, (q.y - p.y) * asp) > PB.PUSH.near * 0.8) { p.tx = clamp(q.x + (p.x <= q.x ? -1 : 1) * PB.PUSH.beside / kx, 0.04, 0.96); p.ty = q.y; p.moving = true; p.settled = 0; } });
       /* Real time only: the flank. When the player someone controls keeps to cover the other side cannot shoot into,
          one of them works round: bunker to bunker, a run at a time, to a spot that does have a line on him. Only teams
          whose skill says so (X.rt.sk[team].flank: how long he must keep to cover first, and the wait between tries), so easy levels never do it, and
@@ -449,9 +570,9 @@
           if (st.hid < k.flank * rT || t < FL.after * rT || (st.at && t - st.at < k.flank * rT)) continue;   // a patient team (a big flank number) waits longer, and longer between tries
           if (ps.some(q => q.alive && q.team === team && !q.free && (q.moving || (q.mark != null && ps[q.mark].alive)))) continue;   // one mover at a time
         }
-        const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp), dir = team === 0 ? 1 : -1;
+        const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp), dir = team === 0 ? 1 : -1;
         // Where this player could stand: his side of any bunker nobody is at (or running to), and not on top of one of them.
-        const spots = q => { const out = []; X.bk.forEach(b => { const x = b.x, y = clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97);
+        const spots = q => { const out = []; stands(X.bk, dir).forEach(b => { const x = b.x, y = clamp(b.y + dir * behind(X.bk), 0.03, 0.97);
           if (X.bk.some(c => Math.abs(x - c.x) < c.hw + 0.006 && Math.abs(y - c.y) < c.hh + 0.006)) return;   // that spot is inside something solid (the next bunker along, or one against the back line)
           if (ps.some(o => o.alive && o !== q && (FD(o.x, o.y, x, y) < (o.team === team ? 0.05 : FL.clear) || (o.moving && o.team === team && FD(o.tx, o.ty, x, y) < 0.05)))) return;
           out.push({ x, y }); }); return out; };
@@ -516,7 +637,7 @@
           if (s.mark === gi) w += 4;                                   // the man he is running down
           if (X.horn && (g.job === 'defuse' || gi === X.horn.who)) w += PB.HORN.focus;   // Horn Run: the man on the box, or with it, comes first
           if (g.carry != null) w += PB.FLAG.w;                         // the man with the flag
-          if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
+          if (LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * asp) < PB.PUSH.near) w += 8;   // someone right on top of him comes first
           if (g.lane === s.lane) w += 1;
           if (!s.moving && Math.abs(s.x - g.x) > 0.15 && Math.abs(s.y - g.y) < 0.3) w += 1.5;
           w = Math.pow(w, clamp(1 + (C.com[s.team] - 50) / PB.TUNE.comAim, 0.4, 2));   // Communication: the right target gets picked more often
@@ -527,7 +648,8 @@
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
           if (!s.moving && !s.dug && !s.you && !s.job && !(X.fl && (s.fr || s.carry != null || (X.fl.mode === 'ctf2' && s.role === 'B')))) { s.blind = (s.blind || 0) + 1;
-            if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
+            if (X.bk && X.bk.big) { if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { bigUp(X, s, t, rand); s.blind = 0; } }
+            else if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
               const ny = s.team === 0 ? Math.max(lim, s.y - PB.LOS.step) : Math.min(lim, s.y + PB.LOS.step);
               if (Math.abs(ny - s.y) > 0.01) { s.ty = ny; s.tx = s.x; s.moving = true; s.settled = 0; } s.blind = 0; } }
           continue;
@@ -540,7 +662,7 @@
         C.gi = s.team + ':' + gi;
         // Point blank. Nobody stands two steps apart trading paint: the man who ran him down almost always gets the tag,
         // and if the defender shoots first he has an even chance to catch the runner. It is over in a moment.
-        const near = LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * PB.GEO.asp) < PB.PUSH.near;
+        const near = LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * asp) < PB.PUSH.near;
         const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT * (kx > 1 ? clamp(1.5 - Math.abs(s.x - g.x) * kx * 0.75, 0.25, 1) : 1);   // on a wide field a shot right across it is a long one
         let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
         if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
@@ -596,16 +718,17 @@
      any teammate who walks over it takes it. Nobody presses anything: standing in the right place is the whole control.
      PB.hornInit(X, att) switches it on for one point; without it a point is exactly as before. Times are in the
      engine's own ticks and stretch in real time like everything else. */
-  PB.HORN = { plant: 1.2, fuse: 6, defuse: 2.2, clock: 36, zone: 0.1, pick: 0.055, touch: 0.07, wait: 4, rest: 1.5, hop: 0.42, rush: 0.55, focus: 5, open: 5, load: 2, size: 5, toWin: 3 };
+  PB.HORN = { plant: 1.2, fuse: 6, defuse: 2.2, clock: 36, zone: 0.1, pick: 0.055, touch: 0.07, wait: 4, rest: 1.5, hop: 0.42, rush: 0.55, focus: 5, open: 5, load: 2, size: 5, toWin: 3,
+    big: { fuse: 0.9, defuse: 1.25, at: 0.4 } };   // on the big maps: fuse and shut-off times, and how near the middle the target stands (attack wins about 44 in 100 there, 36 on the old ones)
   PB.hornInit = function (X, att) {
-    att = att ? 1 : 0; const def = 1 - att, kx = X.kx || 1, dir = att === 0 ? 1 : -1, ty = def === 1 ? 0.3 : 0.7;
-    const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    att = att ? 1 : 0; const def = 1 - att, kx = X.kx || 1, asp = X.asp || PB.GEO.asp, dir = att === 0 ? 1 : -1, at = X.ky ? PB.HORN.big.at : 0.3, ty = def === 1 ? at : 1 - at;
+    const FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp);
     let b = null, bd = 0.3; (X.bk || []).forEach(q => { const d = FD(q.x, q.y, 0.5, ty); if (d < bd) { bd = d; b = q; } });
-    const zone = b ? { x: b.x, y: b.y, r: Math.max(PB.HORN.zone, Math.hypot(b.hw * kx, b.hh * PB.GEO.asp) + 0.075) } : { x: 0.5, y: ty, r: PB.HORN.zone };
+    const zone = b ? { x: b.x, y: b.y, r: Math.max(PB.HORN.zone, Math.hypot(b.hw * kx, b.hh * asp) + 0.075) } : { x: 0.5, y: ty, r: PB.HORN.zone };
     const spot = b ? { x: b.x, y: clamp(b.y + dir * (b.hh + 0.03), 0.03, 0.97) } : { x: zone.x, y: zone.y };
     let who = X.ps.findIndex(p => p.team === att && !p.you && !p.free && p.role === 'M'); if (who < 0) who = X.ps.findIndex(p => p.team === att && !p.you && !p.free);
     if (who < 0) who = X.ps.findIndex(p => p.team === att);
-    X.ticks = Math.round(PB.HORN.clock * ((X.rt && X.rt.T) || 1));
+    X.ticks = Math.round(PB.HORN.clock * (X.ky || 1) * ((X.rt && X.rt.T) || 1));
     X.horn = { att, def, zone, spot, who, bx: X.ps[who].x, by: X.ps[who].y, plant: 0, armed: false, at: 0, defuse: 0, ev: [{ t: 0, k: 'pick', who }] };
     return X.horn;
   };
@@ -614,11 +737,11 @@
   // How the point stands, for whoever draws it: 0 to 1 each.
   PB.hornState = function (X) {
     const h = X.horn; if (!h) return null; const rT = (X.rt && X.rt.T) || 1, H = PB.HORN;
-    return { armed: h.armed, who: h.who, x: h.bx, y: h.by, plant: clamp(h.plant / Math.ceil(H.plant * rT), 0, 1), defuse: clamp(h.defuse / Math.ceil(H.defuse * rT), 0, 1),
-      fuse: h.armed ? clamp(1 - (X.t - h.at) / Math.ceil(H.fuse * rT), 0, 1) : 1, clock: h.armed ? 0 : clamp(1 - X.t / X.ticks, 0, 1) };
+    return { armed: h.armed, who: h.who, x: h.bx, y: h.by, plant: clamp(h.plant / Math.ceil(H.plant * rT), 0, 1), defuse: clamp(h.defuse / Math.ceil(H.defuse * (X.ky ? H.big.defuse : 1) * rT), 0, 1),
+      fuse: h.armed ? clamp(1 - (X.t - h.at) / Math.ceil(H.fuse * (X.ky ? H.big.fuse : 1) * rT), 0, 1) : 1, clock: h.armed ? 0 : clamp(1 - X.t / X.ticks, 0, 1) };
   };
   function hornTick(X, t, rT, kx) {
-    const h = X.horn, ps = X.ps, H = PB.HORN, FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * PB.GEO.asp);
+    const h = X.horn, ps = X.ps, H = PB.HORN, asp = X.asp || PB.GEO.asp, FD = (ax, ay, bx, by) => Math.hypot((ax - bx) * kx, (ay - by) * asp);
     const go = (p, x, y) => { if (p.moving && p.gx === x && p.gy === y) return; p.gx = x; p.gy = y; p.tx = x; p.ty = y; p.moving = true; p.settled = 0; p.mark = null; };
     const nearest = (team, x, y) => { let q = null, bd = 9; ps.forEach(p => { if (!p.alive || p.team !== team || p.free || p.you || p.dug) return; const d = FD(p.x, p.y, x, y); if (d < bd) { bd = d; q = p; } }); return q; };
     ps.forEach(p => { p.job = null; });
@@ -634,12 +757,12 @@
         h.bx = c.x; h.by = c.y;
         const inZone = FD(c.x, c.y, h.zone.x, h.zone.y) <= h.zone.r;
         h.plant = inZone ? h.plant + 1 : Math.max(0, h.plant - 1);
-        if (h.plant >= Math.ceil(H.plant * rT)) { h.armed = true; h.at = t; h.who = -1; X.ticks = Math.max(X.ticks, t + Math.ceil(H.fuse * rT) + 2); h.ev.push({ t, k: 'set', who: ps.indexOf(c) }); return; }
+        if (h.plant >= Math.ceil(H.plant * rT)) { h.armed = true; h.at = t; h.who = -1; X.ticks = Math.max(X.ticks, t + Math.ceil(H.fuse * (X.ky ? H.big.fuse : 1) * rT) + 2); h.ev.push({ t, k: 'set', who: ps.indexOf(c) }); return; }
         if (!c.free && !c.you) { c.job = 'carry';
           // Bunker to bunker up the field, a run at a time, then the last run to the target. Late on he just goes.
           if (!c.moving && !inZone && t >= H.wait * rT && (c.settled >= H.rest * rT || c.gx == null)) {
             const dir = h.att === 0 ? 1 : -1, left = FD(c.x, c.y, h.spot.x, h.spot.y); let best = null, bs = 1e9;
-            if (left > H.hop && t < X.ticks * H.rush) (X.bk || []).forEach(b => { const x = b.x, y = clamp(b.y + dir * PB.OPEN_BEHIND, 0.03, 0.97), r = FD(c.x, c.y, x, y), d = FD(x, y, h.spot.x, h.spot.y);
+            if (left > H.hop && t < X.ticks * H.rush) stands(X.bk || [], dir).forEach(b => { const x = b.x, y = clamp(b.y + dir * behind(X.bk), 0.03, 0.97), r = FD(c.x, c.y, x, y), d = FD(x, y, h.spot.x, h.spot.y);
               if (r < 0.04 || r > H.hop || d > left - 0.05) return;
               if (X.bk.some(q => Math.abs(x - q.x) < q.hw + 0.006 && Math.abs(y - q.y) < q.hh + 0.006)) return;
               if (ps.some(o => o.alive && o !== c && FD(o.x, o.y, x, y) < (o.team === h.att ? 0.05 : 0.12))) return;
@@ -650,10 +773,10 @@
         }
       }
     } else {
-      if (t - h.at >= Math.ceil(H.fuse * rT)) { X.winner = h.att; X.reason = 'horn'; h.ev.push({ t, k: 'horn' }); return; }
+      if (t - h.at >= Math.ceil(H.fuse * (X.ky ? H.big.fuse : 1) * rT)) { X.winner = h.att; X.reason = 'horn'; h.ev.push({ t, k: 'horn' }); return; }
       const on = ps.some(p => p.alive && p.team === h.def && FD(p.x, p.y, h.bx, h.by) <= H.touch);
       h.defuse = on ? h.defuse + 1 : Math.max(0, h.defuse - 1);
-      if (h.defuse >= Math.ceil(H.defuse * rT)) { X.winner = h.def; X.reason = 'defuse'; h.ev.push({ t, k: 'off' }); return; }
+      if (h.defuse >= Math.ceil(H.defuse * (X.ky ? H.big.defuse : 1) * rT)) { X.winner = h.def; X.reason = 'defuse'; h.ev.push({ t, k: 'off' }); return; }
       const q = nearest(h.def, h.bx, h.by); if (q) { q.job = 'defuse'; if (FD(q.x, q.y, h.bx, h.by) > H.touch * 0.5) go(q, h.bx, h.by); }
     }
   }

@@ -16,7 +16,7 @@ Object.assign(s,{ob:0,trophies:[1,1,0,0,0,0],unlocked:2,wins:12,losses:3,week:5,
 const fake=i=>({name:'Old '+i,style:'rush',players:PB.genOpponents(PB.rng(i),PB.TIERS[2],1,5)[0].players.map(p=>({name:p.name,spd:p.spd,acc:p.acc,sta:p.sta,rof:1,run:.4,fp:4})),drop:2,rating:60,w:i,l:1});
 s.lg={yr:1,div:2,wk:2,rivals:[0,1,2,3].map(fake),sched:[0,1,2,3,1,2,3,0],w:1,l:0,sp:null,invite:null,champ:0,res:[1]};
 g=boot(s);tips(g);g.click('[data-tab=team]');tips(g);
-ok(g.has('[data-act=top-go]'),'Team has the way in');g.click('[data-act=top-go]');
+g.click('[data-act=team-tab][data-k=recruits]');ok(g.has('.agent')&&!g.has('#topcard'),'the Recruit tab opens on the free agents');g.click('[data-act=rec-tab][data-k=top]');
 const rows=()=>[...g.d.querySelectorAll('.tprow')],num=r=>+r.querySelector('.ovr').textContent.replace(/,/g,''),nm=r=>r.querySelector('.pname b').textContent;
 ok(rows().length>=10&&rows().slice(0,10).every((r,i,a)=>!i||num(a[i-1])>=num(r)),'the top ten Fronts, best first');
 ok(/Signing him opens with contracts/.test(rows()[0].textContent),'a computer team\'s player has a padlock');

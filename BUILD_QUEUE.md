@@ -1217,14 +1217,33 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
 
-## Top players and the fixed world (12/31, on branch `top-players`, NOT released)
+## Bigger maps (12/31 evening, released in 145)
+- His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
+- 3D only, 5 a side and up, practice and real matches. 3 v 3, the manager's Sim and 2D Coach are untouched (1,200 same-seed points identical to the old engine).
+- `PB.bigField` and `PB.BIG` in engine.js. Each map has `plan` (its landmarks) and `lay` (the best of 45 seeded layouts per size) in `MAPS`. A tournament field with no map of its own gets a big home layout from its own seed.
+- Size: 5 v 5 about 36 x 48 m (was 27 x 34), 7 v 7 about 44 x 53 (was 32 x 34), 10 v 10 about 56 x 58 (was 43 x 34). Straight lanes up the field stop at about 31 m; before, every map had one open from end to end.
+- His second note: "you need the variation almost lost in the map. There still needs to be some shooting lanes it is not CQB." So: fewer pieces, sizes vary, small ones stand a little crooked (looks only), and 2 (5 a side) or 4 (7 and 10) long angled shooting lanes a map, each held from cover at both ends (`PB.BIG.lanes`).
+- Computer players run round cover (`PB.route`), and Backs and Mids hang back until the point is well on.
+- Points between computer players: about 66 s at 5, 88 at 7, 115 at 10 (was 54, 65, 84).
+- Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 44 in 100 (36 before). Fuse a little shorter, shut-off a quarter longer, target nearer the middle.
+- Tests: `tests/bigmaptest.js`.
+- Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
+
+## 12/31: a tab and a lab for every piece of gear (released in 146)
+- His ask: research per piece of gear, not one for the team; "Team gear" goes away and each piece gets a tab next to Markers. The Gear room is now Markers, Uniform, Shoes, Masks, Paint (`ui.baySeg` is '', kit, shoe, mask, paint).
+- `S.gear.proj` became `S.gear.projs[piece] = { f, w }`; `S.labDone` is now a list. A running project carries over when an old save loads. The shoe still does one project at a time (sole, spikes or support). The marker partner's research sits under the parts on the Markers tab.
+- The books category "Team gear" is renamed "Uniform, shoes, masks" and old saves are converted.
+- STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
+- Tests: labtest.js; pictures: gear5.py.
+
+## Top players, the fixed world and the Recruit tab (12/31, on branch `top-players`, NOT released)
 - His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
 - `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
 - Your four league rivals are always your division's four. They no longer get stronger each season (they used to gain up to 6). Tournament fields still do: world teams of that strength come as themselves, and local sides (`LOCALS`) fill the rest.
 - A season under way keeps its table, but its four rivals are swapped for the real four (`migrate`).
 - Stats: `S.world.st[wid]` = [matches, wins, points, tags, outs], on top of the past in `PB.WORLD`. Read them with `worldCar(p)`. Other divisions' league matches run in the real match sim each league week (`worldWeek`), so the save grows by about 3 KB.
 - Fame: `PB.fame(career, division, followers)`: tags + 2 a win + 20 a title, times the division, plus followers. Numbers in `PB.FAME`.
-- The page: `viewTop`, from Team (by the free agents) and HQ (rankings card). Ranked inside a spot only.
+- The Recruit tab on Team (`viewRecruit`, `ui.recTab`): Free agents and Top players (`viewTop`). HQ rankings card links to Top players. Free agents are no longer under the lineup. Ranked inside a spot only.
 - **For contracts:** `PB.worldPlayer(wid)` is the player. The padlock line in `viewTop` (`end`) is where an offer button goes. Nothing yet handles a signed player leaving his computer team: `PB.worldTeam` always fields the full seven.
 - The World rankings CPU list now uses these 24 teams and their real ratings.
 - Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
@@ -1236,7 +1255,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **Aging:** computer players age, fade and retire by the same rules as yours (`PB.AGE`). A rookie takes the place.
 - **Divisions:** each season one computer team goes up and one goes down. Four computer teams to a division, always.
 - **Scouting:** a simple team card with stars for gear, staff and complex. A better scout shows more.
-- **Recruiting:** a tab inside Team, holding Top players, free agents and later contract offers. Free agents move there from the Players page.
+- **Recruiting (built, this branch):** a tab inside Team, holding Top players, free agents and later contract offers. Free agents move there from the Players page.
 - **Signing a player under contract elsewhere:** pay his team a buyout, and he must agree (pay, winning, his spot).
 - **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.

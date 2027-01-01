@@ -33,6 +33,10 @@ async def main():
                         if e and await e.is_visible(): await e.click()
                 await pg.click('[data-tab=hq]'); await pg.wait_for_timeout(200)
                 await pg.evaluate("document.querySelector('#rankcard [data-act=top-go]').click()"); await pg.wait_for_timeout(300)
+                await pg.click('[data-act=rec-tab][data-k=free]'); await pg.wait_for_timeout(200); await pg.screenshot(path='/home/claude/game3d/top-%s-free.png'%nm)
+                print('tabs cut off',await pg.evaluate("[...document.querySelectorAll('#view .seg button')].some(b=>b.scrollWidth>b.clientWidth+1)"))
+                await pg.click('[data-act=team-tab][data-k=players]'); await pg.wait_for_timeout(200); await pg.screenshot(path='/home/claude/game3d/top-%s-team.png'%nm)
+                await pg.click('[data-act=team-tab][data-k=recruits]'); await pg.click('[data-act=rec-tab][data-k=top]')
                 for k in ['ovr','kd','fame']:
                     await pg.evaluate("k=>document.querySelector('[data-act=top-by][data-k='+k+']').click()",k)
                     if k=='kd': await pg.evaluate("document.querySelector('.tprow').open=true")
