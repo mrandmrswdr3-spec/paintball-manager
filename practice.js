@@ -44,7 +44,7 @@
     try {
       const tone = (at, f0, f1, d, type, v) => { const t = AC.currentTime + at, q = AC.createOscillator(), g = AC.createGain(); q.type = type; q.frequency.setValueAtTime(f0, t); q.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); q.connect(g); g.connect(AC.destination); q.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; q.start(t); q.stop(t + d + 0.02); };
       if (kind === 'hit') { const f = 440 * Math.pow(2, Math.min(12, n || 0) / 12); tone(0, 520, 90, 0.06, 'square', 0.1); tone(0.02, f, f * 1.2, 0.11, 'triangle', 0.2); }      // the pitch climbs with the streak
-      else if (kind === 'pad') tone(0, PADS[n], PADS[n], 0.22, 'triangle', 0.24);
+      else if (kind === 'pad') tone(0, PADS[n % PADS.length], PADS[n % PADS.length], 0.22, 'triangle', 0.24);
       else if (kind === 'wide') tone(0, 360, 80, 0.06, 'square', 0.05);
       else if (kind === 'bad') tone(0, 200, 60, 0.32, 'sawtooth', 0.2);
       else if (kind === 'up') [523, 659, 784].forEach((f, i) => tone(i * 0.08, f, f, 0.14, 'triangle', 0.22));
@@ -216,13 +216,17 @@
     const T = stage(host), ctx = T.ctx, bg = field(T, 0.2, true), PER = 2;      // rounds to a level
     let men = [], phase = '', at = 0, tIn = 0, best = 0, rounds = 0, runs = [], flash = null, call = null;
     const R = runOf(T, o, done, () => ({ best }));
-    const NEW = { 2: 'NOT THE LADY', 3: 'NOW THEY RUN' };
-    const KD = ['dorito', 'can', 'brick', 'temple', 'wing', 'dorito', 'can', 'temple', 'brick'], SAY = { dorito: 'DORITO', can: 'CAN', brick: 'BRICK', temple: 'TEMPLE', wing: 'WING' };
-    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * 1.5), out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const z = [0.76, 0.88, 1][r]; out.push({ x: W / 2 + (c - 1) * w * 0.33 * z, y: H * [0.43, 0.66, 0.91][r], s: Math.min(w * 0.19, H * 0.135) * z, k: KD[r * 3 + c], col: VINYL[[1, 0, 2, 4, 3, 0, 2, 1, 4][r * 3 + c]] }); } return out; };
-    const many = () => Math.min(5, 2 + Math.floor((R.lv + 1) * 0.5)), peek = () => Math.max(900, 3000 * Math.pow(0.88, R.lv)), stride = () => Math.max(240, 800 * Math.pow(0.93, Math.max(0, R.lv - 3)));
+    const NEW = { 2: 'NOT THE LADY', 3: 'NOW THEY RUN', 4: 'BIGGER FIELD', 7: 'BIGGER FIELD' };
+    const SAY = { dorito: 'DORITO', can: 'CAN', brick: 'BRICK', temple: 'TEMPLE', wing: 'WING' };
+    // The field grows: 9 bunkers, 12 from level 5, 15 from level 8. A tall screen gets rows going back, a wide one gets columns.
+    // The size is set when a round is dealt and kept until the next, even if the phone is turned.
+    let G = { c: 3, r: 3 }; const grow = () => { const x = R.lv >= 7 ? 2 : R.lv >= 4 ? 1 : 0; G = T.W > T.H * 1.1 ? { c: 3 + x, r: 3 } : { c: 3, r: 3 + x }; };
+    const kind = i => KINDS[(Math.floor(i / G.c) * 2 + i % G.c + 1) % 5], rowName = i => ({ 3: ['BACK', 'MID', 'FRONT'], 4: ['DEEP', 'BACK', 'MID', 'FRONT'], 5: ['DEEP', 'BACK', 'MID', 'FRONT', 'CLOSE'] })[G.r][Math.floor(i / G.c)];
+    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * (1.5 + (G.c - 3) * 0.3)), out = [], top = { 3: 0.43, 4: 0.39, 5: 0.36 }[G.r], tall = { 3: 0.135, 4: 0.115, 5: 0.1 }[G.r]; for (let r = 0; r < G.r; r++) for (let c = 0; c < G.c; c++) { const u = r / (G.r - 1), z = 0.76 + 0.24 * u; out.push({ x: W / 2 + (c - (G.c - 1) / 2) * w * (0.99 / G.c) * z, y: H * (top + (0.915 - top) * (u * 0.9 + u * u * 0.1)), s: Math.min(w * 0.57 / G.c, H * tall) * z, k: kind(r * G.c + c), col: VINYL[(r * 3 + c * 2 + 1) % 5] }); } return out; };
+    const many = () => Math.min(G.c * G.r / 3 + 2, 2 + Math.floor((R.lv + 1) * 0.5)), peek = () => Math.max(900, 3000 * Math.pow(0.88, R.lv)), stride = () => Math.max(240, 800 * Math.pow(0.93, Math.max(0, R.lv - 3)));
     const foes = () => men.filter(m => m.foe), to = (ph, t) => { phase = ph; at = t; };
     const deal = t => {
-      const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5), n = many(), her = R.lv >= 2 && Math.random() < 0.6;
+      grow(); const ids = Array.from({ length: G.c * G.r }, (_, i) => i).sort(() => Math.random() - 0.5), n = many(), her = R.lv >= 2 && Math.random() < 0.6;
       men = ids.slice(0, n + (her ? 1 : 0)).map((i, k) => ({ pad: i, from: i, side: Math.random() < 0.5 ? -1 : 1, foe: k < n, v: Math.floor(Math.random() * 16), got: false }));
       runs = []; if (R.lv >= 3) { const c = 1 + Math.floor((R.lv - 3) / 2), pos = men.map(m => m.pad); let last = -1; for (let q = 0; q < c; q++) { const fs = pos.map((_, i) => i).filter(i => men[i].foe && (i !== last || n < 2)), i = fs[Math.floor(Math.random() * fs.length)], free = ids.filter(x => !pos.includes(x)); const b = free[Math.floor(Math.random() * free.length)]; runs.push({ m: men[i], a: pos[i], b }); pos[i] = b; last = i; } }
       call = null; to('show', t + 450);
@@ -235,12 +239,12 @@
       let hit = -1, bd = 1; pads().forEach((p, i) => { const d = Math.hypot((p.x - x) / (p.s * 0.95), (p.y - p.s * 0.45 - y) / (p.s * 0.95)); if (d < bd) { bd = d; hit = i; } });
       if (hit < 0) return; const m = men.find(q => q.pad === hit); if (m && m.got) return;
       if (!m || !m.foe) return miss(hit, t);
-      m.got = true; m.gotAt = t; best++; tIn = t; flash = { i: hit, t, ok: 1 }; call = { w: ['BACK ', 'MID ', 'FRONT '][Math.floor(hit / 3)] + SAY[KD[hit]] + '!', t }; R.good(hit);
+      m.got = true; m.gotAt = t; best++; tIn = t; flash = { i: hit, t, ok: 1 }; call = { w: rowName(hit) + ' ' + SAY[kind(hit)] + '!', t }; R.good(hit);
       const n = foes().length, g = foes().filter(q => q.got).length; R.part = (rounds + g / n) / PER;
       if (g === n) { rounds++; to('won', t); if (rounds >= PER) { rounds = 0; R.up(false, NEW[R.lv + 1]); } }
     });
     T.loop(() => {
-      const W = T.W, H = T.H, t = T.clock(), P = pads(); bg();
+      const W = T.W, H = T.H, t = T.clock(); bg();
       if (R.st === 'play') {
         if (phase === 'show' && t >= at + peek()) { men.forEach(m => { m.from = m.pad; }); to(runs.length ? 'run' : 'dark', t + (runs.length ? 350 : 0)); }
         else if (phase === 'run' && t >= at + runs.length * (stride() + 120)) { runs.forEach(q => { q.m.pad = q.b; }); to('dark', t); }
@@ -249,6 +253,7 @@
         else if (phase === 'reveal' && t >= at + 1700) { R.part = rounds / PER; deal(t); }
         else if (phase === 'won' && t >= at + (t - R.upAt < 2000 && R.note ? 1900 : 1000)) deal(t);
       }
+      const P = pads();      // after the phase has moved on: a new deal can be on a bigger field
       // Who can be seen right now, and how far out he is leaning.
       const seen = [], pk = (m, pad, f) => { const p = P[pad], h = p.s * 1.42; if (f > 0.02) seen.push({ m, x: p.x + m.side * p.s * (0.12 + 0.36 * f), y: p.y - p.s * 0.03, z: p.y - 0.5, h, lean: m.side * 0.1 * f, flip: m.side < 0 }); };
       if (phase === 'show') men.forEach(m => pk(m, m.pad, clamp(Math.min(t - at, at + peek() - t) / 140, 0, 1)));
