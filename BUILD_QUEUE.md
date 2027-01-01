@@ -1286,6 +1286,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
 
+## Paint clipping the edge of your own bunker (12/31, released in 153)
+- His words: "when i am close to a edge the cross hairs look like they are aiming down range but the pait hits the bunker like the paint stats from the butt of the gun not the tip of the barrel."
+- He was right. The ball started 0.6 m ahead of the eye; the barrel tip you see is at 0.82. It also starts right of and below the eye, so leaning out of the left side the bunker caught it. And many bunkers have a solid box bigger than the drawing.
+- Measured with `tests/pictures/edgecheck.py`: degrees of view where the crosshair is clear but paint hits that bunker. Home field, left side, 6.5 to 0. Worst map 14.5 to 0. Worst left on any map 1.5 (apocalypse).
+- Now (`wallAt`, `muzzle` in arena.js): the ball starts at the barrel tip, or nearer the eye line when the tip's path is blocked and the eye's is not. Your paint, the crosshair's range and phone auto-fire go by what is drawn. Computer players unchanged.
+- hard3d style 0, 120 points a level: 45% to 46% wins overall, no real change. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest. Full runall and opentest pass on top of 151; the 3D suites again on top of 152. Not played by a person.
 ## 12/31: the team mask (released in 151)
 - Built like the shoe, one mask for the whole team. Shoes and masks now share one set of page code in game.js: `WORN` says what differs, `viewWear(q)` draws the page, and the actions are `shoe-*` and `mask-*` (the piece is the first word). Do the uniform the same way.
 - `mask3d.js` is the model; it turns side to side (`userData.sway`) so the face stays in view.
@@ -1295,10 +1301,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
 - Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).
 
-## The gym grows, and the trainer runs it (12/31 late, branch gym-look, not released)
+## The gym grows, and the trainer runs it (12/31 late, released in 155)
 - His words: "So the Athletic trainer should own the gym. what can he do in there? The look need to get better as it levels up."
 - The room changes at every level (`GYM_ADDS` in game.js, drawn in rooms.js): 1 bare shed, 2 brick and mats, 3 full hall, 4 treatment corner, 5 sprint lane, 6 mirrors and lights, 7 balcony of bikes, 8 ice baths, 9 windows, 10 gold, then a banner a level up to 17. The building outside gets wider too.
 - The trainer stands in the gym beside his name; the gym card shows who runs it and what he does today. No game numbers changed.
 - SEASON PLAN (his pick, B: "a program for each player ... Season focus? He sets the plan unless a player is injured? this is how a player can increase the skill cap slightly?"). S.prog = [{ id, k: spd | sta | age, me }]: gym level + 1 spots. The trainer fills them each season; anything he changes (me) stays. Speed or Stamina: trains 25% better and, after enough weeks (p.pgw), his limit goes up 1 for good (p.up, added in PB.potCeil); each point takes two weeks longer than the last, and 97 is still the top. Stay young (30 and over): better odds of keeping each point at his birthday, by weeks on it (p.yng). Hurt players take the first spots by themselves for rehab: a 50% chance of a week less. Accuracy stays the coach's. Tests: plantest.js.
   - Balance checked (12/31, `node planbalance.js 80 24 60`, 80 careers each way, 4,800 Sim it matches a number, pro gear): average skill up 2 to 3 points from season 12, holding level to season 24; wins up about 1 to 2 in 100 at National and World. Early on (season 3) skill is half a point lower: the coach keeps training the raised skill when others have more room. Not checked: 3D matches, and opponents getting better after each World Cup.
 - Pictures: `tests/pictures/gym.py phone 3`.
+
+## Maps made more realistic, one at a time (12/31 late, his ask: "making the maps look more realistic. One at a time just clean them up and increase the quality")
+- 1. Warehouse: released in 152. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
+- Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
+- 2. Old West: released in 154. `west3d.js`. Triangles at 5 a side 31k to 63k, 10 a side 55k to 101k: the heaviest map now, so watch it on a phone.
+- Left: the other 11.
