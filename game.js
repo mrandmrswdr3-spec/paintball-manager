@@ -525,7 +525,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 150, t: 'A better Warehouse', d: 'The Warehouse has been rebuilt to look real: braced crates, boxes on pallets, racking, rusty shipping containers, a proper roof and a concrete floor. The layout is the same.' },
+    { v: 151, t: 'A better Warehouse', d: 'The Warehouse has been rebuilt to look real: braced crates, boxes on pallets, racking, rusty shipping containers, a proper roof and a concrete floor. The layout is the same.' },
+    { v: 150, t: 'Real paint flight in 3D', d: 'Paint leaves faster, slows in the air and drops. It lands on your crosshair out to 20 meters. Past that, aim above him. The crosshair opens when you run or your air is low: stop, let it close, then shoot.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
     { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
     { v: 147, t: 'Smarter opponents in 3D', d: 'Computer players no longer open every point the same way. They change bunkers, shout to each other, fill an empty side and turn on you when you charge. A little harder in 3D. Sim it is the same.' },
@@ -1367,7 +1368,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798774066'), import('./shoe3d.js?v=1798774066')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798777623'), import('./shoe3d.js?v=1798777623')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1447,7 +1448,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798774066'), import('./stadium.js?v=1798774066'), import('./rooms.js?v=1798774066')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798777623'), import('./stadium.js?v=1798777623'), import('./rooms.js?v=1798777623')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
