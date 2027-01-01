@@ -1,7 +1,7 @@
 /* The Army base, drawn properly: tanks with running gear, sandbags laid one by one, drums, ammunition boxes, canvas tents,
    shuttered-concrete bunkers and trucks, inside a wired camp with a treeline round it. Only looks live here: where each
    piece stands and how big it is still comes from the match engine. No real vehicle, maker or army is copied. */
-import { makePaint } from './paint3d.js?v=1';
+import { makePaint } from './paint3d.js?v=1798783958';
 export function makeArmy(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, old, shadows, quads, tile, skyClouds, farGround, solid, extrude, loft, tuft, cutout } = makePaint(THREE, KIT);
 const blot = (g, r, S, n, c, q0, q1) => { g.fillStyle = c; for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, q = q0 + r() * (q1 - q0), p = Array.from({ length: 9 }, () => 0.6 + r() * 0.7); [-S, 0, S].forEach(ox => [-S, 0, S].forEach(oy => { if (x + ox < -q1 * 2 || x + ox > S + q1 * 2 || y + oy < -q1 * 2 || y + oy > S + q1 * 2) return; g.beginPath(); for (let k = 0; k <= 9; k++) { const a = k / 9 * Math.PI * 2, d = q * p[k % 9], X = x + ox + Math.cos(a) * d * 1.5, Y = y + oy + Math.sin(a) * d * 0.8, b = (k - 0.5) / 9 * Math.PI * 2; if (k) g.quadraticCurveTo(x + ox + Math.cos(b) * q * 1.7, y + oy + Math.sin(b) * q * 0.95, X, Y); else g.moveTo(X, Y); } g.fill(); })); } };

@@ -161,3 +161,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 153 | Dec 31 22:59 | 3D: paint leaves the barrel tip and clears any edge the crosshair clears |
 | 154 | Dec 31 23:13 | A better Old West: a real town, same layout |
 | 155 | Dec 31 23:24 | The trainer runs the gym: season plans, limits that rise, rehab first; a new gym look at every level |
+| 156 | Jan 01 00:12 | A better Army map: a real base, same layout |
