@@ -1203,3 +1203,14 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Ages are worked out from the player's id (no dice) the first time he is seen, then kept on him. Birthdays and retirements: `birthdays()` at the end of `lgWrap`. A warning comes at 39. If a retirement would leave too few, a 19-year-old steps up free. Retired cards (`S.retired`, last 20) hang in the trophy room.
 - NOT in it: rivals do not age; no contracts, quitting or poaching; teams not yet in a league do not age.
 - Tests: `tests/agetest.js`. Pictures: `tests/pictures/ages.py`.
+
+## Bigger maps (12/31 evening, branch `bigger-maps`, not released until he says so)
+- His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
+- 3D only, 5 a side and up, practice and real matches. 3 v 3, the manager's Sim and 2D Coach are untouched (1,200 same-seed points identical to the old engine).
+- `PB.bigField` and `PB.BIG` in engine.js. Each map has `plan` (its landmarks) and `lay` (the best of 45 seeded layouts per size) in `MAPS`. A tournament field with no map of its own gets a big home layout from its own seed.
+- Size: 5 v 5 about 36 x 48 m (was 27 x 34), 7 v 7 about 44 x 53 (was 32 x 34), 10 v 10 about 56 x 58 (was 43 x 34). Longest lane up the field about 28 m; before, every map had one open from end to end.
+- Computer players run round cover (`PB.route`), and Backs and Mids hang back until the point is well on.
+- Points between computer players: about 70 s at 5, 92 at 7, 121 at 10 (was 54, 65, 84).
+- Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 37 in 100 (36 before). Fuse a little shorter, shut-off half as long again, target nearer the middle.
+- Tests: `tests/bigmaptest.js`.
+- Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
