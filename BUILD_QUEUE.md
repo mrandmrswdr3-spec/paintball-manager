@@ -1413,6 +1413,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
 - Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
 - Tests: blockedtest.js (new), authtest2.js.
+
+## Your stats on the wall, and KDR in World (1/1, released in 170)
+- He saw the first version (a You tab with its own switches) and said it was clunky: too much shown, too many taps. His idea: put your stats on the wall of the trophy room. That cleans up HQ and gives the room a reason.
+- HQ rankings are League and World again. World has five columns: Titles, Win %, Rating, KDR, Mini-games (Shots, Calls and Rhythm added up). A tap on a name opens one line of detail; yours has "See your wall".
+- `youWall`: four brass frames above the trophy case, all at once, no switches. The HQ shelf shows your KDR.
+- KDR is the person's, all his teams added up. Sorted by KDR the table is real people only, one line each. 10 points played to be ranked.
+- `youRow` sends ten numbers to `board.you`; `peopleRows` checks what comes back. Impossible records are thrown away. A believable fake cannot be caught: the numbers come from the player's own device.
+- Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
+- The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
+- Tests: ranktest.js.
 ## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
 - CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. THE FIELD GROWS (his call: "Small to get you hooked. Bigger when you're getting good"): 9 bunkers, 12 from L5, 15 from L8, with up to 7 players; rows going back on a phone, columns on a computer. His idea ("remember which bunker they are behind").
 - SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
