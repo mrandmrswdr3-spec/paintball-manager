@@ -1216,3 +1216,10 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 ## One team list, ages beside names (12/31 evening, released in 143)
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
+
+## 12/31: a tab and a lab for every piece of gear (branch `gear-tabs`, not released)
+- His ask: research per piece of gear, not one for the team; "Team gear" goes away and each piece gets a tab next to Markers. The Gear room is now Markers, Uniform, Shoes, Masks, Paint (`ui.baySeg` is '', kit, shoe, mask, paint).
+- `S.gear.proj` became `S.gear.projs[piece] = { f, w }`; `S.labDone` is now a list. A running project carries over when an old save loads. The shoe still does one project at a time (sole, spikes or support). The marker partner's research sits under the parts on the Markers tab.
+- The books category "Team gear" is renamed "Uniform, shoes, masks" and old saves are converted.
+- STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
+- Tests: labtest.js; pictures: gear5.py.

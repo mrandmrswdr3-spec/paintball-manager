@@ -17,7 +17,7 @@ async def main():
                 ctx=await b.new_context(viewport={'width':vp[0],'height':vp[1]}); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:300])); pg.on('console',lambda m:errs.append(m.text[:200]) if m.type=='error' else None)
                 async def shop(js):
                     await pg.evaluate("([K,js])=>{const S=JSON.parse(localStorage.getItem(K));eval(js);localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('paintball-manager-news','999')}",[K,js])
-                    await pg.reload(); await pg.wait_for_timeout(700); await dismiss(pg); await pg.evaluate("document.querySelector('[data-tab=shop]').click()"); await dismiss(pg); await pg.evaluate("document.querySelector('[data-act=bay-seg][data-k=gear]').click()"); await dismiss(pg); await pg.evaluate("document.querySelector('[data-act=gear-seg][data-k=shoe]').click()"); await dismiss(pg)
+                    await pg.reload(); await pg.wait_for_timeout(700); await dismiss(pg); await pg.evaluate("document.querySelector('[data-tab=shop]').click()"); await dismiss(pg); await pg.evaluate("document.querySelector('[data-act=bay-seg][data-k=shoe]').click()"); await dismiss(pg)
                 async def shot(n,full=False):
                     await pg.evaluate("()=>{const v=document.querySelector('#view');v.scrollTop=0}"); await pg.wait_for_timeout(1500); await pg.screenshot(path=OUT+f'shoe-{n}-{nm}.png',full_page=full); print(nm,n,'3D',await pg.evaluate("!!document.querySelector('.mk3d.on3d')"),'sideways',await pg.evaluate("document.documentElement.scrollWidth-innerWidth"))
                 click=lambda s: pg.evaluate("s=>document.querySelector(s).click()",s)

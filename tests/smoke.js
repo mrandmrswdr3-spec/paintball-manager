@@ -24,7 +24,7 @@ for(let n=0;n<400&&tours<200;n++){
   while(g++<8&&S().cash>fee()+600){
     const st=S();const mk=st.markers.filter(m=>m.pid&&st.lineup.includes(m.pid));const m=mk[g%mk.length];
     const price=id=>w.PB.ITEM[id].price;
-    if(!d.querySelector(`[data-act=bay-mk][data-id="${m.id}"]`))click('[data-act=bay-seg]:not([data-k=gear])');   // back from the Team gear page to the markers
+    if(!d.querySelector(`[data-act=bay-mk][data-id="${m.id}"]`))click('[data-act=bay-seg]');   // back from what the team wears to the markers
     click(`[data-act=bay-mk][data-id="${m.id}"]`);
     let done=false;
     for(const slot of w.PB.PART_SLOTS){click(`[data-act=mk-slot][data-k=${slot}]`);
@@ -34,7 +34,7 @@ for(let n=0;n<400&&tours<200;n++){
     click('[data-act=bay-seg][data-k=new]');const bm=[...d.querySelectorAll('[data-act=buy-marker]:not([disabled])')].filter(b=>price(b.dataset.model)>price(m.model)&&price(b.dataset.model)<=S().cash-fee());
     if(bm.length){const b=bm[bm.length-1];const model=b.dataset.model;const pid=m.pid;b.click();click('[data-tab=hq]');click('[data-tab=team]');click(`[data-act=sq-tap][data-id="${pid}"]`);click(`[data-act=open-player][data-id="${pid}"]`);click('[data-act=p-pickmk]');const nmk=S().markers[S().markers.length-1].id;click(`[data-act=p-marker][data-mk="${nmk}"]`);click('[data-tab=shop]');const s2=S();const nm=s2.markers.find(x=>x.pid===pid);if(nm.model!==model)throw new Error('new marker not assigned');
       const old=s2.markers.find(x=>!x.pid);if(old){click(`[data-act=bay-mk][data-id="${old.id}"]`);click(`[data-act=mk-sell][data-id="${old.id}"]`);click(`[data-act=mk-sell][data-id="${old.id}"]`);if(S().markers.find(x=>x.id===old.id))throw new Error('old marker not sold')}}
-    else{if(!d.querySelector(`[data-act=bay-mk][data-id="${m.id}"]`))click('[data-act=bay-seg]:not([data-k=gear])');click(`[data-act=bay-mk][data-id="${m.id}"]`);click('[data-act=bay-seg][data-k=gear]');const gb=d.querySelector('[data-act=gear]:not([disabled])');if(gb&&S().cash>fee()+2000)gb.click();else break}
+    else{if(!d.querySelector(`[data-act=bay-mk][data-id="${m.id}"]`))click('[data-act=bay-seg]');click(`[data-act=bay-mk][data-id="${m.id}"]`);click('[data-act=bay-seg][data-k='+(g%2?'shoe':'mask')+']');const gb=d.querySelector('[data-act=gear]:not([disabled])');if(gb&&S().cash>fee()+2000)gb.click();else break}
   }
   if(S().cash>fee()+3000){click('[data-tab=team]');click('[data-act=team-tab][data-k=staff]');const hbs=[...d.querySelectorAll('[data-act=hire]:not([disabled])')];if(hbs.length)hbs[Math.floor(Math.random()*hbs.length)].click();click('[data-act=team-tab][data-k=sponsors]');const sb=[...d.querySelectorAll('[data-act=sponsor]:not([disabled])')].filter(b=>b.textContent.includes('Sign'));if(sb.length)sb[sb.length-1].click()}
   click('[data-tab=events]');
