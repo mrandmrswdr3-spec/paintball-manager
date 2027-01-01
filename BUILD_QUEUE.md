@@ -1235,3 +1235,12 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - The books category "Team gear" is renamed "Uniform, shoes, masks" and old saves are converted.
 - STILL TO DO, his words: "the gear still needs to be upgraded; it is just the standard team gear." Uniform and Masks still have the old pages. Mask first, then uniform, built like the shoe (plan under 12/30 late).
 - Tests: labtest.js; pictures: gear5.py.
+
+## 12/31: the team mask (branch `masks`, not released)
+- Built like the shoe, one mask for the whole team. Shoes and masks now share one set of page code in game.js: `WORN` says what differs, `viewWear(q)` draws the page, and the actions are `shoe-*` and `mask-*` (the piece is the first word). Do the uniform the same way.
+- `mask3d.js` is the model; it turns side to side (`userData.sway`) so the face stays in view.
+- Rules in `PB.MASK` and `PB.maskFx`. Weight IS the old mask level (`S.gear.mask`, same prices, +4 Stamina each). New: `S.gear.glare` (aim on clear days), `fog` (cold, and a little in rain), `air` (heat). No protection part: every mask is fully safe.
+- Even 3 v 3 teams, 9,000 simulated matches a step, stock to partner part: lens on a clear day 51.7 to 55.5% wins, anti-fog in cold 49.8 to 55.7, in rain 52.2 to 53.9, airflow in heat 51.7 to 53.0.
+- In 3D play the owner's own player gets airflow (legs tire slower in heat). Lens and anti-fog help computer team-mates only; he does his own aiming.
+- The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
+- Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).

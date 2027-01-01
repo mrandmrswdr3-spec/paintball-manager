@@ -22,7 +22,7 @@ const week=()=>{g.click('[data-tab=events]');tips();if(g.has('[data-act=lg-enter
  gearPage('shoe');g.click('[data-act=shoe-slot][data-k=grip]');tips();ok(/2 weeks left/.test(g.text()),'the project that was running carries over to the shoe lab');}
 ok([...g.d.querySelectorAll('[data-act=bay-seg]')].filter(b=>b.closest('.gearseg')).map(b=>b.firstChild.textContent).join()==='Markers,Uniform,Shoes,Masks,Paint','five tabs: markers first, each piece beside it');
 const c0=S().cash;
-gearPage('kit');g.click('[data-act=lab-go][data-k=kit]');tips();gearPage('mask');ok(!g.d.querySelector('[data-act=lab-go][data-k=mask]').disabled,'the mask lab is free while shoes and uniform are busy');g.click('[data-act=lab-go][data-k=mask]');tips();
+gearPage('kit');g.click('[data-act=lab-go][data-k=kit]');tips();gearPage('mask');g.click('[data-act=mask-sign]');tips();ok(!g.d.querySelector('[data-act=mask-lab][data-k=mask]').disabled,'the mask lab is free while shoes and uniform are busy');g.click('[data-act=mask-lab][data-k=mask]');tips();
 g.click('[data-act=bay-seg]');tips();ok(g.has('[data-act=lab-go][data-k=mark]'),'the marker lab is on the Markers tab');g.click('[data-act=lab-go][data-k=mark]');tips();
 {const s=S();ok(['kit','shoe','mask','mark'].every(k=>s.gear.projs[k])&&!s.gear.proj,'four labs at work at once');ok(s.cash===c0-1800-1200-1200,'each at its own price');ok((s.wk.items||[]).every(x=>x.c!=='Team gear')&&s.books.ytd['out:Uniform, shoes, masks']===500&&!('out:Team gear' in s.books.ytd),'the books dropped the old name and kept the money');
  g.d.querySelector('[data-act=lab-go][data-k=mark]').click();ok(S().cash===s.cash,'a busy lab cannot be paid twice');}
