@@ -1,7 +1,7 @@
 /* The four fields with blow-up cover, drawn properly: Home, Rec Ball, The Arena and the World Stage. Sewn and strapped
    inflatables, real turf, crowds that bob, lights, flags and confetti. Only looks live here: where each piece stands and how
    big it is still comes from the match engine. The names on the boards are made up. */
-import { makePaint } from './paint3d.js?v=1798817304';
+import { makePaint } from './paint3d.js?v=1798819242';
 export function makeAir(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, face, old, shadows, tile, skyClouds, farGround, extrude, tuft, cutout, fires, alive, flag, wave, rock, treeline, puff } = makePaint(THREE, KIT);
 const still = m => { m.castShadow = m.receiveShadow = false; return m; };
@@ -89,5 +89,5 @@ function world(c) { const { g, r, at } = kit(c), { NX, NZ } = c; farGround(g, ti
 const begin = k => () => { k.forEach(ground); FX = fires(); FL = []; BOB = []; ROLL = []; FLY = []; };
 const tick = t => { FX.tick(t); wave(FL, t); BOB.forEach(b => { b[0].position.y = Math.max(0, Math.sin(t * 3.4 + b[1])) * 0.13; }); if (ROLL.length) ROLL[0][0].map.offset.x = (t * ROLL[0][1]) % 1; FLY.forEach(f => { const a = t * f[3] - 0.8; f[0].position.set(Math.cos(a) * f[1], f[2] + Math.sin(t * 0.3), Math.sin(a) * f[1]); f[0].rotation.y = -a - Math.PI / 2; }); };
 const look = (k, f) => ({ building: f, ready: begin(k), line: () => paintline(), tick });
-return { skins, cover, looks: { turf: look([0, 1], home), airlow: look([2], rec), arena: look([1], arena), worldair: look([3], world) } };
+return { parts: { vinyl, round, people, netM, ground, paintline, tent }, skins, cover, looks: { turf: look([0, 1], home), airlow: look([2], rec), arena: look([1], arena), worldair: look([3], world) } };
 }

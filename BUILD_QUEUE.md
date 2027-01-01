@@ -1385,6 +1385,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not on the leaderboard: that needs a database change and his yes.
 - Tests: recordtest.js, and the President part of pvptest.js.
 
+## 1/1/27: the Team page uses the 3D match players (branch team-real-players, not released)
+- His ask: "we now have a new look for the player in game. This page needs to use the updated graphics."
+- `figure()` in game.js gives a picture of the figure3d.js player in the team's uniform, name and number; the marker's metal follows how good his marker is. `fig3Shoot` takes one picture a frame and keeps it until something he wears changes, then the 3D is put away. Used on the field, the bench, the player card and the retired wall.
+- No 3D on the device: the old drawing (`figDrawn`). The old drawing also stays where he picks skin and hair, because a mask hides both.
+- THE FIELD TOO ("upgrade the entire look"): `field3d.js` builds one 3D scene for the Team page and `fldShoot` photographs it: backyard (pallets, drums, tyres, a spool, a fence), practice field (marked grass, yellow inflatables), tournament field (turf, team colours, the name painted on, boards), showcase (crest, banners). Seating adds the crowd. Every player has cover beside him; `SPOTS` in game.js is where their feet go and field3d.js reads the same numbers. Players on it are shot from the field's own camera with a shadow. Pictures are kept until size, level, colours or name change.
+- "In position" is no longer written under a player; only "Learning 3/8" is. 7 and 10 a side get a taller field. `fldArt` is the old drawing, for a device with no 3D.
+- Not checked on a real phone: how long the first picture takes. Pictures: teamfigs.py.
 ## Drills: tricks, sound, streaks (1/1, branch `drill-punch`, not released)
 - Snap shots: L2 they come up far from the last one (bring your aim back), L3 a fake peek out of the wrong side, L4 two at once, L5 on they back up (smaller, to 64%). Rhythm run: 1 row, 2 at L2, 3 at L4, 4 at L6, with a pause as a row comes in; from L3 black ones cost a life if tapped; the hit window closes up with the pace. All: sound (`snd`, follows S.mute), buzz (Android only), streak count (not worth points).
 - Rankings are ON: the board columns g_tg, g_call, g_beat are in the database (checked 1/1), despite the older note above.
