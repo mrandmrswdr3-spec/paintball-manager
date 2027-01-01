@@ -39,7 +39,7 @@ async function page({ side, via, host, code, id, gate, vip }) {
   parentPort.on('message', m => {
     if (m.keys) { for (const k in A().IN.keys) delete A().IN.keys[k]; m.keys.forEach(k => { A().IN.keys[k] = true; }); }
     if (m.yaw != null) A().H.yaw = m.yaw; if (m.h) { A().H.x = m.h[0]; A().H.z = m.h[1]; } if (m.fire != null) A().IN.fire = !!m.fire; if (m.end) A().X.t = A().X.ticks; if (m.ask) { const a = A(), X = a && a.X;
-      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
+      parentPort.postMessage({ ask: m.ask, went: log.went, errs: log.errs, stored: log.stored, read: log.read, xo: X && X.outs.map(o => [o.who, o.by]), you: JSON.parse(w.localStorage.getItem('paintball-you-pvp') || '[]'), name: a && a.team.name, state: a && a.G.state, h: a && [a.H.x, a.H.z, a.H.yaw], f: a && a.F.map(f => [f.x, f.z, f.g.rotation.y, f.moving, f.g.visible]), alive: X && X.ps.map(p => p.alive), teams: X && X.ps.map(p => p.team), shots: X && X.shots.length, spot: a && a.F.map(f => f.spot), score: a && a.G.score, L: a && a.L, W: a && a.W, me: a && a.H.alive, flying: a && a.BALLS.filter(b => b.on).length, paint: a && a.H.paint }); }
   });
   parentPort.postMessage({ ready: 1 });
 }
@@ -106,6 +106,7 @@ async function main() {
     const x = A.W / 2 - 0.8; a.go({ h: [x, 6] }); b.go({ h: [x, -6], yaw: Math.PI }); await sleep(500); b.go({ fire: 1 }); let fly = 0, cpu = 0;
     for (let i = 0; i < 80; i++) { await sleep(50); [A, B] = await Promise.all([a.ask(), b.ask()]); a.go({ h: [x, 6] }); if (A.flying) fly++; cpu = Math.max(cpu, A.shots); if (A.state !== 'play' && B.state !== 'play') break; }
     b.go({ fire: 0 }); ok(B.paint < 200, name + ': the friend can shoot (' + (200 - B.paint) + ' balls)'); ok(fly > 0, name + ': his paint is seen flying on the other device');
+    ok(B.you.length === 1 && B.you[0].tags === A.xo.filter(c => c[1] === 4 && c[0] < 3).length && A.you[0].out === (A.xo.some(c => c[0] === 1) ? 1 : 0), name + ': the friend\'s record matches the official list of who got whom (' + JSON.stringify(A.xo) + ')');
     ok(!A.me && A.state === 'over' && B.state === 'over', name + ': he tags the President and the point ends on both'); ok(A.score.join() === '0,1' && B.score.join() === '1,0', name + ': the ambush scores, and both show it');
     await until(a, q => q.state === 'play', 12000); await until(b, q => q.state === 'play', 9000); [A, B] = await Promise.all([a.ask(), b.ask()]); ok(A.me && B.me && A.alive.every(Boolean) && B.alive.every(Boolean), name + ': next point, everyone is back in');
     let sawCpu = 0; for (let i = 0; i < 100 && !(cpu = (await a.ask()).shots); i++) await sleep(100); for (let i = 0; i < 30 && !sawCpu; i++) { await sleep(50); sawCpu = (await b.ask()).flying; }
@@ -116,7 +117,10 @@ async function main() {
       if (A.state === 'play' && B.state === 'play') { const k = sum % 2 ? 1 : 0; if (k ? B.me : A.me) { (k ? b : a).go({ h: [0, (k ? 1 : -1) * (A.L / 2 - 3)] }); was = [sum, k, A.score[k]]; } } await sleep(100); }
     ok(A.state === 'end' && B.state === 'end' && Math.max(...A.score) === 2 && A.score[0] === B.score[1] && A.score[1] === B.score[0], name + ': first to two, and both devices agree (' + A.score.join('-') + ')');
     ok(zone[0] + zone[1] > 0, name + ': a President who reaches the gold zone wins the point (first device ' + zone[0] + ', friend ' + zone[1] + ')');
-    ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(!A.stored.length && !B.stored.length, name + ': nothing was written'); a.shut(); b.shut();
+    ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(A.stored.concat(B.stored).every(k => k === 'paintball-you-pvp'), name + ': nothing was written but your own record');
+    { const n = A.score[0] + A.score[1], t = L => L.reduce((s, x) => s + x.tags, 0); ok(A.you.length === n && B.you.length === n, name + ': every point is on both records (' + A.you.length + ', ' + B.you.length + ')');
+      ok(A.you.filter(x => x.end).length === 1 && B.you.filter(x => x.end).length === 1 && A.you[n - 1].won + B.you[n - 1].won === 1, name + ': one match, one winner'); ok(A.you.concat(B.you).some(x => x.out), name + ': an out is on them'); void t; }
+    a.shut(); b.shut();
   }
   if (process.env.ONLY !== 'old') { const s2 = await standIn(40); await president('president, one browser', { via: 'local', code: 'pppppppp2222' }); await president('president, over a connection', { host: s2.url, code: 'pppppppp3333' }, s2); s2.close(); if (process.env.ONLY === 'vip') { await Promise.all(all.map(w => w.terminate())); console.log('PASS'); process.exit(0); } }
   const srv = await standIn(40), t = Date.now();

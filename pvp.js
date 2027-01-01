@@ -106,6 +106,7 @@ export function start(A) {
       if (vip) {
         if (nums(d.sc, 2)) { G.score[0] = d.sc[1] | 0; G.score[1] = d.sc[0] | 0; } if (num(d.tl)) left = d.tl;
         const X = A.X, live2 = G.state === 'play' || G.state === 'over';
+        if (live2 && Array.isArray(d.o)) lastOuts = d.o.slice(0, 6).filter(pair);
         if (live2 && Array.isArray(d.o)) d.o.slice(0, 6).forEach(c => { if (!pair(c)) return; const w = fld(c[0]), by = fld(c[1]), k = claims.findIndex(q => q[0] === c[0]); if (k >= 0) claims.splice(k, 1);
           if (!X.ps[w].alive) return; if (w === G.slot) A.out(by); else { X.ps[w].alive = false; if (!F[w].dieAt) F[w].dieAt = G.now; } });
         if (G.state === 'play' && Array.isArray(d.sh) && num(d.sh[0])) d.sh.slice(1, 60).forEach((q, k) => { const id = d.sh[0] + k; if (id <= gotShot && gotShot - id < 500 || !nums(q, 7) || !pair([q[0], q[1]])) return; gotShot = id;
@@ -123,11 +124,21 @@ export function start(A) {
     }
     if (vip && live && Array.isArray(d.b) && num(d.b[0])) d.b.slice(1, 13).forEach((q, k) => { const id = d.b[0] + k; if (id <= gotBall && gotBall - id < 500 || !nums(q, 6)) return; gotBall = id; if (G.state === 'play') A.netBall(q.slice(0, 3), q.slice(3)); });
   }
+  /* Your own record (1/1/27): after each point that counts, a line for the manager to add up: your tags, whether you were out,
+     and the match once somebody has two points. It goes in a box of its own, never in the save. The first device's list of
+     who is out is the one both use. */
+  let lastOuts = [];
+  function tally() {
+    const N = n(), o = guest ? lastOuts.map(c => [fld(c[0]), fld(c[1])]) : A.X.outs.map(c => [c.who, c.by]), done = Math.max(G.score[0], G.score[1]) >= 2;
+    try { const K = 'paintball-you-pvp', q = JSON.parse(localStorage.getItem(K) || '[]'), L = Array.isArray(q) ? q.slice(-80) : [];
+      L.push({ s: +localStorage.getItem('paintball-manager-slot') || 1, tags: o.filter(c => c[1] === G.slot && c[0] >= N).length, out: o.some(c => c[0] === G.slot) ? 1 : 0, end: done ? 1 : 0, won: done && G.score[0] > G.score[1] ? 1 : 0 });
+      localStorage.setItem(K, JSON.stringify(L)); } catch (e) { /* no storage: the match still plays */ }
+  }
   // The point is over. On the first device this is where a Protect the President point is decided.
   function over(w) {
     if (!vip) { G.state = 'over'; G.until = G.now + 1.6; A.show('AGAIN', 'Back to the start', 1400); return; }
-    if (guest) { if (pair(w)) result(w); else { G.state = 'over'; G.until = G.now + 3; } return; }
-    res = verdict() || [1 - vt, 4]; G.score[res[0] === 0 ? 0 : 1]++; result(res);
+    if (guest) { tally(); if (pair(w)) result(w); else { G.state = 'over'; G.until = G.now + 3; } return; }
+    res = verdict() || [1 - vt, 4]; G.score[res[0] === 0 ? 0 : 1]++; tally(); result(res);
   }
 
   const net = open(code, { via, host: window.__pvpHost, onMessage: got, onState: s => { up = s === 'on'; refused = s === 'refused'; } });

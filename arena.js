@@ -651,7 +651,7 @@ function endPoint() {
   if (PVP) { PVP.over(); return; }
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
-  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
+  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), me: G.slot, pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   if (X.horn) { G.pt++; show(X.reason === 'horn' ? 'HORN!' : X.reason === 'defuse' ? 'SHUT OFF' : X.reason === 'time' ? 'TIME' : won ? 'POINT' : 'THEIR POINT', (won ? 'Your point' : 'Their point') + ' · ' + G.score[0] + ' – ' + G.score[1], 2400); hornHud(); hud(true); return; }
   show(won ? 'POINT' : 'THEIR POINT', (X.reason === 'flag' ? (X.fl.mode === 'ctf2' ? 'Flag brought home · ' : 'Flag hung · ') : X.reason === 'held' ? 'Holding the flag · ' : '') + G.score[0] + ' – ' + G.score[1], 2400); hud(true); $('#flag').hidden = true;
 }

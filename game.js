@@ -300,11 +300,31 @@
     return `<div id="boardcard">${head}${body}${note ? `<div class="muted">${note}</div>` : ''}</div>`;
   }
   // League and world in one card, one tap apart.
+  /* ---- Your own record (1/1/27, his ask): what the person holding the phone does, whoever he plays as. Only points played in
+     3D by hand: c is against the computer, p is live against a person. Simulated and watched points are the player's, not his. ---- */
+  const YOU0 = () => ({ m: 0, w: 0, pts: 0, tags: 0, outs: 0 });
+  const you = k => Object.assign(YOU0(), ((S.you || {})[k]));
+  const youPut = (k, c) => { S.you = Object.assign({}, S.you, { [k]: c }); };
+  function youPoint(slot, outs, n) { const c = you('c'); c.pts++; c.tags += outs.filter(o => o.by === slot && o.who >= n).length; if (outs.some(o => o.who === slot)) c.outs++; youPut('c', c); }
+  // Live matches leave their points in a box of their own (pvp.js). Take this team's, leave the other teams' for when they are open.
+  function youTake() {
+    const K = 'paintball-you-pvp'; let q; try { q = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return; }
+    if (!Array.isArray(q) || !q.length) return; const mine = q.filter(x => x && x.s === PBStore.slot), c = you('p'); if (!mine.length) return;
+    mine.forEach(x => { c.pts++; c.tags += PB.clamp(x.tags | 0, 0, 10); if (x.out) c.outs++; if (x.end) { c.m++; if (x.won) c.w++; } });
+    youPut('p', c); save(); try { localStorage.setItem(K, JSON.stringify(q.filter(x => x && x.s !== PBStore.slot))); } catch (e) { /* ignore */ }
+  }
+  function youCard() {
+    const c = you('c'), p = you('p'), a = YOU0(); Object.keys(a).forEach(k => { a[k] = c[k] + p[k]; });
+    if (!a.pts) return '<div id="youcard"><h3>Your own record</h3><div>Play a match in 3D and it starts here, whoever you play as.</div></div>';
+    const cell = (l, x, f) => `<td>${x.pts ? f(x) : '–'}</td>`, rows = [['Tag ratio', x => ratioOf(x).toFixed(2)], ['Tags', x => x.tags], ['Tagged out', x => x.outs], ['Points played', x => x.pts], ['Matches', x => x.w + '–' + (x.m - x.w)]];
+    return `<div id="youcard"><div class="row"><div><h3>Your own record</h3><div class="muted">Every 3D point you play by hand, whoever you play as.</div></div><div class="yourat"><b>${ratioOf(a).toFixed(2)}</b><small>tag ratio</small></div></div>
+      <table class="youtab"><thead><tr><th></th><th scope="col">All</th><th scope="col">Vs computer</th><th scope="col">Vs people</th></tr></thead><tbody>${rows.map(([l, f]) => `<tr><th scope="row">${l}</th>${cell(l, a, f)}${cell(l, c, f)}${cell(l, p, f)}</tr>`).join('')}</tbody></table></div>`;
+  }
   function rankCard() {
     if (!ui.rankTab) { try { ui.rankTab = localStorage.getItem('paintball-manager-rank') || 'league'; } catch (e) { ui.rankTab = 'league'; } }   // it opens on the one he last looked at
-    const world = !!(window.PBAuth && window.PBAuth.enabled), k = world && ui.rankTab === 'world' ? 'world' : 'league';
+    const world = !!(window.PBAuth && window.PBAuth.enabled), k = ui.rankTab === 'you' ? 'you' : world && ui.rankTab === 'world' ? 'world' : 'league', tabs = [['league', 'League']].concat(world ? [['world', 'World']] : [], [['you', 'You']]);
     const league = lg() ? `<div id="lgtable"><div class="eyebrow">Season standings</div>${lgStandings()}</div>` : `<div class="muted">🔒 The league opens when you win the ${esc(PB.TIERS[0].name)}.</div>`;
-    return `<div class="card" id="rankcard">${world ? `<div class="seg" style="grid-template-columns:1fr 1fr">${[['league', 'League'], ['world', 'World']].map(([v, l]) => `<button data-act="rank" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>` : ''}${k === 'world' ? boardCard() : league}${topBtn()}</div>`;
+    return `<div class="card" id="rankcard">${`<div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([v, l]) => `<button data-act="rank" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>`}${k === 'you' ? youCard() : k === 'world' ? boardCard() : league}${topBtn()}</div>`;
   }
   // Team slots: one player, up to three teams. Switching saves this team, then loads the other one.
   const slots = { state: '', rows: [] };
@@ -549,6 +569,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 164, t: 'Your own record', d: 'The rankings card on HQ has a You tab: your tag ratio, tags and wins in 3D, whoever on the team you play as. Against the computer and against people are counted apart. It starts from today.' },
     { v: 163, t: 'Every map redone', d: 'All thirteen 3D maps look real now, and they move: a tire fire, torches, stage lights and crowds, confetti, mist and falling leaves, welders, flags and smoke. The layouts are the same.' },
     { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
     { v: 161, t: 'See who is on', d: 'Turn on Show I\'m on, on Events under Challenge a team. Friends who have it on get a green dot there and in the World rankings. Tap Play, they say yes, and you both go straight to the field. It starts off, and a grown-up turns it on.' },
@@ -3612,7 +3633,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function render() {
     realLimits(); ageAll();
     paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'), v = $('#sidesave'); if (f) f.hidden = true; if (h) h.hidden = true; if (v) v.hidden = true; }
-    if (S && !match) arenaReturn();
+    if (S && !match) { youTake(); arenaReturn(); }
     if (LV()) setTimeout(LV().sync, 0);      // who is on: follows the switch, the sign-in and the team slot
     const view = $('#view');
     deskOn = deskWide() && !!S && !match && !S.ob && !!consent() && !ui.handed && !(ui.tour >= 0);
@@ -3776,6 +3797,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       if (decided(m) || !p) return;
       const w = p.w ? 0 : 1;
       m.points.push({ winner: w, frames: [], shots: [], outs: (Array.isArray(p.outs) ? p.outs : []).filter(o => o && ok(o.who) && ok(o.by)).map(o => ({ t: 0, who: o.who, by: o.by })) });
+      if (p.me === (p.me | 0) && p.me >= 0 && p.me < fmtN()) { youPoint(p.me, m.points[m.points.length - 1].outs, fmtN()); lv.me = 1; }
       usePaint(p.pg, Math.min(50000, p.used | 0));
       m.score[w]++; lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; if (PB.PLANS[p.opp]) lv.lastOpp = p.opp;
     });
@@ -4005,6 +4027,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
+    if (lv.me) { const c = you('c'); c.m++; if (m.won) c.w++; youPut('c', c); }      // he played at least one point of it himself
     const tier = tierOf(t), E = t.entrants, oddsIn = lv.odds || 0, oppPlan = lv.lastOpp;
     const rn = t.league ? 'League match' : PB.roundName(tier.size, t.round);
     const ids = lineupIds().slice(), prize = t.single ? 150 : t.host || t.friendly ? 0 : Math.max(prizeOf(t.tier, t.n), t.sp || 0);   // at your own event the money is the gate, not a prize

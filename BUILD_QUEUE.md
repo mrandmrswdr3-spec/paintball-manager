@@ -1366,3 +1366,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Three levels: about 7,900, 3,900 and 2,900 triangles. 10 a side uses the lightest, 5 a side on a phone the middle one; when the game lowers its own detail the players drop too.
 - Skin, hair and the marker each player owns are not shown in 3D yet. Team page figures are unchanged. Speed not tried on a real phone.
 - Pictures: players.py.
+
+## Your own record (1/1, branch `your-record`, NOT released)
+- His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
+- HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
+- 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.
+- It starts at zero: results before this never said who was played by hand.
+- Not on the leaderboard: that needs a database change and his yes.
+- Tests: recordtest.js, and the President part of pvptest.js.
