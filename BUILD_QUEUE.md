@@ -1338,3 +1338,9 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - `PB.markerPick(S)` in advice.js is his best marker idea. The HQ staff meeting is unchanged.
 - Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
 - Tests: bosstest.js; pictures: boss1.py.
+
+## Smaller paintballs up close (branch `ball-size`, NOT released: waiting on his yes)
+- His words: "should the balls be smaller?" He picked: half size at the barrel, today's size by about 30 feet.
+- `ballSize` in arena.js. Your own paint only; paint coming at you is the same, so dodging is unchanged. Looks only: hits never depend on it. Balls are drawn 2.5 inches wide, about 4 times life size, because a screen shrinks everything.
+- Passed: pvptest, bigmaptest, painttest, livelytest. Full runall not run.
+- Also 1/1: he chose NOT to release branch `steady-aim` (he had been aiming too high). Friendly fire was offered two ways (paint stops on teammates but they stay in, or they are out); he has not picked. Nothing built.
