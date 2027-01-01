@@ -26,9 +26,9 @@ async def main():
                 if sel: await pg.evaluate("s=>{const e=document.querySelector(s);e&&e.scrollIntoView({block:'end'})}",sel)
                 await pg.evaluate("()=>{const e=document.querySelector('#pop');if(e)e.style.display='none'}"); await pg.wait_for_timeout(150); await pg.screenshot(path=O+n+'.png')
             await shot('hq'); await shot('card','#talk'); await tap('[data-act=talk][data-n="1"]'); await shot('replied','#talk')
-            for side in ['home','away']:
+            for side in (['home','away'] if len(sys.argv)<2 else ['home5','away5']):
                 await pg.set_viewport_size({'width':390,'height':844}); await tap('[data-tab=events]'); await clear(pg); await shot(side+'-events')
-                await tap('[data-act=lg-enter]'); await clear(pg); await shot(side+'-match')
+                await pg.evaluate("n=>{const b=document.querySelector('[data-act=ev-n][data-n=\"'+n+'\"]');if(n==5&&b)b.click()}",len(sys.argv)>1 and 5 or 3); await tap('[data-act=lg-enter]'); await clear(pg); await shot(side+'-match')
                 await tap('[data-act=play3d]'); await pg.wait_for_timeout(4000); await pg.set_viewport_size({'width':844,'height':390}); await pg.wait_for_timeout(700); await shot(side+'-3dmenu')
                 await pg.evaluate("__arena.start(1)"); await pg.wait_for_timeout(250); await shot(side+'-3d')
                 await pg.evaluate("(()=>{const A=__arena;A.G.state='menu';A.H.pitch=0.1;document.querySelector('#msg').classList.remove('on')})()"); await pg.wait_for_timeout(300); await shot(side+'-3dview')
