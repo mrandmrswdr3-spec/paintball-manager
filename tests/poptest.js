@@ -45,7 +45,7 @@ const keys=Object.keys(seen);ok(keys.length>=10,'there are '+keys.length+' info 
  ok(pop().querySelectorAll('.confetti i').length>=30,'with confetti');
  g.click('[data-act=pop-ok]');ok(pop().hidden,'Continue closes it');ok(/Champions!/.test(g.text()),'the tournament screen is underneath');}
 // a promotion is celebrated
-{let st=S();st.tour=null;st.lg.wk=12;st.lg.w=8;st.lg.l=0;st.lg.rivals.forEach(r=>{r.w=1;r.l=7});st.lg.invite=null;st.day=6;const d0=st.lg.div;reboot(st);tips();g.click('[data-tab=events]');tips();
+{let st=S();st.tour=null;st.lg.wk=12;st.lg.po={seeds:[-1,0,1,2],in:1,done:1,champ:'X',place:2};st.lg.w=8;st.lg.l=0;st.lg.rivals.forEach(r=>{r.w=1;r.l=7});st.lg.invite=null;st.day=6;const d0=st.lg.div;reboot(st);tips();g.click('[data-tab=events]');tips();
  g.click('[data-act=week-end]');tips();const s=S();ok(s.lg.yr>=2&&s.lg.div===d0+1,'the season ended and the team went up a division');
  ok(!pop().hidden&&/Promoted!/.test(pop().textContent)&&/League/.test(pop().textContent),'a pop-up says Promoted! and where to');g.click('[data-act=pop-ok]');ok(pop().hidden,'and closes');}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));

@@ -1679,6 +1679,12 @@
       return Object.assign(o, gear); });
     return { name: t.name, style: t.style, players, rating: PB.rating(players), drop: PB.FATIGUE - Math.min(3, Math.ceil(lv * 0.6)), world: i };
   };
+  /* The league season (his call 12/31: too easy, paid too little, no trophy).
+       grow   what every rival gains in each skill, each week of the season. It is form for this season only: PB.WORLD is not touched
+       boss   what the best team in the division has on top of that, all season: the team to beat
+       win, loss   a league match, as a share of that division's own tournament prize (times the size played)
+       title  the playoff champion's prize, the same way. The beaten finalist gets PB.RUNNER_UP of it, a beaten semifinalist semi */
+  PB.LEAGUE = { grow: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], boss: [6, 6, 6, 6, 6, 6], win: 0.35, loss: 0.1, title: 4, semi: 0.2 };
   // Fame is earned: tags, wins and titles, worth more in a higher division, plus what his followers add.
   PB.FAME = { win: 2, title: 20, div: [1, 1.3, 1.7, 2.2, 3, 4] };
   PB.fame = (c, div, soc) => Math.round(((c.tags || 0) + PB.FAME.win * (c.w || 0) + PB.FAME.title * (c.tw || 0)) * PB.FAME.div[clamp(div | 0, 0, 5)] + Math.sqrt(soc || 0));

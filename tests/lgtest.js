@@ -35,7 +35,7 @@ while(S().lg.yr===1&&guard++<40){
   tips();g.click('[data-tab=events]');tips();
   if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');ok(S().tour&&S().tour.league,'league match '+(L.res.length+1)+' started');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();
     ok(/League (win|loss)/.test(g.text())&&/Season standings/.test(g.text()),'  result screen shows the table');g.click('[data-act=finish]')}
-  else if(kind==='G'){const inv=S().lg.invite;if(inv!=null){ok(inv===3,'top two in the State division are invited to the Regional Major');const b=g.d.querySelector('[data-act=enter][data-i="3"][data-n="3"]');ok(b&&!b.disabled,'the invited grand tournament can be entered');
+  else if(kind==='G'){if(g.has('[data-act=po-enter]')){g.click('[data-act=po-enter]');for(let q=0;q<3&&!S().tour.done;q++){g.click('[data-act=sim]');if(g.has('[data-act=skip]'))g.click('[data-act=skip]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-tab=events]');tips()}g.click('[data-act=finish]');tips();g.click('[data-tab=events]');tips();ok(S().lg.po.done===1,'the playoffs come first')}const inv=S().lg.invite;if(inv!=null){ok(inv===3,'top two in the State division, or its champion, are invited to the Regional Major');const b=g.d.querySelector('[data-act=enter][data-i="3"][data-n="3"]');ok(b&&!b.disabled,'the invited grand tournament can be entered');
       ok([4,5].every(i=>{const b=g.d.querySelector('[data-act=enter][data-i="'+i+'"][data-n="3"]');return !b||b.disabled}),'the other grand tournaments stay closed')}
     else ok([3,4,5].every(i=>{const b=g.d.querySelector('[data-act=enter][data-i="'+i+'"][data-n="3"]');return !b||b.disabled}),'no invite: all three grand tournaments are closed');
     g.click('[data-act=week-end]')}
@@ -45,7 +45,7 @@ while(S().lg.yr===1&&guard++<40){
 ok(seen.join('')==='LLCLLSLLTLLG','the twelve weeks ran in calendar order: '+seen.join(''));
 ok(camp>=1&&spons>0&&tryo===1,'camp raised Accuracy by '+camp+', sponsor day added '+spons+' fans, tryouts added a player');
 st=S();ok(st.lg.yr===2&&st.lg.wk===1&&st.lgLast&&st.lgLast.w+st.lgLast.l===8,'season 2 has started and last season is on record: '+st.lgLast.w+'-'+st.lgLast.l+', finished '+st.lgLast.pos);
-ok(st.lgLast.promo===(st.lgLast.pos<=2)&&st.unlocked===(st.lgLast.promo?3:2)&&st.lg.div===st.unlocked,'top two are promoted, others stay: now in division '+st.lg.div);
+ok(st.lgLast.promo===(st.lgLast.pos===1||!!st.lgLast.title)&&st.unlocked===(st.lgLast.promo?3:2)&&st.lg.div===st.unlocked,'first place or the playoff champion is promoted, others stay: now in division '+st.lg.div);
 g.click('[data-tab=hq]');ok(/Season 1 is over/.test(g.text()),'HQ shows the season review');
 // rivals' records add up: every league week one other match was played
 // (checked on a fresh season) and a table is ranked by win rate

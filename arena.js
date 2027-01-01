@@ -92,6 +92,8 @@ if (MATCH) {
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
 }
+// A league rival better than the 3D game's top level aims better still, so the last leagues keep getting harder.
+const EDGE = MATCH && MATCH.gnd ? 1 + clamp((MATCH.opp.rating - 94) * 0.01, 0, 0.3) : 1;
 // The paint in the hopper (PB.PAINT). Only a real match says; practice, and a team that has not opened paint yet, plays as before.
 const AWAY = !!MATCH && MATCH.gnd === 'a', THEIRS = MATCH ? String(MATCH.opp.name || 'Rivals').toUpperCase().replace(/[<>&"]/g, '') : '';   // league matches: whose field this is
 const GROUND = !MATCH || !MATCH.gnd ? '' : AWAY ? 'AWAY · ' + THEIRS + (/S$/.test(THEIRS) ? '’' : '’S') + ' FIELD' : 'HOME · YOUR FIELD';
@@ -844,7 +846,7 @@ function onShot(s) {
     kind = 'atMe';
     const fl = d / AI_SPEED, still = Math.hypot(H.vx, H.vz) < 1.2;
     ax += H.vx * fl * 0.85; az += H.vz * fl * 0.85;                                   // every ball is thrown at where you are heading, so stopping or turning throws them off
-    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * SKILL[G.level].aim * SHARP * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
+    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * SKILL[G.level].aim * SHARP * EDGE * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
     else if (!s.blk) { const r = Math.random();                                       // a miss, still real paint: over your head, short, or wide
       if (r < 0.35) ay = rnd(2.3, 3.4); else if (r < 0.55) { const sh = rnd(1.5, 4); ax -= ux * sh; az -= uz * sh; ay = 0.05; } else { const lat = H.vx * -uz + H.vz * ux;                                         // how fast you are crossing the shooter's line of fire
         const off = Math.abs(lat) > 1 ? -Math.sign(lat) * (rnd(0.9, 2.6) + Math.abs(lat) * fl * 0.85) : rnd(1.0, 2.4) * wide();   // crossing: the paint trails behind you. Otherwise: wide to one side

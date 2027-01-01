@@ -1217,13 +1217,19 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - His words: "Age has to display next to the name on the team list" and "it is frustrating that the look of the team list changes when a training or recruiting day comes up."
 - The Team page had two lists: the work/train/rest grid Monday to Friday, and a different table on Saturdays, at tournaments and in week 1. Now there is one grid, always in the same place; with no day to spend its buttons are greyed and it is read only. `rosterTable` is gone. Picture check: `tests/pictures/teamlist.py`.
 
-## Home and away, and league talk (12/31 night, branch `league-talk`, NOT released)
-- He asked for league talk from the computer teams, and "home and away need to be clear, and you need to know you are at the opposing field".
-- Home and away: match number odd is home, even is away (`lgHome`), so each rival is met once at each. No save change for that. `lgField`: home is the plain home field (so your complex now stands round it in 3D); away is the rival's own field, the same all season. Weather still comes from the week. `S.tour.gnd` is 'h' or 'a'; a match begun before this has none and shows no bar. No home advantage: it is only where you play.
-- Shown on HQ, the calendar, the match card, a bar over the match page and the match being played, the result, the 3D first screen and the first count-in. In 3D an away field has the rival's complex (their name, their colour, bigger in a higher league).
-- League talk: `talkPost` works the line out from the season each time. Saved: `L.sc` (scores) and `L.rep` (your replies). One post before a match, one after. On the league card at HQ and on the result page. Changes no mood, odds or money.
-- Tests: `talktest.js` plays a whole season. Pictures: `tests/pictures/talk.py`.
-- Also fixed: since 145 your own stadium went missing round the home field at 5 a side and up on a clear day (`PB.bigField` lost the home mark).
+## The league season (12/31 night, branch `league-season`, NOT released)
+- His words: "League play is too easy. It should be more competitive. I play for the events as they pay better and give trophies." He picked all five changes, same 12 weeks and four rivals. He did not want League talk: it is off this branch and only on `league-talk`.
+- Numbers are in `PB.LEAGUE` (engine.js). Rivals gain 0.5 a week in each skill, and the best of the four (`lgBoss`, the team to beat) has 6 more all season. This is form for the season (`lgForm`, `lgTeam`), on top of `PB.WORLD`, which is not touched. **When living rivals is built, make sure the two do not add up to too much.**
+- Playoffs in finals week (`poMake`, `poEnter`, `poGround`, `L.po`): 1 v 4, 2 v 3, final, better seed at home. They take one day, or none on a Saturday, and must be played before the grand tournament or ending the week.
+- Pay, as a share of the division's own tournament prize, times the size played: match win 0.35, loss 0.1, champion 4 plus the usual 0.15 a win, beaten finalist 0.35 of that, semifinal 0.2 of it. The champion gets more than any event of the same size at that level. The old end-of-season table prizes are gone.
+- Up a league: first place, the playoffs, or a grand title. A season begun before this (`L.v` missing) still sends the top two up. The playoff champion is also invited to the next grand tournament.
+- Six league trophies (`LCUPS`, `img/cups/l0..l5.webp`, made by `tests/pictures/leaguecups.py`), counted in `S.lgCups` and `S.tlog[year].L0..L5`, on their own shelf. The 3D trophy room does not show them yet.
+- 3D: a league rival rated over 94 aims up to 30% better (`EDGE` in arena.js). Others get harder by themselves, because the 3D level follows the rival's rating.
+- Measured in Sim with `tests/seasonsim.js` (150 seasons a case, 3 v 3, your team also training): level with the division you go about 4-4 and move up 3 seasons in 10; 12 points better, about 5-3 and 6 in 10 in the lower leagues. Under the old rules with the top two going up it was about 5 and 8 in 10.
+- Home and away: odd matches are home (`lgHome`), so each rival is met once at each. Home is your own field with your complex round it; away is the rival's own field, the same all season, with their complex in 3D. `S.tour.gnd` is 'h' or 'a'. No home advantage.
+- Also fixed: since 145 your own stadium went missing round the home field at 5 a side and up on a clear day (`PB.bigField`).
+- Tests: `seasonplay.js`. Pictures: `tests/pictures/season.py`. Not checked by a person: whether it is hard enough in 3D.
+
 ## Bigger maps (12/31 evening, released in 145)
 - His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
 - 3D only, 5 a side and up, practice and real matches. 3 v 3, the manager's Sim and 2D Coach are untouched (1,200 same-seed points identical to the old engine).
