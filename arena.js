@@ -3,8 +3,8 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798769595';
-import { buildComplex } from './stadium.js?v=1798769595';
+import { makeKit } from './kit3d.js?v=1798774066';
+import { buildComplex } from './stadium.js?v=1798774066';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -32,6 +32,11 @@ const MATES = { aim: 1, react: 3, out: [5, 8], in: [4, 6], supp: 6 };   // your 
 /* Two people on one field (pvp.js, opened by pvp.html). Off unless the address says so. It never reads or writes the
    manager's save. SIDE is -1 for the friend who joins: he starts at the far end, looking back up the same field. */
 const PVP_ON = /[?&]pvp=1/.test(window.location.search), SIDE = PVP_ON && /[?&]s=b/.test(window.location.search) ? -1 : 1;
+// How restless they are and how well they talk, by level (PB.MIX in engine.js). move: how long one stays put before he slips to another bunker, in units of about 2.7 seconds. talk: how often they act on a shout.
+const MIX = [{ move: [3, 7], talk: 0.15 }, { move: [2.5, 6], talk: 0.3 }, { move: [2, 5.5], talk: 0.5 }, { move: [1.8, 5], talk: 0.65 }, { move: [1.6, 4.5], talk: 0.8 }, { move: [1.4, 4], talk: 0.95 }];
+const SHARP = PVP_ON ? 1 : (window.__sharp || 1.25);   // every level's aim at you, a little up (12/31: "slightly harder")
+const DEEP = PVP_ON ? [1, 1, 1, 1, 1, 1] : [1.1, 1.4, 1.6, 1.6, 1.5, 1.4];   // running through their end is no longer a free ride: how much surer they are of you past the 50
+const MATES_MIX = { move: [2.5, 6], talk: 0.5 };
 let PVP = null;
 const wx = x => (x - 0.5) * W, wz = y => (y - 0.5) * L, fx = x => x / W + 0.5, fy = z => z / L + 0.5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -708,6 +713,7 @@ const dist2me = p => Math.hypot(p.x - H.x, p.z - H.z);
 // and after ducking he gets one clear look before he can be pinned again.
 function scare(p, reach) {
   for (let k = N; k < 2 * N; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || G.now < f.suppAt || Math.hypot(p.x - f.x, p.z - f.z) > reach) continue;
+    if (X.ps[k].moving) { PB.dive(X, k, rng); continue; }   // paint going past a runner
     const n = SKILL[G.level].supp; if (PB.suppress(X, k, n)) f.suppAt = G.now + n * TICK + 1.2; }
 }
 
@@ -731,6 +737,7 @@ function sound(kind, dist, pitch) {
     else if (kind === 'out') tone(220, 55, 0.5, 'sawtooth', 0.3);
     else if (kind === 'horn') tone(300, 290, 0.45, 'square', 0.18);
     else if (kind === 'call') tone(880, 620, 0.16, 'triangle', 0.22);   // a teammate's shout: a runner is coming
+    else if (kind === 'them') tone(420, 300, 0.2, 'triangle', 0.2);    // one of theirs, telling the others where you are
   } catch (e) { /* no sound on this device */ }
 }
 
@@ -804,13 +811,14 @@ function newPoint() {
   X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; if (PVP) PVP.point(X); X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
+  if (!PVP_ON) { X.rt.mix = [MATES_MIX, MIX[G.level]]; PB.mixInit(X, rng); }   // computer players who do not do the same thing every point
   if (G.horn) hornStart();
   X.ps.forEach(p => { if (!p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall); setFlags();
   Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
-  G.mv = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; CALL.hidden = true;
+  G.mv = 0; G.tk = 0; G.ot = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; RAD.talkAt = 0; CALL.hidden = true;
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
 }
 function setLevel(l) {
@@ -832,7 +840,7 @@ function onShot(s) {
     kind = 'atMe';
     const fl = d / AI_SPEED, still = Math.hypot(H.vx, H.vz) < 1.2;
     ax += H.vx * fl * 0.85; az += H.vz * fl * 0.85;                                   // every ball is thrown at where you are heading, so stopping or turning throws them off
-    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * SKILL[G.level].aim) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
+    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * SKILL[G.level].aim * SHARP * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
     else if (!s.blk) { const r = Math.random();                                       // a miss, still real paint: over your head, short, or wide
       if (r < 0.35) ay = rnd(2.3, 3.4); else if (r < 0.55) { const sh = rnd(1.5, 4); ax -= ux * sh; az -= uz * sh; ay = 0.05; } else { const lat = H.vx * -uz + H.vz * ux;                                         // how fast you are crossing the shooter's line of fire
         const off = Math.abs(lat) > 1 ? -Math.sign(lat) * (rnd(0.9, 2.6) + Math.abs(lat) * fl * 0.85) : rnd(1.0, 2.4) * wide();   // crossing: the paint trails behind you. Otherwise: wide to one side
@@ -1063,8 +1071,24 @@ function spot() {
   const mv = X.moves || []; for (let k = G.mv || 0; k < mv.length; k++) if (mv[k].who >= N) G.runner = mv[k].who; G.mv = mv.length;
   if (G.runner != null) { const p = X.ps[G.runner], f = F[G.runner];
     if (!p.alive || !p.moving) G.runner = null;
-    else if (f.spot && H.alive && G.now >= RAD.callAt) { G.runner = null; RAD.callAt = G.now + 4; RAD.callEnd = G.now + 1.8;
-      CALL.textContent = 'RUNNER ' + (f.x * SIDE < -W / 6 ? 'LEFT' : f.x * SIDE > W / 6 ? 'RIGHT' : 'MIDDLE'); CALL.hidden = false; sound('call', 0); } }
+    else if (f.spot && H.alive && G.now >= RAD.callAt) { G.runner = null; RAD.callAt = G.now + 4; callOut('RUNNER ' + sideOf(f), 'call', 0); } }
+  if (!PVP_ON) chatter();
+}
+const sideOf = f => f.x * SIDE < -W / 6 ? 'LEFT' : f.x * SIDE > W / 6 ? 'RIGHT' : 'MIDDLE';
+function callOut(t, snd, d) { RAD.callEnd = G.now + 1.8; RAD.talkAt = G.now + 3; CALL.textContent = t; CALL.hidden = false; sound(snd, d); }
+// What everyone is shouting. One short line at a time, at most one every three seconds, and a runner always comes first.
+// Only things your team could know: a man nobody can see is not called.
+function chatter() {
+  const say = [], tk = X.talk || [], outs = X.outs;
+  for (; G.tk < tk.length; G.tk++) { const e = tk[G.tk], f = F[e.who], up = String(F_NAME[e.who]).toUpperCase();
+    if (e.k === 'push') say.push([4, 'THEY SEE YOU COMING', 'them', dist2me(f)]);
+    else if (e.k === 'see') { if (e.who >= N) say.push([2, 'THEY SEE YOU · ' + sideOf(f), 'them', dist2me(f)]); }
+    else if (e.who >= N) { if (f.spot) say.push([1, 'MOVING ' + sideOf(f), 'call', 0]); }
+    else if (e.cov) say.push([1, up + ': COVER ME', 'call', dist2me(f)]); }
+  for (; G.ot < outs.length; G.ot++) { const o = outs[G.ot], left = tm => X.ps.filter(p => p.alive && p.team === tm).length;
+    if (o.who >= N && o.by !== G.slot && left(1)) say.push([3, 'GOT ONE · ' + left(1) + ' LEFT', 'call', 0]); else if (o.who < N && o.who !== G.slot) say.push([3, String(F_NAME[o.who]).toUpperCase() + ' IS OUT', 'call', 0]); }
+  if (!say.length || !H.alive || G.now < (RAD.talkAt || 0) || G.state !== 'play') return;
+  const s = say.sort((a, b) => b[0] - a[0])[0]; callOut(s[1], s[2], s[3]);
 }
 function radar() {
   const g = RAD.g; if (!g || !X) return;
@@ -1302,4 +1326,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798769595').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798774066').then(m => { PVP = m.start(window.__arena); }); }

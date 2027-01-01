@@ -24,7 +24,7 @@ g.click('[data-act=team-tab][data-k=careers]');tips();budget('Team, careers',60)
 g.click('[data-act=team-tab][data-k=staff]');tips();budget('Team, staff',130);
 g.click('[data-act=team-tab][data-k=sponsors]');tips();budget('Team, sponsors and fans',90);
 g.click('[data-tab=hq]');tips();g.click('[data-act=open-player][data-id="'+S().players[0].id+'"]');tips();budget('Player card',100);
-g.click('[data-tab=shop]');tips();budget('Gear, markers',25);g.click('[data-act=bay-seg][data-k=gear]');tips();budget('Gear, team gear',70);
+g.click('[data-tab=shop]');tips();budget('Gear, markers',25);g.click('[data-act=bay-seg][data-k=shoe]');tips();budget('Gear, team gear',70);
 g.click('[data-tab=cx]');tips();budget('Complex',80);
 {let s2=S();s2.day=6;s2.lg.wk=5;reboot(s2);tips();g.click('[data-tab=events]');tips();budget('Tournaments',135);}
 // every "?" on those screens opens a card that says something, and closes again

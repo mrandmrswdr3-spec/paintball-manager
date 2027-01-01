@@ -20,6 +20,10 @@ ok(need(P(80),{win:1})<need(P(80),{win:0})&&need(P(80),{perks:1})<need(P(80),{pe
 ok(need(P(80),{promise:2})<need(P(80),{promise:1})&&need(P(80),{promise:1})<need(P(80)),'a promise is worth money, the one he wants more');
 ok(need(P(80),{mood:20})>need(P(80),{mood:60})&&need(P(80),{mine:true,loyal:2})<need(P(80),{mine:true}),'unhappy costs more, loyal costs less');
 {let bad=0;for(let n=.5;n<12;n+=.07)for(let u=0;u<=1;u+=.1){if(!E.ctTakes(E.ctSure(n),n,u))bad++;for(let c=.5;c<14;c+=.5){const f=E.ctFace(c,n);if(f===2&&!E.ctTakes(c,n,u))bad++;if(f===0&&E.ctTakes(c,n,u))bad++}}ok(!bad,'a smile always signs, a frown never does')}
+const rec=(tags,outs,pref)=>Object.assign(P(70),{pref:pref||'M',car:{tags,outs,m:40}});ok(need(rec(150,100))>need(rec(88,100))+1&&need(rec(50,100))<need(rec(88,100))-.8,'tag ratio moves the price most: '+[150,88,50].map(x=>need(rec(x,100)).toFixed(1)).join(', ')+'%');
+ok(Math.abs(E.kdRel(rec(92,100,'F'))-1)<.01&&Math.abs(E.kdRel(rec(110,100,'B'))-1)<.01&&E.kdRel(rec(2,0,'F'))<1.3,'a Front at 0.92 is as good as a Back at 1.10, and two lucky tags do not make a star');
+ok(need(rec(150,100),{bonus:3})<need(rec(150,100))&&need(rec(150,100))-need(rec(150,100),{bonus:3})>need(rec(60,100))-need(rec(60,100),{bonus:3}),'a tag bonus buys down his cut, and a good player counts on it more');
+ok(E.tagHit({pref:'F'},3,2)&&!E.tagHit({pref:'B'},3,2)&&!E.tagHit({pref:'F'},0,0),'3 tags and out twice earns it for a Front, not for a Back');
 ok(E.ctMax(38)===2&&E.ctMax(39)===1&&E.ctMax(20)===5,'nobody signs past 40');
 // below the State League: no contracts, no contract week
 let st=S();st.open=0;st.ob=0;st.trophies[0]=1;st.unlocked=1;st.cash=90000;st.day=1;reboot(st);tips();g.click('[data-tab=events]');tips();
@@ -28,11 +32,12 @@ ok(S().lg.div===1&&!S().ct&&S().lg.cal==='LLLLSLLLLGTC'&&S().players.every(p=>!p
 let bid=900;const big=(s,n)=>{const b=s.players[0];while(s.players.length<n)s.players.push(Object.assign(JSON.parse(JSON.stringify(b)),{id:bid++,name:'Extra Man'+String.fromCharCode(65+s.players.length)}));return s};
 st=S();delete st.lg;st.unlocked=2;st.trophies[2]=1;big(st,8);st.players.forEach(p=>{p.spd=p.acc=p.sta=66;p.health=100;p.mood=60;delete p.ct});reboot(st);tips();g.click('[data-tab=events]');g.click('[data-tab=hq]');const rest=()=>{const b=g.d.querySelector('[data-act=runday],[data-act=day-go][data-k=rest]');b.click();tips()};rest();st=S();
 ok(st.lg.cal==='LLLLSLLLLGDTC'&&st.players.every(p=>p.ct&&p.ct.y>=1&&p.ct.y<=3&&p.ct.c>=.5),'State League: everyone has a contract of 1 to 3 seasons: '+st.players.map(p=>p.ct.y+'y '+p.ct.c+'%').join(', '));
-const total=s=>s.players.reduce((a,p)=>a+p.ct.c,0);ok(total(st)<=34,'the first contracts share '+total(st)+'% of the prizes');
+const total=s=>s.players.reduce((a,p)=>a+p.ct.c,0);ok(total(st)<=34&&st.players.every(p=>p.ct.b===1),'the first contracts share '+total(st)+'% of the prizes');
 // a league win pays them
 st.day=6;st.players.forEach(p=>{p.spd=p.acc=p.sta=96;p.health=100});reboot(st);tips();g.click('[data-tab=events]');tips();{const c0=S().cash,h0=(S().wk||{}).ach||0;g.click('[data-act=lg-enter]');g.click('[data-act=sim]');over();tips();st=S();
-const sh=st.players.reduce((a,p)=>a+Math.round(st.last.cash*p.ct.c/100),0);ok(st.last.cash>0&&st.last.share===sh&&st.cash===c0+st.last.cash-sh+(st.wk.ach||0)-h0,'a '+st.last.cash+' prize: '+sh+' goes to the players and the team keeps the rest');
-ok(st.players.every(p=>p.ct.paid>0)&&st.wk.items.some(x=>x.c==='Player share'&&x.v===sh),'each player\'s earnings are counted, and the books have a line for it')}
+const pd=st.tour.pd,sh=st.players.reduce((a,p)=>a+Math.round(st.last.cash*(pd[p.id]?p.ct.c+(E.tagHit(p,pd[p.id][0],pd[p.id][1])?p.ct.b:0):p.ct.c/2)/100),0);ok(Object.keys(pd).length===3&&st.players.length===8,'three played, five sat out');
+ok(st.last.cash>0&&st.last.share===sh&&st.cash===c0+st.last.cash-sh+(st.wk.ach||0)-h0,'a '+st.last.cash+' prize: '+sh+' goes to the players and the team keeps the rest');
+ok(st.players.every(p=>p.ct.paid>0)&&st.wk.items.some(x=>x.c==='Player share'&&x.v===sh),'each player\'s earnings are counted, and the books have a line for it');g.click('[data-tab=events]');ok(/Payday/.test(g.text())&&/Bench · 5, half pay/.test(g.text()),'the result page shows payday: who earned what, the bench at half')}
 g.click('[data-act=finish]');tips();
 // the season ends
 const toFinals=mod=>{let s=S();s.lg.wk=s.lg.cal.indexOf('G')+1;s.lg.invite=null;s.lg.res=[1,1,1,1,1,1,1,1];s.lg.w=6;s.lg.l=2;s.day=6;s.tour=null;if(mod)mod(s);reboot(s);tips();pops.length=0;g.click('[data-tab=events]');tips();g.click('[data-act=week-end]');tips()};
@@ -69,10 +74,10 @@ ok(s.cash===c+5000&&s.players.length===n-1&&s.wk.items.some(x=>x.c==='Player sal
 // letting one go early costs money
 {let s=S();s.lg.wk=2;s.lg.res=[1];s.day=1;s.cash=50000;s.players.forEach(p=>{p.ct={y:3,c:2,pr:'',wk:1}});reboot(s);tips();g.click('[data-tab=team]');tips();const id=s.players[6].id,x=g.d.querySelector('[data-act=open-player][data-id="'+id+'"]');x.click();ok(g.has('#ctcard')&&/3 seasons left/.test(g.d.querySelector('#ctcard').textContent),'his card shows the contract');const fee=Math.round(E.recruitCost(S().players[6])*.6/10)*10;g.click('[data-act=release]');g.click('[data-act=release]');tips();ok(fee>0&&S().cash===50000-fee&&!S().players.some(p=>p.id===id),'released early: '+fee+' to end his contract')}
 // signing a free agent mid-season
-{g.click('[data-tab=team]');tips();const q=S().market[0],c=S().cash,n=S().players.length;g.click('[data-act=sign][data-id="'+q.id+'"]');tips();let s=S();const p=s.players.find(x=>x.id===q.id);ok(s.players.length===n+1&&p.ct.y===2&&p.nw===1&&s.cash===c-E.recruitCost(p),'a free agent signs for 2 seasons at his price, in one tap');
+{g.click('[data-tab=team]');tips();g.click('[data-act=team-tab][data-k=recruits]');const q=S().market[0];ok(q.car&&q.car.m>5&&/ratio/.test(g.d.querySelector('#recruits').textContent),'a free agent comes with a record: '+q.car.tags+' tags, out '+q.car.outs);const c=S().cash,n=S().players.length;g.click('[data-act=sign][data-id="'+q.id+'"]');tips();let s=S();const p=s.players.find(x=>x.id===q.id);ok(s.players.length===n+1&&p.ct.y===2&&p.nw===1&&s.wk.items.some(x=>x.c==='Player signings'&&x.v===E.recruitCost(p)),'a free agent signs for 2 seasons at his price, in one tap');
 const q2=s.market[0];g.click('[data-act=deal-open][data-id="'+q2.id+'"]');ok(g.has('#dealtable'),'or you make your own offer');for(let i=0;i<10;i++)g.click('[data-act=deal-c][data-v="1"]');g.click('[data-act=deal-y][data-v="1"]');g.click('[data-act=deal-go]');tips();ok(S().players.find(x=>x.id===q2.id).ct.y===1,'and he signs it')}
 // the 60% ceiling
-{let s=S();s.players.forEach(p=>{p.ct.c=60/s.players.length});reboot(s);tips();g.click('[data-tab=team]');const n=S().players.length,b=g.d.querySelector('[data-act=sign]');b.click();tips();ok(S().players.length===n,'nobody signs once the players share 60%')}
+{let s=S();s.players.forEach(p=>{p.ct.c=60/s.players.length;p.ct.b=0});reboot(s);tips();g.click('[data-tab=team]');g.click('[data-act=team-tab][data-k=recruits]');const n=S().players.length,b=g.d.querySelector('[data-act=sign]');b.click();tips();ok(S().players.length===n,'nobody signs once the players share 60%')}
 // a save from the middle of an old season keeps its weeks and gets an off-season
 {let s=S();delete s.ct;delete s.lg.cal;s.lg.wk=3;s.lg.res=[1,0];s.players.forEach(p=>{delete p.ct});reboot(s);tips();g.click('[data-tab=events]');tips();ok(g.d.querySelectorAll('.cal').length===15&&/camp/i.test(g.text()),'an old save carries on with its own calendar, plus the off-season')}
 // twenty seasons where he never signs anyone

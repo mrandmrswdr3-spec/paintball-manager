@@ -20,18 +20,18 @@ ok(!g.has('[data-act=books]'),'no books during the first week');
 g.click('[data-tab=hq]');tips();
 ok(g.has('[data-act=books][data-k=pl]'),'HQ has a way into the books');
 // spend on something you keep, and on something you do not
-g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k=gear]');tips();const c0=S().cash;g.click('[data-act=gear][data-k=cleats]');tips();ok(S().cash===c0-200,'bought turf shoes for $200');
+g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k=shoe]');tips();const c0=S().cash;g.click('[data-act=gear][data-k=cleats]');tips();ok(S().cash===c0-200,'bought turf shoes for $200');
 g.click('[data-tab=team]');tips();g.click('[data-act=runday]');tips();g.click('[data-tab=hq]');tips();
 g.click('[data-act=books][data-k=pl]');tips();
 ok(/The books/.test(g.text())&&/This week/.test(g.text())&&/Last week/.test(g.text())&&/Season/.test(g.text()),'the profit and loss statement has three periods');
-{const jobs=cells('Day jobs'),tg=cells('Team gear'),rev=cells('Total revenue'),cg=cells('Total COGS'),gp=cells('Gross profit'),exp=cells('Total expenses'),prof=cells('Net profit'),ch=cells('Change in cash');
+{const jobs=cells('Day jobs'),tg=cells('Uniform, shoes, masks'),rev=cells('Total revenue'),cg=cells('Total COGS'),gp=cells('Gross profit'),exp=cells('Total expenses'),prof=cells('Net profit'),ch=cells('Change in cash');
  ok(jobs&&num(jobs[0])>0,'day jobs are revenue this week: '+jobs[0]);
  const heads=[...g.d.querySelectorAll('.card.bk .eyebrow')].map(e=>e.textContent.trim());
  ok(heads.join(' | ')==='Revenue | Cost of goods sold | Expenses | Bought to keep · on the balance sheet','the statement runs Revenue, Cost of goods sold, Expenses, then what was bought to keep');
  const order=['Total revenue','Total COGS','Gross profit','Total expenses','Net profit','Change in cash'].map(l=>[...g.d.querySelectorAll('.bkrow')].indexOf(rowOf(l)));
  ok(order.every((v,i)=>v>=0&&(i===0||v>order[i-1])),'in that order: revenue, COGS, gross profit, expenses, net profit, change in cash');
- ok(tg&&tg[0]==='$200'&&!/Team gear/.test((rowOf('Total expenses').previousElementSibling||{}).textContent||''),'the $200 shoes are under Bought to keep, not expenses');
- const COGS=['Food cost','Entry fees','Hosting'],CAP=['Markers and parts','Team gear','Complex','Gear partners','Merchandise setup'];
+ ok(tg&&tg[0]==='$200'&&!/Uniform, shoes, masks/.test((rowOf('Total expenses').previousElementSibling||{}).textContent||''),'the $200 shoes are under Bought to keep, not expenses');
+ const COGS=['Food cost','Entry fees','Hosting'],CAP=['Markers and parts','Uniform, shoes, masks','Complex','Gear partners','Merchandise setup'];
  const items=S().wk.items,inn=items.filter(i=>i.d==='in'&&i.c!=='Gear sold').reduce((t,i)=>t+i.v,0),cogs=items.filter(i=>i.d==='out'&&COGS.includes(i.c)).reduce((t,i)=>t+i.v,0),out=items.filter(i=>i.d==='out'&&!CAP.includes(i.c)&&!COGS.includes(i.c)).reduce((t,i)=>t+i.v,0);
  ok(num(rev[0])===inn&&num(exp[0])===out&&num(cg[0])===cogs,'totals match the books: revenue $'+inn+', COGS $'+cogs+', expenses $'+out);
  ok(Math.abs(num(gp[0]))===Math.abs(inn-cogs),'gross profit is revenue less cost of goods sold: '+gp[0]);
@@ -39,9 +39,9 @@ ok(/The books/.test(g.text())&&/This week/.test(g.text())&&/Last week/.test(g.te
  ok(Math.abs(num(ch[0]))===Math.abs(inn-cogs-out-200),'change in cash takes the shoes off: '+ch[0]);}
 // balance sheet
 g.click('[data-act=books][data-k=bs]');tips();
-{const s=S(),t=g.text(),cash=cells('Cash'),team=cells('Team gear'),net=cells('Team net worth'),due=cells('Wages due next payday'),ads=cells('Adverts ordered');
+{const s=S(),t=g.text(),cash=cells('Cash'),team=cells('Uniform, shoes, masks'),net=cells('Team net worth'),due=cells('Wages due next payday'),ads=cells('Adverts ordered');
  ok(cash&&num(cash[0])===s.cash,'cash on the balance sheet is the cash in the bank: '+cash[0]);
- ok(team&&team[0]==='$200'&&/at cost/.test(rowOf('Team gear').textContent),'team gear is there at cost: $200');
+ ok(team&&team[0]==='$200'&&/at cost/.test(rowOf('Uniform, shoes, masks').textContent),'team gear is there at cost: $200');
  ok(due&&num(due[0])>0&&ads&&num(ads[0])>0,'what is owed: wages '+due[0]+', adverts '+ads[0]);
  const own=[...g.d.querySelectorAll('.bkrow.two.tot b')].map(b=>num(b.textContent));
  ok(num(net[0])===own[0]-own[1],'net worth is what you own less what you owe: '+net[0]);}
@@ -53,14 +53,14 @@ g.click('[data-act=books][data-k=bud]');tips();
  g.click('[data-act=bud][data-k=gear][data-d="-1"]');tips();g.click('[data-act=bud][data-k=gear][data-d="-1"]');tips();ok(S().budget.gear===0,'and can be taken back to none');
  g.click('[data-act=bud][data-k=gear][data-d="1"]');tips();
  // go over it
- g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving HQ closes the books');g.click('[data-act=bay-seg][data-k=gear]');tips();g.click('[data-act=gear-seg][data-k=mask]');tips();g.click('[data-act=gear][data-k=mask]');tips();
+ g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving HQ closes the books');g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=gear][data-k=mask]');tips();
  g.click('[data-tab=hq]');tips();g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=bud]');tips();ok(/\$150 over/.test(g.text()),'spending $400 against a $250 budget shows $150 over');
  g.click('[data-act=books][data-k=""]');tips();ok(!g.has('.budrow')&&g.has('#todayhq'),'the back button returns to HQ');}
 // a week later: last week and the season carry the numbers
 {let st=S();st.day=6;st.fans=1000;st.cx=st.cx||{lv:{}};st.cx.lv=Object.assign({},st.cx.lv,{conc:1});reboot(st);tips();const cashA=S().cash,wkA=JSON.parse(JSON.stringify(S().wk.items));g.click('[data-tab=events]');tips();const kind=['L','L','C','L','L','S','L','L','T','L','L','G'][S().lg.wk-1];
  if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');tips();
  g.click('[data-tab=hq]');tips();if(!g.d.querySelector('#pop').hidden)g.click('[data-act=pop-ok]');g.click('[data-act=books][data-k=pl]');tips();
- const tg=cells('Team gear'),jobs=cells('Day jobs'),wages=cells('Staff wages');
+ const tg=cells('Uniform, shoes, masks'),jobs=cells('Day jobs'),wages=cells('Staff wages');
  ok(tg&&tg[0]==='–'&&tg[1]==='$400'&&tg[2]==='$400','last week and the season now show the $400 of team gear: '+tg.join(' / '));
  ok(jobs&&num(jobs[1])>0&&num(jobs[2])>=num(jobs[1]),'day jobs moved to last week and the season: '+jobs.join(' / '));
  ok(wages&&num(wages[1])>0,'wages are an expense: '+wages.join(' / '));
