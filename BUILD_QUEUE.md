@@ -1360,6 +1360,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
+## 1/1/27: lighter 3D, same look (released in 168)
+- His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
+- Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).
+- A slow device now gets a slightly softer picture in steps (`pace` in arena.js) and keeps its shadows. Pretend older phone: 37 to 53 frames a second. A step that does not help is taken back (phones held at 30). Shadows go only below 24.
+- A map's pictures leave memory when you change map: before, six maps in a row held 116 on the graphics chip and it kept growing.
+- Players near you are drawn finer and far ones coarser (`nearFigs`). Weld shares points and drops faces flat on the ground. Ground and sky are painted last.
+- All 3D files are asked for at once (arena.html). No waiting on the graphics error report unless the page has `?check=1`: test scripts that look for shader errors need it.
+- Tried and dropped: cutting the field into sections to skip what is behind you (7% fewer triangles, half as many draws again). Nothing on any map stands out as the slow part.
+- Not checked: a real phone.
+
 ## 1/1/27: players look more realistic in the 3D match (released in 162)
 - His ask: "can you make the players look more realistic?" New file `figure3d.js` replaces the box figures in `arena.js`. Looks only: hit size, speed and the engine are unchanged.
 - One jointed mesh a player. Poses: aiming, running (legs follow his real speed), leaning, marker up when out.
@@ -1398,7 +1408,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
 - Bots: drillbot.py, snaphit.py, drillnew.py.
 
-## Stuck on the first screen, and signing out everywhere (1/1, his report, released in 168)
+## Stuck on the first screen, and signing out everywhere (1/1, his report, released in 169)
 - A new player could not get past "Before you play". Reproduced: if the browser blocks storage (private window, blocked cookies, some in-app browsers), both buttons redrew the same screen. Now the answer is held for the visit and the screen says the team will not be kept. NOT confirmed that this was that phone's cause.
 - Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
 - Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
