@@ -6,6 +6,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { makeKit } from './kit3d.js?v=1798780400';
 import { makeWarehouse } from './warehouse3d.js?v=1798780400';
 import { makeWest } from './west3d.js?v=1798780400';
+import { makeArmy } from './army3d.js?v=1798780400';
 import { buildComplex } from './stadium.js?v=1798780400';
 
 const PB = window.PB, $ = s => document.querySelector(s);
@@ -153,7 +154,7 @@ const MAPS = [
     field: { name: 'Boneyard', len: 1.15, wid: 1.1, cover: 1, gaps: 1, snake: 1, theme: 0, seed: 2, wx: 'clear', extra: [[0.39, 0.72, 1], [0.61, 0.58, 5], [0.17, 0.59, 4]],
       lay: { 5: 29, 7: 12, 10: 6 }, plan: [[0.5, 0.5, 'A', 1], [0.24, 0.62, 'B', 0], [0.76, 0.58, 'B', 1], [0.5, 0.74, 'w', 0]],
       kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } },
-  { id: 'army', name: 'Army', look: 'army', skins: ['tank', 'sandbags', 'ammo', 'fuel', 'tent', 'pillbox', 'bigtank', 'truck'],
+  { id: 'army', name: 'Army', look: 'army', skins: ['arTank', 'arBags', 'arAmmo', 'arFuel', 'arTent', 'arPillbox', 'arBigTank', 'arTruck'],
     field: { name: 'Army', len: 1.2, wid: 1.1, cover: 1.05, gaps: 1.05, snake: 1, theme: 0, seed: 4, wx: 'clear', extra: [[0.38, 0.72, 3], [0.62, 0.58, 1], [0.18, 0.585, 2]],
       lay: { 5: 38, 7: 10, 10: 32 }, plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
       kinds: [[1.9, 0.95], [1.3, 0.5], [1.0, 0.9], [0.85, 0.85], [1.2, 0.95], [1.1, 0.9]], rk: [0, 1, 4, 2, 5, 3], ck: [1, 3, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.95, 7, 3.2, 1.0]] } },
@@ -198,7 +199,7 @@ const LOOK = {
   warehouse: { indoor: 1, sky: [0x1d2125, 0x2a2f34], fog: [80, 200], hemi: [0xfff3dc, 0x6a6f76, 1.55], sun: [1.2, 0.15, 1, 0.1], ground: ['wh:floor', 0xffffff, 8], line: 0xe2b100 },
   woods: { sky: [0x7fa7b8, 0xb9cdb4], fog: [16, 95], hemi: [0xe4f0dd, 0x3d4a2f, 1.35], sun: [1.9, -0.55, 1, 0.3], ground: ['grass', 0x56703f, 4], line: 0xe2b100 },
   boneyard: { sky: [0x6fa6d6, 0xe6d6b0], fog: [40, 170], hemi: [0xfff4dc, 0x8a7550, 1.4], sun: [2.5, -0.35, 1, 0.55], ground: ['noise', 0xd2b684, 4], line: 0xffffff, clouds: 1 },
-  army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['noise', 0x8a7a52, 4], line: 0xffffff, clouds: 1 },
+  army: { sky: [0x7d94a6, 0xc9cfc4], fog: [35, 150], hemi: [0xeef2e6, 0x5a5a3c, 1.4], sun: [1.9, 0.5, 1, 0.4], ground: ['wh:campground', 0xffffff, 8], line: 0xffffff },
   ruins: { sky: [0x4a4e5c, 0xd9a273], fog: [22, 120], hemi: [0xf0d6c0, 0x4a4038, 1.25], sun: [2.0, -0.7, 0.55, 0.3], ground: ['crack', 0x6a6c6e, 5], line: 0xe8e2c8 },
   west: { sky: [0x3f86d6, 0xf2ddb4], fog: [55, 200], hemi: [0xfff1d6, 0x9a6f48, 1.4], sun: [2.6, 0.45, 1, 0.5], ground: ['wh:sand', 0xffffff, 8], line: 0xffffff },
   yard: { sky: [0x7fb2dc, 0xe2dccb], fog: [45, 170], hemi: [0xfff6e2, 0x6b5a3e, 1.4], sun: [2.3, -0.4, 1, 0.5], ground: ['noise', 0x9a8460, 4], line: 0xffffff, clouds: 1 },
@@ -213,14 +214,6 @@ const LOOK = {
 const drumsOf = P => (g, hx, hz, q, i) => { [[-0.44, -0.28], [0.44, -0.28], [0, 0.46]].forEach((o, j) => [0, 1].forEach(k => cy(g, hx * 0.52, 1.0, P[(i + j + k) % P.length], o[0] * hx, 0.5 + k * 1.02, o[1] * hx, null, 12))); return { h: 2.05, round: 1 }; };
 const busOf = (body, band, roof) => (g, hx, hz) => { bx(g, 2 * hx, 2.3, 2 * hz, tm('noise', body, 3), 0, 1.55, 0); bx(g, 2 * hx + 0.05, 0.75, 2 * hz + 0.05, band, 0, 1.95, 0); bx(g, 2 * hx - 0.2, 0.12, 2 * hz - 0.2, roof, 0, 2.76, 0); bx(g, 1.6 * hx, 0.5, 1.2 * hz, 0x1b1e21, 0, 0.45, 0); wheels(g, 0.45, hx * 0.62, hz - 0.12, 'z'); return { h: 2.7 }; };
 const rockOf = c => (g, hx, hz, q, i) => { const m = tm('noise', c, 1.6); blob(g, hx * 1.14, 1.45, hz * 1.14, m, 0, 1.05, 0, i * 1.3); blob(g, hx * 0.45, 0.45, hz * 0.45, m, hx * 0.85, 0.25, hz * 0.55, i); return { h: 2.3 }; };
-const tankOf = big => (g, hx, hz, q, i) => { const s = big ? (q.x < 0.5 ? 1 : -1) : (i % 2 ? 1 : -1), od = tm('noise', 0x6f7a4c, 2), dk = 0x4f5836, tw = big ? 0.55 : 0.42, th = big ? 0.85 : 0.66, up = big ? 0.22 : 0;
-  [-1, 1].forEach(k => bx(g, 2 * hx, th, tw, tm('track', 0x5a5e50, th), 0, th / 2 + 0.03, k * (hz - tw / 2)));                  // tracks, with their road wheels
-  prism(g, 1.0, 0.42, 1.96 * hz, od, s * hx * 0.86, 1.09 + up, 0); prism(g, 0.8, 0.42, 1.96 * hz, od, -s * hx * 0.9, 1.09 + up, 0);           // sloped plates front and back
-  bx(g, 1.94 * hx, 0.62, 2 * hz - 2 * tw + 0.1, od, 0, 0.82 + up, 0); bx(g, 1.8 * hx, 0.42, 1.96 * hz, od, 0, 1.3 + up, 0);     // hull
-  bx(g, hx, 0.18, 1.6 * hz, dk, -s * hx * 0.38, 1.6 + up, 0); bx(g, 0.8, 0.28, 0.4, dk, -s * hx * 0.55, 1.75 + up, hz * 0.6);    // engine deck, a stowage box
-  cy(g, hz * (big ? 0.7 : 0.66), big ? 0.7 : 0.62, od, s * hx * 0.1, 1.86 + up * 1.4, 0, hz * 0.56, 10);                          // turret
-  const reach = s * (hx * 0.1 + hz * 0.6), len = big ? 3.0 : 2.3; bx(g, 0.45, 0.4, 0.8, od, reach, 1.88 + up * 1.4, 0); tube(g, big ? 0.085 : 0.065, len, 0x3f4630, reach + s * len / 2, 1.9 + up * 1.4, 0, 'x');   // the gun, above head height
-  cy(g, 0.22, 0.14, dk, 0, 2.24 + up * 1.9, 0.25, null, 8); return { h: big ? 2.5 : 2.2 }; };
 /* Inflatable cover, three grades from one mould: P.c are its colours, P.sag squashes a cheap one, P.trim adds the
    stripe a tournament set has. Our own shapes. */
 const airOf = P => { const col = i => P.c[Math.abs(i) % P.c.length], sq = P.sag || 1, m = c => mat(c);
@@ -291,17 +284,6 @@ const SKIN = {
     bx(g, 1.9, 0.2, 10.5, w, s * 0.15 * hx, 2 * r + 0.3, 0); bx(g, 0.9, 1.5, 0.12, 0xb5452c, -s * 0.9 * hx, 2 * r + 0.55, 0); bx(g, 0.8, 0.1, 3.2, w, -s * 0.9 * hx, 2 * r - 0.1, 0);
     bx(g, 1.2 * hx, 0.22, 2 * r + 0.02, 0xb5452c, 0, r, 0); bx(g, 0.06, 2.2, 0.2, 0x2a2d30, s * (hx + 0.02), r, 0); bx(g, 0.5 * hx, 0.5, 2 * r + 0.03, 0x2b3a44, s * 0.42 * hx, r * 1.35, 0); return { h: 2 * r }; },
   bus: busOf(0x4a9a94, 0x2b3a44, 0xe8e4d8),
-  // army
-  tank: tankOf(false), bigtank: tankOf(true),
-  sandbags: (g, hx, hz) => { const m = tm('bags', 0xc8b488, 3); for (let i = 0; i < 5; i++) bx(g, 2 * hx - (i % 2 ? 0.3 : 0), 0.42, 2 * hz - (i > 2 ? 0.15 : 0), m, i % 2 ? 0.07 : -0.07, 0.21 + i * 0.42, 0); return { h: 2.1 }; },
-  ammo: (g, hx, hz) => { const m = tm('planks', 0x7f8a56, 1); bx(g, 2 * hx, 0.7, 2 * hz, m, 0, 0.35, 0); bx(g, 1.9 * hx, 0.7, 1.8 * hz, m, 0.04, 1.05, 0); bx(g, 1.55 * hx, 0.66, 1.7 * hz, m, -0.1, 1.73, 0.03); [0.35, 1.05].forEach(y => bx(g, 0.4, 0.12, 2 * hz + 0.03, 0xd9c24a, -0.3 * hx, y, 0)); return { h: 2.06 }; },
-  fuel: drumsOf([0x6f7a4c, 0x8a3b2e, 0x4f5836]),
-  tent: (g, hx, hz, q) => { const s = q.y > 0.5 ? -1 : 1; prism(g, 2 * hx, 2.4, 2 * hz, tm('cloth', 0xa59c72, 1.2), 0, 0, 0); [-1, 1].forEach(k => bx(g, 0.08, 2.5, 0.08, 0x5e4528, 0, 1.25, k * (hz + 0.03))); bx(g, 0.8, 1.6, 0.05, 0x3a3524, 0, 0.8, s * (hz + 0.02)); return { h: 2.4 }; },
-  pillbox: (g, hx, hz, q) => { const s = q.y > 0.5 ? -1 : 1, m = tm('noise', 0xa4a69c, 2); bx(g, 2 * hx, 1.9, 2 * hz, m, 0, 0.95, 0); bx(g, 2 * hx + 0.3, 0.3, 2 * hz + 0.3, tm('noise', 0x8e9086, 2), 0, 2.05, 0); bx(g, 1.2 * hx, 0.18, 0.06, 0x141614, 0, 1.45, s * (hz + 0.01)); return { h: 2.2 }; },
-  truck: (g, hx, hz, q) => { const s = q.x < 0.5 ? 1 : -1, od = tm('noise', 0x6f7a4c, 2);   // cab toward the middle
-    bx(g, 1.3, 0.75, 1.56 * hz, od, s * (hx - 0.65), 1.2, 0); bx(g, 1.7, 1.5, 1.84 * hz, od, s * (hx - 2.15), 1.6, 0); bx(g, 0.05, 0.6, 1.6 * hz, 0x2b3a44, s * (hx - 1.31), 1.95, 0);
-    bx(g, 2 * hx - 3.0, 0.2, 2 * hz, od, -s * 1.5, 1.15, 0); bx(g, 2 * hx - 3.1, 1.25, 1.92 * hz, tm('cloth', 0xa59c72, 1.2), -s * 1.5, 1.88, 0); bx(g, 1.84 * hx, 0.55, 1.2 * hz, 0x26281f, 0, 0.6, 0);
-    [s * (hx - 0.75), -s * 0.6, -s * (hx - 1.0)].forEach(x => [-1, 1].forEach(k => tube(g, 0.5, 0.28, 0x1b1e21, x, 0.5, k * (hz - 0.14), 'z'))); return { h: 2.5 }; },
   // apocalypse
   wall: (g, hx, hz, q, i) => { const m = tm('brick', 0xb07a62, 2.2), s = i % 2 ? 1 : -1; bx(g, 2 * hx, 2.0, 1.2 * hz, m, 0, 1.0, 0); bx(g, 1.3 * hx, 0.6, 1.2 * hz, m, s * 0.35 * hx, 2.3, 0); bx(g, 0.6 * hx, 0.5, 1.2 * hz, m, s * 0.7 * hx, 2.85, 0);
     blob(g, 0.6, 0.35, 0.4, tm('noise', 0x97988f, 1.5), -s * 0.5 * hx, 0.2, hz * 0.75, i); [-0.5, -0.2].forEach(x => cy(g, 0.022, 0.7, 0x4a3a30, s * x * hx, 2.3, 0, null, 5)); return { h: 2.0 }; },
@@ -320,8 +302,8 @@ const SKIN = {
   // the Timber Fort's fence
   palisade: (g, hx, hz) => { bx(g, 2 * hx, 2.1, 1.2 * hz, tm('planks', 0x9a7447, 1), 0, 1.05, 0); [-1, 0, 1].forEach(k => cy(g, 0.13, 2.4, 0x5e4528, k * (hx - 0.15), 1.2, 0.6 * hz + 0.1, 0.1, 8)); bx(g, 2 * hx + 0.1, 0.12, 1.3 * hz, 0x5e4528, 0, 2.16, 0); return { h: 2.1 }; },
 };
-const WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), HD = { warehouse: WH, west: WS };   // the redone maps, each in its own file
-Object.assign(SKIN, WH.skins, WS.skins);
+const WH = makeWarehouse(THREE, KIT), WS = makeWest(THREE, KIT), AR = makeArmy(THREE, KIT), HD = { warehouse: WH, west: WS, army: AR };   // the redone maps, each in its own file
+Object.assign(SKIN, WH.skins, WS.skins, AR.skins);
 /* ---- Sky, sun and shadows. The field never moves, so its shadows are worked out once when it is built. ---- */
 const SHADOW = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -496,13 +478,6 @@ function buildField(MAP, FIELD, n) {
     const t = at(-NX - 8, 5); bx(t, 3.2, 9, 3.2, tm('noise', 0xc4bda8, 3), 0, 4.5, 0); bx(t, 4.6, 1.9, 4.6, 0x2b3a44, 0, 9.95, 0); bx(t, 5, 0.3, 5, 0xb9b2a0, 0, 11.05, 0);
     tube(at(0, -NZ - 20), 9, 26, tm('ribs', 0xb5b9bc, 2), 0, 0, 0, 'x', null, 20);
     [[-NX - 5, -9], [-NX - 5.5, -3], [NX + 4.5, 14], [-NX - 5, 13]].forEach((o, i) => SKIN.cars(at(o[0], o[1], Math.PI / 2 + i * 0.2), 2.1, 0.95, null, i + 1));
-  }
-  if (look === 'army') {        // barbed wire; outside it tanks, a truck, a watch tower, a row of tents and a hut
-    rails([0.5, 0.95, 1.4], 0x2a2d2a, 0.03); posts(1.6, mat(0x5e4528), 0.12);
-    SKIN.bigtank(at(-NX - 7, -7, 0.5), 3.2, 1.45, { x: 0.2 }, 0); SKIN.bigtank(at(NX + 8, 9, -0.4), 3.2, 1.45, { x: 0.8 }, 0); SKIN.truck(at(NX + 6, -9, Math.PI / 2), 3.5, 1.15, { x: 0.2 }, 0);
-    const t = at(-NX - 5, 12), wd = tm('planks', 0x7a5a36, 1); [-1, 1].forEach(a => [-1, 1].forEach(b => { bx(t, 0.2, 6, 0.2, wd, a * 1.2, 3, b * 1.2); bx(t, 0.12, 2, 0.12, wd, a * 1.4, 7.1, b * 1.4); })); bx(t, 3.2, 0.2, 3.2, wd, 0, 6.1, 0); bx(t, 3.2, 0.9, 0.1, wd, 0, 6.6, 1.55); bx(t, 3.2, 0.9, 0.1, wd, 0, 6.6, -1.55); prism(t, 3.8, 1.2, 3.8, 0x5e4528, 0, 8.1, 0);
-    for (let i = 0; i < 6; i++) SKIN.tent(at(-NX - 6 - (i % 2) * 4.5, -9 + i * 3.4, Math.PI / 2), 1.3, 1.1, { y: 0.2 }, i);
-    tube(at(4, -NZ - 16), 6, 20, tm('ribs', 0x6f7a4c, 2), 0, 0, 0, 'x', null, 18);
   }
   if (look === 'ruins') {       // a low barrier; outside it what is left of the street
     const cm = tm('noise', 0x8e908c, 2); [-NZ, NZ].forEach(z => bx(FG, NX * 2 + 0.5, 0.9, 0.5, cm, 0, 0.45, z)); [-NX, NX].forEach(x => bx(FG, 0.5, 0.9, NZ * 2, cm, x, 0.45, 0));
