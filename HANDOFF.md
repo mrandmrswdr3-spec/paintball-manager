@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 147.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 149.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -73,6 +73,10 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - **Paint (built, 128):** opens with the Gateway Open win; before that, play and cost are unchanged. It is stock in the Gear room, bought by the case and used up by shots, never a charge per tournament. Practice paint is free and unlimited so a broke team can play. Standard bounces now and then. Optional rebuy. Numbers are in `PB.PAINT`.
 - **How hard computer players shoot (built, 128):** one team setting, not one per player: Save paint, Normal, Spray. On the Paint page. Numbers in `PB.FIRE`.
 - **Other charges** (training, upkeep, medical, merchandise stock) come later, not all at once.
+
+## Agreed next: living rivals, then contracts
+- His decisions are in `BUILD_QUEUE.md`, "Living rivals, recruiting and contracts". Living rivals is built first; signing players from computer teams waits for it.
+- The 24 computer teams are `PB.WORLD` in `engine.js` (149). Recruit tab: `viewRecruit`, `viewTop`.
 
 ## Open: waiting on the owner
 - **Mini-game leaderboards** (141): run the one-line database change in `BUILD_QUEUE.md`, "More world rankings". Until then players see only their own best.

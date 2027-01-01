@@ -1253,3 +1253,34 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
   - Chef: he was right. Each level was worth less than the last and soon changed nothing on the page, while the cost grew 80% a level. Now each level makes food worth 6% more to fans, for ever, cost grows 40% a level, and the page says what the next level gets him.
   - Hosted events: the stands earn by his own menu and prices, not a flat number.
   - Still has a top: merchandise (Team shop is the last of four).
+
+## Top players, the fixed world and the Recruit tab (12/31, released in 149)
+- His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
+- `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
+- Your four league rivals are always your division's four. They no longer get stronger each season (they used to gain up to 6). Tournament fields still do: world teams of that strength come as themselves, and local sides (`LOCALS`) fill the rest.
+- A season under way keeps its table, but its four rivals are swapped for the real four (`migrate`).
+- Stats: `S.world.st[wid]` = [matches, wins, points, tags, outs], on top of the past in `PB.WORLD`. Read them with `worldCar(p)`. Other divisions' league matches run in the real match sim each league week (`worldWeek`), so the save grows by about 3 KB.
+- Fame: `PB.fame(career, division, followers)`: tags + 2 a win + 20 a title, times the division, plus followers. Numbers in `PB.FAME`.
+- The Recruit tab on Team (`viewRecruit`, `ui.recTab`): Free agents and Top players (`viewTop`). HQ rankings card links to Top players. Free agents are no longer under the lineup. Ranked inside a spot only.
+- **For contracts:** `PB.worldPlayer(wid)` is the player. The padlock line in `viewTop` (`end`) is where an offer button goes. Nothing yet handles a signed player leaving his computer team: `PB.worldTeam` always fields the full seven.
+- The World rankings CPU list now uses these 24 teams and their real ratings.
+- Tests: `tests/toptest.js`. Pictures: `tests/pictures/top.py`.
+
+### Living rivals, recruiting and contracts: his decisions (12/31 evening, NOT built)
+These replace "computer teams never change" above. The 24 team names stay; what is inside them moves.
+- **Growth:** computer players get better by playing. Each team has gear, staff and a complex. Winning brings better players and money, but no huge imbalance: most teams must never be broke and awful.
+- **Balance:** every team gets a shared base amount each season, with a bonus for winning. The worst teams get first pick of the new young players. No wage limit.
+- **Aging:** computer players age, fade and retire by the same rules as yours (`PB.AGE`). A rookie takes the place.
+- **Divisions:** each season one computer team goes up and one goes down. Four computer teams to a division, always.
+- **Scouting:** a simple team card with stars for gear, staff and complex. A better scout shows more.
+- **Recruiting (built, this branch):** a tab inside Team, holding Top players, free agents and later contract offers. Free agents move there from the Players page.
+- **Signing a player under contract elsewhere:** pay his team a buyout, and he must agree (pay, winning, his spot).
+- **A computer team that loses a player** gets a fill-in, a little weaker. It keeps its name and the rest of its players.
+- **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
+- Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
+
+## Code clean-up (branch `cleanup`, 12/31)
+- Gone: code nothing could reach (the old Gear room with its open-a-marker mode, the old week strip, 14 button handlers with no button), 63 style rules with no element, unused engine numbers, and `fps.html` (the first 3D prototype, replaced by `arena.html`). `PB.hornPoint` is unused too but stays: a Horn Run tournament would need it.
+- Written once instead of many times: the tiring sum (`tire`), `aliveOn`, `insideAny`, `eyesOn` in `engine.js`; `partIx`, `mkRank`, `statCell`, `grewLine`, `ORD`, `freshUi` in `game.js`; `seeded` in `kit3d.js`.
+- Faster: `ownBk` (which bunker is a player behind) skips far bunkers before the slow sum. Same answers, same results for the same random numbers.
+- Fixed: the gold dot on the Gear tab led to a page with nothing marked. `hottest.js` now checks it all the way.
