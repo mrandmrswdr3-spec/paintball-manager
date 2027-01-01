@@ -517,6 +517,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 144, t: 'Smarter opponents in 3D', d: 'Computer players no longer open every point the same way. They change bunkers, shout to each other, fill an empty side and turn on you when you charge. A little harder in 3D. Sim it is the same.' },
     { v: 143, t: 'One team list', d: 'The list on the Team page now looks the same every day, tournament days too, and shows each player\'s age beside his name.' },
     { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
     { v: 141, t: 'More ways to be number one', d: 'World rankings on HQ now rank teams by titles, win %, strength and your best score in each mini-game.' },
