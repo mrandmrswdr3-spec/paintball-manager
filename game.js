@@ -517,7 +517,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 142, t: 'One team list', d: 'The list on the Team page now looks the same every day, tournament days too, and shows each player\'s age beside his name.' },
+    { v: 143, t: 'One team list', d: 'The list on the Team page now looks the same every day, tournament days too, and shows each player\'s age beside his name.' },
+    { v: 142, t: 'The trophy room', d: 'Every tournament has its own trophy now. Win one and it drops onto your shelf at HQ. Tap the shelf to walk in. Pick a season to see just that year. It starts as a plank in the garage and grows into a champions\' case.' },
     { v: 141, t: 'More ways to be number one', d: 'World rankings on HQ now rank teams by titles, win %, strength and your best score in each mini-game.' },
     { v: 92, t: 'Players have ages', d: 'A season is a year. Players learn fast through 27, fade a little each year from 31, and retire at 40. Everyone on your team now is 18 to 23. Free agents run from 18 to 34, and older ones cost less. The age is on every player card.' },
     { v: 90, t: 'Flag games', d: 'Three tournaments are flag games now, marked with a flag: Center flag (grab it on the 50 and hang it at their base) and Capture the flag (take theirs and bring it home). Tagging everyone out still wins the point. Sim it, Coach it and 3D all play them.' },
@@ -1334,7 +1335,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798766173'), import('./shoe3d.js?v=1798766173')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798767134'), import('./shoe3d.js?v=1798767134')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1381,7 +1382,7 @@
     { k: 'out', n: 'Grounds', ok: () => true },
     { k: 'locker', n: 'Lockers', t: 'Locker room', ok: () => cxLv('field') > 0, why: 'Opens with the practice field' },
     { k: 'gym', n: 'Gym', t: 'Gym', ok: () => cxLv('gym') > 0, why: 'Opens when you build the weight shed' },
-    { k: 'office', n: 'Office', t: 'Coach\'s office', ok: () => cxLv('stands') > 1, why: 'Opens with the grandstand: it looks down on your field' },
+    { k: 'office', n: 'Office', t: 'Coach\'s office', ok: () => staffOpen(), why: 'Win the State Cup' },
     { k: 'trophy', n: 'Trophies', t: 'Trophy room', ok: () => true }
   ];
   const roomNow = () => ROOMS.find(r => r.k === ui.cxRoom) || ROOMS[0], roomShown = () => roomNow().ok() ? roomNow().k : 'out';
@@ -1401,7 +1402,7 @@
   }
   const caseCups = c => TROPHY_ORDER.reduce((a, id, i) => a.concat(Array(Math.min(15, c.won[id] || 0)).fill(i)), []);
   const bestTitle = () => TROPHY_ORDER.reduce((a, id, i) => titleCount(id) > 0 ? i : a, -1);
-  const caseSel = () => { const C = trophyCases(); return ui.cxCase != null && C[ui.cxCase] ? ui.cxCase : C.length - 1; };
+  const caseSel = () => { const C = trophyCases(); return ui.cxCase != null && C[ui.cxCase] ? ui.cxCase : -1; };   // -1: every season together
   const officeScreen = () => { const L = S.last && !S.last.scrim ? S.last : null; return L ? [(L.won ? 'WON ' : 'LOST ') + L.score[0] + '–' + L.score[1], 'v ' + L.opp, 'All time ' + (S.wins || 0) + '–' + (S.losses || 0)] : [(S.wins || 0) + '–' + (S.losses || 0), 'All-time record', lg() ? DIV_NAME[lg().div] + ' League' : S.name]; };
   const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0, yaw: 0, dir: 1, goal: null, face: '', room: null, view: '' };
   const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym')] : v === 'trophy' ? [trophyCases(), bestTitle()]
@@ -1414,7 +1415,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798766173'), import('./stadium.js?v=1798766173'), import('./rooms.js?v=1798766173')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798767134'), import('./stadium.js?v=1798767134'), import('./rooms.js?v=1798767134')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1474,6 +1475,63 @@
         cx3.r.render(cx3.stage, cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
     } catch (e) { cx3.bad = true; }
   }
+  /* The trophy room (12/31). The three cases and the thirteen trophies are pictures made for this game in Blender; a
+     trophy is put on its shelf when he wins it, so the room is always his own. A garage shelf at first, an oak case from
+     the State Cup, and a dark case with a place kept for the World Cup once the big ones start to fall. */
+  const CUPS = [['t0', .553, .7], ['town', .358, .869], ['t1', .601, .735], ['tri', .454, .796], ['t2', .447, .824], ['gate', .422, .77], ['border', .403, .754], ['t3', .613, .997], ['coast', .431, .671], ['t4', .696, 1.019], ['conti', .454, .799], ['champs', .383, .751], ['t5', .837, 1.355]];   // career order; width and height in shelf units
+  const CASES = [
+    { name: 'garage shelf', y: [67.97], x: [24.21, 41.4, 58.6, 75.79], unit: 43.16, spots: { t0: 0, town: 1, t1: 2, tri: 3 } },
+    { name: 'oak case', y: [49.46, 83.06], x: [15.5, 29.3, 43.1, 56.9, 70.7, 84.5], unit: 29.57, spots: { t2: 0, gate: 1, border: 2, t3: 3, coast: 4, t4: 5, t0: 6, town: 7, t1: 8, tri: 9, conti: 10, champs: 11 } },
+    { name: 'champions\' case', y: [49.5, 80.16], x: [11.3, 22.9, 34.5, 65.5, 77.1, 88.7], unit: 26.97, mid: [50, 77.4], spots: { t2: 0, t3: 1, coast: 2, t4: 3, conti: 4, champs: 5, t0: 6, town: 7, t1: 8, tri: 9, gate: 10, border: 11 } }];
+  const cupCount = k => /^t\d$/.test(k) ? (S.trophies || [])[+k[1]] || 0 : (S.steps || {})[k] || 0;
+  const cupName = k => /^t\d$/.test(k) ? PB.TIERS[+k[1]].name : stepBy(k).name;
+  const inSeason = c => k => c.won[k.replace(/^t(\d)$/, 'T$1')] || 0;   // the seasons are kept in S.tlog by T0 to T5
+  const cupsWon = () => CUPS.filter(c => cupCount(c[0]) > 0);
+  const caseOf = list => { const top = Math.max(-1, ...list.map(c => CUPS.indexOf(c))); return top >= 9 ? 2 : top >= 4 ? 1 : 0; };
+  const cupPic = (c, css, drop) => `<img class="cup${drop ? ' drop' : ''}" src="img/cups/${c[0]}.webp" alt="${esc(cupName(c[0]))} trophy" style="${css}">`;
+  // The whole room, for a wide screen: each trophy stands on its own place on the shelf.
+  function caseArt(k, drop, list) {
+    const c = CASES[k], put = q => { const i = c.spots[q[0]], at = q[0] === 't5' ? c.mid : i == null ? null : [c.x[i % c.x.length], c.y[Math.floor(i / c.x.length)]]; if (!at) return '';
+      return cupPic(q, `left:${at[0]}%;top:${(at[1] + 1).toFixed(2)}%;width:${(q[1] * c.unit / 2 * (q[0] === 't5' ? 1.4 : 1.06)).toFixed(2)}%`, drop === q[0]); };
+    return `<div class="caseart"><img class="casebg" src="img/case-${k}.jpg" alt="">${k ? `<div class="casesign" style="top:${k === 1 ? 8.5 : 12.15}%">${esc(S.name)}</div>` : `<div class="casecard">${esc(S.name)}</div>`}${(list || cupsWon()).map(put).join('')}</div>`;
+  }
+  // The same trophies as lit shelves one above the other, for a phone.
+  function shelfArt(k, list, drop, cls) {
+    const w = 100 / Math.max(list.length, 3);
+    return `<div class="shelfart ${cls || ''}" style="background-image:url(img/shelf-${k}.jpg)">${list.map(c => `<span style="width:${w}%">${cupPic(c, `height:${(c[2] * (cls !== 'tall' ? 76 : c[0] === 't5' ? 66 : 84)).toFixed(1)}%`, drop === c[0])}</span>`).join('')}</div>`;
+  }
+  function caseShelves(k, drop, list) {
+    const won = (list || cupsWon()).slice().reverse(), big = won.filter(c => c[0] === 't5'), rest = won.filter(c => c[0] !== 't5'), rows = [];
+    for (let i = 0; i < rest.length; i += 3) rows.push(rest.slice(i, i + 3));
+    return `<div class="casephone c${k}"><div class="casesign">${esc(S.name)}</div>${big.length ? shelfArt(k, big, drop, 'tall') : ''}${(rows.length ? rows : [[]]).map(r => shelfArt(k, r, drop)).join('')}</div>`;
+  }
+  const caseShow = (k, drop, list) => deskOn ? caseArt(k, drop, list) : caseShelves(k, drop, list);
+  /* One trophy room (12/31): the shelf on HQ and the Trophies door at the Complex both open this. All of them, or one
+     season with its record; the name plates; and the cards of players who retired from the team. */
+  const caseNow = () => { const i = caseSel(), c = trophyCases()[i], n = c ? inSeason(c) : cupCount; return { i, c, n, list: CUPS.filter(q => n(q[0]) > 0) }; };
+  const caseFrame = () => `<div class="caseframe">${caseShow(caseOf(cupsWon()), '', caseNow().list)}</div>`;
+  function caseBelow() {
+    const { i, c, n, list } = caseNow(), C = trophyCases(), all = CUPS.reduce((a, q) => a + n(q[0]), 0);
+    const tabs = C.length > 1 ? `<div class="casetabs"><button data-act="cx-case" data-i="-1" aria-pressed="${i < 0}">All</button>${C.map((q, k) => `<button data-act="cx-case" data-i="${k}" aria-pressed="${k === i}">${q.t}</button>`).join('')}</div>` : '';
+    return `<div class="card cxcard casecardbox"><div class="row"><h3>${c ? c.t : 'Trophy case'}</h3><b>${c && c.s ? c.s + ' · ' : ''}${all} won</b></div>${tabs}
+      <div class="plates">${(c ? list : CUPS).map(q => { const k = n(q[0]); return `<div class="plate${k ? ' won' : ''}"><b>${esc(cupName(q[0]))}</b><span>${k ? 'Won' + (k > 1 ? ' ×' + k : '') : 'Still to win'}</span></div>`; }).join('') || '<span class="muted">Nothing won that season.</span>'}</div></div>${retiredCards()}`;
+  }
+  function viewTrophies() {
+    return `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Trophy room</h2><span class="tag gold">${cupsWon().length} of ${CUPS.length}</span></div>${caseFrame()}${caseBelow()}`;
+  }
+  // HQ: a lit shelf in the space beside the day. A tap walks into the room.
+  function hqShelf() {
+    const won = cupsWon(), k = caseOf(won), max = deskOn ? 9 : 5, show = won.slice(-max);
+    return `<button class="hqshelf" data-act="room" data-k="trophy" aria-label="Open the trophy room, ${won.length} of ${CUPS.length} won" style="background-image:url(img/shelf-${k}.jpg)">${show.length ? show.map(c => cupPic(c, `height:${Math.min(86, c[2] * 80).toFixed(1)}%`)).join('') : '<em>Your first trophy goes here</em>'}<i>Trophies ${won.length}/${CUPS.length} ›</i></button>`;
+  }
+  // The day he wins a new one: it drops onto its place, once, the next time he is at HQ. Never between rounds.
+  function newCupCard() {
+    const k = S.newCup, c = CUPS.find(x => x[0] === k); if (!c || S.tour || !cupCount(k)) return '';
+    const won = cupsWon(), now = caseOf(won), before = cupCount(k) === 1 ? caseOf(won.filter(x => x !== c)) : now;
+    return `<div class="cupnew" role="dialog" aria-label="New trophy"><div class="cupbox2"><div class="eyebrow">${cupCount(k) === 1 ? 'New for the case' : 'Won again · ×' + cupCount(k)}</div><h2>${esc(cupName(k))}</h2>
+      <div class="caseframe">${deskOn ? caseArt(now, k) : shelfArt(now, [c], k, 'tall')}</div>${now > before ? `<div><b>You moved up to ${now === 1 ? 'an oak case' : 'the champions\' case'}.</b>${now === 2 && !cupCount('t5') ? ' The big spot in the middle is for the World Cup.' : ''}</div>` : ''}
+      <button class="btn go wide" data-act="cup-ok">Done</button></div></div>`;
+  }
   const shortK = n => n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
   const foodLine = x => `<b>${Math.round(foodOdds(x) * 100)}</b> in 100 buy · costs you $${FOOD[x.k].c.toFixed(2)}`;
   const CX_ICON = {
@@ -1492,8 +1550,8 @@
     const pips = l => `<span class="pips" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`;
     // The picture, with the doors into each room along the bottom of it.
     const weekly = (cx().sold || []).reduce((a, x) => a + x.m, 0), fansWk = cxFans() + foodFans(), bits = [fansWk ? '+' + fansWk + ' fans a week' : '', weekly && cxLv('conc') ? 'food made ' + money(weekly) + ' last week' : ''].filter(Boolean).join(' · ');
-    const stage = `<div class="cxstage"><div class="site" id="cx3d">${flatOnly && shown !== 'out' ? `<div class="roomflat">${rm.t}</div>` : flatOnly ? cxArt() : '<div class="roomflat">…</div>'}</div>
-      <div class="cxdoors">${ROOMS.map(r => `<button data-act="cx-room" data-k="${r.k}" aria-pressed="${r.k === v}" class="${r.ok() ? '' : 'shut'}">${r.ok() ? '' : '🔒 '}${r.n}</button>`).join('')}</div></div>`;
+    const doors = `<div class="cxdoors">${ROOMS.map(r => `<button data-act="cx-room" data-k="${r.k}" aria-pressed="${r.k === v}" class="${r.ok() ? '' : 'shut'}">${r.ok() ? '' : '🔒 '}${r.n}</button>`).join('')}</div>`, art = v === 'trophy' || (v === 'office' && rm.ok());   // the trophy room and the office are the same rooms HQ opens
+    const stage = art ? `<div class="cxstage">${doors}</div>${v === 'trophy' ? caseFrame() : viewOffice(true)}` : `<div class="cxstage"><div class="site" id="cx3d">${flatOnly && shown !== 'out' ? `<div class="roomflat">${rm.t}</div>` : flatOnly ? cxArt() : '<div class="roomflat">…</div>'}</div>${doors}</div>`;
     // One tile a building: what it is, how far it has got, what is next.
     const tile = k => { const l = cxLv(k), j = jobs.findIndex(x => x.k === k), why = cxWhyNot(k), can = !why;
       return `<button class="cxtile${k === sel ? ' on' : ''}${l ? '' : ' lot'}" data-act="cx-sel" data-k="${k}" aria-pressed="${k === sel}"><svg viewBox="0 0 32 32" fill="none" stroke="#14171a" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${CX_ICON[k]}</svg><b>${CX[k].name.replace('Concessions', 'Food').replace('Home turf', 'Field').replace('Seating', 'Seats').replace('Pro shop', 'Shop')}</b>${pips(l)}<small class="${can ? 'can' : ''}">${j >= 0 ? `<span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span>` : l >= 3 ? 'Done' : shortK(CX[k].cost[l])}</small></button>`; };
@@ -1516,17 +1574,13 @@
         : l < 3 ? `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(b.min[l])}</small><b>${b.lv[l]}</b><span>${b.fx(l + 1)}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(b.cost[l])}</button></div>` : ''}
         ${k === 'field' && l ? turfPart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
     const lock = r => `<div class="lockbox"><b>🔒 ${r.t}</b><span>${r.why}</span></div>`;
-    const trophies = () => { const C = trophyCases(), i = caseSel(), c = C[i], ids = TROPHY_ORDER.filter(id => c.won[id]).reverse();
-      return `<div class="card cxcard"><div class="row"><div class="eyebrow">Trophy case</div><span class="muted">${TROPHY_ORDER.reduce((a, id) => a + titleCount(id), 0)} won in all</span></div>
-        ${C.length > 1 ? `<div class="casetabs">${C.map((q, n) => `<button data-act="cx-case" data-i="${n}" aria-pressed="${n === i}">${q.t}</button>`).join('')}</div>` : ''}
-        <div class="row"><h3>${c.t}</h3>${c.s ? `<b>${c.s}</b>` : ''}</div>
-        <div class="trophies">${ids.map(id => `<span class="tag gold">${esc(titleName(id))}${c.won[id] > 1 ? ' ×' + c.won[id] : ''}</span>`).join('') || '<span class="muted">Win a tournament to put a trophy here.</span>'}</div></div>${retiredCards()}`; };
-    const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? trophies()
+    const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? caseBelow()
       : v === 'gym' ? card('gym')
       : v === 'locker' ? `<div class="card cxcard"><div class="row"><h3>Locker room</h3><span class="muted">${S.players.length} of ${PB.MAX_ROSTER} lockers</span></div><div class="lockers">${S.players.map(p => `<button data-act="open-player" data-id="${p.id}"><b>${p.num || ''}</b>${esc(lastName(p.name))}</button>`).join('')}</div></div>`
-      : `<div class="card cxcard"><div class="row"><h3>Coach's office</h3><b>${S.wins || 0}–${S.losses || 0}</b></div><button class="btn go wide" data-act="room" data-k="office">Hear the coach out</button></div>`;
+      : '';
     const head = `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${CX_ORDER.reduce((a, k) => a + cxLv(k), 0)} of 15 built</span></div>`;
     const grounds = `<div class="cxtiles">${CX_ORDER.map(tile).join('')}</div>${builders}${banner}${card(sel)}`, foot = bits && !inRoom ? `<div class="muted" style="text-align:center">${bits}</div>` : '';
+    if (deskOn && art && v === 'office') return `${head}<div class="cxwide">${stage}</div>`;
     if (deskOn) return `${head}<div class="drow"><div class="dcol dmain">${stage}${foot}</div><div class="dcol dside">${inRoom ? below : grounds}</div></div>`;
     return `${head}${stage}${inRoom ? below : grounds}${foot}`;
   }
@@ -1537,6 +1591,7 @@
     return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
   }
   function viewHQ() {
+    if (ui.room === 'trophy' && !S.tour) return viewTrophies();
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
     const t = S.tour, tier = t ? tierOf(t) : PB.TIERS[S.unlocked];
     const next = t
@@ -1560,12 +1615,13 @@
       prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t || weekOn() ? '' : dayLogCard()}`,
+      cup: `${S.ob || ui.tour >= 0 ? '' : newCupCard()}`,
       paper: `${S.ob || ui.tour >= 0 || (S.week || 1) < 2 ? '' : paperCard()}`,
       rank: `${S.ob || ui.tour >= 0 ? '' : rankCard()}`,
       save: `${S.ob || ui.tour >= 0 || lostCard() || deskOn ? '' : deviceCard()}`,
     };
     P.three = '';
-    const order = ['review', 'lost', 'opened', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
+    const order = ['cup', 'review', 'lost', 'opened', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
     return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
@@ -1597,15 +1653,15 @@
     return PB.staffMeeting(S).map((a, i) => ({ a, i })).filter(x => !skip.includes(x.a.role + '|' + x.a.text));
   }
   // The coach's office (12/30): the staff meeting as a room you walk into. One idea at a time; Not now puts it away for the week.
-  function viewOffice() {
+  function viewOffice(bare) {
     const L = meetingIdeas(), n = L.length, at = n ? Math.min(ui.ideaAt || 0, n - 1) : 0, x = L[at];
     const no = i => `<button class="btn ghost" data-act="advice-skip" data-i="${i}">Not now</button>`;
     const idea = !x ? '<div class="say">Nobody has anything for you right now.</div>' : `<div class="advice"><div class="row"><span><span class="tag you">${esc(x.a.role)}</span> <span class="who">${esc(x.a.who)}</span></span><span class="eyebrow">${at + 1} of ${n}</span></div>
       <div class="say">${esc(x.a.text)}</div>${x.a.opts ? x.a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small" data-act="advice" data-i="${x.i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') : ''}
       <div class="yn">${!x.a.opts && x.a.act && x.a.label ? `<button class="btn go" data-act="advice" data-i="${x.i}">${esc(x.a.label)}</button>` : ''}${x.a.act || x.a.opts ? no(x.i) : ''}${n > 1 ? '<button class="btn ghost" data-act="idea-next">Next idea ›</button>' : ''}</div></div>`;
     const mood = S.moodLog ? `<div class="card soft"><div class="eyebrow">Last week in the locker room</div><div>${S.moodLog.map(m => '<b>' + esc(first(m.n)) + '</b> ' + (m.d > 0 ? '+' : '') + m.d + ' mood' + (m.unmet.length ? ' <span class="muted">(missing: ' + esc(m.unmet.join(', ').toLowerCase()) + ')</span>' : '')).join('<br>')}</div></div>` : '';
-    return `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Coach's office</h2></div>
-      <div class="office" data-tour="meeting"><img src="img/office.jpg" width="1480" height="710" alt="The coach at his desk, with the team field through the window">${idea}</div>${mood}`;
+    const room = `<div class="office" data-tour="meeting"><img src="img/office.jpg" width="1480" height="710" alt="The coach at his desk, with the team field through the window">${idea}</div>${mood}`;
+    return bare ? room : `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Coach's office</h2></div>${room}`;
   }
 
   // After a tournament loss: what money can buy to close the gap, with real prices and how far away each one is.
@@ -1800,7 +1856,7 @@
     const free = `<div class="toprow${side ? ' two' : ''}"><div class="coachcard${staff ? '' : ' locked'}" data-call="staff"><img src="img/hq-coach.jpg" alt=""><div><h3>${coached ? 'Coach' : 'Staff meeting'}</h3><div class="csay">${!staff ? rung('t3') : coached ? `“${say}.”` : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today'}</div>
       ${staff ? `<div class="cbtns">${coached ? '<button class="btn go" data-act="day-go" data-k="coach">Follow his plan<small>uses 1 day</small></button>' : ''}${walk}</div>` : ''}</div>${staff ? '' : `<span class="calllock">${LOCK_SVG}</span>`}</div>${side}</div>`;
     const day = DAYLONG[S.day - 1];
-    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><div class="headtags">${weekTags()}</div></div>
+    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><div class="headtags">${weekTags()}</div>${hqShelf()}</div>
       ${sat ? '' : free}
       ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>')}</div>${free}`
         : `<div class="callsec"><h3>${coached ? 'Or your way' : 'Spend ' + day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', rest ? `<b>${rest} player${rest === 1 ? ' needs' : 's need'} rest</b>` : 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
@@ -3289,7 +3345,7 @@
   const lockBox = (name, when) => `<div class="lockbox" role="group" aria-label="${esc(name)}, locked">${LOCK_SVG}<b>${esc(name)}</b><span>Opens: ${esc(when.charAt(0).toLowerCase() + when.slice(1))}</span></div>`;
   function deskHQ(P, next) {
     const prep = !S.tour && (prepping() || weekOn());
-    return `${P.review}${P.lost}${P.opened}${prep ? P.main : `<div class="card hero">${next}</div>`}
+    return `${P.cup}${P.review}${P.lost}${P.opened}${prep ? P.main : `<div class="card hero">${next}</div>`}
       <div class="drow"><div class="dcol">${P.prac}${P.daylog}${P.paper}${P.money}</div><div class="dcol">${P.books}${P.pnl}${P.rank}${P.save}</div></div>${P.news}`;
   }
 
@@ -3725,10 +3781,10 @@
     } else if (m.won) {
       S.wins++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += Math.round(prize * PB.MATCH_BONUS);
       if (E.length === 2) {
-        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; S.stuck = null; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) S.trophies[t.tier]++;
+        cash += prize; t.paid = prize; t.done = true; t.result = 'champ'; S.stuck = null; if (t.n === 5) S.won5 = 1; if (!t.host && !t.friendly && !t.step) { S.trophies[t.tier]++; S.newCup = 't' + t.tier; }
         if (!t.host && !t.friendly && !t.single) { const y = lg() ? lg().yr : S.season || 1, id = t.step || 'T' + t.tier; if (!S.tlog) S.tlog = {}; if (!S.tlog[y]) S.tlog[y] = {}; S.tlog[y][id] = (S.tlog[y][id] || 0) + 1; }   // the trophy room: what was won in which season
         cheer(t.friendly ? 'You won!' : 'Champions!', [t.single ? 'You beat ' + esc(opp.name) : t.friendly ? 'Challenge: ' + esc(opp.name) : esc(tier.name), t.single ? money(prize) + ' for the win' : t.friendly ? 'Bragging rights.' : t.host ? 'You won your own tournament.' : money(prize) + ' prize money'], '🏆'); addFans((t.tier + 1) * 40 * cxWinFans()); S.lostTo = null; S.lossRun = 0;
-        if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1;
+        if (t.step) { const st = stepBy(t.step), first1 = !stepWon(st.id), nx = TSTEPS.find(x => x.needs === st.id) || PB.TIERS[st.after + 1]; if (!S.steps) S.steps = {}; S.steps[st.id] = (S.steps[st.id] || 0) + 1; S.newCup = st.id;
           if (first1 && nx) cheer('Unlocked', [esc(nx.name), 'You can enter it now.'], '🔓'); }
         else if (t.host || t.friendly) { /* your own event or a challenge: no trophy for the case, no door opened */ }
         else if (t.tier === PB.TIERS.length - 1) { const z = S.s0 || { w: 0, l: 0, wk: 1 }; S.cups = (S.cups || []).concat({ s: S.season || 1, w: S.wins - z.w, l: S.losses - z.l, wk: S.week || 1, n: t.n }); t.cup = S.season || 1; S.season = (S.season || 1) + 1; S.s0 = { w: S.wins, l: S.losses, wk: S.week || 1 }; }
@@ -3834,6 +3890,7 @@
       case 'board-by': ui.boardBy = d.k; render(); return;
       case 'board-game': ui.boardGame = d.k; render(); return;
       case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
+      case 'cup-ok': S.newCup = null; break;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
       case 'day-rest': S.players.filter(needsRest).forEach(p => setJob(p, 'rest')); break;
       case 'fold': ui.fold = d.k; render(); return;
