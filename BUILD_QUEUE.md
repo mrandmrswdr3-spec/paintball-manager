@@ -1196,7 +1196,7 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Screenshots of both views in Chrome on one computer (`tests/pictures/vip.py`).
 - **Not tested:** two real people on two real phones over the real connection. The full 55 suites were not run.
 
-## Player ages (12/31 evening, branch `ages`, built and tested, waiting for his word to release)
+## Player ages (12/31 evening, released in 140)
 - His rulings: learns fast through 27; retires at 40; nobody already on a team is older than 23 (they are 18 to 23). Earlier rulings kept: a season is a year, fade from the early thirties, staff slow it.
 - `PB.AGE` in engine.js holds every number. Training x1.2 through 27. From 31: -1 Speed and -1 Stamina a season; from 36: -2, -2 and -1 Accuracy. The limit falls with it, so it cannot all be trained back. A trainer and the gym save each point 12% of the time per level, 60% at most.
 - Free agents 18 to 34 (my call, so that fading is ever seen); from 29 they cost 5% less a year. Injury risk +4% a year past 30.
