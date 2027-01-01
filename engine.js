@@ -379,8 +379,10 @@
     const wx = F.wx || 'clear';
     if (wx === 'rain' && g.moving) p *= 1 + 0.12 * (1 - (g.st.grip || 0));
     else if (wx === 'wind') p *= clamp(1 - 0.5 * d, 0.55, 1);
-    else if (wx === 'hot') p *= 0.93;
-    else if (wx === 'cold') p *= 0.87;
+    else if (wx === 'hot') p *= s.st.air ? 1 - 0.07 * (1 - s.st.air) : 0.93;
+    else if (wx === 'cold') p *= s.st.fog ? 1 - 0.13 * (1 - s.st.fog) : 0.87;
+    else if (wx === 'clear' && s.st.glare) p *= 1 + s.st.glare;
+    if (wx === 'rain' && s.st.fog) p *= 1 + PB.MASK_RAIN * s.st.fog;
     if (s.moving) p *= (s.st.run || 0.3);
     else if (s.settled >= 2) p *= 1.15;
     if (s.plan === 'hold' && g.moving && !g.wide) p *= T.holdLane;
@@ -390,7 +392,7 @@
     if (own < opp) p *= 0.876 * (1 + T.shortHand * rel(tw[s.team]));   // Teamwork: a short-handed side holds together
     if (own === 1) p *= 1.05;
     if (C.hot[C.gi]) p *= 1 + T.focus * rel(tw[s.team]);              // Teamwork: two players on one target
-    if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * (wx === 'hot' ? 1.6 : 1) * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
+    if (C.t > 8) p *= clamp(1 + Math.min(1, (C.t - 8) / 22) * T.wind * (wx === 'hot' ? 1.6 - 0.6 * (s.st.air || 0) : 1) * PB.ROLE_TIRE[s.role] * rel(s.st.sta), 0.4, 1.6);   // Stamina: fresh legs late in a point
     p *= (s.st.rof || 1);
     if (C.paint) p *= C.paint[s.team];                               // what is in the hopper: PB.PAINT. Not set means today's paint
     // Coach's calls. None of these flags exist unless a call was made, so an uncoached point is untouched.
@@ -1016,7 +1018,7 @@
   // Team-wide gear.
   PB.GEAR = {
     cleats: { name: 'Cleats', stat: 'spd', levels: ['Old sneakers', 'Turf shoes', 'Field cleats', 'Speed cleats', 'Pro cleats'] },
-    mask: { name: 'Masks', stat: 'sta', levels: ['Rental masks', 'Anti-fog masks', 'Thermal masks', 'Wide-view masks', 'Pro thermal masks'] }
+    mask: { name: 'Masks', stat: 'sta', levels: ['Rental masks', 'Field masks', 'Light masks', 'Race masks', 'Feather masks'] }
   };
   PB.GEAR_COST = [200, 600, 1500, 4000];
   PB.GEAR_STEP = 4;
@@ -1049,7 +1051,25 @@
   PB.shoeGrip = gear => shoeFx(gear, 'grip');
   PB.shoeSup = gear => shoeFx(gear, 'sup');
   // How many versions a partner has finished. The shoe has three things to research, and each one counts.
-  PB.labVer = (gear, k) => k === 'shoe' ? PB.labLv(gear, 'shoe') + PB.labLv(gear, 'grip') + PB.labLv(gear, 'sup') : PB.labLv(gear, k);
+  PB.LAB_PARTS = { shoe: ['shoe', 'grip', 'sup'], mask: ['mask', 'glare', 'fog', 'air'] };
+  PB.labVer = (gear, k) => (PB.LAB_PARTS[k] || [k]).reduce((a, f) => a + PB.labLv(gear, f), 0);
+  /* The team mask (12/31), built like the shoe. Every mask is fully safe, so there is no protection part.
+       weight  S.gear.mask, the old mask levels at the old prices and the old +4 Stamina each
+       glare   lens: a little better aim on a clear day
+       fog     anti-fog: gives back aim the cold takes, and a little aim in the rain
+       air     airflow: gives back the aim and the legs the heat takes
+     `top` is what research closes in on and never reaches; each version takes a slice of what is left. */
+  PB.MASK = {
+    weight: [{ n: 'Rental shell', oz: 34 }, { n: 'Field shell', oz: 30 }, { n: 'Light shell', oz: 26 }, { n: 'Race shell', oz: 22 }, { n: 'Feather shell', oz: 19 }],
+    glare: [{ n: 'Plain lens', cost: 0, v: 0 }, { n: 'Tinted lens', cost: 300, v: 0.015 }, { n: 'Mirror lens', cost: 1200, v: 0.03 }, { n: 'Prism lens', cost: 3000, v: 0.045, own: 1 }],
+    fog: [{ n: 'Single pane', cost: 0, v: 0 }, { n: 'Double pane', cost: 300, v: 0.25 }, { n: 'Coated pane', cost: 1200, v: 0.5 }, { n: 'Lens fan', cost: 3000, v: 0.7, own: 1 }],
+    air: [{ n: 'Small vents', cost: 0, v: 0 }, { n: 'Cheek vents', cost: 300, v: 0.25 }, { n: 'Open jaw', cost: 1200, v: 0.5 }, { n: 'Ram intakes', cost: 3000, v: 0.7, own: 1 }]
+  };
+  PB.MASK_TOP = { glare: 0.07, fog: 1, air: 1 };
+  PB.MASK_RND = 0.08;
+  PB.MASK_RAIN = 0.04;     // all the fog gone is worth this much aim in the rain
+  PB.MASK_STYLES = ['Visor', 'Bare', 'Ridge', 'Jaw'];
+  PB.maskFx = (gear, k) => { const L = PB.MASK[k], i = clamp((gear && gear[k]) | 0, 0, L.length - 1), n = PB.labLv(gear, k); return n ? PB.MASK_TOP[k] - (PB.MASK_TOP[k] - L[i].v) * Math.pow(1 - PB.MASK_RND, n) : L[i].v; };
   // Mud: how much of his pace a runner keeps. Grip gives back part of what the mud took.
   PB.mudPace = (spd, grip) => { const m = 0.6 + 0.4 * spd / 99; return grip && m < 1 ? m + (1 - m) * grip : m; };
   PB.labLv = (gear, k) => (gear && gear.lab && gear.lab[k]) || 0;
@@ -1159,6 +1179,7 @@
     };
     ['spd', 'acc', 'sta'].forEach(k => { out[k] = Math.round(out[k]); });
     const grip = PB.shoeGrip(gear); if (grip > 0) out.grip = grip;   // only counts in the rain
+    ['glare', 'fog', 'air'].forEach(k => { const v = PB.maskFx(gear, k); if (v > 0) out[k] = v; });   // the mask, each in its own weather
     if (on.tw) out.tw = clamp(p.tw + b + c, 1, 99);
     if (on.com) out.com = clamp(p.com + b + c, 1, 99);
     return out;
@@ -1558,9 +1579,10 @@
   PB.ink = h => PB.isLight(h) ? '#14171a' : '#ffffff';
   // The look a save carries, with every gap filled in. Works for a save from before uniforms existed.
   PB.kitOf = function (S) {
-    const k = (S && S.kit) || {}, c1 = (S && S.color) || '#e2265b', sh = k.shoe || {};
+    const k = (S && S.kit) || {}, c1 = (S && S.color) || '#e2265b', sh = k.shoe || {}, ma = k.mask || {};
     return { pat: PB.KIT_PATS.some(p => p.k === k.pat) ? k.pat : 'solid', c1, c2: /^#[0-9a-f]{6}$/i.test(k.c2 || '') ? k.c2 : (PB.isLight(c1) ? '#14171a' : '#ffffff'), seed: 7,
       lens: PB.LENS[k.lens] ? k.lens : 0, shell: k.shell ? 1 : 0,
+      mask: { name: String(ma.name || '').slice(0, 18), st: PB.MASK_STYLES[ma.st] ? ma.st : 0, c1: /^#[0-9a-f]{6}$/i.test(ma.c1 || '') ? ma.c1 : k.shell ? c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(ma.c2 || '') ? ma.c2 : k.shell ? '#14171a' : c1 },
       shoe: { name: String(sh.name || '').slice(0, 18), st: PB.SHOE_STYLES[sh.st] ? sh.st : 0, c1: /^#[0-9a-f]{6}$/i.test(sh.c1 || '') ? sh.c1 : '#14171a', c2: /^#[0-9a-f]{6}$/i.test(sh.c2 || '') ? sh.c2 : c1,
         lace: PB.SHOE_LACES[sh.lace] ? sh.lace : 0, c3: /^#[0-9a-f]{6}$/i.test(sh.c3 || '') ? sh.c3 : '#ffffff' } };
   };

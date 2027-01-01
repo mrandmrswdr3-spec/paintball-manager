@@ -570,7 +570,7 @@ function figSheet(kit, o) {
   if (o.num != null) { PB.kitText(x, String(o.num), 64 * u, 76 * u, 44 * u, 80 * u, kit); PB.kitText(x, String(o.num), 192 * u, 76 * u, 74 * u, 112 * u, kit); }
   if (o.name) PB.kitText(x, String(o.name).toUpperCase(), 192 * u, 22 * u, 22 * u, 116 * u, kit);
   x.fillStyle = kit.c1; x.fillRect(0, 128 * u, 64 * u, 64 * u); x.fillStyle = kit.c2; x.fillRect(64 * u, 128 * u, 32 * u, 64 * u);   // sleeve cloth, cuff
-  ['#2b3036', kit.shoe.c1, kit.shoe.c2, kit.shell ? kit.c1 : '#14171a', PB.LENS[kit.lens].c, '#1d2126', '#4a5158', kit.c1].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 * u, 192 * u, 32 * u, 32 * u); });
+  ['#2b3036', kit.shoe.c1, kit.shoe.c2, kit.mask ? kit.mask.c1 : kit.shell ? kit.c1 : '#14171a', PB.LENS[kit.lens].c, '#1d2126', '#4a5158', kit.c1].forEach((col, i) => { x.fillStyle = col; x.fillRect(i * 32 * u, 192 * u, 32 * u, 32 * u); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Q === 0 ? 1 : 4; return t;
 }
 function makeFig(kit, o) {
@@ -920,7 +920,7 @@ function human(dt) {
   if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt);
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
   // Heat: a long run saps your legs (less so with good Stamina), and standing still for a couple of seconds brings them back.
-  if (G.wx === 'hot') H.tire = clamp(H.tire + (Math.hypot(H.vx, H.vz) > 2 ? dt / (5 + 5 * (team.pl[G.slot].st.sta || 50) / 99) : -dt / 2.5), 0, 1);
+  if (G.wx === 'hot') H.tire = clamp(H.tire + (Math.hypot(H.vx, H.vz) > 2 ? dt * (1 - 0.6 * (team.pl[G.slot].st.air || 0)) / (5 + 5 * (team.pl[G.slot].st.sta || 50) / 99) : -dt / 2.5), 0, 1);
   const spd = H.speed * (1 - HEAT_LEGS * (H.tire || 0));
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * spd, tvz = (-cy * f - sy * s) * spd, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
@@ -1326,4 +1326,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798777623').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798778271').then(m => { PVP = m.start(window.__arena); }); }

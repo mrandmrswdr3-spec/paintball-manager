@@ -1286,7 +1286,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
 
+## 12/31: the team mask (released in 151)
+- Built like the shoe, one mask for the whole team. Shoes and masks now share one set of page code in game.js: `WORN` says what differs, `viewWear(q)` draws the page, and the actions are `shoe-*` and `mask-*` (the piece is the first word). Do the uniform the same way.
+- `mask3d.js` is the model; it turns side to side (`userData.sway`) so the face stays in view.
+- Rules in `PB.MASK` and `PB.maskFx`. Weight IS the old mask level (`S.gear.mask`, same prices, +4 Stamina each). New: `S.gear.glare` (aim on clear days), `fog` (cold, and a little in rain), `air` (heat). No protection part: every mask is fully safe.
+- Even 3 v 3 teams, 9,000 simulated matches a step, stock to partner part: lens on a clear day 51.7 to 55.5% wins, anti-fog in cold 49.8 to 55.7, in rain 52.2 to 53.9, airflow in heat 51.7 to 53.0.
+- In 3D play the owner's own player gets airflow (legs tire slower in heat). Lens and anti-fog help computer team-mates only; he does his own aiming.
+- The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
+- Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).
+
 ## Maps made more realistic, one at a time (12/31 late, his ask: "making the maps look more realistic. One at a time just clean them up and increase the quality")
-- 1. Warehouse: released in 151. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
+- 1. Warehouse: released in 152. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
 - Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
 - Left: the other 12.

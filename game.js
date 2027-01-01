@@ -48,6 +48,7 @@
     // 12/31: every piece of gear has its own lab. The one project a team had running carries over to its piece.
     if (s.gear && !s.gear.projs) s.gear.projs = {};
     if (s.gear && s.gear.proj) { const o = s.gear.proj; if (PB.LABS[o.k] && !s.gear.projs[o.k]) s.gear.projs[o.k] = { f: o.f || o.k, w: o.w }; delete s.gear.proj; }
+    if (s.gear && s.gear.deal && !('mask' in s.gear.deal) && (PB.labVer(s.gear, 'mask') > 0 || s.gear.projs.mask)) s.gear.deal.mask = 1;   // a team that already worked with the mask partner has signed
     if (s.labDone && !Array.isArray(s.labDone)) s.labDone = [s.labDone];
     // "Team gear" is gone as a name; the books say what it was.
     const rename = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(rename); return; } if (o.c === 'Team gear') o.c = WEAR; Object.keys(o).forEach(k => { const nk = k.replace('Team gear', WEAR); if (nk !== k) { o[nk] = o[k]; delete o[k]; } rename(o[nk]); }); };
@@ -525,7 +526,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 151, t: 'A better Warehouse', d: 'The Warehouse has been rebuilt to look real: braced crates, boxes on pallets, racking, rusty shipping containers, a proper roof and a concrete floor. The layout is the same.' },
+    { v: 152, t: 'A better Warehouse', d: 'The Warehouse has been rebuilt to look real: braced crates, boxes on pallets, racking, rusty shipping containers, a proper roof and a concrete floor. The layout is the same.' },
+    { v: 151, t: 'Your team mask', d: 'Masks are in 3D in the Gear room now, with their own weight, lens, anti-fog and airflow. The right mask helps in sun, cold, rain and heat. Win your way to the mask partner, design your own, and sell it to fans.' },
     { v: 150, t: 'Real paint flight in 3D', d: 'Paint leaves faster, slows in the air and drops. It lands on your crosshair out to 20 meters. Past that, aim above him. The crosshair opens when you run or your air is low: stop, let it close, then shoot.' },
     { v: 149, t: 'Recruiting', d: 'Team has a Recruit tab: free agents, and the top players in the world at every spot by rating, tag ratio or fame. The 24 computer teams are real clubs now, with their own players and stats, so your league rivals may have new names this week.' },
     { v: 148, t: 'No top level', d: 'Every building can keep growing now. Seating shows who came each week and at each tournament you hosted. Fans tell you what they think of every price on your menu, and your chef shows what training him gets you.' },
@@ -803,7 +805,8 @@
     careers: { t: 'Careers', d: ['Bigger jobs pay more but take more energy out of a player on a work day.', 'Higher Stamina means less energy lost. Raises from steady work add pay.', 'The total is what the whole team earns in a day if everyone works.'] },
     kit: { t: 'Uniform', d: ['Looks only: it changes nothing in play.', 'Your players wear it in every match, with their own name and number on the back.', 'More patterns come with each uniform version from your partner.'] },
     shoe: { t: 'The team shoe', d: ['One pair for the whole team.', 'A lighter sole is Speed. Spikes give back what mud takes when it rains. Support stops leg injuries.', 'Research makes the part you pick a little better every time.'] },
-    sell: { t: 'Selling the shoe', d: ['It earns a share of your merchandise money every week.', 'Better versions sell more, and so does a name with more followers. Faces of the team build followers.', 'You can change the name any time.'] },
+    mask: { t: 'The team mask', d: ['One mask for the whole team. Every mask is fully safe: the parts are about comfort and seeing well.', 'A lighter mask is Stamina. The lens helps aim on clear days, anti-fog in cold and rain, and airflow in the heat.', 'Research makes the part you pick a little better every time.'] },
+    sell: { t: 'Selling your gear', d: ['It earns a share of your merchandise money every week.', 'Better versions sell more, and so does a name with more followers. Faces of the team build followers.', 'You can change the name any time.'] },
     labs: { t: 'Gear partners', d: ['Companies that build gear with your team.', 'Each piece of gear has its own lab, so they can all work at once. A project costs money and takes a week or more.', 'Every version is a little better than the last, and there is no last one.'] },
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
@@ -1106,14 +1109,15 @@
   const MERCH = [{ name: 'Nothing for sale', per: 0, cost: 0 }, { name: 'Merch table', per: 0.5, cost: 500 }, { name: 'Online store', per: 1, cost: 3000 }, { name: 'Team shop', per: 2, cost: 12000 }];
   const fansOn = () => (S.fans || 0) > 0 || (late() ? rung('fans') : (S.trophies || []).some(n => n > 0));
   const merchBase = () => Math.round((S.fans || 0) * MERCH[S.merch || 0].per * cxMerch() * (1 + PB.LAB_MERCH * PB.labLv(S.gear, 'kit')) / 10) * 10;
-  /* The team shoe on sale. It opens with the first version the partner finishes, and one player puts his name on it.
+  /* The team's own shoe and mask on sale. Each opens with the first version the partner finishes, and one player puts his name on it.
      It sells as a share of what the merchandise makes; a name with more followers sells more. */
-  const shoeSig = () => (S.gear.sig && S.gear.sig.shoe && byId(S.gear.sig.shoe)) || null;
-  const shoeStar = p => p ? Math.min(0.15, Math.sqrt(p.soc || 0) * 0.002) : 0;
-  const shoeCut = p => 0.10 + Math.min(0.10, 0.01 * PB.labVer(S.gear, 'shoe')) + shoeStar(p);
-  const shoeEarn = p => Math.round(merchBase() * shoeCut(p) / 10) * 10;
-  const shoePay = () => S.gear && S.gear.sig && S.gear.sig.shoe && PB.labVer(S.gear, 'shoe') > 0 ? shoeEarn(shoeSig()) : 0;
-  const merchPay = () => merchBase() + shoePay();
+  const wearSet = (q, o) => { S.kit = Object.assign({}, S.kit, { [q]: Object.assign({}, (S.kit || {})[q], o) }); };
+  const wearSig = q => (S.gear.sig && S.gear.sig[q] && byId(S.gear.sig[q])) || null;
+  const starCut = p => p ? Math.min(0.15, Math.sqrt(p.soc || 0) * 0.002) : 0;
+  const wearEarn = (q, p) => Math.round(merchBase() * (0.10 + Math.min(0.10, 0.01 * PB.labVer(S.gear, q)) + starCut(p)) / 10) * 10;
+  const wearPay = q => S.gear && S.gear.sig && S.gear.sig[q] && PB.labVer(S.gear, q) > 0 ? wearEarn(q, wearSig(q)) : 0;
+  const SOLD = ['shoe', 'mask'], soldPay = () => SOLD.reduce((a, q) => a + wearPay(q), 0);
+  const merchPay = () => merchBase() + soldPay();
   const addFans = n => { if (late() && !fansOn()) return; S.fans = Math.max(0, Math.round((S.fans || 0) + n)); };
   /* Three ways to win fans, besides winning. Adverts: a standing weekly order, money for fans. Faces of the team: up to
      three players post every week; more tags and more followers pull more fans, their following never stops growing,
@@ -1368,12 +1372,12 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798777623'), import('./shoe3d.js?v=1798777623')])
-        .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.shoe ? m[2].buildShoe : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798778271'), import('./shoe3d.js?v=1798778271'), import('./mask3d.js?v=1798778271')])
+        .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
     }
-    const T = mk3.mod.T, shoe = host.dataset.shoe === '1', m = shoe ? null : S.markers.find(x => String(x.id) === host.dataset.mk); if (!m && !shoe) return;
+    const T = mk3.mod.T, wear = host.dataset.wear || '', m = wear ? null : S.markers.find(x => String(x.id) === host.dataset.mk); if (!m && !wear) return;
     try {
       if (!mk3.r) {
         const r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setClearColor(0x000000, 0);
@@ -1391,8 +1395,8 @@
       }
       const el = mk3.r.domElement; if (el.parentNode !== host) { host.textContent = ''; host.appendChild(el); host.classList.add('on3d'); }
       const ix = k => Math.max(0, PB.CATALOG[k].findIndex(x => x.id === m[k]));
-      el.setAttribute('aria-label', (shoe ? 'The team shoe' : 'The marker') + ' in 3D. Drag to turn it.');
-      const o = shoe ? shoeModel(host.dataset.sel || '') : { bi: Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)), b: ix('barrel'), f: ix('feeder'), t: ix('trigger'), k: ix('tank'), color: S.color, sel: host.dataset.sel || '' };
+      el.setAttribute('aria-label', (wear ? 'The team ' + wear : 'The marker') + ' in 3D. Drag to turn it.');
+      const o = wear ? wearModel(wear, host.dataset.sel || '') : { bi: Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)), b: ix('barrel'), f: ix('feeder'), t: ix('trigger'), k: ix('tank'), color: S.color, sel: host.dataset.sel || '' };
       const sig = JSON.stringify(o);
       if (sig !== mk3.sig) {
         if (mk3.group) { mk3.pivot.remove(mk3.group); mk3.group.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); if (x.material.bumpMap) x.material.bumpMap.dispose(); x.material.dispose(); } }); }
@@ -1403,7 +1407,8 @@
       const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(Math.min(380, Math.max(190, w * 0.46)));
       if (mk3.w !== w) { mk3.w = w; mk3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; mk3.cam.aspect = w / h; mk3.cam.updateProjectionMatrix(); }
       if (!mk3.raf) { const loop = ts => { mk3.raf = requestAnimationFrame(loop); if (!document.getElementById('mk3d')) { cancelAnimationFrame(mk3.raf); mk3.raf = 0; return; }
-        const dt = Math.min(0.1, mk3.last ? (ts - mk3.last) / 1000 : 0.016); mk3.last = ts; if (mk3.drag == null && Date.now() > mk3.rest) mk3.ang += dt * 0.35;
+        const dt = Math.min(0.1, mk3.last ? (ts - mk3.last) / 1000 : 0.016); mk3.last = ts; const sw = mk3.group && mk3.group.userData.sway;
+        if (mk3.drag == null && Date.now() > mk3.rest) { if (sw) { mk3.ang = ((mk3.ang + 5) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - 5; if (mk3.ang > sw[1]) mk3.dir = -1; else if (mk3.ang < sw[0]) mk3.dir = 1; } mk3.ang += dt * 0.35 * (sw ? mk3.dir || 1 : 1); }
         mk3.pivot.rotation.y = mk3.ang; const d = (mk3.len || 26) * 1.28; mk3.cam.position.set(0, d * 0.16, d); mk3.cam.lookAt(0, -1.6, 0); mk3.r.render(mk3.scene, mk3.cam); }; mk3.last = 0; mk3.raf = requestAnimationFrame(loop); }
     } catch (e) { mk3.bad = true; }
   }
@@ -1448,7 +1453,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798777623'), import('./stadium.js?v=1798777623'), import('./rooms.js?v=1798777623')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798778271'), import('./stadium.js?v=1798778271'), import('./rooms.js?v=1798778271')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1840,7 +1845,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const weekTags = () => `${S.weekPay ? '<div><span class="tag gold">Sponsors +' + money(S.weekPay) + '</span></div>' : ''}
       ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
       ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
-      ${(Array.isArray(S.labDone) ? S.labDone : []).filter(x => PB.LABS[x.k]).map(x => '<div><span class="tag gold" style="white-space:normal">' + PB.LABS[x.k].what + ' v' + x.lv + ' is ready: ' + (SHOE_GAIN[x.f] || PB.LABS[x.k].gain) + '</span></div>').join('')}`;
+      ${(Array.isArray(S.labDone) ? S.labDone : []).filter(x => PB.LABS[x.k]).map(x => '<div><span class="tag gold" style="white-space:normal">' + PB.LABS[x.k].what + ' v' + x.lv + ' is ready: ' + (LAB_GAIN[x.f] || PB.LABS[x.k].gain) + '</span></div>').join('')}`;
   function coachWord(p) {
     if (!(S.staff.coach > 0)) return null;
     if (p.inj || p.health < 60) return { j: 'rest', w: 'Rest him' };
@@ -2246,7 +2251,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       <div class="muted">${m ? mkSummary(m) : 'No upgrades · ' + lb(PB.STOCK_WT) + ' carried'}</div>
       ${(() => { const c = autoEquip(p, false); return `<button class="btn small ${c.length ? 'go' : ''}" data-act="p-auto" data-id="${p.id}" style="justify-self:start" ${c.length ? '' : 'disabled'}>Equip best unused</button><div class="muted">${c.length ? 'Would equip: ' + esc(c.join(', ')) + '. Nothing is bought.' : 'Already carrying the best unused gear.'}</div>`; })()}
       ${m ? '<div class="muted">' + PB.PART_SLOTS.map(k => PB.SLOT_LABEL[k] + ': <b>' + esc(PB.ITEM[m[k]].name) + '</b>').join('<br>') + '</div>' : ''}
-      <div class="muted">Wears: <b>${esc(shoeName())}</b> shoes, <b>${PB.GEAR.mask.levels[S.gear.mask].toLowerCase()}</b>.</div>
+      <div class="muted">Wears: <b>${esc(shoeName())}</b> shoes, <b>${esc(wearName('mask'))}</b> mask.</div>
       <button class="btn small ghost" data-act="go-shop" data-mk="${m ? m.id : 0}" style="align-self:flex-start">${m ? 'Upgrade this marker in the Gear room ›' : 'Buy him a marker in the Gear room ›'}</button></div>`;
     const sub = subFor(p), armed = ui.armed === 'rel' + p.id, ov = PB.ovr(p), tier = ov >= 85 ? { c: 't3', n: 'Legend' } : ov >= 70 ? { c: 't2', n: 'Star' } : ov >= 55 ? { c: 't1', n: 'Pro' } : { c: 't0', n: 'Rookie' };
     const release = `<div class="card soft"><div class="eyebrow">Release</div>
@@ -2338,7 +2343,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const tech = S.staff.tech, dc = sponsorDisc(), sell = id => PB.ITEM[id] && PB.ITEM[id].price > 0 ? PB.sellFor(PB.ITEM[id], tech, dc) : 0;
     const gear = S.markers.reduce((a, m) => a + sell(m.model) + PB.PART_SLOTS.reduce((b, k) => b + (m[k] !== PB.STOCK[k] ? sell(m[k]) : 0), 0), 0) + Object.keys(S.bag || {}).reduce((a, id) => a + (S.bag[id] > 0 ? sell(id) * S.bag[id] : 0), 0);
     const upTo = (arr, lv) => arr.slice(0, lv).reduce((a, v) => a + v, 0), sumF = (f, lv) => { let t = 0; for (let i = 0; i < lv; i++) t += f(i); return t; };
-    const team = upTo(PB.GEAR_COST, S.gear.cleats) + upTo(PB.GEAR_COST, S.gear.mask) + ['grip', 'sup'].reduce((a, k) => a + upTo(PB.SHOE[k].map(x => x.cost), (S.gear[k] || 0) + 1), 0);
+    const team = upTo(PB.GEAR_COST, S.gear.cleats) + upTo(PB.GEAR_COST, S.gear.mask) + ['grip', 'sup', 'glare', 'fog', 'air'].reduce((a, k) => a + upTo((PB.SHOE[k] || PB.MASK[k]).map(x => x.cost), (S.gear[k] || 0) + 1), 0);
     const build = CX_ORDER.reduce((a, k) => { const l = cxLv(k), o = Math.min(l, ((S.cx && S.cx.old) || {})[k] || 0); return a + upTo(CX_OLD[k], o) + sumF(i => cxCost(k, i), l) - sumF(i => cxCost(k, i), o); }, 0)
       + (() => { const n = cxCrew(), o = Math.min(n, (S.cx && S.cx.oldCrew) || 0); return upTo(CX_OLD.crew, o) + upTo(BUILDER_COST, n) - upTo(BUILDER_COST, o); })() + (S.cx && S.cx.turf === 'paid' ? TURF_COST : 0) + (() => { const n = chefLv(), o = Math.min(n, (S.cx && S.cx.chefOld) || 0); return sumF(chefOldCost, o) + sumF(chefCost, n) - sumF(chefCost, o); })() + upTo(MERCH.map(m => m.cost), (S.merch || 0) + 1);
     const labs = PB.LAB_ORDER.reduce((a, k) => a + sumF(PB.labCost, PB.labVer(S.gear, k) + (labJob(k) ? 1 : 0)), 0);
@@ -2576,7 +2581,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const page = (k, n, sm, on) => `<button data-act="bay-seg" data-k="${k}" aria-pressed="${on}">${n}<small>${sm}</small></button>`;
     const pages = on => `<div class="seg gearseg">${page(N ? '' : 'new', 'Markers', N + ' on rack', !on)}${Object.keys(WEARS).map(k => page(k, WEARS[k], ver(k), on === k)).join('')}${page('paint', 'Paint', paintOn() ? PB.PAINT[paintNow()].n.toLowerCase() : 'locked', on === 'paint')}</div>`;
     const head = `<div class="row"><h2 style="color:inherit">Gear room</h2>${ui.marker ? '<button class="btn small ghost" data-act="mk-close">Done</button>' : ''}</div>`;
-    if (wearing()) return `<div class="bay">${head}${pages(ui.baySeg)}${!rung('tg') ? lockBox(WEARS[ui.baySeg], LADDER.find(r => r.k === 'tg').when) : ui.baySeg === 'shoe' ? viewShoe() : ui.baySeg === 'kit' ? kitCard() + labRow('kit') : viewMask()}</div>`;
+    if (wearing()) return `<div class="bay">${head}${pages(ui.baySeg)}${!rung('tg') ? lockBox(WEARS[ui.baySeg], LADDER.find(r => r.k === 'tg').when) : ui.baySeg === 'kit' ? kitCard() + labRow('kit') : viewWear(ui.baySeg)}</div>`;
     if (ui.baySeg === 'paint') return `<div class="bay">${head}${pages('paint')}${shopPaint()}</div>`;
     const top = head + pages(false) + rack;
     if (seg === 'new') {
@@ -2658,11 +2663,12 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   /* ---- How the team looks, and the four gear partners. The look is free and changes nothing in play. The partners are
      where money turns into better gear past the top of the shop: one project at a time for each piece, each version a little better. ---- */
   const labJob = k => (S.gear.projs || {})[k] || null, labStart = (k, f, v) => { S.gear.projs = Object.assign({}, S.gear.projs, { [k]: { f, w: PB.labWeeks(v) } }); };   // each piece has its own lab, so all four can run at once
-  const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? (k === 'shoe' ? 1 : 2) : 0));
-  // New teams: the uniform partner comes with the Tri-County Classic and the shoe partner with the State Cup (his call 12/30).
+  const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? (k === 'shoe' || k === 'mask' ? 1 : 2) : 0));
+  // New teams: the uniform partner comes with the Tri-County Classic and the shoe partner with the State Cup (his call 12/30),
+  // and the mask partner with the Regional Major (12/31).
   const labOpen = k => PB.labVer(S.gear, k) > 0 || (k === 'kit' && late() ? stepPast(stepBy('tri')) : won(labTier(k)) || inDiv(labTier(k) + 1));
   const labWin = k => k === 'kit' && late() ? stepBy('tri').name : PB.TIERS[labTier(k)].name;
-  const labWhen = k => k === 'kit' || k === 'shoe' ? 'Opens when you win the ' + labWin(k) + '.' : labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
+  const labWhen = k => k !== 'mark' ? 'Opens when you win the ' + labWin(k) + '.' : labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
   const lastName = n => String(n).split(' ').slice(1).join(' ') || String(n);
   // Every player wears a number. Kept on the player; nobody on the team shares one.
   function ensureNums() {
@@ -2681,73 +2687,86 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       <div class="eyebrow">Second colour</div>${swatchRow('kit-c2', k.c2)}
 </div>`;
   }
-  /* ---------- The team shoe ----------
-     Works like the marker: the shoe on the turntable, a row of part tabs, and the parts of the open tab. One pair for
-     the whole team. Shop parts come first; the best spikes and support, research, the design and selling it to fans
-     open once the partner is signed. */
-  const SHOE_GAIN = { shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries' };
+  /* ---------- What the whole team wears: shoes and masks ----------
+     Each works like the marker: the piece on the turntable, a row of part tabs, and the parts of the open tab. One set
+     for the whole team. Shop parts come first; the best parts, research, the design and selling it to fans open once
+     that piece's partner is signed. WORN says what differs between the pieces; everything below it is shared.
+     `main` is the slot that lives in S.gear under its old name and is bought with the old `gear` button. */
+  const LAB_GAIN = { shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat' };
   const WEARS = { kit: 'Uniform', shoe: 'Shoes', mask: 'Masks' }, wearing = () => !!WEARS[ui.baySeg];   // the tabs for what the whole team wears
-  const shoeSigned = () => !!(S.gear.deal && S.gear.deal.shoe);
-  const shoeName = () => PB.kitOf(S).shoe.name || PB.SHOE.sole[S.gear.cleats].n;
-  const shoeStep = (k, to) => PB.SHOE[k].slice((S.gear[k] || 0) + 1, to + 1).reduce((a, x) => a + x.cost, 0);   // going straight to a better one costs the same as one at a time
-  const shoeModel = sel => { const k = PB.kitOf(S).shoe; return { shoe: 1, st: k.st, c1: k.c1, c2: k.c2, c3: k.c3, lace: k.lace, sole: S.gear.cleats, grip: S.gear.grip || 0, sup: S.gear.sup || 0, ver: Math.min(3, PB.labVer(S.gear, 'shoe')), sel, color: S.color }; };
-  function viewShoe() {
-    const slot = ['cleats', 'grip', 'sup', 'look'].indexOf(ui.shoeSlot) >= 0 ? ui.shoeSlot : 'cleats', k = PB.kitOf(S).shoe, ver = PB.labVer(S.gear, 'shoe'), signed = shoeSigned();
-    const pc = v => Math.round(v * 100) + '%', spd = S.gear.cleats * PB.GEAR_STEP + labLv('shoe'), cell = (l, v) => `<div class="cell"><span>${l}</span><b>${v}</b></div>`;
-    const bench = `<div class="bench"><div class="row"><div><b>${esc(shoeName())}</b>${info('shoe')}<div class="muted">The whole team wears it</div></div>${signed ? `<span class="tag gold">${esc(PB.LABS.shoe.name.split(' ')[0])} · v${ver}</span>` : '<span class="tag">Off the shelf</span>'}</div>
-      <div class="mk3d" id="mk3d" data-shoe="1" data-sel="${slot === 'cleats' ? 'sole' : slot}"><canvas data-kit="shoe" width="440" height="230" style="max-width:280px;margin:0 auto"></canvas></div>
-      <div class="statgrid" style="grid-template-columns:repeat(4,1fr)">${cell('Speed', '+' + spd)}${cell('Weight', PB.SHOE.sole[S.gear.cleats].oz + ' oz')}${cell('Mud grip', pc(PB.shoeGrip(S.gear)))}${cell('Leg injuries', (PB.shoeSup(S.gear) ? '−' : '') + pc(PB.shoeSup(S.gear)))}</div></div>`;
-    const tabs = `<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['cleats', 'Sole'], ['grip', 'Spikes'], ['sup', 'Support'], ['look', 'Look']].map(x => `<button data-act="shoe-slot" data-k="${x[0]}" aria-pressed="${slot === x[0]}">${x[1]}<small>${x[0] === 'look' ? (signed ? 'your design' : 'laces') : (S.gear[x[0]] || 0) > 0 ? 'upgraded' : 'stock'}</small></button>`).join('')}</div>`;
-    const list = slot === 'look' ? shoeLook(k, signed) : shoeParts(slot, signed) + shoeResearch(slot, signed);
-    const side = tabs + list, end = shoeDeal(signed) + shoeSell(ver, signed);
+  const share = v => (v * 100).toFixed(v > 0 && v < 0.095 ? 1 : 0).replace(/\.0$/, '') + '%';
+  const WORN = {
+    shoe: { one: 'shoe', T: PB.SHOE, main: 'cleats', base: PB.SHOE.sole, stat: 'Speed', slots: { cleats: 'Sole', grip: 'Spikes', sup: 'Support' }, rnd: ['shoe', 'grip', 'sup'], free: 'laces', styles: PB.SHOE_STYLES, cut: 'Cut', c1: 'Upper', c2: 'Trim',
+      what: (s, x, i) => s === 'cleats' ? `${i ? '+' + i * PB.GEAR_STEP + ' Speed' : 'Heavy and slow'} · ${x.oz} oz` : s === 'grip' ? (x.v ? `Takes away ${share(x.v)} of the mud` : 'Slides in the mud') : (x.v ? `Stops ${share(x.v)} of leg injuries` : 'No help for ankles'),
+      cells: () => [['Speed', '+' + (S.gear.cleats * PB.GEAR_STEP + labLv('shoe'))], ['Weight', PB.SHOE.sole[S.gear.cleats].oz + ' oz'], ['Mud grip', share(PB.shoeGrip(S.gear))], ['Leg injuries', (PB.shoeSup(S.gear) ? '−' : '') + share(PB.shoeSup(S.gear))]] },
+    mask: { one: 'mask', T: PB.MASK, main: 'mask', base: PB.MASK.weight, stat: 'Stamina', slots: { mask: 'Weight', glare: 'Lens', fog: 'Anti-fog', air: 'Airflow' }, rnd: ['mask', 'glare', 'fog', 'air'], free: 'colours', styles: PB.MASK_STYLES, cut: 'Shape', c1: 'Shell', c2: 'Trim',
+      what: (s, x, i) => s === 'mask' ? `${i ? '+' + i * PB.GEAR_STEP + ' Stamina' : 'Heavy on the neck'} · ${x.oz} oz` : s === 'glare' ? (x.v ? `Aim ${share(x.v)} better on clear days` : 'Glare on clear days') : s === 'fog' ? (x.v ? `Stops ${share(x.v)} of the fog in cold and rain` : 'Fogs up in cold and rain') : (x.v ? `Takes away ${share(x.v)} of the heat` : 'Hot and stuffy'),
+      cells: () => [['Stamina', '+' + (S.gear.mask * PB.GEAR_STEP + labLv('mask'))], ['Clear aim', '+' + share(PB.maskFx(S.gear, 'glare'))], ['Fog', (PB.maskFx(S.gear, 'fog') ? '−' : '') + share(PB.maskFx(S.gear, 'fog'))], ['Heat', (PB.maskFx(S.gear, 'air') ? '−' : '') + share(PB.maskFx(S.gear, 'air'))]] }
+  };
+  const signed = q => !!(S.gear.deal && S.gear.deal[q]), brand = q => PB.LABS[q].name.split(' ')[0];
+  const wearName = q => PB.kitOf(S)[q].name || WORN[q].base[S.gear[WORN[q].main]].n, shoeName = () => wearName('shoe');
+  const wearStep = (q, k, to) => WORN[q].T[k].slice((S.gear[k] || 0) + 1, to + 1).reduce((a, x) => a + x.cost, 0);   // going straight to a better one costs the same as one at a time
+  const wearModel = (q, sel) => { const a = PB.kitOf(S), k = a[q], G = S.gear;
+    return q === 'shoe' ? { kind: q, st: k.st, c1: k.c1, c2: k.c2, c3: k.c3, lace: k.lace, sole: G.cleats, grip: G.grip || 0, sup: G.sup || 0, sel, color: S.color }
+      : { kind: q, st: k.st, c1: k.c1, c2: k.c2, lens: PB.LENS[a.lens].c, weight: G.mask, glare: G.glare || 0, fog: G.fog || 0, air: G.air || 0, sel, color: S.color }; };
+  const wearSlot = q => { const s = (ui.wearSlot || {})[q]; return s === 'look' || WORN[q].slots[s] ? s : WORN[q].main; };
+  function viewWear(q) {
+    const w = WORN[q], slot = wearSlot(q), on = signed(q), ver = PB.labVer(S.gear, q), cell = c => `<div class="cell"><span>${c[0]}</span><b>${c[1]}</b></div>`;
+    const bench = `<div class="bench"><div class="row"><div><b>${esc(wearName(q))}</b>${info(q)}<div class="muted">The whole team wears it</div></div>${on ? `<span class="tag gold">${esc(brand(q))} · v${ver}</span>` : '<span class="tag">Off the shelf</span>'}</div>
+      <div class="mk3d" id="mk3d" data-wear="${q}" data-sel="${slot === 'cleats' ? 'sole' : slot === 'mask' ? 'weight' : slot}">${q === 'shoe' ? '<canvas data-kit="shoe" width="440" height="230" style="max-width:280px;margin:0 auto"></canvas>' : maskArt()}</div>
+      <div class="statgrid" style="grid-template-columns:repeat(4,1fr)">${w.cells().map(cell).join('')}</div></div>`;
+    const names = Object.keys(w.slots).map(k => [k, w.slots[k]]).concat([['look', 'Look']]);
+    const tabs = `<div class="seg ${names.length > 4 ? 'gearseg' : ''}" ${names.length > 4 ? '' : 'style="grid-template-columns:repeat(4,1fr)"'}>${names.map(x => `<button data-act="${q}-slot" data-k="${x[0]}" aria-pressed="${slot === x[0]}">${x[1]}<small>${x[0] === 'look' ? (on ? 'yours' : w.free) : (S.gear[x[0]] || 0) > 0 ? 'upgraded' : 'stock'}</small></button>`).join('')}</div>`;
+    const side = tabs + (slot === 'look' ? wearLook(q, on) : wearParts(q, slot, on) + wearResearch(q, slot, on)), end = wearDeal(q, on) + wearSell(q, ver, on);
     if (deskOn) return `<div class="drow"><div class="dcol dmain">${bench}${end}</div><div class="dcol dside">${side}</div></div>`;
     return bench + side + end;
   }
-  function shoeParts(slot, signed) {
-    const now = S.gear[slot] || 0, L = slot === 'cleats' ? PB.SHOE.sole : PB.SHOE[slot];
-    return L.map((x, i) => {
+  function wearParts(q, slot, on) {
+    const w = WORN[q], now = S.gear[slot] || 0, main = slot === w.main;
+    return (main ? w.base : w.T[slot]).map((x, i) => {
       if (i < now) return '';      // what he has already passed is not worth a row
-      const what = slot === 'cleats' ? `${i ? '+' + i * PB.GEAR_STEP + ' Speed' : 'Heavy and slow'} · ${x.oz} oz` : slot === 'grip' ? (x.v ? `Takes away ${Math.round(x.v * 100)}% of the mud` : 'Slides in the mud') : (x.v ? `Stops ${Math.round(x.v * 100)}% of leg injuries` : 'No help for ankles');
-      const cost = slot === 'cleats' ? PB.GEAR_COST.slice(now, i).reduce((a, v) => a + v, 0) : shoeStep(slot, i), lock = x.own && !signed;
-      const btn = i === now ? '<span class="tag you">Fitted</span>' : lock ? '<span class="tag">🔒 Partner</span>'
-        : `<button class="btn small" ${slot === 'cleats' ? `data-act="gear" data-k="cleats"` : `data-act="shoe-buy" data-k="${slot}"`} data-i="${i}" ${S.cash < cost ? 'disabled' : ''}>${money(cost)}</button>`;
-      return `<div class="bayrow${i === now ? ' on' : ''}"><div><b>${x.n}</b>${x.own ? ' <span class="tag gold">' + esc(PB.LABS.shoe.name.split(' ')[0]) + ' only</span>' : ''}<div class="muted">${what}</div></div>${btn}</div>`;
+      const cost = main ? PB.GEAR_COST.slice(now, i).reduce((a, v) => a + v, 0) : wearStep(q, slot, i);
+      const btn = i === now ? '<span class="tag you">Fitted</span>' : x.own && !on ? '<span class="tag">🔒 Partner</span>'
+        : `<button class="btn small" ${main ? `data-act="gear" data-k="${slot}"` : `data-act="${q}-buy" data-k="${slot}"`} data-i="${i}" ${S.cash < cost ? 'disabled' : ''}>${money(cost)}</button>`;
+      return `<div class="bayrow${i === now ? ' on' : ''}"><div><b>${x.n}</b>${x.own ? ' <span class="tag gold">' + esc(brand(q)) + ' only</span>' : ''}<div class="muted">${w.what(slot, x, i)}</div></div>${btn}</div>`;
     }).join('');
   }
-  function shoeResearch(slot, signed) {
-    if (!signed) return '';
-    const f = slot === 'cleats' ? 'shoe' : slot, v = PB.labVer(S.gear, 'shoe'), cost = PB.labCost(v), pj = labJob('shoe'), lv = labLv(f), mine = pj && pj.f === f;
-    const why = mine ? wks(pj.w) + ' left' : pj ? ({ shoe: 'Sole', grip: 'Spikes', sup: 'Support' }[pj.f]) + ' first' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
-    return `<div class="bayrow" id="shoelab"><div><b>Research</b>${lv ? ` <span class="tag gold">+${lv}</span>` : ''}<div class="muted">Next: ${SHOE_GAIN[f]} · ${wks(PB.labWeeks(v))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="shoe-lab" data-k="${f}" ${why ? 'disabled' : ''}>${why || moneyK(cost)}</button></div>`;
+  function wearResearch(q, slot, on) {
+    if (!on) return '';
+    const w = WORN[q], f = slot === w.main ? q : slot, v = PB.labVer(S.gear, q), cost = PB.labCost(v), pj = labJob(q), lv = labLv(f), mine = pj && pj.f === f;
+    const why = mine ? wks(pj.w) + ' left' : pj ? w.slots[pj.f === q ? w.main : pj.f] + ' first' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
+    return `<div class="bayrow" id="${q}lab"><div><b>Research</b>${lv ? ` <span class="tag gold">+${lv}</span>` : ''}<div class="muted">Next: ${LAB_GAIN[f]} · ${wks(PB.labWeeks(v))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="${q}-lab" data-k="${f}" ${why ? 'disabled' : ''}>${why || moneyK(cost)}</button></div>`;
   }
-  function shoeDeal(signed) {
-    if (signed) return '';
-    const L = PB.LABS.shoe;
-    if (!labOpen('shoe')) return lockBox('Shoe partner', labWhen('shoe').replace(/^Opens (when you )?/, '').replace(/\.$/, ''));
-    return `<div class="card" id="shoedeal" style="border:2px solid var(--gold)"><div class="eyebrow">An offer for ${esc(S.name)}</div><h3>${esc(L.name)}</h3><div class="muted">Sign and they build shoes for your team only: partner parts, research and your own design.</div><button class="btn wide go" data-act="shoe-sign">Sign with ${esc(L.name.split(' ')[0])}</button></div>`;
+  function wearDeal(q, on) {
+    if (on) return '';
+    const L = PB.LABS[q];
+    if (!labOpen(q)) return lockBox(WORN[q].one.replace(/^./, c => c.toUpperCase()) + ' partner', labWhen(q).replace(/^Opens (when you )?/, '').replace(/\.$/, ''));
+    return `<div class="card" id="${q}deal" style="border:2px solid var(--gold)"><div class="eyebrow">An offer for ${esc(S.name)}</div><h3>${esc(L.name)}</h3><div class="muted">Sign and they build ${WORN[q].one}s for your team only: partner parts, research and your own design.</div><button class="btn wide go" data-act="${q}-sign">Sign with ${esc(brand(q))}</button></div>`;
   }
-  function shoeSell(ver, signed) {
-    if (!signed) return '';
-    const p = shoeSig(), on = !!(S.gear.sig && S.gear.sig.shoe), need = ver < 1 ? 'Finish one research project' : !fansOn() ? 'Win some fans' : !(S.merch > 0) ? 'Open a merch table, on Team under Sponsors' : '';
+  function wearSell(q, ver, on) {
+    if (!on) return '';
+    const p = wearSig(q), out = !!(S.gear.sig && S.gear.sig[q]), open = ui.sigOpen === q, need = ver < 1 ? 'Finish one research project' : !fansOn() ? 'Win some fans' : !(S.merch > 0) ? 'Open a merch table, on Team under Sponsors' : '';
     if (need) return lockBox('Sell it to fans', need);
     const list = S.players.slice().sort((a, b) => (b.soc || 0) - (a.soc || 0));
-    return `<div class="card" id="shoesell"><div class="row"><div><div class="eyebrow">Sold to fans${info('sell')}</div><b>${on ? money(shoePay()) + ' a week' : 'Not on sale yet'}</b></div>${on ? `<button class="btn small ghost" data-act="shoe-sigopen">${ui.sigOpen ? 'Close' : 'Change name'}</button>` : ''}</div>
-      ${on ? `<div class="muted">${p ? esc(shoeName()) + ' · ' + esc(p.name) + ' #' + (p.num || '') : 'The player on it has left. Pick a new name.'}</div>` : ''}
-      ${!on || ui.sigOpen || !p ? `<div class="eyebrow">Whose name goes on it?</div><div class="fgrid">${list.map(q => `<button class="btn small ${p && p.id === q.id ? 'go' : 'ghost'}" data-act="shoe-sig" data-id="${q.id}"><b>${esc(first(q.name))} #${q.num || ''}</b><small>${money(shoeEarn(q))} a week</small></button>`).join('')}</div>` : ''}</div>`;
+    return `<div class="card" id="${q}sell"><div class="row"><div><div class="eyebrow">Sold to fans${info('sell')}</div><b>${out ? money(wearPay(q)) + ' a week' : 'Not on sale yet'}</b></div>${out ? `<button class="btn small ghost" data-act="${q}-sigopen">${open ? 'Close' : 'Change name'}</button>` : ''}</div>
+      ${out ? `<div class="muted">${p ? esc(wearName(q)) + ' · ' + esc(p.name) + ' #' + (p.num || '') : 'The player on it has left. Pick a new name.'}</div>` : ''}
+      ${!out || open || !p ? `<div class="eyebrow">Whose name goes on it?</div><div class="fgrid">${list.map(x => `<button class="btn small ${p && p.id === x.id ? 'go' : 'ghost'}" data-act="${q}-sig" data-id="${x.id}"><b>${esc(first(x.name))} #${x.num || ''}</b><small>${money(wearEarn(q, x))} a week</small></button>`).join('')}</div>` : ''}</div>`;
   }
-  function shoeLook(k, signed) {
-    const laces = `<div class="eyebrow">Laces</div><div class="fgrid four">${PB.SHOE_LACES.map((n, i) => `<button class="btn small ${k.lace === i ? 'go' : 'ghost'}" data-act="shoe-lace" data-i="${i}"><b>${n}</b></button>`).join('')}</div>${swatchRow('shoe-c', k.c3, 'data-w="c3"')}`;
-    if (!signed) return `<div class="card">${laces}</div>${lockBox('Your own design', 'Sign the shoe partner')}`;
-    return `<div class="card"><div class="shoerow"><label for="shoe-name">Name it<input type="text" id="shoe-name" maxlength="18" value="${esc(k.name)}" placeholder="${esc(first(S.name))} One" autocomplete="off" style="color:#14171a;background:#fff"></label><button class="btn small" data-act="shoe-name">Save</button></div>
-      ${ui.shoeErr ? '<div style="color:var(--bad)">Pick another name.</div>' : ''}
-      <div class="eyebrow">Cut</div><div class="fgrid four">${PB.SHOE_STYLES.map((n, i) => `<button class="btn small ${k.st === i ? 'go' : 'ghost'}" data-act="shoe-st" data-i="${i}"><b>${n}</b></button>`).join('')}</div>
-      <div class="eyebrow">Upper</div>${swatchRow('shoe-c', k.c1, 'data-w="c1"')}<div class="eyebrow">Trim</div>${swatchRow('shoe-c', k.c2, 'data-w="c2"')}${laces}</div>`;
+  function wearLook(q, on) {
+    const a = PB.kitOf(S), k = a[q], w = WORN[q];
+    const free = q === 'shoe' ? `<div class="eyebrow">Laces</div><div class="fgrid four">${PB.SHOE_LACES.map((n, i) => `<button class="btn small ${k.lace === i ? 'go' : 'ghost'}" data-act="shoe-lace" data-i="${i}"><b>${n}</b></button>`).join('')}</div>${swatchRow('shoe-c', k.c3, 'data-w="c3"')}`
+      : `<div class="eyebrow">Lens</div><div class="swatches">${PB.LENS.map((l, i) => `<button data-act="kit-lens" data-i="${i}" aria-pressed="${a.lens === i}" aria-label="${l.n} lens" style="background:${l.c}"></button>`).join('')}</div>
+        ${on ? '' : `<div class="fgrid two"><button class="btn small ${a.shell ? 'ghost' : 'go'}" data-act="kit-shell" data-i="0"><b>Black mask</b></button><button class="btn small ${a.shell ? 'go' : 'ghost'}" data-act="kit-shell" data-i="1"><b>Team colour mask</b></button></div>`}`;
+    if (!on) return `<div class="card">${free}</div>${lockBox('Your own design', 'Sign the ' + w.one + ' partner')}`;
+    return `<div class="card"><div class="shoerow"><label for="${q}-name">Name it<input type="text" id="${q}-name" maxlength="18" value="${esc(k.name)}" placeholder="${esc(first(S.name))} One" autocomplete="off" style="color:#14171a;background:#fff"></label><button class="btn small" data-act="${q}-name">Save</button></div>
+      ${ui.wearErr === q ? '<div style="color:var(--bad)">Pick another name.</div>' : ''}
+      <div class="eyebrow">${w.cut}</div><div class="fgrid four">${w.styles.map((n, i) => `<button class="btn small ${k.st === i ? 'go' : 'ghost'}" data-act="${q}-st" data-i="${i}"><b>${n}</b></button>`).join('')}</div>
+      <div class="eyebrow">${w.c1}</div>${swatchRow(q + '-c', k.c1, 'data-w="c1"')}<div class="eyebrow">${w.c2}</div>${swatchRow(q + '-c', k.c2, 'data-w="c2"')}${free}</div>`;
   }
-  function maskLook() {
-    const k = PB.kitOf(S);
-    return `<div class="look"><div class="eyebrow">Lens</div>
-      <div class="swatches">${PB.LENS.map((l, i) => `<button data-act="kit-lens" data-i="${i}" aria-pressed="${k.lens === i}" aria-label="${l.n} lens" style="background:${l.c}"></button>`).join('')}</div>
-      <div class="fgrid two"><button class="btn small ${k.shell ? 'ghost' : 'go'}" data-act="kit-shell" data-i="0"><b>Black mask</b></button><button class="btn small ${k.shell ? 'go' : 'ghost'}" data-act="kit-shell" data-i="1"><b>Team colour mask</b></button></div></div>`;
+  // The flat mask, for a device that cannot draw the 3D one.
+  function maskArt() {
+    const a = PB.kitOf(S), k = a.mask;
+    return `<svg viewBox="0 0 200 130" role="img" aria-label="The team mask" style="max-width:240px;margin:0 auto;display:block"><path d="M45 22 Q100 4 155 22 L160 66 Q150 104 118 120 L82 120 Q50 104 40 66 Z" fill="${k.c1}" stroke="#5a636c" stroke-width="2"/><path d="M52 32 Q100 16 148 32 L150 60 Q124 68 108 60 L100 52 L92 60 Q76 68 50 60 Z" fill="${PB.LENS[a.lens].c}" stroke="${k.c2}" stroke-width="4"/>${[0, 1, 2].map(i => `<path d="M${80 + i * 2} ${80 + i * 11} H${120 - i * 2}" stroke="${k.c2}" stroke-width="4"/>`).join('')}</svg>`;
   }
   // One piece, one partner, one lab: the research row at the bottom of that piece's own tab.
   function labRow(k) {
@@ -2755,14 +2774,6 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (!labOpen(k)) return lockBox(d.what.replace(/s$/, '') + ' partner', labWhen(k).replace(/^Opens (when you )?/, '').replace(/\.$/, ''));
     const why = pj ? wks(pj.w) + ' left' : S.cash < cost ? 'Need ' + moneyK(cost) : '';
     return `<div class="bayrow" id="labrow-${k}"><div><b>Research</b>${info('labs')}${lv ? ` <span class="tag gold">v${lv}</span>` : ''}<div class="muted">${esc(d.name)}<br>Next: ${d.gain} · ${wks(PB.labWeeks(lv))}</div></div><button class="btn small ${why ? '' : 'go'}" data-act="lab-go" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Start · ' + moneyK(cost)}</button></div>`;
-  }
-  function viewMask() {
-    const g = PB.GEAR.mask, lv = S.gear.mask, max = lv >= PB.GEAR_COST.length, cost = max ? 0 : PB.GEAR_COST[lv], lab = labLv('mask');
-    return `<div class="card">
-        <div class="row"><h3>${g.name}</h3><span class="pips">${PB.GEAR_COST.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>
-        <div class="muted">Now: ${g.levels[lv]}${lab ? ' · partner v' + lab + ': +' + lab + ' ' + STAT_LONG[g.stat] : ''}${max ? '' : '<br>Next: ' + g.levels[lv + 1] + ' · +' + PB.GEAR_STEP + ' ' + STAT_LONG[g.stat] + ' for everyone'}</div>
-        <button class="btn wide" data-act="gear" data-k="mask" ${max || S.cash < cost ? 'disabled' : ''}>${max ? 'Top of the shop' : 'Upgrade · ' + money(cost)}</button>
-        ${maskLook()}</div>${labRow('mask')}`;
   }
   // Draw every uniform and shoe picture on the page. Runs after each render; a page with none costs nothing.
   function kitMount() {
@@ -3342,8 +3353,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     { k: 'careers', name: 'Careers', open: () => (S.week || 1) >= 2 && rung('w5'), here: () => tab === 'team' && ui.teamTab === 'careers' && !ui.player, go: 'data-act="new-go" data-k="careers"', title: 'Careers', text: 'A better job pays more every work day. Promotions cost money once.' },
     { k: 'sponsors', name: 'Sponsors and fans', open: () => (S.trophies || []).some(n => n > 0), here: () => tab === 'team' && ui.teamTab === 'sponsors' && !ui.player, go: 'data-act="new-go" data-k="sponsors"', title: 'Sponsors and fans', text: 'Sponsors pay you every week. Fans buy merchandise and fill your stands.' },
     { k: 'labs', name: 'A uniform partner', open: () => labOpen('kit'), here: () => tab === 'shop' && ui.baySeg === 'kit', go: 'data-act="new-go" data-k="labs"', title: 'A uniform partner', text: 'A company that builds uniforms with you. Pay for a project, wait, and fans buy more. It is at the bottom of this page.' },
-    { k: 'shoe', name: 'A shoe partner', open: () => labOpen('shoe') && !shoeSigned(), here: () => tab === 'shop' && ui.baySeg === 'shoe', go: 'data-act="new-go" data-k="shoe"', title: 'A shoe partner', text: 'A company wants to build shoes for your team only. The offer is on this page.' },
-    { k: 'labmask', name: 'A mask partner', open: () => labOpen('mask'), here: () => tab === 'shop' && ui.baySeg === 'mask', go: 'data-act="new-go" data-k="labmask"', title: 'A mask partner', text: 'A company that builds masks with you. Every version is more Stamina for everyone. It is at the bottom of this page.' },
+    { k: 'shoe', name: 'A shoe partner', open: () => labOpen('shoe') && !signed('shoe'), here: () => tab === 'shop' && ui.baySeg === 'shoe', go: 'data-act="new-go" data-k="shoe"', title: 'A shoe partner', text: 'A company wants to build shoes for your team only. The offer is on this page.' },
+    { k: 'labmask', name: 'A mask partner', open: () => labOpen('mask') && !signed('mask'), here: () => tab === 'shop' && ui.baySeg === 'mask', go: 'data-act="new-go" data-k="labmask"', title: 'A mask partner', text: 'A company wants to build masks for your team only. The offer is on this page.' },
     { k: 'labmark', name: 'A marker partner', open: () => labOpen('mark'), here: () => tab === 'shop' && !ui.baySeg && S.markers.length > 0, go: 'data-act="new-go" data-k="labmark"', title: 'A marker partner', text: 'A company that builds markers with you. Every version is more Accuracy for everyone. Research is under the parts.' },
     { k: 'books', name: 'The books', open: () => (S.week || 1) >= 2, here: () => tab === 'fin', go: 'data-act="books" data-k="pl"', title: 'The books', text: 'Where the money came from and where it went: this week, last week and the season.' },
     { k: 'league', name: 'The league', open: () => !!S.lg, here: () => tab === 'events', go: 'data-tab="events"', title: 'The league', text: 'A match every week on a set schedule. Finish in the top two to move up.' }
@@ -3937,7 +3948,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     S.fanD = S.fan0 == null ? null : (S.fans || 0) - S.fan0; S.fan0 = S.fans || 0;   // the week's change in fans, shown beside the cash
     S.fit = S.players.filter(p => PB.healWeek(p, injCare(), R)).map(p => first(p.name));
     S.labDone = []; PB.LAB_ORDER.forEach(k => { const o = labJob(k); if (!o || --o.w > 0) return; const f = o.f || k; if (!S.gear.lab) S.gear.lab = {}; S.gear.lab[f] = (S.gear.lab[f] || 0) + 1; delete S.gear.projs[k]; S.labDone.push({ k, f, lv: PB.labVer(S.gear, k) }); });
-    const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp - shoePay()); book('in', 'Merchandise', shoeName() + (shoeSig() ? ' · ' + shoeSig().name : ''), shoePay()); if (food) { const sales = foodSales(); book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], sales); book('out', 'Food cost', 'Ingredients', sales - food); }   // the books show sales and what the food cost; the bank gets the difference, as before
+    const mp = merchPay(), food = cxConc(), merch = mp + food; S.cash += merch; book('in', 'Merchandise', (S.fans || 0).toLocaleString('en-US') + ' fans · ' + MERCH[S.merch || 0].name, mp - soldPay()); SOLD.forEach(q => book('in', 'Merchandise', wearName(q) + (wearSig(q) ? ' · ' + wearSig(q).name : ''), wearPay(q))); if (food) { const sales = foodSales(); book('in', 'Complex', CX.conc.lv[cxLv('conc') - 1], sales); book('out', 'Food cost', 'Ingredients', sales - food); }   // the books show sales and what the food cost; the bank gets the difference, as before
     if (cxLv('conc')) { cx().sold = foodMenu().map(x => ({ k: x.k, d: x.d, n: Math.round(foodUnits(x)), m: Math.round(foodItemPay(x)) })); cx().crowd = crowd(); }   // last week's till, dish by dish: how he finds the right price
     const pr = payroll(), k = S.wk || { work: 0, prize: 0, ach: 0, fee: 0, start: S.cash };
     staffWeek();
@@ -4093,8 +4104,19 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'kit-c2': if (PB.KIT_COLORS.indexOf(d.c) < 0) return; S.kit = Object.assign({}, S.kit, { c2: d.c }); break;
       case 'kit-lens': if (!PB.LENS[+d.i]) return; S.kit = Object.assign({}, S.kit, { lens: +d.i }); break;
       case 'kit-shell': S.kit = Object.assign({}, S.kit, { shell: +d.i ? 1 : 0 }); break;
-      case 'shoe-st': if (!PB.SHOE_STYLES[+d.i] || !shoeSigned()) return; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { st: +d.i }) }); break;
-      case 'shoe-c': if (PB.KIT_COLORS.indexOf(d.c) < 0 || ['c1', 'c2', 'c3'].indexOf(d.w) < 0 || (d.w !== 'c3' && !shoeSigned())) return; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { [d.w]: d.c }) }); break;
+      // Shoes and masks share these. The piece is the first word of the button's name.
+      case 'shoe-slot': case 'mask-slot': { const q = act.split('-')[0]; if (d.k !== 'look' && !WORN[q].slots[d.k]) return; ui.wearSlot = Object.assign({}, ui.wearSlot, { [q]: d.k }); break; }
+      case 'shoe-st': case 'mask-st': { const q = act.split('-')[0]; if (!WORN[q].styles[+d.i] || !signed(q)) return; wearSet(q, { st: +d.i }); break; }
+      case 'shoe-c': case 'mask-c': { const q = act.split('-')[0]; if (PB.KIT_COLORS.indexOf(d.c) < 0 || (['c1', 'c2'].indexOf(d.w) >= 0 ? !signed(q) : d.w !== 'c3' || q !== 'shoe')) return; wearSet(q, { [d.w]: d.c }); break; }
+      case 'shoe-lace': if (!PB.SHOE_LACES[+d.i]) return; wearSet('shoe', { lace: +d.i }); break;
+      case 'shoe-sign': case 'mask-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break; }
+      case 'shoe-buy': case 'mask-buy': { const q = act.split('-')[0], L = d.k === WORN[q].main ? null : WORN[q].slots[d.k] && WORN[q].T[d.k], i = +d.i; if (!L || !L[i] || i <= (S.gear[d.k] || 0) || (L[i].own && !signed(q))) return;
+        const cost = wearStep(q, d.k, i); if (S.cash < cost) return; S.cash -= cost; S.gear[d.k] = i; book('out', WEAR, L[i].n, cost); sfx('bolt'); break; }
+      case 'shoe-lab': case 'mask-lab': { const q = act.split('-')[0], f = d.k; if (WORN[q].rnd.indexOf(f) < 0 || !signed(q) || labJob(q)) return; const v = PB.labVer(S.gear, q), cost = PB.labCost(v); if (S.cash < cost) return;
+        S.cash -= cost; book('out', 'Gear partners', PB.LABS[q].name + ' · ' + PB.LABS[q].what + ' v' + (v + 1), cost); labStart(q, f, v); sfx('cash'); break; }
+      case 'shoe-sig': case 'mask-sig': { const q = act.split('-')[0]; if (!byId(+d.id) || PB.labVer(S.gear, q) < 1 || !(S.merch > 0)) return; S.gear.sig = Object.assign({}, S.gear.sig, { [q]: +d.id }); ui.sigOpen = ''; sfx('cash'); break; }
+      case 'shoe-sigopen': case 'mask-sigopen': { const q = act.split('-')[0]; ui.sigOpen = ui.sigOpen === q ? '' : q; break; }
+      case 'shoe-name': case 'mask-name': { const q = act.split('-')[0]; if (!signed(q)) return; const v = (($('#' + q + '-name') || {}).value || '').trim().slice(0, 18); if (v && nameBad(v)) { ui.wearErr = q; break; } ui.wearErr = ''; wearSet(q, { name: v }); break; }
       case 'look-open': ui.lookId = +d.id || 0; ui.lookErr = ''; render(); return;
       case 'look-set': { const q = byId(+d.id), i = +d.i; if (!q || !(i >= 0) || i >= (d.k === 'sk' ? SKINS.length : d.k === 'hc' ? HAIRS.length : d.k === 'st' ? HAIR_STYLES : 0)) return; q.look = Object.assign({}, lookOf(q), { [d.k]: i }); break; }
       case 'look-name': { const q = byId(+d.id); if (!q) return; const v = (($('#p-name') || {}).value || '').replace(/\s+/g, ' ').trim().slice(0, 18);
@@ -4102,17 +4124,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         if (nameBad(v)) { ui.lookErr = 'That name is not allowed. Pick another.'; render(); return; }
         if (S.players.concat(S.market || []).some(x => x.id !== q.id && sameName(x.name, v))) { ui.lookErr = 'Someone already has that name.'; render(); return; }
         if (!q.look) q.look = lookOf(q); q.name = v; ui.lookErr = ''; break; }
-      case 'shoe-slot': ui.shoeSlot = d.k; break;
-      case 'shoe-lace': if (!PB.SHOE_LACES[+d.i]) return; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { lace: +d.i }) }); break;
-      case 'shoe-sign': if (!labOpen('shoe') || shoeSigned()) return; S.gear.deal = Object.assign({}, S.gear.deal, { shoe: 1 }); cheer(PB.LABS.shoe.name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break;
-      case 'shoe-buy': { const L = PB.SHOE[d.k], i = +d.i, now = S.gear[d.k] || 0; if ((d.k !== 'grip' && d.k !== 'sup') || !L[i] || i <= now || (L[i].own && !shoeSigned())) return;
-        const cost = shoeStep(d.k, i); if (S.cash < cost) return; S.cash -= cost; S.gear[d.k] = i; book('out', WEAR, L[i].n, cost); sfx('bolt'); break; }
-      case 'shoe-lab': { const f = d.k; if (!SHOE_GAIN[f] || !shoeSigned() || labJob('shoe')) return; const v = PB.labVer(S.gear, 'shoe'), cost = PB.labCost(v); if (S.cash < cost) return;
-        S.cash -= cost; book('out', 'Gear partners', PB.LABS.shoe.name + ' · Shoes v' + (v + 1), cost); labStart('shoe', f, v); sfx('cash'); break; }
-      case 'shoe-sig': if (!byId(+d.id) || PB.labVer(S.gear, 'shoe') < 1 || !(S.merch > 0)) return; S.gear.sig = Object.assign({}, S.gear.sig, { shoe: +d.id }); ui.sigOpen = false; sfx('cash'); break;
-      case 'shoe-sigopen': ui.sigOpen = !ui.sigOpen; break;
-      case 'shoe-name': { if (!shoeSigned()) return; const v = (($('#shoe-name') || {}).value || '').trim().slice(0, 18); if (v && nameBad(v)) { ui.shoeErr = true; break; } ui.shoeErr = false; S.kit = Object.assign({}, S.kit, { shoe: Object.assign({}, PB.kitOf(S).shoe, { name: v }) }); break; }
-      case 'lab-go': { const k = d.k, L0 = PB.LABS[k]; if (!L0 || k === 'shoe' || !labOpen(k) || labJob(k)) return; const lv = labLv(k), cost = PB.labCost(lv); if (S.cash < cost) return;
+      case 'lab-go': { const k = d.k, L0 = PB.LABS[k]; if (!L0 || WORN[k] || !labOpen(k) || labJob(k)) return; const lv = labLv(k), cost = PB.labCost(lv); if (S.cash < cost) return;
         S.cash -= cost; book('out', 'Gear partners', L0.name + ' · ' + L0.what + ' v' + (lv + 1), cost); labStart(k, k, lv); sfx('cash'); break; }
       case 'face': { const id = +d.id, fs = faces(); if (!byId(id)) return; if (fs.includes(id)) S.faces = fs.filter(x => x !== id); else if (fs.length < FACES) S.faces = fs.concat(id); else return; break; }
       case 'fanev': { const e = FANEV.find(x => x.k === d.k); if (!e || fanEvWhy(e)) return; const c = fanEvCost(e), n = fanEvFans(e); S.cash -= c; if (c) book('out', 'Advertising', e.n, c); addFans(n);
@@ -4273,8 +4285,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         break;
       }
       case 'gear': {
-        const lv = S.gear[d.k], to = d.i && d.k === 'cleats' ? +d.i : lv + 1, cost = PB.GEAR_COST.slice(lv, to).reduce((a, v) => a + v, 0);
-        if (to > lv && to <= PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[d.k] = to; book('out', WEAR, d.k === 'cleats' ? PB.SHOE.sole[to].n : PB.GEAR[d.k].levels[to], cost); if (d.k === 'cleats') sfx('bolt'); }
+        const lv = S.gear[d.k], to = d.i ? +d.i : lv + 1, cost = PB.GEAR_COST.slice(lv, to).reduce((a, v) => a + v, 0);
+        if (to > lv && to <= PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[d.k] = to; book('out', WEAR, (d.k === 'cleats' ? PB.SHOE.sole : PB.MASK.weight)[to].n, cost); sfx('bolt'); }
         break;
       }
       case 'sign': {
