@@ -159,3 +159,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 151 | Dec 31 22:37 | Team mask in 3D: weight, lens, anti-fog and airflow, a partner, research, and selling it to fans |
 | 152 | Dec 31 22:49 | A better Warehouse: real-looking cover, building and floor; same layout |
 | 153 | Dec 31 22:59 | 3D: paint leaves the barrel tip and clears any edge the crosshair clears |
+| 154 | Dec 31 23:13 | A better Old West: a real town, same layout |
