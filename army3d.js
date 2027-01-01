@@ -1,7 +1,7 @@
 /* The Army base, drawn properly: tanks with running gear, sandbags laid one by one, drums, ammunition boxes, canvas tents,
    shuttered-concrete bunkers and trucks, inside a wired camp with a treeline round it. Only looks live here: where each
    piece stands and how big it is still comes from the match engine. No real vehicle, maker or army is copied. */
-import { makePaint } from './paint3d.js?v=1798785886';
+import { makePaint } from './paint3d.js?v=1798788390';
 export function makeArmy(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, old, shadows, quads, tile, skyClouds, farGround, solid, extrude, loft, tuft, cutout, fires, firs, flag, wave } = makePaint(THREE, KIT);
 let FX = fires(), FL = [];

@@ -1320,7 +1320,6 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - His call: open, no padlock; he says only adult friends are playing. Everyone with the game sees it. The grown-up check on `pvp.html` stays.
 - `onlineCard` in game.js, a link to `pvp.html`, above the day card. Hidden in the opening and the first-week lesson. `pvp.html` has a Back to HQ link.
 
-
 ## 12/31: the team uniform (released in 158)
 - Third piece on the shared page (`WORN.kit`, actions `kit-*`, model `uni3d.js`, rules `PB.UNI` and `PB.uniFx`). Its own look sits at the top of `S.kit` (name, st, pat, c2, c3), where it always has; `wornKit(q)` and `wearSet` hide that.
 - New: `S.gear.jersey` (heat and cold, on top of the mask), `pants` (rain, on top of the spikes), `pads` (upper-body injuries; legs belong to the shoe). `lab.kit` is still the design research (+5% merchandise and patterns) and is started on the Look tab.
@@ -1339,11 +1338,31 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
 - Tests: bosstest.js; pictures: boss1.py.
 
+## Smaller paintballs up close (1/1, released in 160)
+- His words: "should the balls be smaller?" He picked: half size at the barrel, today's size by about 30 feet.
+- `ballSize` in arena.js. Your own paint only; paint coming at you is the same, so dodging is unchanged. Looks only: hits never depend on it. Balls are drawn 2.5 inches wide, about 4 times life size, because a screen shrinks everything.
+- Full runall, opentest and pvptest pass on 158; the 3D suites, opentest and pvptest again on 159.
+- Also 1/1: he chose NOT to release branch `steady-aim` (he had been aiming too high). Friendly fire was offered two ways (paint stops on teammates but they stay in, or they are out); he has not picked. Nothing built.
 - 4. Apocalypse: released in 159. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
   - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
-- 5. The other nine, in one go (1/1, "can you do all the maps now? add effects"): `timber3d.js` (Woods, Timber Fort), `yard3d.js` (Boneyard, Tire Yard, Pipe Works), `air3d.js` (Home, Rec Ball, The Arena, World Stage). All 13 are done.
+- 5. The other nine, in one go (1/1, "can you do all the maps now? add effects"): `timber3d.js` (Woods, Timber Fort), `yard3d.js` (Boneyard, Tire Yard, Pipe Works), `air3d.js` (Home, Rec Ball, The Arena, World Stage). All 13 are done, released in 163.
   - Looks only: footprints, heights and what stops a ball are as before. Home's cover keeps the same solid shapes (`AI.cover`), which live PvP uses.
   - Effects are all kinds in `fires()` in `paint3d.js`, one draw a map. Warehouse, Old West and Army got theirs too. Flags, crowds, the windmill and the blimp are `alive` and moved by `tick`.
   - Thousands of triangles at 5 a side / 10 a side: Home 22/37, Woods 38/72, Boneyard 41/76, Tire Yard 56/100, Rec Ball 31/52, Pipe Works 43/60, Fort 63/103, Arena 30/53, World Stage 26/45.
   - Never timed on a real phone. If one stutters: Fort, Tire Yard, Old West and Army are the heaviest.
   - Not redone: the stands, shop and gym at your own complex (`stadium.js`).
+
+## Who is on, and Play live from the game (1/1, his ask: a green dot in the rankings, and to start it "in game from one of the 2 spots")
+- `live.js` (new): a switch, "Show I'm on", off to start, per device and account, behind the grown-up check. Only teams with it on are seen, and only they see others. Dot in Challenge a team and in World rankings.
+- Ask, then Play or Not now. On a yes both open `arena.html?pvp=1&lobby=1` with a fresh private code: Protect the President, 3 v 3. Leave goes back to the game. Costs no day, pays nothing.
+- Supabase Realtime presence on one public channel, `lobby`. No table, nothing stored, no database change. What is sent: leaderboard key (account id and slot), never a name.
+- Known limits: anyone who signs up and turns it on can be seen and can ask (not a friends list). The channel is public, so who is asking is taken on trust. Closing that needs a database rule: ask him first.
+- Not checked: the real Supabase server with presence, and two real phones.
+- Tests: livetest.js (stand-in server). Pictures: live2.py.
+
+## 1/1/27: players look more realistic in the 3D match (released in 162)
+- His ask: "can you make the players look more realistic?" New file `figure3d.js` replaces the box figures in `arena.js`. Looks only: hit size, speed and the engine are unchanged.
+- One jointed mesh a player. Poses: aiming, running (legs follow his real speed), leaning, marker up when out.
+- Three levels: about 7,900, 3,900 and 2,900 triangles. 10 a side uses the lightest, 5 a side on a phone the middle one; when the game lowers its own detail the players drop too.
+- Skin, hair and the marker each player owns are not shown in 3D yet. Team page figures are unchanged. Speed not tried on a real phone.
+- Pictures: players.py.
