@@ -253,6 +253,28 @@
     } catch (e) { board.state = 'err'; }
     render();
   }
+  // Who is on right now (live.js): a team is known by its leaderboard line, so its name comes from there, never from a message.
+  const keyOf = r => r.user_id + ':' + (+r.slot || 1), rowOf = k => board.rows.find(r => !r.cpu && keyOf(r) === k), LV = () => window.PBLive;
+  let liveAsked = 0;
+  if (LV()) LV().init({
+    me: () => { const A = window.PBAuth, u = A && A.enabled && A.user(); return u && S && !S.ob ? u.id + ':' + PBStore.slot : ''; },
+    name: k => { const r = rowOf(k); return r ? r.name : ''; },
+    busy: () => !!match,
+    changed: () => {
+      if (LV().list().some(k => !rowOf(k)) && Date.now() - liveAsked > 60000) { liveAsked = Date.now(); boardLoad(); return; }      // someone the rankings do not have yet
+      if (!match && (tab === 'events' || tab === 'hq') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
+    }
+  });
+  // Live teams sit at the top of Challenge a team. It costs no day and changes nothing in the team.
+  const liveCard = () => { const h = liveRows(); return h ? `<div class="card soft" id="chalcard">${h}</div>` : ''; };
+  function liveRows() {
+    const A = window.PBAuth, L = LV(); if (!L || !A || !A.enabled) return '';
+    if (!A.user()) return '<div class="livebit"><div class="eyebrow">Play live</div><div class="row"><span>Sign in to see who is on.</span><button class="btn small" data-tab="acct">Sign in</button></div></div>';
+    const on = L.isOn(), who = on ? L.list().map(k => [k, rowOf(k)]).filter(x => x[1]) : [];
+    return `<div class="livebit"><div class="row"><div><div class="eyebrow">Play live</div><b>In 3D · uses no day</b></div><button class="swbtn" role="switch" aria-checked="${on}" data-act="live-flip">${on ? "I'm on" : "Show I'm on"}<i></i></button></div>
+      ${who.map(([k, r]) => `<div class="row"><span><i class="ondot"></i><b>${esc(r.name)}</b> <span class="muted">rated ${r.rating}</span></span><button class="btn small go" data-act="live-ask" data-k="${esc(k)}">Play live</button></div>`).join('')}
+      ${!on ? '<div class="muted">You see who is on once you show yourself.</div>' : who.length ? '' : `<div class="muted">${L.ready() ? 'Nobody else is on right now.' : 'Connecting…'}</div>`}</div>`;
+  }
   function boardCard() {
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
@@ -270,7 +292,7 @@
     const top = {}; COLS.forEach(c => { top[c[0]] = Math.max(0, ...all.map(c[2])); });
     const mine = all.findIndex(isMe);
     const cell = (c, r) => { const v = c[2](r), t = v ? v + (c[0] === 'win' ? '%' : '') : c[0] === 'win' && n(r) ? 'New' : '–'; return `<span class="lbc${c === by ? ' by' : ''}${v && v === top[c[0]] ? ' top' : ''}${v ? '' : ' no'}">${t}</span>`; };
-    const row = (r, i) => `<div class="lbrow${isMe(r) ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbname"><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><b>${esc(r.name)}</b>${r.cpu ? '<span class="tag line">CPU</span>' : ''}<small>${r.wins}–${r.losses}</small></span>${COLS.map(c => cell(c, r)).join('')}</div>`;
+    const row = (r, i) => `<div class="lbrow${isMe(r) ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbname"><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span><b>${esc(r.name)}</b>${r.cpu ? '<span class="tag line">CPU</span>' : ''}${!r.cpu && LV() && LV().has(keyOf(r)) ? `<button class="ontag" data-act="live-offer" data-k="${esc(keyOf(r))}" aria-label="${esc(r.name)} is on. Play live"><i class="ondot"></i>Play</button>` : `<small>${r.wins}–${r.losses}</small>`}</span>${COLS.map(c => cell(c, r)).join('')}</div>`;
     const head = `<div class="row"><b>${mine < 0 ? 'World' : 'You are ' + (mine + 1) + ' of ' + all.length}</b><button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button></div>`;
     const body = board.state === 'loading' && !board.rows.length ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
       : `<div class="lbtable" tabindex="0" role="region" aria-label="World rankings"><div class="lbrow lbhead"><span class="lbrank"></span><span class="lbname">Team</span>${COLS.map(c => `<button data-act="board-by" data-k="${c[0]}" aria-pressed="${c === by}">${c[1]}</button>`).join('')}</div>${all.map(row).join('')}</div>`;
@@ -527,6 +549,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 159, t: 'See who is on', d: 'Turn on Show I\'m on, on Events under Challenge a team. Friends who have it on get a green dot there and in the World rankings. Tap Play, they say yes, and you both go straight to the field. It starts off, and a grown-up turns it on.' },
     { v: 158, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
     { v: 158, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
     { v: 157, t: 'Play online', d: 'Play a friend live in 3D. Tap Play online on HQ, send the link, and he joins you on the field. Nothing in it changes your team.', go: 'pvp.html' },
@@ -676,6 +699,7 @@
       <div><b>Not signed in:</b> your team is saved only in this browser. No name or email is collected.</div>
       <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
       <div><b>World rankings:</b> your team name and record are shown to other signed-in players.</div>
+      <div><b>Show I'm on:</b> off unless a grown-up turns it on. Then other players who have it on can see when your team is on and ask it to play live.</div>
       <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. You can turn this off.</div>
       <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
@@ -771,7 +795,7 @@
     const st = openStage(), left = 3 - st;
     return `<h2>Matches</h2><div class="card" id="singlecard"><div class="row"><div><div class="eyebrow">Single match · 3 v 3</div><b>${st} of 3 wins</b></div><span class="tag gold">${['Win 1: Training', 'Win 2: Gear room', 'Win 3: Tournaments'][st]}</span></div>
       <button class="btn go wide" data-act="single">Play a match</button></div>
-      <div class="card soft lockbox"><div class="eyebrow">🔒 Tournaments</div><div><b>Win ${left} more match${left === 1 ? '' : 'es'}</b> and you are invited to the Backyard Brawl.</div></div>`;
+      <div class="card soft lockbox"><div class="eyebrow">🔒 Tournaments</div><div><b>Win ${left} more match${left === 1 ? '' : 'es'}</b> and you are invited to the Backyard Brawl.</div></div>` + liveCard();
   }
   function baselineLad() { if (S && !S.lad) { S.lad = {}; LADDER.forEach(r => { if (r.ok()) S.lad[r.k] = 0; }); } }
   function checkLad() {
@@ -3141,9 +3165,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function chalRows() { const u = window.PBAuth && window.PBAuth.user && window.PBAuth.user(); const mine = r => u && r.user_id === u.id;
     return board.rows.filter(r => !mine(r)).concat(CPU).filter(r => r && r.name).sort((a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating())).slice(0, 4); }
   function chalCard() {
-    if ((S.week || 1) < 2) return '';
+    const live = liveRows();
+    if ((S.week || 1) < 2) return liveCard();
     const left = daysLeft(), rows = chalRows();
-    return `<div class="card soft" id="chalcard"><div class="row"><div><div class="eyebrow">Challenge a team</div><b>${CHAL_DAYS} day · for pride</b></div></div>
+    return `<div class="card soft" id="chalcard">${live}<div class="row"><div><div class="eyebrow">Challenge a team</div><b>${CHAL_DAYS} day · for pride</b></div></div>
       ${rows.map((r, k) => `<div class="row"><span><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''} <span class="muted">rated ${r.rating}</span></span><button class="btn small ${left >= CHAL_DAYS ? 'go' : ''}" data-act="chal" data-k="${k}" ${left >= CHAL_DAYS ? '' : 'disabled'}>Challenge</button></div>`).join('')}
       ${left >= CHAL_DAYS ? '' : '<div class="muted">Needs a free day.</div>'}</div>`;
   }
@@ -3584,6 +3609,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     realLimits(); ageAll();
     paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'), v = $('#sidesave'); if (f) f.hidden = true; if (h) h.hidden = true; if (v) v.hidden = true; }
     if (S && !match) arenaReturn();
+    if (LV()) setTimeout(LV().sync, 0);      // who is on: follows the switch, the sign-in and the team slot
     const view = $('#view');
     deskOn = deskWide() && !!S && !match && !S.ob && !!consent() && !ui.handed && !(ui.tour >= 0);
     document.body.classList.toggle('desk', deskOn); view.setAttribute('data-dtab', deskOn ? ((tab === 'team' && ui.player) || tab === 'fin' || (tab === 'hq' && ui.room) || (tab === 'events' && S.tour) ? 'page' : tab) : '');
@@ -4101,6 +4127,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out' && act !== 'staff-go') ui.armed = '';
     switch (act) {
+      case 'live-flip': LV().flip(); return;
+      case 'live-ask': LV().ask(d.k); return;
+      case 'live-offer': LV().offer(d.k); return;
       case 'board-cpu': board.cpu = !board.cpu; try { localStorage.setItem('paintball-manager-cpu', board.cpu ? '1' : '0'); } catch (e) { /* only for now */ } render(); return;
       case 'rank': ui.rankTab = d.k; try { localStorage.setItem('paintball-manager-rank', d.k); } catch (e) { /* only for now */ } render(); return;
       case 'board-by': ui.boardBy = d.k; render(); return;

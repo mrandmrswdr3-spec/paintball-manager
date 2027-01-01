@@ -43,7 +43,7 @@ export function track() {
 
 export function start(A) {
   const Q = new URLSearchParams(location.search), code = location.hash.slice(1), guest = Q.get('s') === 'b', via = Q.get('via') === 'local' ? 'local' : '';
-  const { G, H, F } = A, PB = window.PB, $ = s => document.querySelector(s), home = 'pvp.html' + (via ? '?via=local' : '') + (guest ? '#' + code : '');
+  const { G, H, F } = A, PB = window.PB, $ = s => document.querySelector(s), home = Q.get('lobby') === '1' ? 'index.html' : 'pvp.html' + (via ? '?via=local' : '') + (guest ? '#' + code : '');      // lobby: both came from the game (live.js), so Leave goes back to it
   let ok = false; try { ok = sessionStorage.getItem('paintball-pvp-ok') === '1'; } catch (e) { /* no storage: ask again */ }
   if (!goodCode(code) || !ok) { location.replace(goodCode(code) ? 'pvp.html' + (via ? '?via=local' : '') + '#' + code : 'pvp.html'); return null; }   // nobody walks round the parent gate
 
