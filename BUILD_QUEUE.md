@@ -1223,3 +1223,14 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
 - Shown on HQ, the calendar, the match card, a bar over the match page and the match being played, the result, the 3D first screen and the first count-in. In 3D an away field has the rival's complex (their name, their colour, bigger in a higher league).
 - League talk: `talkPost` works the line out from the season each time. Saved: `L.sc` (scores) and `L.rep` (your replies). One post before a match, one after. On the league card at HQ and on the result page. Changes no mood, odds or money.
 - Tests: `talktest.js` plays a whole season. Pictures: `tests/pictures/talk.py`.
+## Bigger maps (12/31 evening, released in 145)
+- His ask: "We need to enlarge each map. They are too small for 5v5 and up. Players are easy to find and can be killed down the lanes if one person on an end dies. They need to be more complex."
+- 3D only, 5 a side and up, practice and real matches. 3 v 3, the manager's Sim and 2D Coach are untouched (1,200 same-seed points identical to the old engine).
+- `PB.bigField` and `PB.BIG` in engine.js. Each map has `plan` (its landmarks) and `lay` (the best of 45 seeded layouts per size) in `MAPS`. A tournament field with no map of its own gets a big home layout from its own seed.
+- Size: 5 v 5 about 36 x 48 m (was 27 x 34), 7 v 7 about 44 x 53 (was 32 x 34), 10 v 10 about 56 x 58 (was 43 x 34). Straight lanes up the field stop at about 31 m; before, every map had one open from end to end.
+- His second note: "you need the variation almost lost in the map. There still needs to be some shooting lanes it is not CQB." So: fewer pieces, sizes vary, small ones stand a little crooked (looks only), and 2 (5 a side) or 4 (7 and 10) long angled shooting lanes a map, each held from cover at both ends (`PB.BIG.lanes`).
+- Computer players run round cover (`PB.route`), and Backs and Mids hang back until the point is well on.
+- Points between computer players: about 66 s at 5, 88 at 7, 115 at 10 (was 54, 65, 84).
+- Horn Run retuned for the big maps (`PB.HORN.big`): attack wins 44 in 100 (36 before). Fuse a little shorter, shut-off a quarter longer, target nearer the middle.
+- Tests: `tests/bigmaptest.js`.
+- Not checked by a person: how it plays, difficulty by level, and speed on a real phone at 10 v 10.
