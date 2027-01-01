@@ -119,6 +119,12 @@ async function main() {
     ok(!A.errs.length && !B.errs.length, name + ': no errors ' + A.errs.concat(B.errs).join(' | ')); ok(!A.stored.length && !B.stored.length, name + ': nothing was written'); a.shut(); b.shut();
   }
   if (process.env.ONLY !== 'old') { const s2 = await standIn(40); await president('president, one browser', { via: 'local', code: 'pppppppp2222' }); await president('president, over a connection', { host: s2.url, code: 'pppppppp3333' }, s2); s2.close(); if (process.env.ONLY === 'vip') { await Promise.all(all.map(w => w.terminate())); console.log('PASS'); process.exit(0); } }
+  { // Both came in by the link, so nobody was running the field (his report, 1/1): one of them takes over by himself
+    const s3 = await standIn(40), o = { host: s3.url, code: 'qqqqqqqq4444' }, p = await open(Object.assign({ side: 'b', id: 11 }, o)), q = await open(Object.assign({ side: 'b', id: 22 }, o));
+    const P = await until(p, s => s.went, 7000); ok(P.went === 'arena.html?pvp=1&vip=1&s=a#qqqqqqqq4444', 'two joiners: one of them goes to run the field, same link'); ok(!(await q.ask()).went, 'two joiners: and only one');
+    p.shut(); const a = await open(Object.assign({ side: 'a', vip: 1 }, o)); await until(a, s => s.state === 'play', 9000); await until(q, s => s.state === 'play', 9000); ok(true, 'two joiners: and the match starts');
+    const c = await open(Object.assign({ side: 'a', vip: 1 }, o)); const C = await until(c, s => s.went, 9000); ok(/&s=b#/.test(C.went), 'a second one running the same field steps down'); await sleep(500);
+    const [A, B] = await Promise.all([a.ask(), q.ask()]); ok(!A.went && !B.went && !A.errs.length && !B.errs.length, 'and the match goes on without him'); [a, q, c].forEach(w => w.shut()); s3.close(); }
   const srv = await standIn(40), t = Date.now();
   await Promise.all([match('one browser', { via: 'local' }), match('over a connection', { host: srv.url, code: 'mnpqrstu6789' }, srv)]);
   const g = await open({ side: 'b', via: 'local', gate: false, code: 'zzzzzzzz2222' }); await sleep(300); const G = await g.ask(); ok(G.went && G.went.startsWith('pvp.html') && G.state === 'menu', 'going straight to the field without the parent check sends you back to it');

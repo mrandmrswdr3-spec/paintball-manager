@@ -1361,3 +1361,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Three levels: about 7,900, 3,900 and 2,900 triangles. 10 a side uses the lightest, 5 a side on a phone the middle one; when the game lowers its own detail the players drop too.
 - Skin, hair and the marker each player owns are not shown in 3D yet. Team page figures are unchanged. Speed not tried on a real phone.
 - Pictures: players.py.
+
+## Stuck on "Waiting for your friend" (1/1, his report with a picture)
+- He and his friend both came in by the link (`s=b`), so nobody ran the field. Now one of two joiners takes over by himself (`sameSide` in pvp.js), and a spare first device steps down.
+- `pvp.html` says it in two steps: send the link, then go to the field. It also proved the real server lets the game connect.
+
+## Players: online or offline, one Challenge button (1/1, his words: "I do not want a link... This has to be built into the game")
+- `playCard` in game.js: every real team on the leaderboard. Online: Challenge plays them live in 3D. Offline: Challenge plays their CPU team, 1 day, as before. Opened by Play online on HQ (tab `play`) and shown at the foot of Events.
+- Nothing in the game points at `pvp.html` any more. The page still works for an old link.
+- Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
+- A live match cannot be a tournament or pay anything yet.

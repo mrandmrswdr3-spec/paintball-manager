@@ -262,19 +262,31 @@
     busy: () => !!match,
     changed: () => {
       if (LV().list().some(k => !rowOf(k)) && Date.now() - liveAsked > 60000) { liveAsked = Date.now(); boardLoad(); return; }      // someone the rankings do not have yet
-      if (!match && (tab === 'events' || tab === 'hq') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
+      if (!match && (tab === 'events' || tab === 'hq' || tab === 'play') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
     }
   });
-  // Live teams sit at the top of Challenge a team. It costs no day and changes nothing in the team.
-  const liveCard = () => { const h = liveRows(); return h ? `<div class="card soft" id="chalcard">${h}</div>` : ''; };
-  function liveRows() {
-    const A = window.PBAuth, L = LV(); if (!L || !A || !A.enabled) return '';
-    if (!A.user()) return '<div class="livebit"><div class="eyebrow">Play live</div><div class="row"><span>Sign in to see who is on.</span><button class="btn small" data-tab="acct">Sign in</button></div></div>';
-    const on = L.isOn(), who = on ? L.list().map(k => [k, rowOf(k)]).filter(x => x[1]) : [];
-    return `<div class="livebit"><div class="row"><div><div class="eyebrow">Play live</div><b>In 3D · uses no day</b></div><button class="swbtn" role="switch" aria-checked="${on}" data-act="live-flip">${on ? "I'm on" : "Show I'm on"}<i></i></button></div>
-      ${who.map(([k, r]) => `<div class="row"><span><i class="ondot"></i><b>${esc(r.name)}</b> <span class="muted">rated ${r.rating}</span></span><button class="btn small go" data-act="live-ask" data-k="${esc(k)}">Play live</button></div>`).join('')}
-      ${!on ? '<div class="muted">You see who is on once you show yourself.</div>' : who.length ? '' : `<div class="muted">${L.ready() ? 'Nobody else is on right now.' : 'Connecting…'}</div>`}</div>`;
+  // Players (1/1, his words: no links; who is online and who is not, and a Challenge button). Every real team on the
+  // leaderboard: online, you play them live in 3D; offline, you play their team run by the computer.
+  // Who is online is only known between people who went online themselves (live.js), so until you do, nobody is marked.
+  const isOnline = r => !r.cpu && !!LV() && LV().has(keyOf(r));
+  function playRows() {
+    const A = window.PBAuth, u = A && A.user && A.user(), near = (a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating());
+    const real = board.rows.filter(r => r && r.name && !r.cpu && !(u && r.user_id === u.id)).sort((a, b) => isOnline(b) - isOnline(a) || near(a, b)).slice(0, 30);
+    return real.concat(CPU.slice().sort(near).slice(0, Math.max(0, 4 - real.length)));
   }
+  const onCount = () => playRows().filter(isOnline).length;
+  function playCard() {
+    const A = window.PBAuth, L = LV(), can = !!(L && A && A.enabled), u = can && A.user(), on = !!u && L.isOn();
+    if (u && !board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
+    const why = openStage() < 3 || (S.week || 1) < 2 ? 'Offline teams open in week 2.' : S.tour ? 'Finish this event to play offline teams.' : daysLeft() < CHAL_DAYS ? 'Offline teams need a free day.' : '';
+    const top = !can ? '' : !u ? '<div class="row"><span>Sign in to see who is online.</span><button class="btn small go" data-tab="acct">Sign in</button></div>'
+      : on ? `<div class="row"><b>${L.ready() ? '<i class="ondot"></i>You are online' : 'Connecting…'}</b><button class="btn small ghost" data-act="live-flip">Go offline</button></div>`
+      : '<button class="btn go wide" data-act="live-flip">Go online</button><div class="muted">See who is online, and let them see you.</div>';
+    return `<div class="card soft" id="chalcard"><div class="eyebrow">Challenge a team</div>${top}
+      ${playRows().map(r => { const o = isOnline(r), off = !o && !!why; return `<div class="row prow"><span><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''} <span class="muted">rated ${r.rating}</span><small>${o ? '<i class="ondot"></i>Online · live in 3D' : r.cpu ? CHAL_DAYS + ' day' : (on && L.ready() ? '<i class="ondot off"></i>Offline · ' : '') + 'their CPU team · ' + CHAL_DAYS + ' day'}</small></span><button class="btn small ${off ? '' : 'go'}" data-act="${o ? 'live-ask' : 'chal'}" data-k="${esc(keyOf(r))}" ${off ? 'disabled' : ''}>Challenge</button></div>`; }).join('')}
+      ${why ? `<div class="muted">${why}</div>` : ''}</div>`;
+  }
+  const viewPlay = () => '<h2>Players</h2>' + playCard();
   function boardCard() {
     const A = window.PBAuth; if (!A || !A.enabled) return '';
     const u = A.user();
@@ -549,13 +561,12 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 163, t: 'Play online', d: 'Tap Play online on HQ, then Go online. You see which players are online and which are offline, each with a Challenge button. Online: you play them live in 3D. Offline: you play their CPU team. No links to send.' },
     { v: 162, t: 'Players look real in 3D', d: 'Proper bodies, masks, gloves and pod packs, in your own uniform. They crouch over the marker, run with their legs, and put the marker up when they are out.' },
-    { v: 161, t: 'See who is on', d: 'Turn on Show I\'m on, on Events under Challenge a team. Friends who have it on get a green dot there and in the World rankings. Tap Play, they say yes, and you both go straight to the field. It starts off, and a grown-up turns it on.' },
     { v: 160, t: 'Smaller paint up close in 3D', d: 'Your paintballs leave the barrel smaller and look right up close. Far away they are the same size, so you can still follow your shots.' },
     { v: 159, t: 'A better Apocalypse', d: 'The Apocalypse is a real dead city now: shelled brick walls, piles of rubble, burned-out vans and a dead bus on a broken street, with fires burning and smoke over the ruins. The layout is the same.' },
     { v: 158, t: 'Your gear specialist runs the Gear room', d: 'He is at the top of every gear tab with one pick and a button to do it. Train him: at level 2 he reads the weather for your next event, at level 3 he knows which research pays. Every level makes research cheaper.' },
     { v: 158, t: 'Your team uniform', d: 'The uniform is in 3D in the Gear room, front and back. The jersey helps in heat and cold, pants in the rain, and padding stops injuries. Sign the uniform partner, design your own, and sell a player\'s number to fans.' },
-    { v: 157, t: 'Play online', d: 'Play a friend live in 3D. Tap Play online on HQ, send the link, and he joins you on the field. Nothing in it changes your team.', go: 'pvp.html' },
     { v: 156, t: 'A better Army map', d: 'The Army map is a real base now: tanks with tracks and wheels, stacked sandbags, fuel drums, canvas tents, concrete bunkers, barbed wire and a forest all round. The layout is the same.' },
     { v: 155, t: 'The trainer runs the gym', d: 'Your athletic trainer sets a season plan for a few players at a time. Speed or Stamina can raise a limit for good, Stay young helps players 30 and over, and hurt players get rehab first. The gym looks better with every level, too.' },
     { v: 154, t: 'A better Old West', d: 'The Old West is a real town now: shops with porches and signs, covered wagons, barrels, a windmill, a schoolhouse and red mesas on the horizon. The layout is the same.' },
@@ -702,7 +713,7 @@
       <div><b>Not signed in:</b> your team is saved only in this browser. No name or email is collected.</div>
       <div><b>Signed in:</b> the game keeps your username, or your Google name and email, your team save, and when you sign in.</div>
       <div><b>World rankings:</b> your team name and record are shown to other signed-in players.</div>
-      <div><b>Show I'm on:</b> off unless a grown-up turns it on. Then other players who have it on can see when your team is on and ask it to play live.</div>
+      <div><b>Go online:</b> off unless a grown-up turns it on. Then other players who have it on can see when your team is on and ask it to play live.</div>
       <div><b>Play time and usage:</b> how many minutes you play each day, which screens you open and how far you have got, so the people making it can see what is working. Signed out, this is counted for the device with no name attached. You can turn this off.</div>
       <div><b>Suggestions:</b> if you send one, the owner sees your words, any picture you attach, and your account name.</div>
       <div><b>Where it is kept:</b> on the game's hosting service. Only the game's owner can see who played and for how long.</div>
@@ -798,7 +809,7 @@
     const st = openStage(), left = 3 - st;
     return `<h2>Matches</h2><div class="card" id="singlecard"><div class="row"><div><div class="eyebrow">Single match · 3 v 3</div><b>${st} of 3 wins</b></div><span class="tag gold">${['Win 1: Training', 'Win 2: Gear room', 'Win 3: Tournaments'][st]}</span></div>
       <button class="btn go wide" data-act="single">Play a match</button></div>
-      <div class="card soft lockbox"><div class="eyebrow">🔒 Tournaments</div><div><b>Win ${left} more match${left === 1 ? '' : 'es'}</b> and you are invited to the Backyard Brawl.</div></div>` + liveCard();
+      <div class="card soft lockbox"><div class="eyebrow">🔒 Tournaments</div><div><b>Win ${left} more match${left === 1 ? '' : 'es'}</b> and you are invited to the Backyard Brawl.</div></div>` + playCard();
   }
   function baselineLad() { if (S && !S.lad) { S.lad = {}; LADDER.forEach(r => { if (r.ok()) S.lad[r.k] = 0; }); } }
   function checkLad() {
@@ -1724,10 +1735,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const metal = ['#d9a520', '#b8c2c8', '#c77b3b', '#7fd4c1', '#e2528a', '#8a6be0'][(n - 1) % 6], rib = ['#c8102e', '#1b7fd4', '#2e9e4f', '#7b3fe4', '#e06a00', '#222'][(n - 1) % 6];
     return `<svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true"><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#1a1a1a" stroke-width="2.5"/><path d="M28 39h8v10h-8z" fill="${metal}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M19 49h26v8H19z" fill="${rib}" stroke="#1a1a1a" stroke-width="2.5"/><path d="M14 57h36v8H14z" fill="#1a1a1a"/><text x="32" y="27" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1a1a" font-family="sans-serif">${n}</text></svg>`;
   }
-  // Play online (12/31): the door to Play a friend (pvp.html). It spends no day, so it sits outside the day's choices.
+  // Play online (12/31): the door to Players, the list of who is online. Playing live spends no day, so it sits outside the day's choices.
   const mask = (x, flip, c) => `<g transform="translate(${x} 9)${flip ? ' scale(-1 1)' : ''}" stroke="#14171a" stroke-width="3" stroke-linejoin="round"><path d="M3 22C2 8 12 1 22 2c9 1 14 7 14 14l-2 4H10l-2 9z" fill="${c}"/><path d="M12 18h25l1 13H16c-4 0-6-7-4-13z" fill="#f2b705"/><path d="M14 31h24l3 8-9 9H21l-9-9z" fill="#14171a"/><path d="M27 38h9M26 43h7" stroke="#f4efe2" stroke-width="2"/><path d="M19 22h8" stroke="#fff" stroke-linecap="round"/></g>`;
   const ONLINE_PIC = `<svg class="onlinepic" viewBox="0 0 104 66" aria-hidden="true"><path fill="#1d5fd1" d="M0 0h58L46 66H0z"/><path fill="#e0245e" d="M58 0h46v66H46z"/><path d="M58 0L46 66" stroke="#14171a" stroke-width="4"/>${mask(5, false, '#fff')}${mask(99, true, '#fff')}</svg>`;
-  const onlineCard = () => `<a class="callbar online" href="pvp.html">${ONLINE_PIC}<span><b>Play online</b><span>You against a friend</span></span><i aria-hidden="true">›</i></a>`;
+  const onlineCard = () => { const n = onCount(); return `<button class="callbar online" data-tab="play">${ONLINE_PIC}<span><b>Play online</b><span>${n ? '<i class="ondot"></i>' + n + ' online now' : 'See who is online'}</span></span><i aria-hidden="true">›</i></button>`; };
   function viewHQ() {
     if (ui.room === 'trophy' && !S.tour) return viewTrophies();
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
@@ -3165,16 +3176,6 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }
   // Challenge a team off the leaderboard: one free day, the computer runs their side, nothing but pride at stake.
   // The server keeps a team's name and rating, not its players, so the squad is built to that team's strength.
-  function chalRows() { const u = window.PBAuth && window.PBAuth.user && window.PBAuth.user(); const mine = r => u && r.user_id === u.id;
-    return board.rows.filter(r => !mine(r)).concat(CPU).filter(r => r && r.name).sort((a, b) => Math.abs(a.rating - teamRating()) - Math.abs(b.rating - teamRating())).slice(0, 4); }
-  function chalCard() {
-    const live = liveRows();
-    if ((S.week || 1) < 2) return liveCard();
-    const left = daysLeft(), rows = chalRows();
-    return `<div class="card soft" id="chalcard">${live}<div class="row"><div><div class="eyebrow">Challenge a team</div><b>${CHAL_DAYS} day · for pride</b></div></div>
-      ${rows.map((r, k) => `<div class="row"><span><b>${esc(r.name)}</b>${r.cpu ? ' <span class="tag line">CPU</span>' : ''} <span class="muted">rated ${r.rating}</span></span><button class="btn small ${left >= CHAL_DAYS ? 'go' : ''}" data-act="chal" data-k="${k}" ${left >= CHAL_DAYS ? '' : 'disabled'}>Challenge</button></div>`).join('')}
-      ${left >= CHAL_DAYS ? '' : '<div class="muted">Needs a free day.</div>'}</div>`;
-  }
   // Changed his mind before a ball is fired: a side event he entered (not one he is hosting) can be backed out of.
   const canBack = t => !!t && !!t.side && !t.host && !t.done && !t.live && t.round === 0 && !(t.rounds || []).some(r => r && r.played);
   function withdraw() {
@@ -3201,7 +3202,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     S.last = null; S.dayLog = null; rollRound();
   }
   function chalGo(k) {
-    const r = chalRows()[k], n = evN(); if (!r || S.tour || daysLeft() < CHAL_DAYS || !lineupFor(n)) return;
+    const r = playRows().find(x => keyOf(x) === k), n = evN(); if (!r || S.tour || daysLeft() < CHAL_DAYS || !lineupFor(n)) return;
     let ti = 0; PB.TIERS.forEach((t, i) => { if (Math.abs(t.rating - r.rating) < Math.abs(PB.TIERS[ti].rating - r.rating)) ti = i; });
     const opp = r.world != null ? PB.worldTeam(r.world, n) : PB.genOpponents(R, PB.TIERS[ti], 1, n)[0]; opp.name = r.name;
     if (r.world == null) { delete opp.world; opp.players.forEach(q => { delete q.wid; }); }      // another person's team: its players are stand-ins
@@ -3273,7 +3274,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         ${locked && grand ? '<div>' + lgWhy(i) + '</div>' : ''}
         ${locked ? `<button class="btn wide" disabled>${gated ? 'Win the ' + esc(TSTEPS.filter(x => x.after === i - 1 && !stepPast(x))[0].name) + ' first' : grand ? 'Invite only' : L ? 'Reach the ' + DIV_NAME[i] + ' League first' : 'Win ' + esc(PB.TIERS[i - 1].name) + ' first'}</button>` : door}</div>`
     + TSTEPS.filter(x => x.after === i).map(stepCard).join('');
-    }).join('') + (S.unlocked >= TRIP_FROM ? '' : travelCard()) + sizes + hostCard() + chalCard();
+    }).join('') + (S.unlocked >= TRIP_FROM ? '' : travelCard()) + sizes + hostCard() + playCard();
   }
 
   function lastCard() {
@@ -3655,7 +3656,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
-    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'team' ? viewTeam() : tab === 'shop' ? (openStage() < 2 ? `<h2>Gear room</h2><div class="card soft lockbox"><div class="eyebrow">🔒 Locked</div><div><b>Win ${2 - openStage()} more match${2 - openStage() === 1 ? '' : 'es'}</b> to open the Gear room. A free marker comes with it.</div></div>` : viewShop()) : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : tab === 'fin' ? viewFin() : viewHQ();
+    view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'team' ? viewObTeam() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'play' ? viewPlay() : tab === 'team' ? viewTeam() : tab === 'shop' ? (openStage() < 2 ? `<h2>Gear room</h2><div class="card soft lockbox"><div class="eyebrow">🔒 Locked</div><div><b>Win ${2 - openStage()} more match${2 - openStage() === 1 ? '' : 'es'}</b> to open the Gear room. A free marker comes with it.</div></div>` : viewShop()) : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : tab === 'fin' ? viewFin() : viewHQ();
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
@@ -4457,7 +4458,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       }
       case 'enter': enter(+d.i, +d.n); if (S.tour && tab === 'hq') tab = 'events'; ui.could = null; break;
       case 'could': ui.could = ui.could === +d.i ? null : +d.i; break;
-      case 'chal': chalGo(+d.k); break;
+      case 'chal': chalGo(d.k); if (S.tour) tab = 'events'; break;
       case 'single': singleGo(); break;
       case 'step': enterStep(d.id); break;
       case 'withdraw': withdraw(); break;

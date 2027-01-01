@@ -89,9 +89,19 @@ export function start(A) {
   // Anything that is not a sensible place on this field is thrown away.
   const good = p => Array.isArray(p) && p.length === 4 && p.every(num) && Math.abs(p[0]) < A.W / 2 + 3 && Math.abs(p[1]) < A.L / 2 + 3;
 
+  // Somebody has to run the field. If everyone came in by the link (the one who made it opened his own link too), one of
+  // them takes over: the lower number after 2.5 seconds, or anyone after 8 in case the other cannot. If two are running it,
+  // the one the friend is not playing with steps down.
+  let rival = 0, rivalAt = 0, boss = false, moved = false;
+  const swap = s => { if (moved) return; moved = true; net.close(); location.replace('arena.html?pvp=1' + (s === 'a' ? '&vip=1' : '') + (Q.get('lobby') === '1' ? '&lobby=1' : '') + (via ? '&via=local' : '') + '&s=' + s + '#' + code); };
+  function sameSide(d, now) {
+    if (guest) { if (boss || live) return; if (rival !== d.id) { rival = d.id; rivalAt = now; } const t = now - rivalAt; if (t > 8 || t > 2.5 && me < d.id) swap('a'); }
+    else if (d.to && now - heard > GONE) swap('b');
+  }
   function got(d) {
-    if (!d || typeof d !== 'object' || !num(d.id) || !num(d.t) || d.id === me) return;
-    const now = secs(), want = guest ? 'a' : 'b'; if (d.k !== want) return;
+    if (moved || !d || typeof d !== 'object' || !num(d.id) || !num(d.t) || d.id === me) return;
+    const now = secs(), want = guest ? 'a' : 'b'; if (d.k !== want) { if (d.k === (guest ? 'b' : 'a')) sameSide(d, now); return; }
+    if (guest) boss = true;
     if (d.to && d.to !== me) { if (guest && d.id !== peer && !live) say('This game already has two players'); return; }
     if (peer && d.id !== peer) { if (now - heard < GONE * 2) return; peer = 0; T.clear(); }      // a stranger to this match, unless the friend has been gone a while
     if (guest ? !(Array.isArray(d.p) && d.p.length === 6 && d.p.every(good) && num(d.r)) : !(d.p == null || good(d.p))) return;
@@ -137,7 +147,7 @@ export function start(A) {
     if (now - sent < 1 / RATE - 0.004) return;
     const m = { k: guest ? 'b' : 'a', id: me, t: Math.round(now * 1000) / 1000 };
     const recent = a => { while (a.length && now - a[0].t > 0.45) a.shift(); return a.length ? [a[0].id].concat(a.map(q => q.d)) : undefined; };
-    if (guest) { if (live) { m.p = self(); if (vip) { m.r = round; if (claims.length) m.c = claims.slice(0, 8); m.b = recent(mine); } } else { if (now - hiAt < 0.7) return; hiAt = now; } }
+    if (guest) { if (live) { m.to = peer; m.p = self(); if (vip) { m.r = round; if (claims.length) m.c = claims.slice(0, 8); m.b = recent(mine); } } else { if (now - hiAt < 0.7) return; hiAt = now; } }
     else { if (!live) return; m.to = peer; m.r = round; m.s = G.state === 'play' ? 1 : G.state === 'over' ? 2 : G.state === 'end' ? 3 : 0; m.p = F.map((f, i) => i === G.slot ? self() : place(f));
       if (vip) { const X = A.X; m.v = vt; m.sc = [G.score[0], G.score[1]]; m.o = X.outs.map(o => [o.who, o.by]); m.tl = Math.max(0, Math.ceil((X.ticks - X.t) * A.TICK)); if (res && G.state !== 'play') m.w = res; m.sh = recent(sent3); m.b = recent(mine); } }
     const key = JSON.stringify([m.p, m.r, m.s, m.o, m.c, m.sh, m.b]); if (key === last && now - lastAt < 0.5) return;       // nobody moved: twice a second is enough
@@ -182,7 +192,7 @@ export function start(A) {
     },
     frame() {
       const now = secs(), quiet = now - heard; send(now);
-      say(!up ? (refused ? 'The connection was refused. Trying again' : 'Connecting') : !live ? (told === 'This game already has two players' ? told : guest ? 'Waiting for your friend to open the field' : 'Waiting for your friend') : quiet > GONE ? 'Your friend dropped out. Waiting' : '');
+      say(!up ? (refused ? 'The connection was refused. Trying again' : 'Connecting') : !live ? (told === 'This game already has two players' ? told : 'Waiting for your friend') : quiet > GONE ? 'Your friend dropped out. Waiting' : '');
       if (vip && live) { const on = G.state === 'play' || G.state === 'count', t = (on ? (amVip() ? 'YOU ARE THE PRESIDENT · REACH THE GOLD ZONE' : 'TAG THE PRESIDENT') : '') + (G.state === 'play' ? ' · ' + Math.floor((guest ? left : Math.max(0, Math.ceil((A.X.ticks - A.X.t) * A.TICK))) / 60) + ':' + String((guest ? left : Math.max(0, Math.ceil((A.X.ticks - A.X.t) * A.TICK))) % 60).padStart(2, '0') : '');
         if (chip.textContent !== t) chip.textContent = t; chip.hidden = !t || !wait.hidden;
         if (marks) { const i = vipFig(), f = F[i], show = i !== G.slot && on && !f.dead && !(f.dieAt && G.now >= f.dieAt); marks.star.visible = show; marks.zone.visible = on; if (show) { marks.star.position.set(f.x, 2.45 + Math.sin(G.now * 3) * 0.06, f.z); marks.star.rotation.y = G.now * 2; } } }
