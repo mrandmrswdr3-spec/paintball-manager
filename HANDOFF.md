@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 170.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 172.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -80,7 +80,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## The Lab (1/1/27)
 - His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
 - One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
-- **Scope (Connor's ask): the research half is built and switched off.** Markers lab, second track, `gear.lab.scope`. The gameplay chat owns the zoom: the match pack carries `scope` (1 = none, 1.5 to 3 = magnification). Build the zoom, then set `PB.SCOPE_ON = true` in `engine.js`. Never turn it on before the zoom works.
+- **Scope (Connor's ask): the shop and research halves are built; both show a padlocked "soon".** Each marker has `scope` (s0 to s3, Gear room); the Lab's `gear.lab.scope` stretches them all. The gameplay chat owns the zoom: each of your players in the match pack carries `scope` (1 = none, up to about 2.5 = magnification). Build the zoom, then set `PB.SCOPE_ON = true` in `engine.js`, never before.
 - Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
 
 ## Agreed next: living rivals, then contracts

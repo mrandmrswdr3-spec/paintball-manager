@@ -240,7 +240,7 @@
     // Mini-game bests, asked for on their own: a server without those columns still gives the rest of the leaderboard.
     // Everyone's own 3D record, on its own for the same reason as the scores: a server without the column still gives the rest.
     async people() { return call('/rest/v1/board?select=user_id,slot,you&you=not.is.null&limit=500', {}, await token()); },
-    async scores() { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
+    async scores(since) { return call('/rest/v1/board?select=user_id,slot,g_tg,g_call,g_beat' + (since ? '&updated_at=gte.' + since : '') + '&or=(g_tg.gt.0,g_call.gt.0,g_beat.gt.0)&limit=500', {}, await token()); },
     // Only this device. Without scope=local the server ends the sign-in on every phone and computer the account is on.
     async signOut() {
       const t = sess && sess.at; if (sess) note('out', { why: 'you signed out', who: sess.name }); jset(LOST, null); sess = null; keep();

@@ -1423,6 +1423,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
 - The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
 - Tests: ranktest.js.
+## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
+- CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. THE FIELD GROWS (his call: "Small to get you hooked. Bigger when you're getting good"): 9 bunkers, 12 from L5, 15 from L8, with up to 7 players; rows going back on a phone, columns on a computer. His idea ("remember which bunker they are behind").
+- SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
+- PRIZES: personal best pays a part for each new level (L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10 tier 4). First in the world (score 300 or more) is a crown, a title, one part a week a drill (tier 3 or 4), and +3 on that skill for the whole team in the team's own matches while held. Not in live 3D matches. NOT done, on purpose: a maxed player (breaks real limits), money.
+- WHAT +3 IS WORTH (tests/boostodds.js, even teams): one crown 52 to 53% for a new team; at the top accuracy 52%, speed 51%, stamina nothing that can be measured. All three: 56% new, 53% top.
+- Scores come from the player's own device, so a cheater could take a crown.
+- TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
 
 ## Done 1/1/27: the Lab
 - His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.
@@ -1431,3 +1438,8 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Old saves: a project already paid for finishes at the next week's end, free. The weekly amount starts at $0. `S.budget` is dropped.
 - The specialist gives shop picks in the Gear room and research picks in the Lab.
 - Not play-tested by a person: whether the weekly amounts feel right over a season.
+
+## Scope, the shop and research half (1/1/27, Connor's ask)
+- Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
+- Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
+- Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.

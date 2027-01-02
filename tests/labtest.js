@@ -41,8 +41,12 @@ lab('[data-act=mask-sign]');on('kit','kit');on('shoe','sup');on('mask','air');on
 {let st=S();st.gear.projs={shoe:{f:'shoe',d:0.2}};next(Object.assign(st,{rd:600000,cash:20000}));const s=S();ok(s.labDry===1&&s.gear.projs.shoe.d===0.2&&!(s.pnl.items||[]).some(x=>x.c==='Gear partners')&&s.cash>=0,'not enough after wages: no work, no charge');
  g.click('[data-tab=hq]');tips();ok(/The Lab did no work/.test(g.text()),'and HQ says so');}
 {const s=S();ok(s.books.ytd['out:Uniform, shoes, masks']>=500&&!('out:Team gear' in s.books.ytd),'the books dropped the old name and kept the money');}
-// the scope waits for the gameplay side: hidden and harmless until PB.SCOPE_ON
-ok(!PB.SCOPE_ON&&PB.scopeOf({lab:{scope:4}})===1,'no scope in a match yet');lab();ok(!g.has('[data-f=scope]'),'and nobody can pay for one');
-{let last=1,step=9,good=true;for(let v=1;v<20;v++){const z=PB.scopeZoom(v);if(z<last||z>3||(v>1&&z-last>step+0.011))good=false;if(v>1)step=z-last;last=z}ok(good&&PB.scopeZoom(1)===1.5,'zoom: '+[1,2,3,4,8].map(v=>PB.scopeZoom(v)+'x').join(', ')+', never past 3x');}
-{const E=(g.w||g.d.defaultView).PB;E.SCOPE_ON=true;const st=S();lab();ok(g.has('[data-act=rd-on][data-k=mark][data-f=scope]'),'switched on, the marker lab offers it');on('mark','scope');ok(S().gear.projs.mark.f==='scope'&&/x zoom/.test(g.d.querySelector('#lab-mark').textContent),'and it can be researched: '+/[0-9.]+x zoom/.exec(g.d.querySelector('#lab-mark').textContent)[0]);E.SCOPE_ON=false;}
+// the scope: shown padlocked in both rooms, not for sale, until a match can use it
+const mkPage=s=>{g.click('[data-tab=shop]');tips();[...g.d.querySelectorAll('.gearseg [data-act=bay-seg]')].find(x=>x.dataset.k==='').click();tips();if(s){g.click('[data-act=mk-slot][data-k='+s+']');tips()}};
+ok(!PB.SCOPE_ON&&PB.scopeOf({scope:'s3'},{lab:{scope:4}})===1,'no scope in a match yet');lab();ok(!g.has('[data-f=scope]')&&g.has('#lab-mark .soon[disabled]'),'the Lab shows it padlocked');mkPage();ok(!g.has('[data-act=mk-slot][data-k=scope]')&&g.has('.soon[disabled]'),'so does the Gear room, and nobody can pay for one');
+ok(S().markers.every(m=>m.scope===undefined||m.scope==='s0'),'no marker has one');
+ok([0,1,2,3,10,60].every((v,i,a)=>PB.scopeZoom('s0',v)===1&&PB.scopeZoom('s3',v)<=2.5&&(!i||PB.scopeZoom('s3',v)>PB.scopeZoom('s3',a[i-1]))),'long scope: '+[0,1,2,3,10].map(v=>PB.scopeZoom('s3',v)+'x').join(', ')+', never past 2.5x');
+{const E=(g.w||g.d.defaultView).PB;E.setScope(true);const st=S();lab('[data-act=rd-on][data-k=mark][data-f=scope]');ok(S().gear.projs.mark.f==='scope'&&/2x to 2.1x/i.test(g.d.querySelector('#lab-mark').textContent),'switched on, the Lab researches it: '+g.d.querySelector('#lab-mark').textContent.match(/long scope[^A]*x/i)[0]);
+ mkPage('scope');const c=S().cash;ok(g.d.querySelectorAll('[data-act=mk-fit]').length===3,'and the Gear room sells three');g.click('[data-act=mk-fit][data-part=s2]');tips();ok(S().markers.some(m=>m.scope==='s2')&&c-S().cash>=400&&c-S().cash<=500,'a short scope is fitted for $'+(c-S().cash));
+ const m=S().markers.find(x=>x.scope==='s2');ok(E.scopeOf(m,S().gear)===1.5&&E.markerStats(m).spd<E.markerStats(Object.assign({},m,{scope:'s0'})).spd,'1.5x in the match pack, and its weight costs a little Speed');E.setScope(false);}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));
