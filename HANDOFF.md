@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 170.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 173.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -26,7 +26,7 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `img/` | Pictures for HQ and the coach's office, rendered in Blender for this game |
 | `index.html` | Page and all manager CSS |
 
-Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `viewOffice` (coach's office), `paperNote` and `paperCard` (The Sunday Splat), `viewFin`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
+Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `viewOffice` (coach's office), `paperNote` and `paperCard` (The Sunday Splat), `viewFin`, `viewTeam`, `viewPlayer`, `viewStaff`, `viewBooks`, `viewSponsors`, `viewShop`, `viewLab`, `viewEvents`, `viewComplex`; `LADDER` (what unlocks when), `TSTEPS` (step tournaments), `migrate` (old saves), `paintHot` (the gold dot), `NEWS` (newest first).
 
 ## Working with the owner
 - He is the idea person; you are the developer. Be honest, push back, and say so when an idea would make the game clunky.
@@ -77,6 +77,12 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - **How hard computer players shoot (built, 128):** one team setting, not one per player: Save paint, Normal, Spray. On the Paint page. Numbers in `PB.FIRE`.
 - **Other charges** (training, upkeep, medical, merchandise stock) come later, not all at once.
 
+## The Lab (1/1/27)
+- His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
+- One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
+- **Scope (Connor's ask): the shop and research halves are built; both show a padlocked "soon".** Each marker has `scope` (s0 to s3, Gear room); the Lab's `gear.lab.scope` stretches them all. The gameplay chat owns the zoom: each of your players in the match pack carries `scope` (1 = none, up to about 2.5 = magnification). Build the zoom, then set `PB.SCOPE_ON = true` in `engine.js`, never before.
+- Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
+
 ## Agreed next: living rivals, then contracts
 - His decisions are in `BUILD_QUEUE.md`, "Living rivals, recruiting and contracts". Living rivals is built first; signing players from computer teams waits for it.
 - The 24 computer teams are `PB.WORLD` in `engine.js` (149). Recruit tab: `viewRecruit`, `viewTop`.
@@ -93,7 +99,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 - 3D speed on a real phone in 10 v 10 with splats.
 
 ## Queued ideas, not ordered
-Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; budgets that buy something; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; invite codes (on hold).
+Player figures that look better on the Team page; team calendar; 18-week season with more teams; 32-team World Cup, best of three; depreciation and liabilities in the books; sponsor tiers and naming rights; more staff seats (medical, accountant, groundskeeper); grass or turf; trophy room by season, locker room, coach's office, gym; loans; development squad; ages, contracts and free will; invite codes (on hold).
 
 ## Big maps (released 12/31, 145)
 The 3D game at 5 a side and up plays on big maps: `PB.bigField`, `PB.BIG` in `engine.js`; `plan` and `lay` on each map in `arena.js`. 3 v 3, Sim it and 2D Coach use the old fields. Not checked by a person: how it plays, difficulty by level, 10 v 10 speed on a phone.

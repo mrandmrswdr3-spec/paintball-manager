@@ -13,6 +13,7 @@ const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
 const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=tour-skip]'].forEach(s=>{const t=g.d.querySelector(s);if(t)t.click()})}};
 const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k='+(seg||'kit')+']');tips()};
+const lab=s=>{g.click('[data-tab=lab]');tips();if(s){g.click(s);tips()}};
 
 // the rules
 {const G0={cleats:0,mask:0},p={spd:50,acc:50,sta:50,pref:'F'},e0=PB.effective(p,'F',G0,null,0,{}),e1=PB.effective(p,'F',{cleats:0,mask:2,glare:1,fog:2,air:3},null,0,{});
@@ -29,10 +30,10 @@ const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-se
 {let st=S();st.gear={cleats:0,mask:0};st.trophies=[1,1,0,0,0,0];st.lg=null;st.kit={};reboot(st);tips();gearPage('mask');let c=S().cash;
  g.click('[data-act=gear][data-k=mask][data-i="2"]');tips();ok(S().gear.mask===2&&S().cash===c-800,'straight to the light shell: $800');
  g.click('[data-act=mask-slot][data-k=fog]');tips();c=S().cash;g.click('[data-act=mask-buy][data-i="2"]');tips();ok(S().gear.fog===2&&S().cash===c-1500,'a coated pane: $1,500');
- ok(!g.has('[data-act=mask-buy][data-i="3"]')&&!g.has('[data-act=mask-lab]')&&!g.has('[data-act=mask-sign]')&&/Mask partner/.test(g.text())&&/Opens: win the State Cup/.test(g.text()),'the best part waits for the partner, and the padlock says when');
- st=S();st.trophies[2]=1;reboot(st);tips();gearPage('mask');g.click('[data-act=mask-sign]');tips();ok(S().gear.deal.mask===1,'signed');
+ ok(!g.has('[data-act=mask-buy][data-i="3"]')&&/Partner/.test(g.text())&&/Opens: win the State Cup/.test(g.text()),'the best part waits for the partner, and the padlock says when');
+ st=S();st.trophies[2]=1;reboot(st);tips();lab('[data-act=mask-sign]');ok(S().gear.deal.mask===1,'signed');gearPage('mask');
  g.click('[data-act=mask-slot][data-k=air]');tips();g.click('[data-act=mask-buy][data-i="3"]');tips();ok(S().gear.air===3,'Clearcrest makes the ram intakes');
- g.click('[data-act=mask-lab][data-k=air]');tips();ok(S().gear.projs.mask.f==='air','airflow research has started');
+ lab('[data-act=rd-on][data-k=mask][data-f=air]');g.click('[data-act=rd-fair]');tips();ok(S().gear.projs.mask.f==='air','airflow research has started');gearPage('mask');
  g.click('[data-act=mask-slot][data-k=look]');tips();g.click('[data-act=mask-st][data-i="3"]');tips();g.click('[data-act=mask-c][data-w=c1][data-c="#ffffff"]');tips();g.d.querySelector('#mask-name').value='Splat Shield';g.click('[data-act=mask-name]');tips();
  const k=PB.kitOf(S()).mask;ok(k.st===3&&k.c1==='#ffffff'&&k.name==='Splat Shield'&&/Splat Shield/.test(g.text()),'a white jaw mask called Splat Shield');ok(PB.kitOf(S()).shoe.name==='','the shoe was left alone');}
 // finished, sold, on the books

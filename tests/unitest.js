@@ -13,6 +13,7 @@ const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
 const tips=()=>{for(let i=0;i<8;i++){['[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=tour-skip]'].forEach(s=>{const t=g.d.querySelector(s);if(t)t.click()})}};
 const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-seg][data-k='+(seg||'kit')+']');tips()};
+const lab=s=>{g.click('[data-tab=lab]');tips();if(s){g.click(s);tips()}};
 
 // the rules
 {const G0={cleats:0,mask:0},p={spd:50,acc:50,sta:50,pref:'F'},E=x=>PB.effective(p,'F',Object.assign({},G0,x),null,0,{}),near=(a,b)=>Math.abs(a-b)<1e-9;
@@ -33,9 +34,9 @@ const gearPage=seg=>{g.click('[data-tab=shop]');tips();g.click('[data-act=bay-se
  g.click('[data-act=kit-buy][data-i="2"]');tips();ok(S().gear.jersey===2&&S().cash===c-1500,'an all-weather jersey: $1,500');
  ok(!g.has('[data-act=kit-buy][data-i="3"]')&&/Partner/.test(g.text()),'smart cloth waits for the partner');
  g.click('[data-act=kit-slot][data-k=look]');tips();ok(g.has('[data-act=kit-pat]')&&!g.has('[data-act=kit-st]')&&!g.has('#kit-name'),'patterns are free, your own cut and name are not');
- st=S();st.trophies[1]=1;st.steps.tri=1;reboot(st);tips();gearPage('kit');g.click('[data-act=kit-sign]');tips();ok(S().gear.deal.kit===1,'signed');
+ st=S();st.trophies[1]=1;st.steps.tri=1;reboot(st);tips();lab('[data-act=kit-sign]');ok(S().gear.deal.kit===1,'signed');gearPage('kit');
  g.click('[data-act=kit-slot][data-k=pads]');tips();g.click('[data-act=kit-buy][data-i="3"]');tips();ok(S().gear.pads===3,'full upper padding');
- g.click('[data-act=kit-lab][data-k=pads]');tips();ok(S().gear.projs.kit.f==='pads','padding research has started');
+ lab('[data-act=rd-on][data-k=kit][data-f=pads]');g.click('[data-act=rd-fair]');tips();ok(S().gear.projs.kit.f==='pads','padding research has started');gearPage('kit');
  g.click('[data-act=kit-slot][data-k=look]');tips();g.click('[data-act=kit-st][data-i="2"]');tips();g.click('[data-act=kit-c][data-w=c3][data-c="#ffffff"]');tips();g.d.querySelector('#kit-name').value='Splat Home';g.click('[data-act=kit-name]');tips();
  const k=PB.kitOf(S());ok(k.st===2&&k.c3==='#ffffff'&&k.name==='Splat Home'&&k.shoe.name===''&&k.mask.name==='','a hooded uniform with white pants called Splat Home');}
 // finished, sold under a number
