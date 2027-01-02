@@ -516,7 +516,7 @@
         let r = FL.run[team]; if (r >= 0 && !ai(ps[r])) { drop(); r = -1; }
         if (r < 0) {
           const plan = (ps.find(p => p.alive && p.team === team) || {}).plan || 'hold';
-          const want = own > opp || (FL.mode === 'ctf1' ? t >= K.after[plan] * rT : t > X.ticks * K.late[plan]);
+          const want = own > opp || (FL.mode === 'ctf1' ? t >= (plan === 'hold' && X.bk.forts ? PB.FORT.send : K.after[plan]) * rT : t > X.ticks * K.late[plan]);
           if (want) { let bd = 99; ps.forEach((p, i) => { if (!ai(p) || p.carry != null) return; const d = D(p.x, p.y, f.x, f.y) + (FL.mode === 'ctf2' && p.role === 'B' ? 0.6 : 0); if (d < bd) { bd = d; r = i; } });
             if (r >= 0) { FL.run[team] = r; ps[r].fr = true; ps[r].settled = Math.max(ps[r].settled, K.rest * rT); } }
         }
@@ -570,11 +570,13 @@
   const inFort = (B, p) => { const T = B && B.forts; if (!T) return null; for (let i = 0; i < T.length; i++) { const f = T[i]; if (Math.abs(p.x - f.x) < f.hw && Math.abs(p.y - f.y) < f.hh + 0.6 / B.L) return f; } return null; };
   // In front of it, where the walls and the slit face. From beside or behind, a stronghold is no help at all: that is how a flank beats it.
   const ahead = (B, f, s) => (f.end ? s.y - f.y : f.y - s.y) * B.L > Math.abs(s.x - f.x) * B.W * 0.55;
+  // A hold team sits tight. If the other side takes the centre flag he still has to carry it past the strongholds to hang it, so they wait for him; but he wins the clock, so by `hunt` of it somebody has to go and get him.
+  const sits = (X, p) => !X.fl || (X.fl.mode === 'ctf1' && !(X.fl.f[0].by >= 0 && X.ps[X.fl.f[0].by].team !== p.team && X.t > X.ticks * PB.FORT.hunt));
   PB.inFort = inFort;
   /* What a stronghold is worth. safe: paint from out in front on a man inside. stay: the share of the clock a hold team sits
      tight. inside, runner: point blank at the front, the chance of the man inside, who heard you coming, and of the man who ran at him. */
-  PB.FORT = { pull: 0.5, line: 0.77, stay: 0.6, lead: 2, sally: 0.8, safe: 0.3, lane: 1.6, inside: 0.8, runner: 0.25, behind: 0.72 };
-  // pull: how hard a hold team makes for one. line: nobody on a hold team sets up further forward. lead, sally: they come out two up, or this late in the clock. lane: paint from the slit on a man running in the open. behind: a man who got round the back, point blank
+  PB.FORT = { pull: 0.5, line: 0.77, stay: 0.6, lead: 2, sally: 0.8, hunt: 0.3, send: 24, carry: 1.6, safe: 0.22, lane: 2.1, inside: 0.8, runner: 0.25, behind: 0.72 };
+  // pull: how hard a hold team makes for one. line: nobody on a hold team sets up further forward. lead, sally: they come out two up, or this late in the clock. lane: paint from the slit on a man running in the open. behind: a man who got round the back, point blank. Centre flag: send: when a hold team sends its runner. hunt: the share of the clock after which they go and get a man who sits on it. carry: paint on him from a stronghold
   PB.pointRun = function (X, rand, stop) {
     const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
     const count = t => ps.filter(p => p.alive && p.team === t).length, LOS = PB.LOS.on && !!X.bk;
@@ -619,7 +621,7 @@
         const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
         const late = t > X.ticks * PB.PUSH.late, up = own > opp;
         if (!(up || late) || t < PB.PUSH.after * rT) continue;
-        if (X.bk.forts && own < opp + PB.FORT.lead && t < X.ticks * PB.FORT.sally && ps.some(p => p.alive && p.team === team && p.plan === 'hold')) continue;   // a hold team with a stronghold does not come out to chase one man: two up, or the clock nearly gone
+        if (X.bk.forts && own < opp + PB.FORT.lead && t < X.ticks * PB.FORT.sally && ps.some(p => p.alive && p.team === team && p.plan === 'hold' && sits(X, p))) continue;   // a hold team with a stronghold does not come out to chase one man: two up, or the clock nearly gone
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
@@ -747,7 +749,7 @@
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
-          if (s.plan === 'hold' && X.bk && X.bk.forts && !X.fl && !X.horn && t < X.ticks * PB.FORT.stay) continue;   // he has what he came for: let them cross the open ground
+          if (s.plan === 'hold' && X.bk && X.bk.forts && !X.horn && t < X.ticks * PB.FORT.stay && sits(X, s)) continue;   // he has what he came for: let them cross the open ground
           if (!s.moving && !s.dug && !s.you && !s.job && !(X.fl && (s.fr || s.carry != null || (X.fl.mode === 'ctf2' && s.role === 'B')))) { s.blind = (s.blind || 0) + 1;
             if (X.bk && X.bk.big) { if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { bigUp(X, s, t, rand); s.blind = 0; } }
             else if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
@@ -766,7 +768,7 @@
         const near = LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * asp) < PB.PUSH.near;
         const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT * (kx > 1 ? clamp(1.5 - Math.abs(s.x - g.x) * kx * 0.75, 0.25, 1) : 1);   // on a wide field a shot right across it is a long one
         let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
-        if (X.bk && X.bk.forts) { const a = inFort(X.bk, s), b = inFort(X.bk, g); if (b && a !== b) { if (ahead(X.bk, b, s)) pHit = near ? Math.min(pHit, PB.FORT.runner) : pHit * PB.FORT.safe; else if (near) pHit = Math.max(pHit, PB.FORT.behind); } else if (a && !b) pHit = near ? Math.max(pHit, PB.FORT.inside) : g.moving ? pHit * PB.FORT.lane : pHit; }
+        if (X.bk && X.bk.forts) { const a = inFort(X.bk, s), b = inFort(X.bk, g); if (b && a !== b) { if (ahead(X.bk, b, s)) pHit = near ? Math.min(pHit, PB.FORT.runner) : pHit * PB.FORT.safe; else if (near) pHit = Math.max(pHit, PB.FORT.behind); } else if (a && !b) pHit = near ? Math.max(pHit, PB.FORT.inside) : g.moving ? pHit * PB.FORT.lane : pHit; if (b !== a && g.carry != null && s.plan === 'hold') pHit = Math.min(0.85, pHit * PB.FORT.carry); }
         if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
         if (X.horn && !near) pHit = Math.min(0.85, pHit * (g.job === 'defuse' ? PB.HORN.open : gi === X.horn.who ? PB.HORN.load : 1));   // Horn Run: the man on the box stands in the open, and the man with it has his hands full
         const hit = g.free ? false : rand() < pHit;

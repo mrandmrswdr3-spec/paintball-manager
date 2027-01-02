@@ -1360,12 +1360,20 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
+## Next for maps: build your own home field (his rules, 1/1/27; not started)
+- Maps chat builds the field and its editor. He will have the way in put on the team page by that chat.
+- Pick a theme. Cover pieces as icons down the side; drag them on. A line across the middle: whatever goes on one side must go on the other, in the same third of the field (front, middle, back) but not the same spot.
+- Against the computer a home edge is fine; against real people swap ends each point. Always refuse a field where someone is walled in or the two start gates see each other.
+
 ## 1/1/27: strongholds, so a hold wins on some maps (released in 173)
 - His words: "You can't just rush every map and win", "World War II style bunker", "at least 3 maps have a higher probability of winning with a hold".
 - Army (bunker), Woods (log fort), Old West (saloon), 5 a side and up. Two at each end: two front walls with a firing slit, side walls, open back, 11 m of bare ground in front, a wall beyond it. `forts` on the map in `arena.js`, sizes `PB.BIG.fort`, art `arBunk`, `tbHold`, `wsHold`.
-- Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. All of it only where the map has `forts`: the other ten maps, 3 a side and the manager's own matches are the same to the last digit.
-- Equal computer teams, 480 fresh points at 5 v 5, hold's wins in 100: Army 39 to 63, Woods 40 to 67, Old West 41 to 74. 240 at 7 v 7: 56, 64, 68. 100 at 10 v 10: 51, 68, 60. Rush is still ahead on Army at 7 and 10.
-- Points last longer there: about 65 s before, 90 to 110 s now at 5 v 5. Flank beats a hold only about 1 in 4 to 1 in 3.
+- Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. Only where the map has `forts`: the other ten maps and 3 a side are the same to the last digit.
+- Centre flag, always on there in the 3D game (`modeNow` in arena.js). He asked what two holds do: on Army nobody was tagged for over two minutes and 61 in 100 ran out the clock. The team holding the flag wins the clock, so somebody has to come out. He turned down closing smoke ("not sure it's real paintball").
+- Equal computer teams at 5 v 5, a hold's wins in 100 against the other plans: Army 39 to 75, Woods 40 to 68, Old West 41 to 73. Against a rush alone: about 63 to 72, 57, 66. At 7 v 7: 67, 73, 67. At 10 v 10 (few points, so rough) rush and hold are about level.
+- Two holds now: 110 to 116 seconds a point, none on the clock. Other points 63 to 73 seconds.
+- Still weak: a flank beats a hold only about 1 in 5.
+- Layouts are sensitive: check hold against rush over 400 points or more before trusting a number.
 - Not checked: a person playing it. 3 v 3 on these maps has no strongholds (small fields).
 - Tests: holdtest.js, bigmaptest.js. Picture scripts kept out of the repo.
 

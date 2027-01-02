@@ -160,7 +160,7 @@ const MAPS = [
       kinds: [[1.3, 0.5], [0.8, 0.8], [1.0, 0.9], [0.85, 0.85], [1.5, 0.6]], rk: [0, 2, 3, 4, 1, 2], ck: [3, 1, 0], set: [[0.12, 0.95, 5, 2.6, 0.95], [0.88, 0.95, 6, 2.6, 0.95]] } },
   { id: 'woods', name: 'Woods', look: 'woods', skins: ['tbLogs', 'tbTree', 'tbRock', 'tbFort', 'tbSpool', 'tbFallen', 'tbCabin', 'tbHoldF', 'tbHoldS'],
     field: { name: 'Woods', len: 1.28, wid: 1.14, cover: 1.05, gaps: 1.15, snake: 1.2, theme: 0, seed: 5, wx: 'clear', extra: [[0.38, 0.73, 1], [0.62, 0.6, 2], [0.15, 0.6, 1], [0.85, 0.72, 1]],
-      lay: { 5: 19, 7: 30, 10: 27 }, forts: { at: { 5: [[0.3, 0.75], [0.72, 0.78]], 7: [[0.3, 0.76], [0.72, 0.78]], 10: [[0.27, 0.76], [0.7, 0.78]] }, ground: 11, kinds: [7, 8] },
+      lay: { 5: 19, 7: 32, 10: 27 }, forts: { at: { 5: [[0.3, 0.75], [0.72, 0.78]], 7: [[0.3, 0.76], [0.72, 0.78]], 10: [[0.27, 0.76], [0.7, 0.78]] }, ground: 11, kinds: [7, 8] },
       plan: [[0.5, 0.5, 'B', 0], [0.22, 0.58, 'A', 1], [0.78, 0.66, 'A', 0], [0.45, 0.72, 'w', 0]],
       kinds: [[1.35, 0.45], [0.8, 0.8], [1.1, 0.9], [0.9, 0.85], [0.85, 0.85]], rk: [1, 2, 0, 1, 3, 4], ck: [0, 1, 4], set: [[0.12, 0.95, 5, 2.7, 0.93], [0.88, 0.95, 6, 2.1, 0.95]] } },
   { id: 'boneyard', name: 'Boneyard', look: 'boneyard', skins: ['byCars', 'byDrums', 'byCab', 'byHeli', 'byBlocks', 'byTyres', 'byPlane', 'byBus'],
@@ -169,7 +169,7 @@ const MAPS = [
       kinds: [[1.9, 0.85], [0.85, 0.85], [1.1, 0.95], [1.5, 0.9], [1.3, 0.45], [0.85, 0.85]], rk: [0, 2, 3, 1, 5, 4], ck: [4, 1, 5], set: [[0.12, 0.95, 6, 3.1, 0.95], [0.88, 0.95, 7, 3.2, 0.95]] } },
   { id: 'army', name: 'Army', look: 'army', skins: ['arTank', 'arBags', 'arAmmo', 'arFuel', 'arTent', 'arPillbox', 'arBigTank', 'arTruck', 'arBunkF', 'arBunkS'],
     field: { name: 'Army', len: 1.2, wid: 1.1, cover: 1.05, gaps: 1.05, snake: 1, theme: 0, seed: 4, wx: 'clear', extra: [[0.38, 0.72, 3], [0.62, 0.58, 1], [0.18, 0.585, 2]],
-      lay: { 5: 20, 7: 14, 10: 1 }, forts: { at: { 5: [[0.33, 0.77], [0.69, 0.75]], 7: [[0.28, 0.77], [0.68, 0.75]], 10: [[0.3, 0.77], [0.72, 0.75]] }, ground: 11, kinds: [8, 9] },   // strongholds: PB.BIG.fort
+      lay: { 5: 15, 7: 14, 10: 1 }, forts: { at: { 5: [[0.33, 0.77], [0.69, 0.75]], 7: [[0.28, 0.77], [0.68, 0.75]], 10: [[0.3, 0.77], [0.72, 0.75]] }, ground: 11, kinds: [8, 9] },   // strongholds: PB.BIG.fort
       plan: [[0.5, 0.5, 'A', 0], [0.16, 0.56, 'w', 0], [0.33, 0.6, 'w', 1], [0.72, 0.6, 'B', 1], [0.86, 0.7, 'w', 0], [0.5, 0.72, 'B', 0]],
       kinds: [[1.9, 0.95], [1.3, 0.5], [1.0, 0.9], [0.85, 0.85], [1.2, 0.95], [1.1, 0.9]], rk: [0, 1, 4, 2, 5, 3], ck: [1, 3, 2], set: [[0.12, 0.945, 6, 2.9, 1.3], [0.88, 0.95, 7, 3.2, 1.0]] } },
   { id: 'apocalypse', name: 'Apocalypse', look: 'ruins', skins: ['rnWall', 'rnRubble', 'rnWreck', 'rnFire', 'rnColumn', 'rnSkip', 'rnBus', 'rnHouse'],
@@ -601,16 +601,19 @@ function clearSpot(p) {
     if (ty > 0.03 && ty < 0.97) p.ty = ty; else { p.tx = clamp(c.x + (c.x < 0.5 ? 1 : -1) * (c.hw + mx + 0.004), 0.03, 0.97); p.ty = clamp(c.y, 0.03, 0.97); }
   }
 }
+/* A map with strongholds always has the centre flag at 5 a side and up, or two teams that both hold would wait each other out. If
+   the clock runs out the team with the flag wins, so somebody always has to come out. A tournament's own flag game stays as it is. */
+const modeNow = () => G.horn ? null : G.mode || (!PVP_ON && N >= 5 && G.field && G.field.forts ? 'ctf1' : null);
 function newPoint() {
   const r = (PB.TIERS0 || PB.TIERS)[G.level].rating, st = (a, b, c) => ({ spd: clamp(r + a, 1, 99), acc: clamp(r + b, 1, 99), sta: clamp(r + c, 1, 99) });
   const A = team.pl.map(p => p.st);
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
     const k = (MATCH.k | 0) + RES.points.length, last = RES.points.length ? RES.points[RES.points.length - 1].opp : MATCH.opp.last, style = PB.PLANS[MATCH.opp.style] ? MATCH.opp.style : 'hold';
     G.oppPlan = k === 0 || !PB.PLANS[last] ? (PB.PLANS[MATCH.opp.plan] ? MATCH.opp.plan : PB.oppPlan(Math.random, style)) : (Math.random() < 0.7 ? last : PB.oppPlan(Math.random, style));
-    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field; G.pg = paintGrade(); G.used = 0; if (G.pg) o.paintA = PB.PAINT[G.pg].hit * paintFire().hit;
+    const o = Object.assign({}, MATCH.opts || {}); o.field = G.field; o.mode = modeNow(); G.pg = paintGrade(); G.used = 0; if (G.pg) o.paintA = PB.PAINT[G.pg].hit * paintFire().hit;
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
   } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
-    X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field, G.horn ? null : G.mode); }
+    X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field, modeNow()); }
   X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [mates(), foe()] }; if (PVP) PVP.point(X); X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
