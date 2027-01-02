@@ -15,8 +15,8 @@ async def main():
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
             for name,w,h in [('phone',390,844),('small',360,740),('wide',1440,900)]:
                 pg=await b.new_page(viewport={'width':w,'height':h}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
-                await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-                await pg.fill('#team-name','Eat My Paint'); await pg.click('[data-act=start]'); await dismiss(pg)
+                await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(500); pass
+                await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]'); await dismiss(pg)
                 for st in ['new','some','all']:
                     await pg.evaluate("""([K,st])=>{const S=JSON.parse(localStorage.getItem(K));S.week=9;S.day=2;S.cash=60000;
                       if(st=='new'){S.trophies=[0,0,0,0,0,0]}

@@ -1490,7 +1490,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 
 ## Scope, the shop and research half (1/1/27, Connor's ask)
 - Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
-- Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
+- Lab: scopes are their own lab. His call: it is unlocked by signing a scope company on the Sponsors page. It stretches every scope the team owns, by up to half again and less each time.
 - Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
 
 ## HQ, his walk-through (1/1, branch hq-staff)

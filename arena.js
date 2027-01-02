@@ -3,16 +3,16 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798868409';
-import { makeWarehouse } from './warehouse3d.js?v=1798868409';
-import { makeWest } from './west3d.js?v=1798868409';
-import { makeArmy } from './army3d.js?v=1798868409';
-import { makeRuin } from './ruin3d.js?v=1798868409';
-import { makeFigures } from './figure3d.js?v=1798868409';
-import { makeTimber } from './timber3d.js?v=1798868409';
-import { makeYard } from './yard3d.js?v=1798868409';
-import { makeAir } from './air3d.js?v=1798868409';
-import { buildComplex } from './stadium.js?v=1798868409';
+import { makeKit } from './kit3d.js?v=1798869046';
+import { makeWarehouse } from './warehouse3d.js?v=1798869046';
+import { makeWest } from './west3d.js?v=1798869046';
+import { makeArmy } from './army3d.js?v=1798869046';
+import { makeRuin } from './ruin3d.js?v=1798869046';
+import { makeFigures } from './figure3d.js?v=1798869046';
+import { makeTimber } from './timber3d.js?v=1798869046';
+import { makeYard } from './yard3d.js?v=1798869046';
+import { makeAir } from './air3d.js?v=1798869046';
+import { buildComplex } from './stadium.js?v=1798869046';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -1267,4 +1267,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, pickMan, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798868409').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798869046').then(m => { PVP = m.start(window.__arena); }); }

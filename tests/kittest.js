@@ -29,7 +29,7 @@ g.click('[data-act=kit-pat][data-k=sash]');tips();ok(S().kit.pat==='sash','Sash 
 g.d.querySelector('[data-act=kit-pat][data-k=fade]').click();ok(S().kit.pat==='sash','a locked pattern cannot be picked');
 g.click('[data-act=kit-c2][data-c="#e7c14b"]');tips();ok(S().kit.c2==='#e7c14b','gold is the second colour');
 g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=mask-slot][data-k=look]');tips();g.click('[data-act=kit-lens][data-i="1"]');tips();g.click('[data-act=kit-shell][data-i="1"]');tips();ok(S().kit.lens===1&&S().kit.shell===1,'amber lens, team-colour mask');
-g.click('[data-act=bay-seg][data-k=kit]');tips();ok(/The Lab/.test(g.text())&&/Opens: win the Backyard Brawl/.test(g.text()),'the uniform page points to the Lab and says what opens it');lab();ok(g.d.querySelectorAll('.labcard.locked').length===4&&!g.has('[data-act=rd]'),'a new team sees all four labs, padlocked, and no money dial');
+g.click('[data-act=bay-seg][data-k=kit]');tips();ok(/The Lab/.test(g.text())&&/Opens: win the Backyard Brawl/.test(g.text()),'the uniform page points to the Lab and says what opens it');lab();ok(g.d.querySelectorAll('.labcard.locked').length===5&&!g.has('[data-act=rd]'),'a new team sees all five labs, padlocked, and no money dial');
 gearPage('shoe');ok(!g.has('[data-act=shoe-st]')&&!g.has('[data-act=shoe-sign]'),'no shoe designer before the shoe partner opens');
 {const nums=S().players.map(p=>p.num);ok(nums.every(n=>n>=1&&n<=99)&&new Set(nums).size===nums.length,'every player has his own number: '+nums.join(', '));}
 // win the Backyard Brawl: the uniform partner opens
