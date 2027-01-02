@@ -1190,14 +1190,11 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   $('#m-lv').innerHTML = LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}">${i + 1}</button>`).join('');
   $('#m-lv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLevel(+b.dataset.l); });
   setLevel(G.level);
-<<<<<<< HEAD
   if (MATCH && MATCH.first) {      // his first time on the field: one button and how to move, nothing else
     document.querySelector('#menu h1').textContent = MATCH.first > 1 ? 'One more' : 'Tag all three'; $('#m-team').textContent = 'YOUR TURN'; $('#m-note').hidden = $('#m-detail').hidden = $('#m-diag').hidden = true; document.querySelector('#menu a.btn').textContent = '‹ Back';
     const mid = Math.max(0, PB.rolesFor(N).indexOf('M')); $('#m-pick').className = ''; $('#m-pick').style.display = 'block'; $('#m-pick').innerHTML = `<button class="btn go" data-i="${mid}" style="width:100%;min-height:72px;font-size:28px">GO</button>`; }
-=======
   const au = $('#m-auto'), auT = () => { au.textContent = 'Auto-fire: ' + (AUTO ? 'on' : 'off'); }; au.hidden = coarse || PVP_ON; auT();
   au.addEventListener('click', () => { AUTO = !AUTO; try { localStorage.setItem('paintball-arena-auto', AUTO ? '1' : '0'); } catch (e) { /* this time only */ } auT(); });
->>>>>>> origin/scope
   $('#m-detail').textContent = 'Detail: ' + ['low', 'medium', 'full'][Q]; $('#m-detail').addEventListener('click', () => setQ((Q + 2) % 3));
   const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   if (!coarse) $('#m-diag').textContent = br + (/Electron/.test(ua) ? ' (in an app)' : '') + ' · ' + (framed ? 'inside a frame' : 'own tab') + ' · ' + (canvas.requestPointerLock ? 'aim capture ready' : 'no aim capture');
