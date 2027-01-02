@@ -19,7 +19,7 @@ async def main():
                 c=await b.new_context(**k); pg=await c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)[:300])); await pg.route('**/arena.js*',js); await pg.goto(f'http://127.0.0.1:{PORT}/arena.html'); await pg.wait_for_timeout(1500); return pg
             pg=await open_(viewport={'width':1200,'height':700}); st=lambda:pg.evaluate(S); w=pg.wait_for_timeout
             ok('auto-fire starts off',(await pg.inner_text('#m-auto')).lower()=='auto-fire: off'); await pg.screenshot(path=OUT+'/menu.png')
-            await pg.evaluate("()=>{const A=__arena;A.team.mute=true;A.setup(0,5);A.start(1)}"); await w(4500); await pg.evaluate(SET,30.5); await w(200)
+            await pg.evaluate("()=>{const A=__arena;A.team.mute=true;A.setup(0,5);A.team.pl.forEach(p=>{p.scope=2});A.start(1)}"); await w(4500); await pg.evaluate(SET,30.5); await w(200)
             await pg.screenshot(path=OUT+'/plain.png'); await pg.keyboard.press('q'); await w(600); s=await st(); ok('Q puts it up, 2x',s['up'] and abs(s['fov']-39.9)<.3,s); await pg.screenshot(path=OUT+'/scope.png')
             ok('no paint used yet',s['paint']==0); await pg.keyboard.press('q'); await w(600); s=await st(); ok('Q again puts it down',not s['up'] and s['fov']==72,s)
             await pg.keyboard.down('q'); await w(700); u=await st(); await pg.keyboard.up('q'); await w(100); ok('holding Q, let go drops it',u['up'] and not (await st())['up'],[u,await st(),await pg.evaluate('()=>[__arena.IN.scopeAt,__arena.IN.scopeUp,performance.now()]')])
@@ -29,8 +29,9 @@ async def main():
             await pg.evaluate("()=>{clearInterval(window.q);__arena.G.used=0}"); await pg.evaluate(SET,15); await w(700); ok('auto-fire off: does not shoot',(await st())['paint']==0)
             await pg.evaluate("()=>{document.querySelector('#m-auto').click();__arena.G.used=0}"); await w(700); s=await st(); ok('auto-fire on: shoots a man under the crosshair',s['paint']>1,s)
             await pg.evaluate("()=>{__arena.H.yaw=1.2;__arena.G.used=0}"); await w(500); ok('auto-fire on, nobody there: holds',(await st())['paint']==0); await pg.reload(); await w(1500); ok('the switch is remembered',(await pg.inner_text('#m-auto')).lower()=='auto-fire: on')
+            await pg.evaluate("()=>{const A=__arena;clearInterval(window.q);A.team.mute=true;A.setup(0,5);A.team.pl.forEach(p=>{p.scope=1});A.start(1)}"); await w(4200); await pg.evaluate(SET,30); await pg.keyboard.press('q'); await w(500); s=await pg.evaluate(S); ok('no scope fitted: no zoom, no button',not s['up'] and s['fov']==72 and await pg.evaluate("()=>document.querySelector('#sbtn').hidden"),s)
             pg=await open_(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=2); w=pg.wait_for_timeout; ok('phone: no auto-fire switch',not await pg.is_visible('#m-auto'))
-            await pg.evaluate("()=>{const A=__arena;A.team.mute=true;A.setup(0,5);A.start(1)}"); await w(4500); await pg.evaluate(SET,30.5); await pg.screenshot(path=OUT+'/phone.png'); r=await pg.evaluate("()=>{const r=document.querySelector('#sbtn').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+            await pg.evaluate("()=>{const A=__arena;A.team.mute=true;A.setup(0,5);A.team.pl.forEach(p=>{p.scope=2});A.start(1)}"); await w(4500); await pg.evaluate(SET,30.5); await pg.screenshot(path=OUT+'/phone.png'); r=await pg.evaluate("()=>{const r=document.querySelector('#sbtn').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
             await pg.touchscreen.tap(*r); await w(600); s=await pg.evaluate(S); ok('phone: the button puts it up',s['up'],s); await pg.evaluate("()=>{__arena.H.pitch=Math.atan2(1.15-1.6,30.5)}"); await w(100); await pg.screenshot(path=OUT+'/phone-scope.png')
             await pg.touchscreen.tap(*r); await w(400); ok('phone: and down',not (await pg.evaluate(S))['up']); ok('no page errors',not errs,errs[:3]); await b.close()
     finally: srv.terminate()

@@ -4,6 +4,7 @@ const html=src('index.html').replace(/<script src="([a-z]+)\.js(\?v=\d+)?"><\/sc
 const store={};let skew=0;
 function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));for(const k in store)w.localStorage.setItem(k,store[k]);w.HTMLMediaElement.prototype.play=()=>Promise.resolve();const real=w.Date.now.bind(w.Date);w.Date.now=()=>real()+skew;}});
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
+const deskSay=g=>{let o='';const n=g.d.querySelectorAll('#staffdesk .dk').length;for(let i=0;i<n;i++){const b=g.d.querySelectorAll('#staffdesk .dk')[i];if(b.getAttribute('aria-expanded')==='false')b.click();o+=g.d.querySelector('.dkopen').textContent+' '}return o};
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let g=boot();const PB=g.w.PB;g.d.defaultView.__team='Lab Crew';g.click('[data-act=start]');
@@ -21,7 +22,7 @@ ok(PB.LAB_STEPS.every((x,i,a)=>!i||x>a[i-1]),'the dial only climbs: '+PB.LAB_STE
 // a save from before, one project running and already paid for, a budget and "Team gear" in the books
 {let st=S();st.trophies=[1,1,1,1,0,0];st.cash=90000;st.week=9;st.day=2;st.gear={cleats:1,mask:0,deal:{shoe:1},lab:{kit:1},proj:{k:'shoe',f:'grip',w:2}};st.labDone={k:'kit',f:'kit',lv:1};st.budget={gear:500};delete st.rd;
  st.wk=Object.assign({work:0,prize:0,ach:0,fee:0,start:st.cash},st.wk,{items:[{d:'out',c:'Team gear',l:'Turf sole',v:200}]});st.books={ytd:{'out:Team gear':500},wks:3};reboot(st);tips();
- g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready/.test(g.text()),'an old finished project still shows');
+ g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready/.test(deskSay(g)),'an old finished project still shows');
  lab();ok(g.d.querySelector('#rdnow').textContent==='$0'&&/Ready this week/.test(g.d.querySelector('#lab-shoe').textContent),'what he already paid for is ready this week, with no money set');
  next();ok(S().gear.lab.grip===1&&S().gear.projs.shoe.d===0&&!(S().pnl.items||[]).some(x=>x.c==='Gear partners')&&!('budget' in S()),'and it is done for free');}
 ok([...(g.click('[data-tab=shop]'),tips(),g.d).querySelectorAll('[data-act=bay-seg]')].filter(b=>b.closest('.gearseg')).map(b=>b.firstChild.textContent).join()==='Markers,Uniform,Shoes,Masks,Paint','the Gear room keeps its five tabs');
@@ -30,7 +31,7 @@ ok([...(g.click('[data-tab=shop]'),tips(),g.d).querySelectorAll('[data-act=bay-s
 lab('[data-act=mask-sign]');on('kit','kit');on('shoe','sup');on('mask','air');on('mark','mark');g.click('[data-act=rd-fair]');tips();
 {const s=S(),c=s.cash;ok(['kit','shoe','mask','mark'].every(k=>s.gear.projs[k]),'four labs at work at once');ok(s.rd===6000,'one steady amount for all four: $'+s.rd);
  next({cash:200000});const t=S(),it=(t.pnl.items||[]).filter(x=>x.c==='Gear partners');ok(it.length===1&&it[0].v===6000,'one line in the books, $6,000');ok(t.gear.lab.kit===2&&t.gear.lab.sup===1&&t.gear.lab.air===1&&t.gear.lab.mark===1,'a week later each has its next version');
- g.click('[data-tab=hq]');tips();ok(/Uniform v2 is ready/.test(g.text())&&/Masks v1 is ready/.test(g.text())&&/Markers v1 is ready/.test(g.text()),'HQ names them');}
+ g.click('[data-tab=hq]');tips();ok(/Uniform v2 is ready/.test(deskSay(g))&&/Masks v1 is ready/.test(deskSay(g))&&/Markers v1 is ready/.test(deskSay(g)),'HQ names them');}
 // stop, switch and keep what is done
 {let st=S();st.gear.projs={shoe:{f:'sup',d:0.5}};reboot(st);tips();on('shoe','grip');ok(S().gear.projs.shoe.f==='grip'&&S().gear.projs.shoe.d===0.5,'switching keeps what is done');on('shoe','grip');ok(S().gear.projs.shoe.off===1,'tap it again to stop');
  const c=S().gear.projs.shoe.d;next({cash:50000});ok(S().gear.projs.shoe.d===c&&!(S().pnl.items||[]).some(x=>x.c==='Gear partners'),'nothing running, nothing charged');}
@@ -43,10 +44,10 @@ lab('[data-act=mask-sign]');on('kit','kit');on('shoe','sup');on('mask','air');on
 {const s=S();ok(s.books.ytd['out:Uniform, shoes, masks']>=500&&!('out:Team gear' in s.books.ytd),'the books dropped the old name and kept the money');}
 // the scope: shown padlocked in both rooms, not for sale, until a match can use it
 const mkPage=s=>{g.click('[data-tab=shop]');tips();[...g.d.querySelectorAll('.gearseg [data-act=bay-seg]')].find(x=>x.dataset.k==='').click();tips();if(s){g.click('[data-act=mk-slot][data-k='+s+']');tips()}};
-ok(!PB.SCOPE_ON&&PB.scopeOf({scope:'s3'},{lab:{scope:4}})===1,'no scope in a match yet');lab();ok(!g.has('[data-f=scope]')&&g.has('#lab-mark .soon[disabled]'),'the Lab shows it padlocked');mkPage();ok(!g.has('[data-act=mk-slot][data-k=scope]')&&g.has('.soon[disabled]'),'so does the Gear room, and nobody can pay for one');
+ok(PB.SCOPE_ON===true&&PB.scopeOf({scope:'s0'},{lab:{scope:4}})===1&&PB.scopeOf(PB.newMarker('x'),{})===1&&PB.scopeOf({scope:'s3'},{})===2,'scopes are on sale, and a new marker comes without one');{const E=(g.w||g.d.defaultView).PB;E.setScope(false);}lab();ok(!g.has('[data-f=scope]')&&g.has('#lab-mark .soon[disabled]'),'the Lab shows it padlocked');mkPage();ok(!g.has('[data-act=mk-slot][data-k=scope]')&&g.has('.soon[disabled]'),'so does the Gear room, and nobody can pay for one');
 ok(S().markers.every(m=>m.scope===undefined||m.scope==='s0'),'no marker has one');
 ok([0,1,2,3,10,60].every((v,i,a)=>PB.scopeZoom('s0',v)===1&&PB.scopeZoom('s3',v)<=2.5&&(!i||PB.scopeZoom('s3',v)>PB.scopeZoom('s3',a[i-1]))),'long scope: '+[0,1,2,3,10].map(v=>PB.scopeZoom('s3',v)+'x').join(', ')+', never past 2.5x');
 {const E=(g.w||g.d.defaultView).PB;E.setScope(true);const st=S();lab('[data-act=rd-on][data-k=mark][data-f=scope]');ok(S().gear.projs.mark.f==='scope'&&/2x to 2.1x/i.test(g.d.querySelector('#lab-mark').textContent),'switched on, the Lab researches it: '+g.d.querySelector('#lab-mark').textContent.match(/long scope[^A]*x/i)[0]);
  mkPage('scope');const c=S().cash;ok(g.d.querySelectorAll('[data-act=mk-fit]').length===3,'and the Gear room sells three');g.click('[data-act=mk-fit][data-part=s2]');tips();ok(S().markers.some(m=>m.scope==='s2')&&c-S().cash>=400&&c-S().cash<=500,'a short scope is fitted for $'+(c-S().cash));
- const m=S().markers.find(x=>x.scope==='s2');ok(E.scopeOf(m,S().gear)===1.5&&E.markerStats(m).spd<E.markerStats(Object.assign({},m,{scope:'s0'})).spd,'1.5x in the match pack, and its weight costs a little Speed');E.setScope(false);}
+ const m=S().markers.find(x=>x.scope==='s2');ok(E.scopeOf(m,S().gear)===1.5&&E.markerStats(m).spd<E.markerStats(Object.assign({},m,{scope:'s0'})).spd,'1.5x in the match pack, and its weight costs a little Speed');E.setScope(true);}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));

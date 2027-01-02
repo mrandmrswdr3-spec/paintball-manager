@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="173">
+<meta name="build" content="176">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -658,7 +658,19 @@ body.desk .plates{grid-template-columns:repeat(7,minmax(0,1fr))}body.desk .cxwid
 .paper h2{font:900 30px/1.04 "Playfair Display",Georgia,serif;text-align:center;padding:10px 0 9px;margin:0}
 .pbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}.pbody figure{margin:0}.pbody img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;border:1px solid #1b1814;filter:grayscale(1) sepia(.28) contrast(1.15) brightness(1.12)}
 .pbody figcaption{font-size:15px;padding-top:4px}.pbody p{margin:0 0 7px;padding-bottom:6px;border-bottom:1px solid #a89d84}.pbody p:last-child{border:0;margin:0;padding:0}
-body.desk .paper h2{font-size:38px}
+body.desk .paper h2{font-size:46px}body.desk .paper{padding:16px 24px 20px;font-size:18px}body.desk .pmast{font-size:38px}body.desk .pbody{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}body.desk .pbody img{aspect-ratio:2.3/1}body.desk .pbody p{font-size:22px;margin-bottom:12px;padding-bottom:11px}
+.pline span:nth-child(2){font-style:italic}body:not(.desk) .pline span:nth-child(2){display:none}
+.pinside{display:grid;gap:12px;margin-top:14px;padding-top:12px;border-top:3px double #1b1814}.pcol h3{margin:0 0 6px;font:900 20px/1.1 "Playfair Display",Georgia,serif}.pcol p{margin:0 0 5px}.pstar{display:flex;gap:14px;align-items:flex-end}.pstar .pn{font:700 20px/1.15 "Old Standard TT",Georgia,serif}.pstar img,.pstar svg{filter:grayscale(1) sepia(.28) contrast(1.1)}.pstar>div{min-width:0;align-self:center}
+body.desk .pinside{grid-template-columns:1.35fr 1fr 1fr;gap:0}body.desk .pcol+.pcol{border-left:1px solid #a89d84;padding-left:20px}body.desk .pcol{padding-right:20px}
+#staffdesk:not(.calls){display:grid;gap:10px}.dkgrid{display:grid;gap:8px}body:not(.desk) .dk{min-height:56px;padding:5px 30px 5px 7px}.dk{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:9px;align-items:center;min-height:64px;background:#fffaf0;color:var(--ink);border-radius:11px;padding:8px;border:3px solid transparent;text-align:left;font:500 15px/1.2 var(--body);cursor:pointer}.dk.ask{border-color:var(--gold)}.dk[aria-expanded="true"]{background:#ffe7a0}
+.dk:only-child{grid-column:1/-1}.dk b{display:block;margin-bottom:3px;font:400 13px/1.15 var(--display)}.dk i{position:absolute;right:-5px;top:-8px;min-width:25px;height:25px;padding:0 5px;box-sizing:border-box;display:grid;place-items:center;border-radius:99px;border:2.5px solid var(--ink);background:var(--gold);font:700 14px/1 var(--body)}.dk:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.dkpic{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;border:2.5px solid var(--ink);box-sizing:border-box}
+.dkopen{background:#fffaf0;color:var(--ink);border:3px solid var(--gold);border-radius:12px;padding:14px;display:grid;gap:10px}.dkopen .row b{font:400 16px/1.2 var(--display)}.dksay{font-size:17px;line-height:1.35}.dkopen .yn,.dkgo{display:flex;gap:8px;flex-wrap:wrap}.dkopen .btn{min-height:44px}
+body.desk .dkgrid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}body.desk .dk{grid-template-columns:48px minmax(0,1fr);gap:12px;min-height:76px;padding:10px 12px;font-size:16.5px}body.desk .dk b{font-size:15px}body.desk .dkpic{width:48px;height:48px}body.desk .dk:only-child{grid-column:auto;max-width:420px}
+.boards{display:grid;gap:12px;flex:none}body.desk .boards.two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}body.desk .trolink{display:none}
+.mbar{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:center}.mname{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}.mname h2{font-size:20px}.mfig span{display:block;font-size:15px;color:#4d545a}.mfig b{font:400 18px/1.2 var(--display)}.mbtn{grid-column:1/-1;display:flex;gap:8px}.mbtn .btn{flex:1}
+body.desk .mbar{grid-template-columns:auto repeat(4,minmax(0,1fr)) auto;gap:18px}body.desk .mname,body.desk .mbtn{grid-column:auto}body.desk .mname{display:block}
+#tabs .tro{display:none}body.desk #tabs .tro{display:block}.liveplay{border-color:#17703c}.liveplay span{display:flex;align-items:center}
 .coachcard{display:grid;grid-template-columns:104px minmax(0,1fr);background:#fffaf0;color:var(--ink);border-radius:12px;overflow:hidden}.coachcard img{display:block;width:100%;height:100%;min-height:130px;object-fit:cover;object-position:50% 25%}
 .coachcard>div{padding:10px 12px 12px;display:grid;gap:7px;align-content:center}.coachcard h3{margin:0;font:400 17px/1.1 var(--display)}.csay{font-size:16.5px;line-height:1.3}
 .toprow{display:grid;gap:8px}.headtags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.headtags:empty{display:none}
@@ -800,16 +812,17 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
     <button data-tab="events">Events</button>
     <button data-tab="cx">Complex</button>
     <button data-tab="fin">Finance</button>
+    <button class="tro" data-act="room" data-k="trophy">Trophy room</button>
   </nav>
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798859925"></script>
-<script src="advice.js?v=1798859925"></script>
-<script src="storage.js?v=1798859925"></script>
-<script src="cloud.js?v=1798859925"></script>
-<script src="practice.js?v=1798859925"></script>
-<script src="live.js?v=1798859925"></script>
-<script src="game.js?v=1798859925"></script>
+<script src="engine.js?v=1798865253"></script>
+<script src="advice.js?v=1798865253"></script>
+<script src="storage.js?v=1798865253"></script>
+<script src="cloud.js?v=1798865253"></script>
+<script src="practice.js?v=1798865253"></script>
+<script src="live.js?v=1798865253"></script>
+<script src="game.js?v=1798865253"></script>
 </body>
 </html>

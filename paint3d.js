@@ -1,5 +1,8 @@
 /* Painting tools shared by the redone maps (warehouse3d.js, west3d.js): pictures painted in code when a map is first
    opened, full colour, mostly laid once over a whole face. Nothing is downloaded or copied. */
+/* A stronghold is four walls in the match engine. Its first wall draws what they share, in a frame with the slit at 0,
+   the front face at z 0 and the open back toward +z. */
+const lead = THREE => (g, hx, hz, q) => { const o = new THREE.Group(); o.position.set(hx + 0.42, 0, -q.end * hz); if (q.end < 0) o.rotation.y = Math.PI; g.add(o); return o; };
 export function makePaint(THREE, KIT) {
 if (KIT.paint) return KIT.paint;
 const { TEX, MAT, mat, bx, part } = KIT;
@@ -125,5 +128,5 @@ function drumShape(g, rad, h, x, y, z, side, lid, turn) { const geo = new THREE.
 function puff(g, hx, h, hz, r, m, x, y, z, o) { o = o || {}; const tx = o.tx == null ? 1 : o.tx, tz = o.tz == null ? 1 : o.tz, hy = h / 2, B = [hx, hy, hz], R = Math.min(r, hx * 0.98, hy * 0.98, hz * 0.98), geo = new THREE.BoxGeometry(2, 2, 2, 4, 4, 4), P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, mp = (v, b) => Math.sign(v) * (Math.abs(v) < 0.25 ? 0 : Math.abs(v) < 0.75 ? b - R : b), q = o.cells || [0, 1, 3], per = P.count / 6;
   for (let i = 0; i < P.count; i++) { const p = [P.getX(i), P.getY(i), P.getZ(i)].map((v, k) => mp(v, B[k])), c = p.map((v, k) => Math.max(-(B[k] - R), Math.min(B[k] - R, v))), d = p.map((v, k) => v - c[k]), l = Math.hypot(...d) || 1, w = c.map((v, k) => v + d[k] / l * R), e = (w[1] + hy) / h, sx = 1 + (tx - 1) * e, sz = 1 + (tz - 1) * e; let n = [d[0] / l, d[1] / l, d[2] / l]; n[1] += Math.abs(n[0]) * (1 - tx) * hx / h + Math.abs(n[2]) * (1 - tz) * hz / h; const nl = Math.hypot(...n) || 1; P.setXYZ(i, w[0] * sx, w[1] + hy, w[2] * sz); N.setXYZ(i, n[0] / nl, n[1] / nl, n[2] / nl);
     const f = (i / per) | 0, k = f < 2 ? q[1] : f < 4 ? q[2] : q[0], e0 = 0.004, dim = f < 2 ? [hz, hy] : f < 4 ? [hx, hz] : [hx, hy], a = f < 2 ? p[2] * (f ? 1 : -1) : f < 4 ? p[0] : p[0] * (f === 4 ? 1 : -1), b = f < 2 ? p[1] : f < 4 ? p[2] * (f === 2 ? -1 : 1) : p[1]; U.setXY(i, (k % 2) * 0.5 + e0 + (0.5 - 2 * e0) * (a / dim[0] + 1) / 2, 0.5 - (k >> 1) * 0.5 + e0 + (0.5 - 2 * e0) * (b / dim[1] + 1) / 2); } return part(g, geo, m, x || 0, y || 0, z || 0); }
-return (KIT.paint = { rng, rgb, clouds, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads, tile, skyClouds, farGround, solid, extrude, loft, tuft, cutout, fires, alive, flag, wave, rock, firs, treeline, tyre, drumShape, puff });
+return (KIT.paint = { lead: lead(THREE), rng, rgb, clouds, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads, tile, skyClouds, farGround, solid, extrude, loft, tuft, cutout, fires, alive, flag, wave, rock, firs, treeline, tyre, drumShape, puff });
 }

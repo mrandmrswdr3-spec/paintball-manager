@@ -42,7 +42,7 @@ Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `vi
 - **The gold dot** shows only when there is something worth doing. Never on skipping a day.
 - **"The do is the plan."** On Team, tap what each player does, then Run the day; picks carry over. Training is a day, an event is its days, match on Saturday.
 - **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. Never the word "full".
-- **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. New for you goes at the very top. League and World share a card, with a CPU teams switch. No Next unlock card.
+- **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. Staff bring news and decisions as small cards under the coach. No trophies, no Play online bar and no Skip to Saturday bar on HQ. League and World are two boards, with a CPU teams switch. No Next unlock card.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
 - **Real limits.** One star skill a player, the other two lower. Camp and drills stop at a limit. Gear goes on top, past 100: that is the point of gear. Players are matched to spots, and learn a new one by playing it.
@@ -80,7 +80,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## The Lab (1/1/27)
 - His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
 - One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
-- **Scope (Connor's ask): the shop and research halves are built; both show a padlocked "soon".** Each marker has `scope` (s0 to s3, Gear room); the Lab's `gear.lab.scope` stretches them all. The gameplay chat owns the zoom: each of your players in the match pack carries `scope` (1 = none, up to about 2.5 = magnification). Build the zoom, then set `PB.SCOPE_ON = true` in `engine.js`, never before.
+- **Scope (Connor's ask): live in 177.** Bought in the Gear room, fitted per marker, stretched by the Lab, never standard. Zoom is in arena.js (`scopeFit`, `scope`, `lens`). Computer teams have none.
 - Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
 
 ## Agreed next: living rivals, then contracts

@@ -10,7 +10,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
  console.log('HQ shows Mood bar:',/Mood/.test(V()),'| Health bar:',/Health/.test(V()));
  click('.namebtn');console.log('player page mood section:',/Why his mood|plays for/.test(V()),'| health section:',/Health/.test(V()));
  // play three weeks with no manager: moods must stay 60
- for(let k=0;k<3;k++){click('[data-tab=hq]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');click('[data-tab=events]');if(d.querySelector('[data-act=enter]'))click('[data-act=enter]');let g=0;while(d.querySelector('[data-act=sim]')&&g++<6){click('[data-act=sim]');click('[data-act=match-close]')}click('[data-tab=hq]');}
+ for(let k=0;k<3;k++){click('[data-tab=hq]');if(!d.querySelector('[data-act=runweek]'))click('[data-tab=team]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');click('[data-tab=events]');if(d.querySelector('[data-act=enter]'))click('[data-act=enter]');let g=0;while(d.querySelector('[data-act=sim]')&&g++<6){click('[data-act=sim]');click('[data-act=match-close]')}click('[data-tab=hq]');}
  let s=S();console.log('after 3 weeks without a manager: moods',s.players.map(p=>p.mood).join(','),'| week',s.week,'| health',s.players.map(p=>p.health).join(','));
  // hire a manager: mood switches on
  s.cash=5000;s.staff.mgr=0;s.trophies=[1,1,1,1,0,0];s.seen.staff=1;const w2=mk(JSON.stringify(s)),d2=w2.document;await sleep(40);
