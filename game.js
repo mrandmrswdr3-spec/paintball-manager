@@ -1237,7 +1237,7 @@
       let kid = null; if (S.players.length <= fmtN()) {        // never short of a team: a young player steps up into his spot
         kid = PB.genPlayer(R, Math.max(30, PB.ovr(p) - 12), S.nextId++); kid.pref = p.pref; kid.age = 19; kid.health = 100; limitPlayer(kid); uniqueNames([kid], S.players); S.players.push(kid); }
       const card = { id: p.id, name: p.name, num: p.num, pref: p.pref, look: lookOf(p), ov: PB.ovr(p), car: p.car || null };
-      if (!letGo(p.id)) return; S.retired = (S.retired || []).concat(card).slice(-20);
+      if (!letGo(p.id)) return; inPaper('retire', p.name + ' retires', 'He is ' + p.age + (car(p).m ? ', with ' + car(p).tags + ' tags in ' + car(p).m + ' match' + (car(p).m === 1 ? '' : 'es') : '') + '.'); if (kid) inPaper('sign', kid.name, 'Steps up at ' + kid.age + '.'); S.retired = (S.retired || []).concat(card).slice(-20);
       const c = car(p); cheer(first(p.name) + ' retires', [p.name + ' is ' + p.age + '.', c.m ? c.m + ' matches, ' + c.tags + ' tags, ' + c.tw + (c.tw === 1 ? ' title' : ' titles') : '', 'His card hangs in the trophy room.', kid ? kid.name + ', ' + kid.age + ', steps up to take his spot.' : ''], '🎖️');
     });
   }
@@ -1514,7 +1514,7 @@
   // A finished build is collected the next time the game draws, even if he was away.
   function cxTick() {
     const due = cxJobs().filter(j => Date.now() >= j.to); if (!due.length) return false;
-    due.forEach(j => { S.cx.lv[j.k] = j.lv; ui.cxDone = cxName(j.k, j.lv); ui.cxSel = j.k; });
+    due.forEach(j => { S.cx.lv[j.k] = j.lv; inPaper('built', cxName(j.k, j.lv), 'Built at the Complex.'); ui.cxDone = cxName(j.k, j.lv); ui.cxSel = j.k; });
     S.cx.jobs = cxJobs().filter(j => due.indexOf(j) < 0); return true;
   }
   function cxWhyNot(k) {
@@ -2368,9 +2368,51 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     r.setSize(Math.round(h * asp), Math.round(h), false); r.render(b.scene, b.cam); const url = r.domElement.toDataURL('image/jpeg', 0.88); b.free(); if (r.getContext().isContextLost()) throw new Error('lost');
     if (fld.pics.size > 7) fld.pics.clear(); fld.pics.set(fldSig(), { asp, url }); e.style.backgroundImage = 'url(' + url + ')';
   }
+  /* The front page photo (1/1): his own players, in the uniform of the day. mood: 'cup' (the trophy he just won, held up),
+     'gold' (a league title: a plain gold cup), 'win', 'loss' or 'team'. Taken once for each front page. Until it is ready,
+     and on a device that cannot do 3D, the paper shows its set picture. */
+  const shots = new Map(), shotSig = q => JSON.stringify([q.mood, q.cup, q.seed, q.who.map(figSig)]);
+  let shotAsk = null;
+  const pic1 = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  function shotTake(q, bg, cup) {
+    const T = fig3.mod.T, r = fig3Start(), W = deskOn ? 1400 : 900, H = Math.round(W * 0.5), sc = new T.Scene(), made = [], bin = [], hash = n => { const v = Math.sin(q.seed * 12.9 + n * 78.2) * 43758.5; return v - Math.floor(v); };
+    sc.add(new T.HemisphereLight(0xffffff, 0x6a7a70, 2.1)); const key = new T.DirectionalLight(0xfff4dc, 3); key.position.set(3, 6, -6); sc.add(key); const rim = new T.DirectionalLight(0xffffff, 2.2); rim.position.set(-4, 4, 5); sc.add(rim);
+    const won = q.mood === 'cup' || q.mood === 'gold', AT = q.who.length % 2 ? [[0, -0.55], [-0.86, 0], [0.86, 0.05], [-1.62, 0.5], [1.62, 0.55]] : [[-0.45, -0.5], [0.45, 0], [-1.3, 0.1], [1.3, 0.15]], cx = AT[0][0];
+    q.who.forEach((p, i) => {
+      const a = won ? (i ? ['cheer', 'cheerL', 'cheer', 'cheerL'][i - 1] : 'lift') : q.mood === 'win' ? (i ? ['cheer', 'hips', 'cheerL', 'down'][Math.floor(hash(i) * 4)] : 'cheer') : q.mood === 'loss' ? (hash(i) > 0.6 ? 'hips' : 'down') : i % 2 ? 'hips' : i ? 'down' : 'hips';
+      const f = fig3.mod.F.build(PB.kitOf(S), { chest: S.name, num: p.num || 1, name: lastName(p.name), arms: a }, 2), sad = q.mood === 'loss';
+      f.still({ lean: sad ? -0.14 : won || q.mood === 'win' ? 0.05 : 0, head: sad ? -0.42 : won && i === 0 ? 0.16 : 0.03, wide: 0.1 + 0.05 * hash(i + 9), tL: 0.08 * hash(i + 3), tR: -0.06, sR: -0.05, twist: (hash(i + 5) - 0.5) * 0.3 });
+      f.body.position.set(AT[i][0], 0, AT[i][1]); f.body.rotation.y = -AT[i][0] * 0.16 + (hash(i + 20) - 0.5) * 0.2; sc.add(f.body); made.push(f);
+    });
+    if (q.mood === 'cup' && cup) {
+      const c = CUPS.find(x => x[0] === q.cup), h = Math.max(0.5, Math.min(0.8, (c ? c[2] : 0.8) * 0.66)), t = new T.Texture(cup); t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true;
+      const m = new T.Mesh(new T.PlaneGeometry(h * cup.width / cup.height, h), new T.MeshBasicMaterial({ map: t, transparent: true })); m.rotation.y = Math.PI; m.position.set(cx, 1.97 + h / 2, -0.62); sc.add(m); bin.push(t, m.geometry, m.material);
+    } else if (won) {
+      const g = new T.LatheGeometry([[0, 0], [0.13, 0], [0.13, 0.05], [0.05, 0.09], [0.03, 0.2], [0.06, 0.25], [0.15, 0.34], [0.19, 0.5], [0.2, 0.6], [0.17, 0.6], [0.14, 0.45]].map(p => new T.Vector2(p[0], p[1])), 28), m = new T.MeshPhongMaterial({ color: 0xa87d16, specular: 0x999999, shininess: 60, side: T.DoubleSide }), c = new T.Mesh(g, m); c.position.set(cx, 1.96, -0.66); sc.add(c);
+      const hg = new T.TorusGeometry(0.1, 0.017, 8, 20); [-1, 1].forEach(x => { const e = new T.Mesh(hg, m); e.position.set(cx + x * 0.2, 2.4, -0.66); sc.add(e); }); bin.push(g, hg, m);
+    }
+    const top = won ? 3.05 : q.mood === 'win' ? 2.55 : 2.25, low = won ? 0.45 : 0.5, D = 7.2, cam = new T.PerspectiveCamera(2 * Math.atan((top - low) / 2 / (D - 0.5)) * 180 / Math.PI, W / H, 0.1, 40); cam.position.set(0, 1.1, -D); cam.lookAt(0, (top + low) / 2, 0);
+    r.setSize(W, H, false); r.render(sc, cam);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), lo = document.createElement('canvas'); lo.width = 120; lo.height = 67;
+    { const k = Math.max(120 / bg.width, 67 / bg.height), w = bg.width * k, h = bg.height * k; lo.getContext('2d').drawImage(bg, (120 - w) / 2, (67 - h) / 2, w, h); }      // drawn small, then large: out of focus, on every browser
+    x.imageSmoothingQuality = 'high'; x.drawImage(lo, 0, 0, W, H); { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(0.6, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    const bits = (n, o) => { if (!won) return; for (let i = 0; i < n; i++) { x.save(); x.translate(hash(i + o) * W, hash(i + o + 300) * H * 0.85); x.rotate(hash(i + o + 600) * 6.3); x.fillStyle = ['#fff', '#f2b705', '#14171a', S.color][i % 4]; const z = W * (0.005 + 0.006 * hash(i + o + 900)); x.fillRect(-z, -z / 2, z * 2, z); x.restore(); } };
+    bits(70, 0); x.drawImage(r.domElement, 0, 0, W, H); bits(26, 2000);
+    made.forEach(f => f.dispose()); bin.forEach(b => b.dispose()); if (r.getContext().isContextLost()) throw new Error('lost');
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+  function shotMount() {
+    const e = document.querySelector('img[data-shot]'), q = shotAsk; if (!e || !q) return false;
+    const sig = shotSig(q); e.removeAttribute('data-shot');
+    Promise.all([pic1(q.mood === 'loss' || q.mood === 'team' ? 'img/hq-field.jpg' : 'img/hq-fans.jpg'), q.mood === 'cup' ? pic1('img/cups/' + q.cup + '.webp').catch(() => null) : null]).then(([bg, cup]) => {
+      if (!S || shotSig(q) !== sig) return; if (!shots.has(sig)) { if (shots.size > 3) shots.clear(); shots.set(sig, shotTake(q, bg, cup)); }
+      const i = document.querySelector('#paper figure img'); if (i) i.src = shots.get(sig); clearTimeout(fig3.off); fig3.off = setTimeout(fig3Away, 4000);
+    }).catch(() => { /* the set picture stays */ });
+    return true;
+  }
   const fig3Away = () => { if (fig3.r) { fig3.r.dispose(); fig3.r.forceContextLoss(); fig3.r = null; } };      // a phone allows only a few 3D pictures at once
   function fig3Mount() {
-    if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
+    if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || document.querySelector('img[data-shot]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
       Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798866218'), import('./field3d.js?v=1798866218'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
@@ -2378,7 +2420,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     }
     clearTimeout(fig3.off);
     const one = () => {      // one a frame, so a tap is never held up
-      fig3.raf = 0; const e = S && document.querySelector('[data-fig]'); if (!e && S && fldDue()) { try { fldShoot(); } catch (err) { fig3Away(); return fig3Fail(); } fig3.raf = requestAnimationFrame(one); return; } if (!e) { fig3.off = setTimeout(fig3Away, 4000); return; }
+      fig3.raf = 0; const e = S && document.querySelector('[data-fig]'); if (!e && S && fldDue()) { try { fldShoot(); } catch (err) { fig3Away(); return fig3Fail(); } fig3.raf = requestAnimationFrame(one); return; } if (!e) { if (S) shotMount(); fig3.off = setTimeout(fig3Away, 4000); return; }
       const p = figWho(e.dataset.fig); if (!p) { e.removeAttribute('data-fig'); return fig3Mount(); }
       try {
         const fd = !!e.dataset.f, sig = figSig(p) + (fd ? 'f' : ''); if (!fig3.pics.has(sig)) { if (fig3.pics.size > 90) fig3.pics.clear(); fig3.pics.set(sig, fig3Shoot(p, fd)); }
@@ -3218,7 +3260,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function signAgent(id) {
     const p = S.market.find(q => q.id === id), cost = p && !p.free ? PB.recruitCost(p) : 0;
     if (!p || S.players.length >= PB.MAX_ROSTER || S.cash < cost) return false;
-    S.cash -= cost; book('out', 'Player signings', p.name, cost); S.players.push(p); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; return true;
+    S.cash -= cost; book('out', 'Player signings', p.name, cost); S.players.push(p); inPaper('sign', p.name, 'New signing: ' + PB.SLOT_NAME[p.pref] + ', age ' + ageOf(p) + ', rated ' + PB.ovr(p) + '.'); S.market = S.market.filter(q => q !== p); const spare = S.markers.find(m => !m.pid); if (spare) spare.pid = p.id; return true;
   }
   // The roster is full: pick who makes room, weakest first, and do both in one go.
   function swapPick(p, cost) {
@@ -3363,8 +3405,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       else return;
     } else if (k === 'T') {
       const p = lgTryouts().find(q => q.id === +pick); if (!p || S.players.length >= PB.MAX_ROSTER) return;
-      S.players.push(p); L.try = null; L.sp = { k, pick: p.id, note: p.name + ' joined the team.' };
+      S.players.push(p); inPaper('sign', p.name, 'Made the team at tryouts.'); L.try = null; L.sp = { k, pick: p.id, note: p.name + ' joined the team.' };
     } else return;
+    if (k === 'C') inPaper('special', 'Training camp', L.sp.note); if (k === 'S') inPaper('special', 'Sponsor day', L.sp.note);
   }
   function lgStrip() {
     const L = lg(); let m = 0;
@@ -3469,7 +3512,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const tier = Object.assign({}, PB.TIERS[p.tier], { size: p.size });
     S.tour = { tier: p.tier, n, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, p.size - 1, n)), rounds: [], done: false, result: null, champ: '', host: { name: hostName(), size: p.size, c, plan: p } };
     if (wasPrep) { S.tour.side = HOST_DAYS; S.tour.d0 = S.day; }
-    if (lg()) lg().hosted = 1; S.hostWk = S.week || 1; S.last = null; S.dayLog = null;
+    if (lg()) lg().hosted = 1; S.hostWk = S.week || 1; inPaper('host', hostName(), S.name + ' hosted ' + p.size + ' teams at home.'); S.last = null; S.dayLog = null;
     rollRound();
   }
   // The event is over: the money comes in, the fans go home happy, and the purse comes back if your own team won it.
@@ -3942,8 +3985,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     else if (x.type === 'givemk') { const m = S.markers.find(q => q.id === x.mk), cur = S.markers.find(q => q.pid === x.pid); if (m && !m.pid) { if (cur) cur.pid = 0; m.pid = x.pid; } }
     else if (x.type === 'fit') fitPart(S.markers.find(q => q.id === x.mk), x.k, PB.ITEM[x.part]);
     else if (x.type === 'gear') { const lv = S.gear[x.k], cost = PB.GEAR_COST[lv]; if (lv < PB.GEAR_COST.length && S.cash >= cost) { S.cash -= cost; S.gear[x.k]++; book('out', WEAR, PB.GEAR[x.k].levels[S.gear[x.k]], cost); } }
-    else if (x.type === 'sponsor') { const sp = PB.SPONSORS.find(q => q.id === x.id); if (sp && S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id) && S.sponsors.length < S.staff.mgr) S.sponsors.push(sp.id); }
-    else if (x.type === 'sponsorswap') { const at = S.sponsors.indexOf(x.drop); if (at >= 0 && !S.sponsors.includes(x.add)) S.sponsors.splice(at, 1, x.add); }
+    else if (x.type === 'sponsor') { const sp = PB.SPONSORS.find(q => q.id === x.id); if (sp && S.trophies[sp.tier] > 0 && !S.sponsors.includes(sp.id) && S.sponsors.length < S.staff.mgr) { S.sponsors.push(sp.id); sponsorNews(sp.id); } }
+    else if (x.type === 'sponsorswap') { const at = S.sponsors.indexOf(x.drop); if (at >= 0 && !S.sponsors.includes(x.add)) { S.sponsors.splice(at, 1, x.add); sponsorNews(x.add); } }
     else if (x.type === 'player') { ui.player = x.id; ui.teamTab = 'players'; ui.pickMk = false; tab = 'team'; }
     else if (x.type === 'paywage') { const lv = hired(x.k), w = wageOf(lv); if (lv && !S.staff[x.k] && S.cash >= w) { S.cash -= w; S.staff[x.k] = lv; tally('back', w); book('out', 'Staff wages', PB.STAFF[x.k].name + ' (paid late)', w); } }
     else if (x.type === 'enter') { enter(x.tier, 3); if (S.tour) tab = 'events'; }
@@ -4240,6 +4283,12 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }
   /* The Sunday Splat (12/30): the front page is the last event he finished. Every fact on it happened: the rounds, the
      scores, and the star, who is the player with the most tags across the event. Kept small, one edition at a time. */
+  /* The week's news (1/1): anything worth a line in The Sunday Splat calls inPaper(kind, headline, line) when it happens.
+     The paper prints this week's and last week's, the biggest kind first. Same kind and headline twice is one line. */
+  const PAPER_RANK = ['retire', 'sign', 'sponsor', 'partner', 'host', 'built', 'special', 'fans', 'staff', 'gone', 'level'];
+  const paperOut = (k, h) => { S.wkNews = (S.wkNews || []).filter(x => !(x.k === k && x.h === h)); };
+  const inPaper = (k, h, d) => { paperOut(k, h); S.wkNews = S.wkNews.concat({ k, h: String(h).slice(0, 60), d: String(d).slice(0, 110), wk: S.week || 1 }).slice(-24); };
+  const sponsorNews = id => { const q = PB.SPONSORS.find(x => x.id === id); if (q) inPaper('sponsor', q.name, 'The new sponsor' + (q.pay ? ', ' + money(q.pay) + ' a week.' : '.')); };
   function paperNote(t, ids, m, lv, opp, rn, tier) {
     const g = t.pn || (t.pn = { r: [], tg: {} });
     g.r.push({ n: rn, o: opp.name, a: m.score[0], b: m.score[1], w: m.won ? 1 : 0 });
@@ -4247,7 +4296,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (!t.done) return;
     S.lgLast = null;      // the season's front page has had its week
     const best = Object.keys(g.tg).sort((x, y) => g.tg[y] - g.tg[x])[0], p = best && byId(+best);
-    S.paper = { wk: S.week || 1, k: t.league ? 'league' : t.single ? 'single' : t.friendly ? 'friendly' : t.host ? 'host' : t.step ? 'step' : 'major', ev: t.league ? DIV_NAME[t.tier] + ' League' : t.single ? 'Single match' : t.friendly ? 'Challenge' : tier.name, ti: t.tier, won: m.won ? 1 : 0, fin: rn, r: g.r.slice(-4), star: p ? { n: first(p.name), k: g.tg[best] } : null, champ: m.won ? '' : t.champ || '' };
+    S.paper = { wk: S.week || 1, k: t.league ? 'league' : t.single ? 'single' : t.friendly ? 'friendly' : t.host ? 'host' : t.step ? 'step' : 'major', ev: t.league ? DIV_NAME[t.tier] + ' League' : t.single ? 'Single match' : t.friendly ? 'Challenge' : tier.name, ti: t.tier, won: m.won ? 1 : 0, fin: rn, r: g.r.slice(-4), star: p ? { id: p.id, n: first(p.name), k: g.tg[best] } : null, champ: m.won ? '' : t.champ || '', c: m.won && !t.single && !t.friendly && !t.league ? t.step || (t.host ? 'gold' : 'T' + t.tier) : '' };
   }
   function paperHead(P) {
     const L = P.r[P.r.length - 1], one = Math.abs(L.a - L.b) === 1;
@@ -4266,22 +4315,35 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const z = S.lgLast, nth = n => ['1st', '2nd', '3rd', '4th', '5th'][n - 1], zh = z && (z.pos === 1 ? (z.div > 4 ? 'Kings of the World League!' : DIV_NAME[z.div] + ' League Champions!') : z.promo ? 'Going Up!' : 'Season ' + z.yr + ' Is Over');
     const lead = z ? `<p><b>${nth(z.pos)} in the ${DIV_NAME[z.div]} League</b><br>${esc(S.name)} finished <span class="nb">${z.w}–${z.l}</span>.</p><p>${z.promo ? '<b>Promoted.</b> Next stop, the ' + DIV_NAME[Math.min(5, z.div + 1)] + ' League.' : 'They stay in the ' + DIV_NAME[z.div] + ' League.'}${z.cash ? ' The prize is ' + money(z.cash) + '.' : ''}</p><p>Season ${z.yr + 1} starts now.</p>`
       : P ? P.r.slice(deskOn ? -3 : -2).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') : '<p>Play an event and make the front page.</p>';
-    const star = P && P.star && S.players.find(p => first(p.name) === P.star.n) || S.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], isStar = !!(P && P.star && first(star.name) === P.star.n), sc = carOf(star);
+    // The MVP is the most tags at the event (P.star). When MVPs are counted somewhere, P.star.m is how many he has, and it shows here.
+    const hit = P && P.star && S.players.find(p => P.star.id ? p.id === P.star.id : first(p.name) === P.star.n), star = hit || S.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], isStar = !!hit, sc = carOf(star);
     const L2 = lg(), me = yours().all;
     const col = (h, b) => `<div class="pcol"><h3>${h}</h3>${b}</div>`;
     // Short news from the team: who is hurt, tired, happiest and youngest. Three lines at most.
     const hurt = S.players.filter(p => p.inj), worn = S.players.filter(p => !p.inj && p.health < 60), glad = S.players.filter(p => !worn.includes(p) && !p.inj).sort((a, b) => b.mood - a.mood)[0], kid = S.players.slice().sort((a, b) => ageOf(a) - ageOf(b))[0], N = p => `<b>${esc(first(p.name))}</b>`;
     const notes = [hurt.length ? `${N(hurt[0])} is out for ${wks(hurt[0].inj.w)}.` : '', worn.length ? `${worn.slice(0, 2).map(N).join(' and ')} ${worn.length > 1 ? 'need' : 'needs'} rest.` : '', glad && glad.mood >= 60 ? `${N(glad)} is the happiest on the team.` : '', kid !== glad || glad.mood < 60 ? `At ${ageOf(kid)}, ${N(kid)} is the youngest.` : `${N(kid)}, ${ageOf(kid)}, is also the youngest.`].filter(Boolean).slice(0, 3);
     const sat = S.tour ? '' : L2 && lgKind() === 'L' ? `<b>${esc(S.name)} vs ${esc(lgRival().name)}</b>${lgRival().w + lgRival().l ? '<br>They are ' + lgRival().w + '–' + lgRival().l + ' this season.' : '<br>' + (L2.w + L2.l ? 'League match ' + (L2.w + L2.l + 1) : 'The first league match') + ' of the season.'}` : L2 ? '<b>' + esc(CAL_NAME[lgKind()]) + '</b>' : 'A tournament is open.';
-    const side = col(isStar ? 'Star of the Day' : 'Player to Watch', `<div class="pstar">${figure(star, deskOn ? 120 : 84)}<div><b class="pn">${esc(star.name)}</b><p>${PB.SLOT_NAME[star.pref]}, age ${ageOf(star)}, rated ${PB.ovr(star)}.</p>${isStar ? `<p>${P.star.k} tag${P.star.k === 1 ? '' : 's'} at the last event.</p>` : ''}${sc.tags ? `<p>${sc.tags} tags in ${sc.m} match${sc.m === 1 ? '' : 'es'} for ${esc(S.name)}.</p>` : ''}</div></div>`)
+    const side = col(isStar ? 'MVP' : 'Player to Watch', `<div class="pstar">${figure(star, deskOn ? 104 : 84)}<div><b class="pn">${esc(star.name)}</b><p>${PB.SLOT_NAME[star.pref]}, age ${ageOf(star)}, rated ${PB.ovr(star)}.</p>${isStar ? `<p><b>${P.star.k} tag${P.star.k === 1 ? '' : 's'}</b> at the ${z ? 'last event' : P.k === 'single' || P.k === 'friendly' ? 'last match' : esc(P.ev)}.${P.star.m > 1 ? ' MVP number ' + P.star.m + '.' : ''}</p>` : ''}${sc.tags ? `<p>${sc.tags} tags in ${sc.m} match${sc.m === 1 ? '' : 'es'} for ${esc(S.name)}.</p>` : ''}</div></div>`)
       + (sat ? col('This Saturday', `<p>${sat}</p>`) : '') + col('Around the Team', notes.map(x => `<p>${x}</p>`).join(''));
     // Big numbers along the foot, each one from the save.
     const gp = S.wins + S.losses, cups = CUPS.reduce((a, c) => a + cupCount(c[0]), 0);
     const nums = [[S.wins + '–' + S.losses, 'Record'], gp ? [Math.round(100 * S.wins / gp) + '%', 'Won'] : 0, [teamRating(), 'Team rating'], [cups, cups === 1 ? 'Trophy' : 'Trophies'], fansOn() ? [(S.fans || 0).toLocaleString('en-US'), 'Fans' + (S.fanD ? ' (' + (S.fanD > 0 ? '+' : '−') + Math.abs(S.fanD).toLocaleString('en-US') + ')' : '')] : 0, me.pts ? [kdr(me), 'Your KDR'] : L2 && L2.w + L2.l ? [nth(lgPos()), 'In the league'] : 0].filter(Boolean);
+    // The whole week in short: signings, sponsors, the Lab, the builders, fan events. A quiet week says what is in the works.
+    const wk = S.week || 1, labs = (Array.isArray(S.labDone) ? S.labDone : []).filter(x => PB.LABS[x.k]).map(x => ({ k: 'partner', h: `${PB.LABS[x.k].what} v${x.lv} is out`, d: 'From the Lab: ' + (LAB_GAIN[x.f] || PB.LABS[x.k].gain) + '.' }));
+    const ups = (S.staffUp || []).map(x => ({ k: 'level', h: x.split(' · ')[0], d: 'Moves up: ' + (x.split(' · ')[1] || '') + '.' }));
+    const going = (S.gear ? PB.LAB_ORDER.filter(k => labJob(k) && S.rd > 0).map(k => ({ h: `${PB.LABS[k].what} v${PB.labVer(S.gear, k) + 1}`, d: 'In the works at the Lab.' })) : []).concat(cxJobs().map(x => ({ h: cxName(x.k, x.lv), d: 'Going up at the Complex.' })));
+    const done = labs.concat((S.wkNews || []).filter(x => x.wk >= wk - 1), ups).sort((a, b) => PAPER_RANK.indexOf(a.k) - PAPER_RANK.indexOf(b.k)), room = deskOn ? 6 : 5;
+    const fresh = (done.length ? done.concat(done.length < 3 ? going : []) : going).slice(0, room);
+    const news = fresh.length ? `<div class="pnew"><h3>${done.length ? 'Also This Week' : 'In the Works'}</h3><div class="pgrid n${Math.min(3, fresh.length)}">${fresh.map(x => `<p><b>${esc(x.h)}</b><br>${esc(x.d)}</p>`).join('')}</div></div>` : '';
+    // The photo: his own team. Who stands in it: the MVP in the middle, then the best of the rest.
+    const mood = z ? (z.pos === 1 ? 'gold' : z.promo ? 'win' : 'team') : !P ? 'team' : big ? (P.k === 'host' || P.c === 'gold' ? 'gold' : 'cup') : P.won ? 'win' : 'loss';
+    const cupK = mood === 'cup' ? (P.c ? P.c.replace(/^T/, 't') : P.k === 'major' ? 't' + P.ti : (CUPS.find(c => cupName(c[0]) === P.ev) || ['t0'])[0]) : '';
+    shotAsk = { mood, cup: cupK, seed: (z ? z.yr * 7 : P ? P.wk : 1), who: [star].concat(S.players.filter(p => p !== star).sort((a, b) => PB.ovr(b) - PB.ovr(a))).slice(0, 5) };
+    const shot = shots.get(shotSig(shotAsk));
     const ph = z ? (z.pos === 1 || z.promo ? 'cup' : 'field') : pic;
     return `<section class="paper" id="paper" aria-label="The Sunday Splat, your last event"><div class="pmast">The Sunday Splat</div><div class="pline"><span>${z ? 'Season ' + z.yr + ' final' : P ? 'Week ' + P.wk : 'First edition'}</span><span>All the news about ${esc(S.name)}</span><span>${z ? DIV_NAME[z.div] + ' League' : P ? esc(P.ev) : 'Coming soon'}</span></div>
-      <h2>${z ? esc(zh) : P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><div class="pmain"><figure><img src="img/hq-${ph}.jpg" alt="">${cap && !z ? `<figcaption>${cap}</figcaption>` : ''}</figure><div class="plead${z ? ' long' : ''}">${lead}</div></div><div class="pside">${side}</div></div>
-      <div class="pnums">${nums.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></section>`;
+      <h2>${z ? esc(zh) : P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><div class="pmain"><figure><img src="${shot || 'img/hq-' + ph + '.jpg'}" alt=""${shot || fig3.bad || !window.WebGLRenderingContext ? '' : ' data-shot'}>${cap && !z ? `<figcaption>${cap}</figcaption>` : ''}</figure><div class="plead${z ? ' long' : ''}">${lead}</div></div><div class="pside">${side}</div></div>
+      ${news}<div class="pnums">${nums.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></section>`;
   }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
@@ -4567,7 +4629,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'boss-paint': if (!PB.PAINT[d.k] || !buyPaint(d.k, 1)) return; S.paint.use = d.k; break;
       case 'kit-turn': mk3.ang = +d.i ? Math.PI - 0.25 : -0.25; mk3.rest = Date.now() + 6000; return;
       case 'shoe-lace': if (!PB.SHOE_LACES[+d.i]) return; wearSet('shoe', { lace: +d.i }); break;
-      case 'kit-sign': case 'shoe-sign': case 'mask-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break; }
+      case 'kit-sign': case 'shoe-sign': case 'mask-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); inPaper('partner', PB.LABS[q].name, 'They build for ' + S.name + ' only.'); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break; }
       case 'kit-buy': case 'shoe-buy': case 'mask-buy': { const q = act.split('-')[0], L = d.k === WORN[q].main ? null : WORN[q].slots[d.k] && WORN[q].T[d.k], i = +d.i; if (!L || !L[i] || i <= (S.gear[d.k] || 0) || (L[i].own && !signed(q))) return;
         const cost = wearStep(q, d.k, i); if (S.cash < cost) return; S.cash -= cost; S.gear[d.k] = i; book('out', WEAR, L[i].n, cost); sfx('bolt'); break; }
       case 'kit-sig': case 'shoe-sig': case 'mask-sig': { const q = act.split('-')[0]; if (!byId(+d.id) || PB.labVer(S.gear, q) < 1 || !(S.merch > 0)) return; S.gear.sig = Object.assign({}, S.gear.sig, { [q]: +d.id }); ui.sigOpen = ''; sfx('cash'); break; }
@@ -4587,7 +4649,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         S.gear.projs = Object.assign({}, S.gear.projs, { [k]: Object.assign({ f, d: (o && o.d) || 0 }, same ? { off: 1 } : {}) }); break; }
       case 'face': { const id = +d.id, fs = faces(); if (!byId(id)) return; if (fs.includes(id)) S.faces = fs.filter(x => x !== id); else if (fs.length < FACES) S.faces = fs.concat(id); else return; break; }
       case 'fanev': { const e = FANEV.find(x => x.k === d.k); if (!e || fanEvWhy(e)) return; const c = fanEvCost(e), n = fanEvFans(e); S.cash -= c; if (c) book('out', 'Advertising', e.n, c); addFans(n);
-        S.players.forEach(p => { p.health = Math.max(0, p.health - 2); if (e.mood && moodOn()) p.mood = PB.clamp(p.mood + e.mood, 0, 100); }); S.fanEvWk = S.week || 0;
+        S.players.forEach(p => { p.health = Math.max(0, p.health - 2); if (e.mood && moodOn()) p.mood = PB.clamp(p.mood + e.mood, 0, 100); }); S.fanEvWk = S.week || 0; inPaper('fans', e.n, '+' + n + ' fans.');
         S.dayLog = { label: 'Day ' + S.day, rows: [], note: e.n + ': the whole team met the fans. +' + n + ' fans' + (e.mood && moodOn() ? ', and spirits are up.' : '.') }; S.day++; agentDay(); break; }
       case 'food-next': { const m = foodMenu(), i = +d.i; if (!m[i]) return; const ok = FOOD_ORDER.filter(k => (FOOD[k].lv || 1) <= cxLv('conc') && !m.some((x, j) => j !== i && x.k === k)); m[i].k = ok[(ok.indexOf(m[i].k) + 1) % ok.length]; m[i].d = FOOD[m[i].k].p; cx().menu = m; ui.cxSel = 'conc'; break; }
       case 'chef-hire': { const l = chefLv(), c = chefCost(l); if (!cxLv('conc') || S.cash < c) return; S.cash -= c; if (cx().chefOld == null) cx().chefOld = 0; cx().chef = l + 1; book('out', 'Complex', chefName(l + 1), c); ui.cxSel = 'conc'; break; }
@@ -4663,14 +4725,14 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         const lv = hired(k), cost = PB.staffCost(k, lv); if (S.cash < cost || (k === 'field' && lv >= D0.cost.length)) return;
         S.cash -= cost; if (!S.hired) S.hired = Object.assign({}, S.staff); if (!S.crew) S.crew = {};
         if (k !== 'field') { if (!S.crew[k] || !lv) S.crew[k] = { n: PB.staffName(R), lv: 0, xp: 0 }; S.crew[k].lv = lv + 1; S.crew[k].xp = 0; }
-        S.hired[k] = lv + 1; S.staff[k] = lv + 1; book('out', 'Hiring and upgrades', k === 'field' ? D0.name : S.crew[k].n + ' · ' + D0.name, cost);
+        S.hired[k] = lv + 1; S.staff[k] = lv + 1; if (k === 'field' || lv) inPaper('level', D0.name, 'Now level ' + (lv + 1) + '.'); else inPaper('staff', S.crew[k].n, 'Joins as ' + D0.name.toLowerCase() + '.'); book('out', 'Hiring and upgrades', k === 'field' ? D0.name : S.crew[k].n + ' · ' + D0.name, cost);
         break;
       }
       case 'staff-sign': {
         const c = (S.staffMarket || []).find(x => x.id === +d.id); if (!c || !PB.STAFF[c.k] || !staffOpen()) return;
         const fee = PB.staffFee(c.k, c.lv); if (S.cash < fee) return;
         S.cash -= fee; if (!S.hired) S.hired = Object.assign({}, S.staff); if (!S.crew) S.crew = {};
-        S.crew[c.k] = { n: c.n, lv: c.lv, xp: 0 }; S.hired[c.k] = c.lv; S.staff[c.k] = c.lv; S.staffMarket = S.staffMarket.filter(x => x !== c);
+        S.crew[c.k] = { n: c.n, lv: c.lv, xp: 0 }; S.hired[c.k] = c.lv; S.staff[c.k] = c.lv; S.staffMarket = S.staffMarket.filter(x => x !== c); inPaper('staff', c.n, 'Joins as ' + PB.STAFF[c.k].name.toLowerCase() + ', level ' + c.lv + '.');
         if (c.k === 'mgr') S.sponsors = S.sponsors.slice(0, c.lv);
         book('out', 'Hiring and upgrades', c.n + ' · ' + PB.STAFF[c.k].name, fee); sfx('cash'); break;
       }
@@ -4682,8 +4744,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       }
       case 'sponsor': {
         const sp = PB.SPONSORS.find(x => x.id === d.id), at = S.sponsors.indexOf(d.id);
-        if (at >= 0) S.sponsors.splice(at, 1);
-        else if (sp && S.trophies[sp.tier] > 0 && S.sponsors.length < S.staff.mgr) S.sponsors.push(sp.id);
+        if (at >= 0) { S.sponsors.splice(at, 1); if (sp) paperOut('sponsor', sp.name); }
+        else if (sp && S.trophies[sp.tier] > 0 && S.sponsors.length < S.staff.mgr) { S.sponsors.push(sp.id); sponsorNews(sp.id); }
         break;
       }
       case 'install': {
@@ -4731,14 +4793,14 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       }
       case 'release': {
         const id = +d.id;
-        if (ui.armed === 'rel' + id) { letGo(id); ui.armed = ''; } else ui.armed = 'rel' + id;
+        if (ui.armed === 'rel' + id) { const p = byId(id); if (letGo(id)) { paperOut('sign', p.name); inPaper('gone', p.name, 'Leaves the team.'); } ui.armed = ''; } else ui.armed = 'rel' + id;
         break;
       }
       case 'swap-open': ui.swap = +d.id; ui.swapOut = 0; if (ui.swap) ui.agent = ui.swap; break;
       case 'swap-out': ui.swapOut = +d.id; break;
       case 'swap-go': {
         const p = S.market.find(q => q.id === +d.id), cost = p && !p.free ? PB.recruitCost(p) : 0;
-        if (p && ui.swapOut && S.cash >= cost && letGo(ui.swapOut)) { signAgent(p.id); ui.swap = ui.swapOut = ui.agent = 0; }
+        if (p && ui.swapOut && S.cash >= cost && (o => letGo(o.id) && (inPaper('gone', o.name, 'Leaves the team.'), true))(byId(ui.swapOut))) { signAgent(p.id); ui.swap = ui.swapOut = ui.agent = 0; }
         break;
       }
       case 'gear': {
