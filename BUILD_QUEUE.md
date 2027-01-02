@@ -1531,6 +1531,9 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - His call: no trophy for it. It is a line on the player card.
 - In the paper: the rival story, then three MVPs with the rest behind a tap. Save: `S.mvp`, `S.riv`, `S.world.mvp`, and `mvp`, `mf`, `mv` in a player's `car`. All optional, so old saves need nothing.
 - First-guess numbers, not play-tested by a person. Test: `mvptest.js`.
+- MINI-GAMES A FIFTH SHORTER (1/1 night, his ask: "harder, faster"): fewer tags or notes to a level (Snap shots 7 and 6 in turn, Rhythm run 11) and shorter waits in Call it out (first look 2.5 s). A given level is as hard as it was, so old scores still compare. His son's Rhythm run 2436 is real: he is a top Magic Tiles player, so leave Rhythm run's difficulty alone.
+- ONE LIFE in Snap shots and Call it out (his words: by round 50 or 60 "between all my lives" he was done with it); Rhythm run keeps 3. Smaller field on wide screens in both (trackpad on iPad and laptop): Snap shots 9 to 12 bunkers, no longer 15.
+
 
 ## One Gear room (1/1/27 late, by voice)
 - His words: "I love the way markers lay out. Wish the marker image was a little bigger. But when I hit uniforms, it completely changes... can markers, uniform, shoes, and mask all feel and function like markers?" Paint may stay a little different.
