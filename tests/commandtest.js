@@ -7,7 +7,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
-let g=boot();const PB=g.w.PB;g.d.querySelector('#team-name').value='Ledger Lads';g.click('[data-act=start]');
+let g=boot();const PB=g.w.PB;g.d.defaultView.__team='Ledger Lads';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
@@ -30,7 +30,7 @@ ok(st.players.slice(2).every(p=>S().jobs[p.id]!=='rest'),'nobody else was change
 {const x=base();x.players.forEach((p,i)=>x.jobs[p.id]=i?'work':'spd');reboot(x);hq();ok(/My picks/.test(g.text()),'picks made one by one on Team show as My picks');g.click('.call .picks');ok(S().day===3&&S().jobs[x.players[0].id]==='spd','and play as he set them');hq();}
 {reboot(base());hq();ok(g.d.querySelectorAll('[data-act=day-mini]').length===3,'three training mini-games on HQ');g.click('[data-act=day-mini][data-go=tg]');ok(S().day===3&&S().players.every(p=>!['work','rest'].includes(S().jobs[p.id])),'a mini-game is a training day');}
 {const x=base();x.prac={wk:5,pts:80,stat:'acc'};reboot(x);hq();ok(!g.has('[data-act=day-mini]'),'one mini-game bonus a week');}
-{reboot(base());hq();g.click('[data-act=runweek]');tips();ok(S().day===6&&/Game day/.test(g.text()),'Skip to Saturday lands on game day');}
+{reboot(base());hq();ok(!g.has('[data-act=runweek]'),'no Skip to Saturday bar on HQ');g.click('[data-tab=team]');g.click('[data-act=runweek]');hq();tips();ok(S().day===6&&/Game day/.test(g.text()),'Skip to Saturday lands on game day');}
 {reboot(base());hq();const u=[...g.d.querySelectorAll('.callgrid .callpic .tag')].map(x=>x.textContent);ok(u.length===3&&u.every(x=>/^Uses [1-3](–[1-3])? days?$/.test(x)),'every way to spend the day says how many days it uses: '+u.join(', '));g.click('.call[data-call=event] .fanbtn');ok(/Tournaments/.test(g.text()),'an event row goes to Events');}
 // the office
 reboot(base());hq();g.click('[data-act=room][data-k=office]');ok(g.has('.office img')&&g.d.querySelectorAll('.advice').length<=1,'the office shows one idea at a time');
@@ -51,7 +51,7 @@ reboot(base());hq();g.click('[data-tab=fin]');tips();ok(g.has('.bkrow')&&/The bo
 // one coach: his plan and his ideas are one card, and Team day has no second Coach button
 {const x=base();x.players[0].health=25;reboot(x);hq();const c=g.d.querySelector('.coachcard');ok(/Rest /.test(c.textContent)&&/uses 1 day/.test(c.textContent)&&/free/.test(c.textContent)&&!g.has('.call [data-k=coach]'),'the coach says: '+c.querySelector('.csay').textContent);g.click('.coachcard [data-act=day-go]');ok(S().day===3&&S().players[0].health>25,'Follow his plan plays the day and rests the tired one');}
 // the three highest events, best prize first
-{reboot(base());hq();const w=[...g.d.querySelectorAll('.call[data-call=event] .fanbtn span')].map(e=>+(e.textContent.match(/\$([\d,]+)/)||[0,'0'])[1].replace(/,/g,''));ok(w.length===3&&w.every((v,k)=>!k||w[k-1]>=v),'three events, biggest prize first: '+w.join(', '));}
+{reboot(base());hq();const w=[...g.d.querySelectorAll('.call[data-call=event] .fanbtn:not(.liveplay) span')].map(e=>+(e.textContent.match(/\$([\d,]+)/)||[0,'0'])[1].replace(/,/g,''));ok(w.length===3&&w.every((v,k)=>!k||w[k-1]>=v),'three events, biggest prize first: '+w.join(', '));}
 // the newspaper prints what happened
 {const x=base({paper:null});reboot(x);hq();ok(/Coming soon/.test(g.d.querySelector('#paper').textContent),'before the first event the paper waits for him');
  g.click('[data-tab=events]');tips();const b=[...g.d.querySelectorAll('[data-act=enter]')].find(e=>!e.disabled);b.click();tips();let q=0;while(g.has('[data-act=sim]')&&q++<6){g.click('[data-act=sim]');g.click('[data-act=match-close]')}
@@ -59,11 +59,11 @@ reboot(base());hq();g.click('[data-tab=fin]');tips();ok(g.has('.bkrow')&&/The bo
  ok(!P.star||S().players.some(p=>p.name.startsWith(P.star.n)),'the star is one of his players: '+JSON.stringify(P.star));
  if(g.has('[data-act=finish]'))g.click('[data-act=finish]');hq();const h=g.d.querySelector('#paper').textContent;ok(h.includes(l.opp)&&h.includes(l.score[0]+'–'+l.score[1]),'and it is on HQ: '+g.d.querySelector('#paper h2').textContent);}
 // the trophy room: what is on the shelf is what he won
-{reboot(base({trophies:[0,0,0,0,0,0],unlocked:0,steps:{},lad:null}));hq();ok(/Your first trophy goes here/.test(g.d.querySelector('.hqshelf').textContent)&&!g.d.querySelector('.hqshelf .cup'),'nothing won: an empty shelf that says so');}
-{reboot(base({trophies:[2,1,0,0,0,0],steps:{town:1}}));hq();ok(g.d.querySelectorAll('.hqshelf .cup').length===3,'three titles, three trophies on HQ');g.click('.hqshelf');ok(g.d.querySelectorAll('.caseart .cup').length===3&&/case-0/.test(g.d.querySelector('.casebg').src)&&/Won ×2/.test(g.text())&&g.d.querySelectorAll('.plate').length===13,'the room: the garage shelf, three trophies, thirteen plates');g.click('[data-act=room][data-k=""]');ok(g.has('#todayhq'),'and back to HQ');}
-{const all={town:1,tri:1,gate:1,border:1,coast:1,conti:1,champs:1};reboot(base({trophies:[1,1,1,1,1,1],unlocked:5,steps:all}));hq();g.click('.hqshelf');ok(g.d.querySelectorAll('.caseart .cup').length===13&&/case-2/.test(g.d.querySelector('.casebg').src),'all thirteen fit in the champions\' case');
+{reboot(base({trophies:[0,0,0,0,0,0],unlocked:0,steps:{},lad:null}));hq();ok(!g.d.querySelector('#view .hqshelf')&&g.d.querySelector('#tabs .tro'),'no trophies on HQ: the room has its own place in the side bar');}
+{reboot(base({trophies:[2,1,0,0,0,0],steps:{town:1}}));hq();g.click('#tabs .tro');ok(g.d.querySelectorAll('.caseart .cup').length===3&&/case-0/.test(g.d.querySelector('.casebg').src)&&/Won ×2/.test(g.text())&&g.d.querySelectorAll('.plate').length===13,'the room: the garage shelf, three trophies, thirteen plates');g.click('[data-act=room][data-k=""]');ok(g.has('#todayhq'),'and back to HQ');}
+{const all={town:1,tri:1,gate:1,border:1,coast:1,conti:1,champs:1};reboot(base({trophies:[1,1,1,1,1,1],unlocked:5,steps:all}));hq();g.click('#tabs .tro');ok(g.d.querySelectorAll('.caseart .cup').length===13&&/case-2/.test(g.d.querySelector('.casebg').src),'all thirteen fit in the champions\' case');
  const left=[...g.d.querySelectorAll('.caseart .cup')].map(e=>e.style.left+e.style.top);ok(new Set(left).size===13,'each on its own spot');
- reboot(base({trophies:[1,1,1,1,0,0],unlocked:4,steps:{town:1,tri:1,gate:1,border:1,coast:1}}));hq();g.click('.hqshelf');ok(g.d.querySelectorAll('.caseart .cup').length===9&&/case-1/.test(g.d.querySelector('.casebg').src),'the oak case holds the middle of the career');}
+ reboot(base({trophies:[1,1,1,1,0,0],unlocked:4,steps:{town:1,tri:1,gate:1,border:1,coast:1}}));hq();g.click('#tabs .tro');ok(g.d.querySelectorAll('.caseart .cup').length===9&&/case-1/.test(g.d.querySelector('.casebg').src),'the oak case holds the middle of the career');}
 {reboot(base({trophies:[1,1,1,0,0,0],steps:{},newCup:'t2'}));hq();ok(g.d.querySelectorAll('.cupnew .cup.drop').length===1&&/State Cup/.test(g.d.querySelector('.cupnew').textContent)&&/oak case/.test(g.d.querySelector('.cupnew').textContent),'a new trophy drops in, and says he moved up to the oak case');g.click('[data-act=cup-ok]');ok(!g.has('.cupnew')&&!S().newCup,'once');}
 {const x=base({trophies:[0,0,0,0,0,0],unlocked:0,steps:{}});x.players.forEach(p=>{p.spd=p.acc=p.sta=95});const keep=JSON.stringify(x);let won=false;for(let n=0;n<8&&!won;n++){reboot(JSON.parse(keep));hq();g.click('[data-tab=events]');tips();const b=[...g.d.querySelectorAll('[data-act=enter]')].find(e=>!e.disabled&&e.dataset.i==='0');b.click();tips();let q=0;while(g.has('[data-act=sim]')&&q++<6){g.click('[data-act=sim]');g.click('[data-act=match-close]')}won=S().trophies[0]>0;}
  ok(won&&S().newCup==='t0','winning the Backyard Brawl for real puts its trophy up next');if(g.has('[data-act=finish]'))g.click('[data-act=finish]');g.click('[data-tab=hq]');ok(g.has('.cupnew .cup.drop'),'and it drops in back at HQ');}

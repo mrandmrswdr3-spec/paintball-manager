@@ -1254,6 +1254,13 @@ Built on top of the `pvp` branch (step 1: two people on one field). Details in `
   - Hosted events: the stands earn by his own menu and prices, not a flat number.
   - Still has a top: merchandise (Team shop is the last of four).
 
+## Realistic shooting and the crosshair (12/31, released in 150)
+- His words: "realistic shooting and accuracy." / "I have noticed the crosshairs are not perfect... Normally the paint is below the crosshairs."
+- Why paint was low: the crosshair was centred, but drop was never allowed for. Full air, Accuracy 50: 6 cm low at 10 m, 28 at 20, 64 at 30, 1 m at 37. Low air (0.3) made it 48 cm at 20 m. Meant as drop, but too much close in.
+- Bug fixed: aiming over a far player's head to allow for the drop made the scatter about 1.5 times wider (1.3 m to 2.0 m at 37 m).
+- Now (`BALL` and `sag` in arena.js): 85 m/s, air drag, real gravity, sighted in to 20 m. Paint is on the crosshair to 20 m, 14 cm low at 25, 36 at 30, 0.9 m at 37. Balls bend a little at range. Scatter is tighter standing still, wider running, and settles in about a third of a second after you stop. The crosshair opens with it.
+- Computer players' paint is unchanged (42 m/s, still rolled by the engine). His decision 12/31: leave it, so there is time to see it coming and dodge. Sim it and 2D Coach unchanged.
+- Measured: `tests/pictures/aimcheck.py` (where paint lands), `hard3d.py` style 0, 120 points a level, old to new: the scripted player wins 41% to 45% overall, tags up about 17%. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, smoke. Full runall, opentest and pvptest pass on top of 149. Not played by a person or on a real phone.
 ## Top players, the fixed world and the Recruit tab (12/31, released in 149)
 - His rulings: the whole world, 150 or more players; computer teams stay the same season to season. Contracts are being built in another chat.
 - `PB.WORLD` in engine.js: 24 teams, four a division, seven players each (168), with fixed names, skills and ages. Nobody on them ages, trains or moves. The data was made once by `tests/makeworld.js`; do not run it again.
@@ -1279,6 +1286,223 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - **Poaching:** computer teams can go after your player only when his contract is ending. You are warned and can match the offer.
 - Still open: how many seasons a contract runs, what a buyout costs, when signing from rivals unlocks.
 
+## Paint clipping the edge of your own bunker (12/31, released in 153)
+- His words: "when i am close to a edge the cross hairs look like they are aiming down range but the pait hits the bunker like the paint stats from the butt of the gun not the tip of the barrel."
+- He was right. The ball started 0.6 m ahead of the eye; the barrel tip you see is at 0.82. It also starts right of and below the eye, so leaning out of the left side the bunker caught it. And many bunkers have a solid box bigger than the drawing.
+- Measured with `tests/pictures/edgecheck.py`: degrees of view where the crosshair is clear but paint hits that bunker. Home field, left side, 6.5 to 0. Worst map 14.5 to 0. Worst left on any map 1.5 (apocalypse).
+- Now (`wallAt`, `muzzle` in arena.js): the ball starts at the barrel tip, or nearer the eye line when the tip's path is blocked and the eye's is not. Your paint, the crosshair's range and phone auto-fire go by what is drawn. Computer players unchanged.
+- hard3d style 0, 120 points a level: 45% to 46% wins overall, no real change. Passed: pvptest, bigmaptest, painttest, livelytest, horntest, ctftest. Full runall and opentest pass on top of 151; the 3D suites again on top of 152. Not played by a person.
+## 12/31: the team mask (released in 151)
+- Built like the shoe, one mask for the whole team. Shoes and masks now share one set of page code in game.js: `WORN` says what differs, `viewWear(q)` draws the page, and the actions are `shoe-*` and `mask-*` (the piece is the first word). Do the uniform the same way.
+- `mask3d.js` is the model; it turns side to side (`userData.sway`) so the face stays in view.
+- Rules in `PB.MASK` and `PB.maskFx`. Weight IS the old mask level (`S.gear.mask`, same prices, +4 Stamina each). New: `S.gear.glare` (aim on clear days), `fog` (cold, and a little in rain), `air` (heat). No protection part: every mask is fully safe.
+- Even 3 v 3 teams, 9,000 simulated matches a step, stock to partner part: lens on a clear day 51.7 to 55.5% wins, anti-fog in cold 49.8 to 55.7, in rain 52.2 to 53.9, airflow in heat 51.7 to 53.0.
+- In 3D play the owner's own player gets airflow (legs tire slower in heat). Lens and anti-fog help computer team-mates only; he does his own aiming.
+- The mask partner moved to the Regional Major for new teams (was the Nationals). Older teams unchanged. A team that had mask versions counts as signed.
+- Tests: masktest.js; pictures: mask1.py. Next: the uniform (jersey: heat and cold; pants: rain; padding: injuries; numbers sold to fans).
+
+## The gym grows, and the trainer runs it (12/31 late, released in 155)
+- His words: "So the Athletic trainer should own the gym. what can he do in there? The look need to get better as it levels up."
+- The room changes at every level (`GYM_ADDS` in game.js, drawn in rooms.js): 1 bare shed, 2 brick and mats, 3 full hall, 4 treatment corner, 5 sprint lane, 6 mirrors and lights, 7 balcony of bikes, 8 ice baths, 9 windows, 10 gold, then a banner a level up to 17. The building outside gets wider too.
+- The trainer stands in the gym beside his name; the gym card shows who runs it and what he does today. No game numbers changed.
+- SEASON PLAN (his pick, B: "a program for each player ... Season focus? He sets the plan unless a player is injured? this is how a player can increase the skill cap slightly?"). S.prog = [{ id, k: spd | sta | age, me }]: gym level + 1 spots. The trainer fills them each season; anything he changes (me) stays. Speed or Stamina: trains 25% better and, after enough weeks (p.pgw), his limit goes up 1 for good (p.up, added in PB.potCeil); each point takes two weeks longer than the last, and 97 is still the top. Stay young (30 and over): better odds of keeping each point at his birthday, by weeks on it (p.yng). Hurt players take the first spots by themselves for rehab: a 50% chance of a week less. Accuracy stays the coach's. Tests: plantest.js.
+  - Balance checked (12/31, `node planbalance.js 80 24 60`, 80 careers each way, 4,800 Sim it matches a number, pro gear): average skill up 2 to 3 points from season 12, holding level to season 24; wins up about 1 to 2 in 100 at National and World. Early on (season 3) skill is half a point lower: the coach keeps training the raised skill when others have more room. Not checked: 3D matches, and opponents getting better after each World Cup.
+- Pictures: `tests/pictures/gym.py phone 3`.
+
+## Maps made more realistic, one at a time (12/31 late, his ask: "making the maps look more realistic. One at a time just clean them up and increase the quality")
+- 1. Warehouse: released in 152. New file `warehouse3d.js`. Looks only: layout, sizes and heights come from the engine as before.
+- Triangles at 5 a side 14k to 30k, 10 a side 24k to 55k (Tire Yard was already 46k and 73k). Not tried on a real phone.
+- 2. Old West: released in 154. `west3d.js`. Triangles at 5 a side 31k to 63k, 10 a side 55k to 101k: the heaviest map now, so watch it on a phone.
+- 3. Army: released in 156. `army3d.js`. Triangles at 5 a side 22k to 63k, 10 a side 36k to 103k.
+- Left: the other 10.
+
+## Play online button on HQ (12/31)
+- His call: open, no padlock; he says only adult friends are playing. Everyone with the game sees it. The grown-up check on `pvp.html` stays.
+- `onlineCard` in game.js, a link to `pvp.html`, above the day card. Hidden in the opening and the first-week lesson. `pvp.html` has a Back to HQ link.
+
+## 12/31: the team uniform (released in 158)
+- Third piece on the shared page (`WORN.kit`, actions `kit-*`, model `uni3d.js`, rules `PB.UNI` and `PB.uniFx`). Its own look sits at the top of `S.kit` (name, st, pat, c2, c3), where it always has; `wornKit(q)` and `wearSet` hide that.
+- New: `S.gear.jersey` (heat and cold, on top of the mask), `pants` (rain, on top of the spikes), `pads` (upper-body injuries; legs belong to the shoe). `lab.kit` is still the design research (+5% merchandise and patterns) and is started on the Look tab.
+- The jersey shown carries the number and name of the player it is sold under. Front and Back buttons turn it (`kit-turn`).
+- Heat bug fixed (was live in 151): cooling gear shrank the bonus fit teams get in heat. Now it only spares tired legs.
+- Even 3 v 3 teams, 9,000 matches, stock to partner part: jersey in heat 51.7 to 53.0, in cold 49.8 to 52.9, pants in rain 52.2 to 55.3. Every weather part together in rain: 61.2.
+- Tests: unitest.js; pictures: uni1.py.
+- His next ask (12/31 22:49): the gear specialist should OWN the gear room. The room gets better as he does, and he makes recommendations. Aim: staff are used, not passive in the background.
+
+## 1/1/27: the gear specialist runs the Gear room (released in 158 with the uniform)
+- His pick: better advice and faster research. `gearBoss(tab)` in game.js draws him at the top of every gear tab with one pick and a button (`#bossgo`) that does it. No specialist: "Nobody is running this room" and a Hire button. Nothing shows before staff opens.
+- Level 1 picks shop parts. Level 2 weighs the weather at the next event (league night, or the top open tournament). Level 3 adds partner parts and research.
+- A pick is the most wins for the money that still leaves the next entry fee. `WINS` holds what each thing was worth in simulated 3 v 3 matches; change it if the match rules change.
+- Research: 4% less for each effective level (`PB.labOff`; 12% at level 3, closing in on 24%), and from level 3 a project of two weeks or more is a week sooner (`PB.labTime`).
+- `PB.markerPick(S)` in advice.js is his best marker idea. The HQ staff meeting is unchanged.
+- Idea if he likes it: the coach and scout run their own rooms the same way (the trainer already runs the gym).
+- Tests: bosstest.js; pictures: boss1.py.
+
+## Smaller paintballs up close (1/1, released in 160)
+- His words: "should the balls be smaller?" He picked: half size at the barrel, today's size by about 30 feet.
+- `ballSize` in arena.js. Your own paint only; paint coming at you is the same, so dodging is unchanged. Looks only: hits never depend on it. Balls are drawn 2.5 inches wide, about 4 times life size, because a screen shrinks everything.
+- Full runall, opentest and pvptest pass on 158; the 3D suites, opentest and pvptest again on 159.
+- Also 1/1: he chose NOT to release branch `steady-aim` (he had been aiming too high). Friendly fire was offered two ways (paint stops on teammates but they stay in, or they are out); he has not picked. Nothing built.
+- 4. Apocalypse: released in 159. `ruin3d.js`. Triangles at 5 a side 18k to 44k, 10 a side 29k to 64k: lighter than the Old West and Army on purpose.
+  - He loved the smoke and asked for fire (1/1). `fires()` in `paint3d.js`: moving flames, sparks, glow and smoke, one draw for the lot, any map can use it through `tick`. Looks only, no burns. On the field, flames sit on top of cover, above head height.
+- 5. The other nine, in one go (1/1, "can you do all the maps now? add effects"): `timber3d.js` (Woods, Timber Fort), `yard3d.js` (Boneyard, Tire Yard, Pipe Works), `air3d.js` (Home, Rec Ball, The Arena, World Stage). All 13 are done, released in 163.
+  - Looks only: footprints, heights and what stops a ball are as before. Home's cover keeps the same solid shapes (`AI.cover`), which live PvP uses.
+  - Effects are all kinds in `fires()` in `paint3d.js`, one draw a map. Warehouse, Old West and Army got theirs too. Flags, crowds, the windmill and the blimp are `alive` and moved by `tick`.
+  - Thousands of triangles at 5 a side / 10 a side: Home 22/37, Woods 38/72, Boneyard 41/76, Tire Yard 56/100, Rec Ball 31/52, Pipe Works 43/60, Fort 63/103, Arena 30/53, World Stage 26/45.
+  - Never timed on a real phone. If one stutters: Fort, Tire Yard, Old West and Army are the heaviest.
+  - Not redone: the stands, shop and gym at your own complex (`stadium.js`).
+
+## Who is on, and Play live from the game (1/1, his ask: a green dot in the rankings, and to start it "in game from one of the 2 spots")
+- `live.js` (new): a switch, "Show I'm on", off to start, per device and account, behind the grown-up check. Only teams with it on are seen, and only they see others. Dot in Challenge a team and in World rankings.
+- Ask, then Play or Not now. On a yes both open `arena.html?pvp=1&lobby=1` with a fresh private code: Protect the President, 3 v 3. Leave goes back to the game. Costs no day, pays nothing.
+- Supabase Realtime presence on one public channel, `lobby`. No table, nothing stored, no database change. What is sent: leaderboard key (account id and slot), never a name.
+- Known limits: anyone who signs up and turns it on can be seen and can ask (not a friends list). The channel is public, so who is asking is taken on trust. Closing that needs a database rule: ask him first.
+- Not checked: the real Supabase server with presence, and two real phones.
+- Tests: livetest.js (stand-in server). Pictures: live2.py.
+
+## Next for maps: build your own home field (his rules, 1/1/27; not started)
+- Maps chat builds the field and its editor. He will have the way in put on the team page by that chat.
+- Pick a theme. Cover pieces as icons down the side; drag them on. A line across the middle: whatever goes on one side must go on the other, in the same third of the field (front, middle, back) but not the same spot.
+- Against the computer a home edge is fine; against real people swap ends each point. Always refuse a field where someone is walled in or the two start gates see each other.
+
+## 1/1/27: strongholds, so a hold wins on some maps (released in 176)
+- His words: "You can't just rush every map and win", "World War II style bunker", "at least 3 maps have a higher probability of winning with a hold".
+- Army (bunker), Woods (log fort), Old West (saloon), 5 a side and up. Two at each end: two front walls with a firing slit, side walls, open back, 11 m of bare ground in front, a wall beyond it. `forts` on the map in `arena.js`, sizes `PB.BIG.fort`, art `arBunk`, `tbHold`, `wsHold`.
+- Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. Only where the map has `forts`: the other ten maps and 3 a side are the same to the last digit.
+- Centre flag, always on there in the 3D game (`modeNow` in arena.js). He asked what two holds do: on Army nobody was tagged for over two minutes and 61 in 100 ran out the clock. The team holding the flag wins the clock, so somebody has to come out. He turned down closing smoke ("not sure it's real paintball").
+- Equal computer teams at 5 v 5, a hold's wins in 100 against the other plans: Army 39 to 75, Woods 40 to 68, Old West 41 to 73. Against a rush alone: about 63 to 72, 57, 66. At 7 v 7: 67, 73, 67. At 10 v 10 (few points, so rough) rush and hold are about level.
+- Two holds now: 110 to 116 seconds a point, none on the clock. Other points 63 to 73 seconds.
+- Still weak: a flank beats a hold only about 1 in 5.
+- Layouts are sensitive: check hold against rush over 400 points or more before trusting a number.
+- Not checked: a person playing it. 3 v 3 on these maps has no strongholds (small fields).
+- Tests: holdtest.js, bigmaptest.js. Picture scripts kept out of the repo.
+
+## 1/1/27: lighter 3D, same look (released in 168)
+- His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
+- Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).
+- A slow device now gets a slightly softer picture in steps (`pace` in arena.js) and keeps its shadows. Pretend older phone: 37 to 53 frames a second. A step that does not help is taken back (phones held at 30). Shadows go only below 24.
+- A map's pictures leave memory when you change map: before, six maps in a row held 116 on the graphics chip and it kept growing.
+- Players near you are drawn finer and far ones coarser (`nearFigs`). Weld shares points and drops faces flat on the ground. Ground and sky are painted last.
+- All 3D files are asked for at once (arena.html). No waiting on the graphics error report unless the page has `?check=1`: test scripts that look for shader errors need it.
+- Tried and dropped: cutting the field into sections to skip what is behind you (7% fewer triangles, half as many draws again). Nothing on any map stands out as the slow part.
+- Not checked: a real phone.
+
+## 1/1/27: players look more realistic in the 3D match (released in 162)
+- His ask: "can you make the players look more realistic?" New file `figure3d.js` replaces the box figures in `arena.js`. Looks only: hit size, speed and the engine are unchanged.
+- One jointed mesh a player. Poses: aiming, running (legs follow his real speed), leaning, marker up when out.
+- Three levels: about 7,900, 3,900 and 2,900 triangles. 10 a side uses the lightest, 5 a side on a phone the middle one; when the game lowers its own detail the players drop too.
+- Skin, hair and the marker each player owns are not shown in 3D yet. Team page figures are unchanged. Speed not tried on a real phone.
+- Pictures: players.py.
+
+## Stuck on "Waiting for your friend" (1/1, his report with a picture)
+- He and his friend both came in by the link (`s=b`), so nobody ran the field. Now one of two joiners takes over by himself (`sameSide` in pvp.js), and a spare first device steps down.
+- `pvp.html` says it in two steps: send the link, then go to the field. It also proved the real server lets the game connect.
+
+## Players: online or offline, one Challenge button (1/1, his words: "I do not want a link... This has to be built into the game")
+- `playCard` in game.js: every real team on the leaderboard. Online: Challenge plays them live in 3D. Offline: Challenge plays their CPU team, 1 day, as before. Opened by Play online on HQ (tab `play`) and shown at the foot of Events.
+- Nothing in the game points at `pvp.html` any more. The page still works for an old link.
+- Go online is still a choice with the grown-up check, once per device and account. Until you go online nobody is marked either way.
+- A live match cannot be a tournament or pay anything yet.
+
+## Your own record (1/1, released in 165)
+- His ask: track the person, whoever on the team he plays as, so a human's record can be compared in PvP.
+- HQ rankings card has a You tab (`youCard`). `S.you.c` is 3D against the computer, `S.you.p` is live against a person. Watched and simulated points never count; neither does 3D practice. Each team has its own.
+- 3D results now say who you were (`me` on each point). Live points wait in `paintball-you-pvp` until the manager reads them (`youTake`), marked with the team slot.
+- It starts at zero: results before this never said who was played by hand.
+- Not on the leaderboard: that needs a database change and his yes.
+- Tests: recordtest.js, and the President part of pvptest.js.
+
+## 1/1/27: the Team page uses the 3D match players (branch team-real-players, not released)
+- His ask: "we now have a new look for the player in game. This page needs to use the updated graphics."
+- `figure()` in game.js gives a picture of the figure3d.js player in the team's uniform, name and number; the marker's metal follows how good his marker is. `fig3Shoot` takes one picture a frame and keeps it until something he wears changes, then the 3D is put away. Used on the field, the bench, the player card and the retired wall.
+- No 3D on the device: the old drawing (`figDrawn`). The old drawing also stays where he picks skin and hair, because a mask hides both.
+- THE FIELD TOO ("upgrade the entire look"): `field3d.js` builds one 3D scene for the Team page and `fldShoot` photographs it: backyard (pallets, drums, tyres, a spool, a fence), practice field (marked grass, yellow inflatables), tournament field (turf, team colours, the name painted on, boards), showcase (crest, banners). Seating adds the crowd. Every player has cover beside him; `SPOTS` in game.js is where their feet go and field3d.js reads the same numbers. Players on it are shot from the field's own camera with a shadow. Pictures are kept until size, level, colours or name change.
+- "In position" is no longer written under a player; only "Learning 3/8" is. 7 and 10 a side get a taller field. `fldArt` is the old drawing, for a device with no 3D.
+- Not checked on a real phone: how long the first picture takes. Pictures: teamfigs.py.
+## Drills: tricks, sound, streaks (1/1, branch `drill-punch`, not released)
+- Snap shots: L2 they come up far from the last one (bring your aim back), L3 a fake peek out of the wrong side, L4 two at once, L5 on they back up (smaller, to 64%). Rhythm run: 1 row, 2 at L2, 3 at L4, 4 at L6, with a pause as a row comes in; from L3 black ones cost a life if tapped; the hit window closes up with the pace. All: sound (`snd`, follows S.mute), buzz (Android only), streak count (not worth points).
+- Rankings are ON: the board columns g_tg, g_call, g_beat are in the database (checked 1/1), despite the older note above.
+- OPEN with him: rewards for a best and a world record; Coach's call turned into "spot them" (who was behind which bunker).
+- Bots: drillbot.py, snaphit.py, drillnew.py.
+
+## Stuck on the first screen, and signing out everywhere (1/1, his report, released in 169)
+- A new player could not get past "Before you play". Reproduced: if the browser blocks storage (private window, blocked cookies, some in-app browsers), both buttons redrew the same screen. Now the answer is held for the visit and the screen says the team will not be kept. NOT confirmed that this was that phone's cause.
+- Sign out used Supabase's default, which ends the account's sign-in on every device. Now `scope=local`.
+- Server check 1/1: all seven sign-ins since 12/26 were still alive, and no Home Screen hand-off calls in the 24 hours of logs that were readable.
+- Tests: blockedtest.js (new), authtest2.js.
+
+## Your stats on the wall, and KDR in World (1/1, released in 170)
+- He saw the first version (a You tab with its own switches) and said it was clunky: too much shown, too many taps. His idea: put your stats on the wall of the trophy room. That cleans up HQ and gives the room a reason.
+- HQ rankings are League and World again. World has five columns: Titles, Win %, Rating, KDR, Mini-games (Shots, Calls and Rhythm added up). A tap on a name opens one line of detail; yours has "See your wall".
+- `youWall`: four brass frames above the trophy case, all at once, no switches. The HQ shelf shows your KDR.
+- KDR is the person's, all his teams added up. Sorted by KDR the table is real people only, one line each. 10 points played to be ranked.
+- `youRow` sends ten numbers to `board.you`; `peopleRows` checks what comes back. Impossible records are thrown away. A believable fake cannot be caught: the numbers come from the player's own device.
+- Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
+- The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
+- Tests: ranktest.js.
+## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
+- CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. THE FIELD GROWS (his call: "Small to get you hooked. Bigger when you're getting good"): 9 bunkers, 12 from L5, 15 from L8, with up to 7 players; rows going back on a phone, columns on a computer. His idea ("remember which bunker they are behind").
+- SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
+- PRIZES: personal best pays a part for each new level (L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10 tier 4). First in the world (score 300 or more) is a crown, a title, one part a week a drill (tier 3 or 4), and +3 on that skill for the whole team in the team's own matches while held. Not in live 3D matches. NOT done, on purpose: a maxed player (breaks real limits), money.
+- WHAT +3 IS WORTH (tests/boostodds.js, even teams): one crown 52 to 53% for a new team; at the top accuracy 52%, speed 51%, stamina nothing that can be measured. All three: 56% new, 53% top.
+- Scores come from the player's own device, so a cheater could take a crown.
+- TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
+
+## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
+- Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
+- His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.
+- His report from that match: "he was behind a bunker, and I saw him fully out". Supabase's log shows the iPhone reconnecting mid-match. A player whose line goes quiet was drawn standing where he was last heard, and could be tagged there. Now after 0.6 s he is hidden, paint goes through him, and the screen says he is lagging. What is left is ordinary delay: about 0.15 s plus the ping.
+
+## More live games (1/1, his pick: "more games with 2 live people"; the bomb comes after)
+- Death match, Capture the flag (`ctf2`) and President, 3, 5, 7 or 10 a side, two live people and CPU players for the rest. Picked in the Challenge box (`choose` in live.js), last pick kept on the device. The address says `&game=dm&n=5`; the friend's device is told both in the first message.
+- The first device runs the flags with the engine's own rules and sends where they are and the last six flag events. First to two. Dead even when time runs out: a draw, nobody scores.
+- Always the home field and clear weather. 13 maps could be offered next, but the iPhone's drop is not explained yet.
+- Next: the bomb. Horn Run (`X.horn`) already has a box that is carried, set and shut off; it needs the same syncing as the flags.
+- Tests: `ONLY=games node pvptest.js`, one of them with `G=ctf7`.
+
+## Play first, sign in later (1/1)
+- His words: "you click the app and man, you start playing the game"; then "sim first, 1, 2, then prompt them into a 3v3 first person shooter... mini games to increase stats between matches... minimal on the reading, just the fun parts"; and his order: match 1 with nothing to pick, color, match 2, name, match 3, match 4, sign in.
+- The steps (`S.ob`, `S.obn` in game.js): match 1 watched, Snap shots (Accuracy), color, match 2 watched, Rhythm run (Stamina), name, match 3 in 3D, match 4 in 3D, save. `obDone` adds a free fourth player and opens HQ with no tour. Skip on a reload or after a loss still leads to the old pick and tour.
+- Match 1 starts by itself only on a device that never had the game (`fresh`, no consent record) and nobody is signed in or signing in. Anyone else without a team sees `viewSetup`: Play, or I already have a team.
+- Matches 1 and 2 are practice. 3 and 4 are real wins 1 and 2, so Training and the Gear room open right after; one more win opens tournaments. Single matches on Events now go straight to 3D, with Watch it instead.
+- Easy on purpose: `EASY` in arena.js (`MATCH.easy` 0, 1, 2), only for the first three real matches. novice.py, a clumsy beginner: 57% of ordinary Backyard matches before; 92%, 82% and 91% on the three now (60 points each, so give or take).
+- No play to pick in the first four. Plans are met on Events.
+- Counting (option A: built as suggested, and he released it that way): asked on the save screen after match 4, two equal buttons, off until a yes. Privacy link under match 1 and on the save screen.
+- A browser that cannot save: told right after match 1 (`nokeep`), and matches 3 and 4 are watched, because the 3D page is handed the match through storage.
+- Signing in with a trial team when the account already has one: the team with more matches stays, the other is kept as a backup (`mergeCloud`).
+- Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
+- Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).
+
+## One takeover a point in 3D (1/1, released as 175)
+- His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
+- As built: 5 seconds out (`BACK_IN`; 2.2 in version 175, he asked for at least 5), then you pick from the teammates still in (`pickOpen`; 175 gave you the nearest). The pick is after the wait so he cannot pick a man who is then tagged. One man left: you get him without a pick. The point plays on while you choose, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `pickOpen`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
+- Your own record counts both lives (`me2`, `from` in the result).
+- hard3d.py, 120 points a level, average win over six levels: careful player 47% before, 44% after; rusher 54% before, 57% after. Within chance. Scripted players, not people.
+- Tests: pictures/second.py, recordtest.js.
+
+## Done 1/1/27: the Lab
+- His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.
+- New Lab tab: four labs (uniform, shoes, masks, markers), padlocked until each partner is won; sign there; tap what a lab works on, tap again to stop; one weekly dial with the curve drawn. Labs carry on to the next version until stopped.
+- Economics: progress a week = (spend / steady) ^ 0.6, where steady is the sum of each project's old price over its old weeks. So steady spend costs and takes what it did before. Twice the speed costs about 1.6 times as much a version; half the speed about 0.6 times. Money is shared between the running labs. Overflow goes into the next version.
+- Old saves: a project already paid for finishes at the next week's end, free. The weekly amount starts at $0. `S.budget` is dropped.
+- The specialist gives shop picks in the Gear room and research picks in the Lab.
+- Not play-tested by a person: whether the weekly amounts feel right over a season.
+
+## Scope, the shop and research half (1/1/27, Connor's ask)
+- Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
+- Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
+- Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
+
+## HQ, his walk-through (1/1, branch hq-staff)
+- From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
+- Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone).
+- Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
+- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
+
+- v178 (1/1/27): on a phone the Work box on the Team list is wider than the other four (his note from his phone: the pay ran out of it, with white space beside the names). Wider on a computer too. `fitNum` makes the pay shrink to fit the box however big it gets (his ask: "no matter what the numbers are, the numbers always shrink to the box"). Pictures: teampay.py.
+- v179 (1/1/27, by voice): a skill at its limit is a gold box on the Team list, colour only ("I don't want it to say maxed"), `isMax`. Free agents start open and remember the ones he shuts (`ui.shut`). Careers are in name order and open as a drop-down inside the row, on the player's own card too; `stayPut` keeps the tapped card where it was. The scout's lines are `SAY` in game.js: each part drawn on its own, every line true of the player (limits, age, wants, spot).
+- NEXT, his words: staff, sponsors and careers pages are "rough looking": mock-ups first. OPEN: "the players themselves might need more variety and depth" (ask: a story only, or real traits that change play).
 ## Contracts and the off-season (12/31 evening, branch `contracts`, NOT released)
 - His rulings: 1 to 5 seasons; players take a cut of every prize (no wages for now); day job money stays with the team; other teams may offer to buy a player in the off-season only and HE decides; 3 weeks of off-season; new players get more from their first camp.
 - `PB.CT` in engine.js holds every number; `PB.ctNeed` is what a player wants. In game.js the block starts at "Contracts (12/31)". `p.ct = { y, c, pr, paid }`, `p.nw` = new until his first camp, `p.sour` = asks 15% more next time. Ego and loyalty come from the player's id.
@@ -1297,3 +1521,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Events from the State Cup up pay 25% more (`EVENT_UP`). League pay is untouched: branch `league-season` raises it.
 - Measured with a robot manager (4 Regional careers of 4 seasons): players take 22% of prizes (33% before), but three of four careers still run out of money. Staff wages are about $242,000 against $165,000 of prizes. Wages are the next thing to fix.
 - Open: in another chat he said other teams may go after a player only when his deal is ending, and you can match. Here it is an offer for a player still under contract, and you take it or say no. He must pick one. Also to merge with `living-rivals` and `league-season` (both change the season calendar code).
+
+### Contracts, third round: staff, matching, free will, wages (1/1/27, by voice, branch `contracts`, NOT released; merged up to v179)
+- His rulings: staff get contracts too, for a set number of seasons, talked over in the off-season when they run out, with a recruiting page for staff. Another team may go after a player only when his deal is ending, and you can match. An unhappy player may refuse the match, but RARELY: one of his main wants missed all season ("rode the bench the entire season"). Staff wages cut by about a third and NOT tied to the league; bonuses may be.
+- Staff: `PB.SC`, `PB.scNeed`. `crew[k].ct = { y, w, b, paid, ok, n }`. 1 to 4 seasons; wage fixed until the deal ends, even if he moves up; a bonus in any week he does his job (`staffJudge`, `JOB`). Letting go early: 3 weeks of pay a season left.
+- Wages: `PB.STAFF_DAY` 240, by level only (`PB.staffRate`). Only the bonus grows with the league (`PB.SC.league`).
+- Staff page: Team, Recruit, Staff (`viewStaffFind`). 4 people a week in season, 14 in the off-season, and that list stays up.
+- Free will: `PB.wantWeek` counts missed wants a week (`p.sw`), `PB.fedUp` is the rule (8 weeks or more, a main want missed 85% of them, mood under 35). With an offer he goes; with none he stays only for a promise. A pop-up on sponsor week says whose deals end and who could walk.
+- FOR THE OFF-SEASON CHAT: this branch has its own 3-week off-season (`CAL_CT`, `dealsOpen`, `dealsClose`). If yours replaces it, call `dealsOpen()` when the season closes (it calls `staffSeasonEnd()`), show `dealsCard()` in the contract week, and call `dealsClose()` when that week ends (it calls `staffLeave()`).
+- The plan doc puts contracts at the end of season 3. Here they start at the State League. His call when both are merged.

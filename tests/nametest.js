@@ -10,7 +10,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
 const OLD=['Bunker Kings','Squeegee Squad','Featherlite','Apex Pro','Corner Slice','Voltage Energy','Dorito'];
 const NEW=['Bunker Badgers','Squeegee Sharks','Wisp LT','Meridian Pro','Slicewagon Pizza','Thunderpop Energy','Wedge Dust'];
 // 1. The code: old names only where saves are migrated; new names where they belong.
-const PB=require(ROOT+'engine.js'), eng=repo('engine.js'), game=repo('game.js'), others=['arena.js','advice.js','practice.js','kit3d.js','stadium.js','index.html','arena.html','privacy.html'].map(repo).join('\n');
+const PB=require(ROOT+'engine.js'), eng=repo('engine.js'), game=repo('game.js'), others=['arena.js','advice.js','practice.js','kit3d.js','figure3d.js','field3d.js','warehouse3d.js','west3d.js','army3d.js','ruin3d.js','timber3d.js','yard3d.js','air3d.js','paint3d.js','stadium.js','index.html','arena.html','privacy.html'].map(repo).join('\n');
 OLD.forEach(n=>ok(!eng.includes(n)&&!others.includes(n),'"'+n+'" is nowhere in the engine, the 3D game or the pages'));
 const gameLessMigration=game.split('\n').filter(l=>!/const RENAMED = /.test(l)).join('\n');
 OLD.forEach(n=>ok(!gameLessMigration.includes(n),'"'+n+'" is in the manager only where old saves are renamed'));
@@ -23,7 +23,7 @@ ok(ids(PB.SPONSORS)==='["s0","s1","s2","s3","s4","s5"]','sponsor ids are unchang
 let seen=new Set();for(let s=1;s<=60;s++)PB.genOpponents(PB.rng(s),PB.TIERS[s%6],7,3).forEach(o=>seen.add(o.name));
 ok(seen.has('Bunker Badgers')&&seen.has('Squeegee Sharks')&&!OLD.some(n=>[...seen].some(x=>x.includes(n))),'opponents are drawn from the new names ('+seen.size+' different teams met)');
 // 3. A saved team that had met the old names: renamed on load, everything else untouched.
-let g=boot();g.d.querySelector('#team-name').value='Bunker Kings';g.click('[data-act=start]');
+let g=boot();g.d.defaultView.__team='Bunker Kings';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});g.keep();
 let st=JSON.parse(store[K]);
 ok(st.name==='Bunker Kings','a player may still call his own team what he likes');

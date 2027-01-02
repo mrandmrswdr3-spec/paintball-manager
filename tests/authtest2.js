@@ -25,7 +25,7 @@ function server(){
         if(tok[active].parent===x||(t.used!=null&&clock.t-t.used<=10000))return res(200,pair());
         dead=true;return res(400,{error_code:'refresh_token_already_used',msg:'Invalid Refresh Token: Already Used'})}
       if(/grant_type=password/.test(url)){calls.push('signin');user={id:'u1',email:b.email,app_metadata:{provider:'email'},user_metadata:{username:b.email.split('@')[0]}};return res(200,pair())}
-      if(/\/auth\/v1\/logout/.test(url)){calls.push('logout');return res(204,null)}
+      if(/\/auth\/v1\/logout/.test(url)){calls.push(/scope=local/.test(url)?'logout':'logout everywhere');return res(204,null)}
       if(/\/auth\/v1\/user/.test(url))return atOk(o.headers.Authorization)?res(200,pair().user):res(401,{message:'bad token'});
       if(/\/rest\/v1\//.test(url)){calls.push(o.method==='POST'?'write':'read');return atOk(o.headers.Authorization)?res(200,[]):res(401,{message:'JWT expired'})}
       return res(200,[])}};
@@ -93,6 +93,7 @@ const logOf=ls=>{try{return JSON.parse(ls.d[LOG]||'[]')}catch(e){return []}};
   s=server();ls=shared();signedIn(ls);a=tab(s,ls);b=tab(s,ls);
   await b.A.signOut();a.wake();
   ok(!a.A.user(),'a tab follows a sign-out made in another tab');
+  ok(s.calls.includes('logout')&&!s.calls.includes('logout everywhere'),'signing out here leaves the account\'s other devices signed in');
 
   // 7. A different account signs in in another tab: this tab's team must not be written into that account.
   s=server();ls=shared();signedIn(ls);a=tab(s,ls);

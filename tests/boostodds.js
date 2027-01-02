@@ -1,0 +1,8 @@
+/* What is a small boost on a skill worth? Two equal teams of five, one of them boosted by +6, win % read off, and the slope
+   scaled back to +1, +2, +3 (a +1 on its own is lost in the noise). Sides and plans are swapped evenly, so equal teams are 50%.
+   Usage: node boostodds.js <low|top> [matches]. About 8 ms a match. */
+const fs = require('fs'), vm = require('vm'), path = require('path'); const w = {}; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(__dirname, fs.existsSync(path.join(__dirname, 'engine.js')) ? 'engine.js' : '../engine.js'), 'utf8'), Object.assign(w, { Math, console })); const PB = w.PB;
+const N = +process.argv[3] || 7000, PL = ['rush', 'hold', 'flank'], KS = ['spd', 'acc', 'sta'], LV = { low: [50, 1, 0.3, 0], top: [110, 1.12, 0.9, 4] }, n = process.argv[2] || 'low', [v, rof, run, fp] = LV[n];
+const team = (ks, b) => Array.from({ length: 5 }, () => { const o = { spd: v, acc: v, sta: v, rof, run, fp }; ks.forEach(k => { o[k] = v + b; }); return o; });
+const win = (ks, b) => { const r = PB.rng(4242); let c = 0; for (let i = 0; i < N; i++) { const A = team(ks, b), B = team([], 0), p = PL[(i >> 1) % 3], q = PL[Math.floor(i / 6) % 3], o = { dropA: 3, dropB: 3 }; if (i % 2 ? PB.simulateMatch(A, B, p, q, r, o).won : !PB.simulateMatch(B, A, q, p, r, o).won) c++; } return 100 * c / N; };
+[['spd'], ['acc'], ['sta'], KS].forEach(ks => { const g = (win(ks, 6) - 50) / 6; console.log(n, ks.join('+').padEnd(12), [1, 2, 3].map(b => '+' + b + ': ' + (50 + g * b).toFixed(1) + '%').join('  '), ' (a point is worth', g.toFixed(2) + ', give or take', (100 * Math.sqrt(0.25 / N) / 6).toFixed(2) + ')'); });

@@ -3,7 +3,7 @@
    maker's marker is copied: the six bodies and the parts are this game's own designs.
 
    o: { bi      body model, 0 to 5
-        b,f,t,k barrel 0-4, feeder 0-4, trigger 0-3, tank 0-4 (the catalog order: stock first)
+        b,f,t,k barrel 0-4, feeder 0-4, trigger 0-3, tank 0-4, s scope 0-3 (the catalog order: stock first)
         color   team colour, '#rrggbb'
         sel     'barrel' | 'feeder' | 'trigger' | 'tank' | '' : the part being looked at gets a faint lift, so it keeps its own colour } */
 export function buildMarker(T, o) {
@@ -91,6 +91,20 @@ export function buildMarker(T, o) {
   if (k >= 2) for (let i = 0; i < (k === 3 ? 2 : 4); i++) put(tg, new T.TorusGeometry(tk[1] + 0.01, 0.045, 8, 32), mat(0x4a525b, 0.6, 0.4), 2.2 + i * 1.1, 0, 0, 0, Math.PI / 2, 0);
   if (k === 4) put(tg, cyl(tk[1] + 0.03, 0.6), GOLD, 1.0 + tk[0] - tk[1] - 0.6, 0, 0, 0, 0, Math.PI / 2);
   if (k === 1) put(tg, cyl(tk[1] + 0.03, 0.4), mat(0x8e969e, 1, 0.3), 2.0, 0, 0, 0, 0, Math.PI / 2);
+
+  /* Scope: nothing, a red dot window, a short tube, a long tube, on a rail over the barrel. */
+  const s = Math.max(0, Math.min(3, o.s | 0)), scope = part('scope');
+  if (s) {
+    const L = [0, 1.8, 3.6, 5.4][s], sx = -5.5 - L / 2, GLASS = mat(0x29506e, 0.3, 0.08), R90 = Math.PI / 2;
+    put(scope, new T.BoxGeometry(L * 0.8, 0.3, 0.8), DARK, sx, 1.1, 0);                                     // the rail and its two feet
+    [-0.28, 0.28].forEach(q => put(scope, new T.BoxGeometry(0.45, 0.9, 0.9), DARK, sx + q * L, 1.5, 0));
+    if (s === 1) { const w = new T.Group(); w.position.set(sx, 2.7, 0); w.rotation.y = R90; scope.add(w); put(w, new T.TorusGeometry(0.95, 0.2, 10, 30), BLACK); put(w, cyl(0.9, 0.06), GLASS, 0, 0, 0, R90); put(w, new T.SphereGeometry(0.12, 12, 10), mat(0xff3b30, 0, 0.4)); }
+    else {
+      put(scope, cyl(0.55, L), BLACK, sx, 2.45, 0, 0, 0, R90);
+      [[-L / 2, 0.9, 1.3], [L / 2, 0.75, 0.9]].forEach(q => { put(scope, cyl(q[1], q[2]), BLACK, sx + q[0], 2.45, 0, 0, 0, R90); put(scope, cyl(q[1] * 0.82, 0.05), GLASS, sx + q[0] + Math.sign(q[0]) * (q[2] / 2 + 0.01), 2.45, 0, 0, 0, R90); });
+      put(scope, cyl(0.3, 0.7), STEEL, sx, 3.1, 0); put(scope, new T.TorusGeometry(0.57, 0.07, 8, 28), TEAM, sx + 0.7, 2.45, 0, 0, R90, 0);
+    }
+  }
 
   /* The part being looked at glows in the team colour. */
   const lit = g.getObjectByName(o.sel || '');

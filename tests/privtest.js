@@ -8,17 +8,14 @@ function boot(agreed){const errs=[];const dom=new JSDOM(html,{virtualConsole:new
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent};}
 const tips=g=>{for(let i=0;i<8;i++)['[data-act=tip-ok]','[data-act=toast-ok]','[data-act=tour-skip]','[data-act=news-ok]','[data-act=pop-ok]'].forEach(s=>{if(g.has(s))g.click(s)})};
 
-// 1. The first screen on a new device: the summary, the two equal buttons, and a link to the full policy.
+// 1. A new device: the policy is one tap away, and nothing is counted. (starttest.js covers the question after match 4.)
 let g=boot(null);
-ok(/Before you/.test(g.text())&&g.has('[data-act=ok-yes]')&&g.has('[data-act=ok-notrack]'),'a new device is asked before anything else');
 let a=g.d.querySelector('#view a[href="privacy.html"]');
-ok(a&&/full privacy policy/i.test(a.textContent),'the first screen links to the full privacy policy');
-ok(!g.w.localStorage.getItem('paintball-manager-dev'),'no device number before the answer');
-g.click('[data-act=ok-notrack]');
-ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-ok')).track===false&&!g.w.localStorage.getItem('paintball-manager-dev'),'No thanks: counting is off and there is no device number');
+ok(a&&g.has('[data-act=start]')&&/Show a parent/.test(g.text()),'the first screen links to the privacy policy');
+ok(!g.w.localStorage.getItem('paintball-manager-dev')&&!g.w.localStorage.getItem('paintball-manager-ok'),'nothing is counted and there is no device number');
 
 // 2. The Account screen: the policy link sits with the privacy switch.
-g.d.querySelector('#team-name').value='Readers';g.click('[data-act=start]');
+g.d.defaultView.__team='Readers';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)}); tips(g);
 g.click('#me');
 a=g.d.querySelector('#view a[href="privacy.html"]');
@@ -39,14 +36,14 @@ ok(!/<script/i.test(P),'it runs no code');
 ok(!/[—–]/.test(txt),'plain punctuation');
 
 // 4. What it says against what the code does. If one of these fails, the code changed and the policy must change with it.
-const game=repo('game.js'), cloud=repo('cloud.js'), store=repo('storage.js'), all=['game.js','cloud.js','storage.js','practice.js','engine.js','advice.js','arena.js','kit3d.js','stadium.js','index.html','arena.html'].map(repo).join('\n');
+const game=repo('game.js'), cloud=repo('cloud.js'), store=repo('storage.js'), all=['game.js','cloud.js','storage.js','practice.js','engine.js','advice.js','arena.js','kit3d.js','figure3d.js','field3d.js','warehouse3d.js','west3d.js','army3d.js','ruin3d.js','timber3d.js','yard3d.js','air3d.js','paint3d.js','stadium.js','index.html','arena.html'].map(repo).join('\n');
 ok(/up to three/.test(txt)&&/SLOTS = 3\b/.test(store),'"up to three teams" and the code keeps three slots');
 ok(/sets no cookies/.test(txt)&&!/document\.cookie/.test(all),'"sets no cookies" and no code touches cookies');
 const hosts=[...new Set((all.match(/https?:\/\/[a-z0-9.-]+/gi)||[]).map(u=>u.replace(/^https?:\/\//,'')))].filter(h=>!/^(www\.w3\.org|x\.test)$/.test(h));
 ok(hosts.length===1&&/\.supabase\.co$/.test(hosts[0])&&/Supabase runs the database and the sign-in/.test(txt),'the only outside address in the code is the database the policy names ('+hosts.join(', ')+')');
 ok(/up to 600 letters/.test(txt)&&/body: body\.slice\(0, 600\)/.test(game),'"up to 600 letters" and the suggestion box cuts at 600');
 ok(/a picture if you attach one, your team name, which screen you were on/.test(txt)&&/sendIdea\(\{ team: [^}]*body: [^}]*screen: [^}]*img: /.test(game),'a suggestion sends exactly what the policy lists: team, words, screen, picture');
-ok(/team name, colour, wins and losses, titles, division, rating and week, and its best score in each mini-game/.test(txt)&&/scoreRow = [^\n]*\{ g_tg: [^}]*g_call: [^}]*g_beat: [^}]*\}/.test(game)&&/return \{ name: [^}]*color: [^}]*wins: [^}]*losses: [^}]*titles: [^}]*tier: [^}]*rating, week: /.test(game),'the leaderboard line holds what the policy lists');
+ok(/team name, colour, wins and losses, titles, division, rating and week, its best score in each mini-game, and your own record in 3D matches \(tags, times out, points and wins\)/.test(txt)&&/YK = \['m', 'w', 'pts', 'tags', 'outs'\], youRow = /.test(game)&&/scoreRow = [^\n]*\{ g_tg: [^}]*g_call: [^}]*g_beat: [^}]*\}/.test(game)&&/return \{ name: [^}]*color: [^}]*wins: [^}]*losses: [^}]*titles: [^}]*tier: [^}]*rating, week: /.test(game),'the leaderboard line holds what the policy lists');
 ok(/Other signed-in players can see this line/.test(txt)&&/async board\(\) \{ return call\('\/rest\/v1\/board[^\n]*await token\(\)\)/.test(cloud),'the leaderboard is read only with a sign-in');
 ok(/No email address is asked for, and no email is ever sent/.test(txt)&&/no mail is ever sent/.test(cloud)&&/email: name \+ MAIL/.test(cloud),'username accounts ride on a made-up address');
 ok(/Turning counting off deletes the number/.test(txt)&&/if \(!c\.track\) \{ try \{ localStorage\.removeItem\('paintball-manager-dev'\)/.test(game),'turning counting off removes the device number');

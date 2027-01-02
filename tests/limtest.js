@@ -7,7 +7,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let force=null;
-let g=boot();const PB=g.w.PB;g.d.querySelector('#team-name').value='Bayou Bandits';g.click('[data-act=start]');
+let g=boot();const PB=g.w.PB;g.d.defaultView.__team='Bayou Bandits';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
@@ -51,7 +51,7 @@ const KEYS=['spd','acc','sta'];
  let st=S();st.day=1;st.tour=null;st.hired.scout=0;st.staff.scout=0;st.cash=9e6;st.market=st.market.filter(p=>!p.free).slice(0,3);reboot(st);pops();team();g.click('[data-act=team-tab][data-k=recruits]');
  ok(/Hire a scout/.test(g.d.querySelector('.agnote').textContent)&&/Roster 6 of 12/.test(g.d.querySelector('.agnote').textContent),'the list says a scout finds more, and how full the roster is');
  const a=ids();g.click('[data-act=team-tab][data-k=players]');g.click('#teamday [data-act=runday]');pops();const b=ids();ok(b.length===3&&b.every(i=>!a.includes(i)),'next day the whole list is new');
- st=S();st.market.unshift(Object.assign(JSON.parse(JSON.stringify(st.market[0])),{id:7777,name:'Helpful Hand',free:1}));reboot(st);pops();g.click('[data-tab=hq]');pops();g.click('[data-act=runweek]');pops();ok(ids()[0]===7777&&ids().length===4,'a free helper stays until he is signed');st=S();st.market=st.market.filter(p=>!p.free);reboot(st);pops();
+ st=S();st.market.unshift(Object.assign(JSON.parse(JSON.stringify(st.market[0])),{id:7777,name:'Helpful Hand',free:1}));reboot(st);pops();g.click('[data-tab=team]');pops();g.click('[data-act=runweek]');pops();ok(ids()[0]===7777&&ids().length===4,'a free helper stays until he is signed');st=S();st.market=st.market.filter(p=>!p.free);reboot(st);pops();
  st=S();st.day=1;st.hired.scout=3;st.staff.scout=3;reboot(st);pops();team();g.click('#teamday [data-act=runday]');pops();ok(S().market.length===6,'with a good scout the list is six');
  st=S();while(st.players.length<12){const q=JSON.parse(JSON.stringify(st.players[0]));q.id=900+st.players.length;q.name='Sub'+st.players.length+' Full';st.players.push(q)}reboot(st);pops();team();g.click('[data-act=team-tab][data-k=recruits]');
  const m=S().market[0],out=S().lineup[0],c=S().cash;ok(!g.has('[data-act=sign]')&&g.has('[data-act=swap-open]'),'roster full: the button asks who makes room');
@@ -75,3 +75,5 @@ const KEYS=['spd','acc','sta'];
  const co=()=>g.d.querySelector('#teamday .tcell.coach[data-id="'+hp.id+'"]').dataset.j;ok(['spd','acc','sta'].includes(co()),'the coach trains the one who asked to improve');g.click('#teamday [data-act=job][data-id="'+hp.id+'"][data-j=spd]');g.click('#teamday [data-act=runday]');pops();ok(S().players[1].trn===1,'a training day counts');
  q=S();q.day=4;reboot(q);pops();g.click('[data-tab=team]');pops();ok(co()==='rest','and rests him late in the week if he wants a day off and has not had one');}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));
+{let st=S();const tt=()=>{for(let i=0;i<9;i++)['[data-act=pop-ok]','[data-act=tip-ok]','#toast [data-act=toast-ok]'].forEach(s=>{const t=g.d.querySelector(s);if(t)t.click()})};st.day=2;st.tour=null;const p=st.players[0];p.spd=97;p.acc=70;p.pot={spd:97,acc:90,sta:97};reboot(st);tt();g.click('[data-tab=team]');tt();const c=k=>g.d.querySelector('#teamday .tcell[data-id="'+p.id+'"][data-j='+k+']'),w=c('work').querySelector('.fit');
+ ok(c('spd').classList.contains('max')&&c('spd').textContent==='97/97'&&!c('acc').classList.contains('max')&&/^70\/9\d$/.test(c('acc').textContent),'a skill at its limit turns gold with no word on it; one that can still grow does not');ok(w&&+w.style.getPropertyValue('--c')>1,'pay knows how long it is, so it can shrink to fit');}

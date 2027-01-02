@@ -22,6 +22,7 @@ input{font:700 22px/1 "Barlow Condensed",sans-serif;border:3px solid #14171a;bor
 #link{font-size:15px}
 section{display:grid;gap:12px}
 .bad{color:#b3123f}
+.back{color:#14171a;padding:10px;justify-self:center}
 </style>
 </head>
 <body>
@@ -36,11 +37,13 @@ section{display:grid;gap:12px}
     <button class="btn go" id="yes" type="button">Parent says yes</button>
   </section>
   <section id="make" hidden>
-    <h1>Send the link to one friend</h1>
+    <h1>1. Send the link</h1>
+    <div>To one friend. Do not open it yourself.</div>
     <input id="link" readonly aria-label="Your private link">
     <button class="btn" id="copy" type="button">Copy link</button>
+    <h1>2. Go to the field</h1>
     <a class="btn go" id="vip">Protect the President</a>
-    <div>One of you is the President. Reach the gold zone. Swap every point.</div>
+    <div>Your friend joins you there. One of you is the President. Reach the gold zone. Swap every point.</div>
     <a class="btn" id="open">Just run around</a>
     <div>Only someone you know, whose parent said yes.</div>
   </section>
@@ -48,10 +51,11 @@ section{display:grid;gap:12px}
     <h1>Your friend is waiting</h1>
     <a class="btn go" id="in">Join</a>
   </section>
+  <a class="back" href="index.html">‹ Back to HQ</a>
 </main>
 <script type="module">
-/* The door to live PvP. Not linked from the game yet. It never opens the manager or touches a saved team. */
-import { newCode, goodCode } from './net.js?v=1798774066';
+/* The door to live PvP. Play online on HQ opens it. It never touches a saved team. */
+import { newCode, goodCode } from './net.js?v=1798867284';
 const $ = s => document.querySelector(s), via = new URLSearchParams(location.search).get('via') === 'local' ? 'local' : '', K = 'paintball-pvp-ok';
 const field = (s, code) => 'arena.html?pvp=1&s=' + s + (via ? '&via=local' : '') + '#' + code;
 let want = 0;
@@ -62,7 +66,7 @@ function door() {
   const code = newCode(), link = location.href.split(/[?#]/)[0] + (via ? '?via=local' : '') + '#' + code;
   $('#make').hidden = false; $('#link').value = link; $('#open').href = field('a', code); $('#vip').href = field('a', code).replace('&s=a', '&vip=1&s=a');
   if (navigator.share) $('#copy').textContent = 'Send link';
-  $('#copy').onclick = async () => { try { if (navigator.share) await navigator.share({ url: link }); else { await navigator.clipboard.writeText(link); $('#copy').textContent = 'Copied'; } } catch (e) { $('#link').focus(); $('#link').select(); } };
+  $('#copy').onclick = async () => { try { if (navigator.share) await navigator.share({ url: link }); else { await navigator.clipboard.writeText(link); $('#copy').textContent = 'Copied. Now step 2'; } } catch (e) { $('#link').focus(); $('#link').select(); } };
 }
 const check = () => { if (+$('#ans').value === want && $('#ans').value.trim()) { try { sessionStorage.setItem(K, '1'); } catch (e) { /* asked again next time */ } door(); } else { $('#no').hidden = false; ask(); $('#ans').focus(); } };
 $('#yes').onclick = check; $('#ans').onkeydown = e => { if (e.key === 'Enter') check(); };

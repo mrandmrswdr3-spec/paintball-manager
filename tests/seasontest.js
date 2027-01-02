@@ -7,7 +7,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s)};}
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
-let g=boot();g.d.querySelector('#team-name').value='Kings';g.click('[data-act=start]');
+let g=boot();g.d.defaultView.__team='Kings';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');
 // make them world-beaters with every event open, as an old save that already holds one World Cup
@@ -24,8 +24,8 @@ while(tries++<60&&!won){
   if(cur.cash<50000){cur.cash=900000;cur.t=Date.now()+1e6}
   g.click('[data-tab=events]');
   if(g.has('[data-act=finish]')){g.click('[data-act=finish]');continue}
-  g.click('[data-tab=hq]');if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');g.click('[data-tab=events]');
-  if(g.has('[data-act=runweek]')||(!g.has('[data-act=enter]')&&!g.has('[data-act=sim]'))){g.click('[data-tab=hq]');if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');g.click('[data-tab=events]')}
+  g.click('[data-tab=hq]');if(!g.has('[data-act=runweek]'))g.click('[data-tab=team]');if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');g.click('[data-tab=events]');
+  if(g.has('[data-act=runweek]')||(!g.has('[data-act=enter]')&&!g.has('[data-act=sim]'))){g.click('[data-tab=hq]');if(!g.has('[data-act=runweek]'))g.click('[data-tab=team]');if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');g.click('[data-tab=events]')}
   if(!g.has('[data-act=sim]')){const b=[...g.d.querySelectorAll('[data-act=enter]')].filter(x=>!x.disabled).pop();if(!b){console.log(g.d.querySelector('#view').textContent.slice(0,500),[...g.d.querySelectorAll('button[data-act]')].map(x=>x.dataset.act+(x.disabled?'!':'')).join(' '));throw new Error('cannot enter')}b.click()}
   let n=0;while(g.has('[data-act=sim]')&&n++<6){g.click('[data-act=sim]');g.click('[data-act=match-close]')}
   const now=S();if(tries<8)console.log('try',tries,now.week,now.tour?[now.tour.tier,now.tour.done,now.tour.result,now.tour.round]:null,now.wins,now.losses,now.cash);if(now.tour&&now.tour.done&&now.tour.result==='champ'&&now.tour.tier===5){won=true;g.click('[data-tab=events]');paidText=g.d.querySelector('#view').textContent}

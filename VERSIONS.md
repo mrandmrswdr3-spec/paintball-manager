@@ -155,3 +155,33 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 147 | Dec 31 20:56 | Smarter opponents in 3D: varied openings, more movement, callouts, and an answer to the charge |
 | 148 | Dec 31 21:13 | The complex has no top level; attendance at home events; fans rate food prices; training the chef always pays |
 | 149 | Dec 31 21:27 | Recruit tab: free agents and the world's top players; 24 real computer teams with their own stats |
+| 150 | Dec 31 22:27 | Real paint flight in 3D: lands on the crosshair to 20 m, drops past it; crosshair opens when shaky |
+| 151 | Dec 31 22:37 | Team mask in 3D: weight, lens, anti-fog and airflow, a partner, research, and selling it to fans |
+| 152 | Dec 31 22:49 | A better Warehouse: real-looking cover, building and floor; same layout |
+| 153 | Dec 31 22:59 | 3D: paint leaves the barrel tip and clears any edge the crosshair clears |
+| 154 | Dec 31 23:13 | A better Old West: a real town, same layout |
+| 155 | Dec 31 23:24 | The trainer runs the gym: season plans, limits that rise, rehab first; a new gym look at every level |
+| 156 | Jan 01 00:12 | A better Army map: a real base, same layout |
+| 157 | Jan 01 00:23 | Play online button on HQ |
+| 158 | Jan 01 00:33 | Team uniform in 3D, and the gear specialist runs the Gear room |
+| 159 | Jan 01 00:44 | A better Apocalypse: a dead city with moving fire and smoke, same layout |
+| 160 | Jan 01 00:55 | 3D: your paint is drawn smaller near the barrel, same size far away |
+| 161 | Jan 01 01:13 | See who is on: green dot, and Play live from Challenge a team and World rankings |
+| 162 | Jan 01 01:26 | Players look real in the 3D match |
+| 163 | Jan 01 08:51 | All thirteen 3D maps look real, with moving effects |
+| 164 | Jan 01 09:00 | Players online or offline with one Challenge button, no links; joiners no longer get stuck |
+| 165 | Jan 01 09:28 | Your own record: a You tab with your tag ratio in 3D, whoever you play as |
+| 166 | Jan 01 10:00 | Team page: your real 3D players on a real-looking field that grows with Home turf and seating |
+| 167 | Jan 01 10:06 | Drills with tricks: Rhythm run builds from one row to four with black ones to leave, Snap shots fakes, pairs and distance, sound and streaks |
+| 168 | Jan 01 10:23 | Smoother 3D with the same look: lighter on phones and memory |
+| 169 | Jan 01 10:46 | First screen no longer gets stuck in a browser that cannot save; signing out only signs out this device |
+| 170 | Jan 01 11:27 | Your stats on the trophy room wall; KDR in World; HQ back to League and World |
+| 171 | Jan 01 11:55 | Mini-game crowns, prize parts and a Monday reset; Call it out replaces Coach's call, with a field that grows |
+| 172 | Jan 01 20:58 | New start: match 1 from the link, mini-games, then 3D; sign in after match 4. Live Death match and Capture the flag; online stays on |
+| 173 | Jan 01 21:18 | The Lab: research gets its own tab, paid by the week; Budget page gone; scope shown padlocked in Gear and Lab |
+| 174 | Jan 01 21:32 | A new HQ: your staff come to you, a bigger Sunday Splat, League and World side by side |
+| 175 | Jan 01 21:43 | One takeover a point: tagged out in 3D, you jump into a teammate once, then watch |
+| 176 | Jan 01 22:47 | Strongholds and a centre flag on Army, Woods and Old West |
+| 177 | Jan 01 23:03 | Tagged out in 3D: five seconds out, then pick which teammate to take over |
+| 178 | Jan 01 23:10 | Team list: wider pay box, and big pay shrinks to fit it |
+| 179 | Jan 01 23:21 | Team: gold at the limit, recruits open, a scout with more to say, careers stay put in name order |

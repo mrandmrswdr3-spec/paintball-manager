@@ -7,7 +7,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
-let g=boot();g.d.querySelector('#team-name').value='Leaguers';g.click('[data-act=start]');
+let g=boot();g.d.defaultView.__team='Leaguers';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};
@@ -31,7 +31,7 @@ while(S().lg.yr===1&&guard++<40){
   if(kind==='C'){const a=S().players[0].acc;ok(g.has('[data-act=lg-sp][data-k=acc]'),'week '+L.wk+' is training camp, offered on HQ');g.click('[data-act=lg-sp][data-k=acc]');camp=S().players[0].acc-a;ok(S().day===1&&!g.has('[data-act=lg-sp]'),'camp is a bonus: the week is still there to run, and the choice is gone once made')}
   else if(kind==='S'){const f=S().fans||0;g.click('[data-act=lg-sp][data-k=fans]');spons=(S().fans||0)-f}
   else if(kind==='T'){rosterBefore=S().players.length;const b=g.d.querySelector('[data-act=lg-sp]');ok(!!b,'week '+L.wk+' is tryouts with players to sign');b.click();tryo=S().players.length-rosterBefore}
-  if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');
+  g.click('[data-tab=team]');tips();if(g.has('[data-act=runweek]'))g.click('[data-act=runweek]');
   tips();g.click('[data-tab=events]');tips();
   if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');ok(S().tour&&S().tour.league,'league match '+(L.res.length+1)+' started');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();
     ok(/League (win|loss)/.test(g.text())&&/Season standings/.test(g.text()),'  result screen shows the table');g.click('[data-act=finish]')}
@@ -47,7 +47,7 @@ ok(seen.join('')==='LLLLSLLLLGDTC','the weeks ran in calendar order: '+seen.join
 ok(camp>=1&&spons>0&&tryo===1,'camp raised Accuracy by '+camp+', sponsor day added '+spons+' fans, tryouts added a player');
 st=S();ok(st.lg.yr===2&&st.lg.wk===1&&st.lgLast&&st.lgLast.w+st.lgLast.l===8,'season 2 has started and last season is on record: '+st.lgLast.w+'-'+st.lgLast.l+', finished '+st.lgLast.pos);
 ok(st.lgLast.promo===(st.lgLast.pos<=2)&&st.unlocked===(st.lgLast.promo?3:2)&&st.lg.div===st.unlocked,'top two are promoted, others stay: now in division '+st.lg.div);
-g.click('[data-tab=hq]');ok(/Season 1 is over/.test(g.text()),'HQ shows the season review');
+g.click('[data-tab=hq]');ok(/Season 1 final/.test(g.d.querySelector('#paper').textContent)&&!g.has('[data-act=lg-ok]'),'the season is the front page of the paper');
 // rivals' records add up: every league week one other match was played
 // (checked on a fresh season) and a table is ranked by win rate
 st=S();st.lg.w=1;st.lg.l=0;st.lg.rivals[0].w=5;st.lg.rivals[0].l=5;st.lg.rivals[1].w=2;st.lg.rivals[1].l=1;reboot(st);tips();g.click('[data-tab=hq]');

@@ -7,7 +7,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
-let g=boot();g.d.querySelector('#team-name').value='Kings';g.click('[data-act=start]');
+let g=boot();g.d.defaultView.__team='Kings';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 g.click('[data-tab=cx]');
@@ -57,9 +57,12 @@ const room=k=>g.click('[data-act=cx-room][data-k='+k+']');
 room('office');ok(/Win the State Cup/.test(g.text()),'the office is locked and says what opens it');room('gym');ok(/Opens when you build/.test(g.text()),'so is the gym');room('locker');ok(g.d.querySelectorAll('.lockers button').length===S().players.length,'the locker room has a locker for every player');
 st=S();st.trophies=[3,1,0,0,0,0];st.steps={town:1};st.tlog={1:{T0:1,town:1}};st.lgHist=[{yr:1,div:0,pos:1,w:7,l:2}];store[K]=JSON.stringify(st);g=boot();st=S();if(st.lg)st.lg.yr=2;else{st.season=2;st.cups=[{s:1,w:7,l:2}]}store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');room('trophy');
 ok(/5 won/.test(g.text())&&/Earlier/.test(g.text()),'titles from before seasons were noted share one case');g.click('[data-act=cx-case][data-i="1"]');ok(/7–2/.test(g.text())&&/Backyard Brawl/.test(g.text())&&/Town Showdown/.test(g.text()),'season 1 shows its record and what was won');
-{const cups=()=>[...g.d.querySelectorAll('.caseframe img')].map(x=>x.getAttribute('src')).filter(x=>/cups/.test(x)).join();g.click('[data-act=cx-case][data-i="-1"]');const a=cups();g.click('[data-tab=hq]');const sh=g.d.querySelector('.hqshelf');if(sh){sh.click();ok(a&&cups()===a,'the HQ shelf and the Complex door open the same trophy room')}else ok(false,'no shelf on HQ')}
+{const cups=()=>[...g.d.querySelectorAll('.caseframe img')].map(x=>x.getAttribute('src')).filter(x=>/cups/.test(x)).join();g.click('[data-act=cx-case][data-i="-1"]');const a=cups();g.click('[data-tab=hq]');const sh=g.d.querySelector('#tabs .tro');if(sh){sh.click();ok(a&&cups()===a,'the side bar and the Complex door open the same trophy room')}else ok(false,'no Trophy room button')}
 // no top level
 st=S();st.cash=5000000;st.trophies=[1,1,1,1,1,1];st.steps={town:1,tri:1,gate:1,border:1,coast:1,conti:1,champs:1};st.cx.lv={field:5,stands:4,conc:3,gym:3,shop:3};st.cx.jobs=[];st.cx.gate=[{w:4,c:3100,s:3500,want:3100},{w:9,c:3500,s:3500,want:4200}];store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=out]');
 {const c=S().cash;ok(/^Build · \$1,185,000$/.test(btn('stands').textContent),'seating past level 3 goes on: '+btn('stands').textContent);ok(/3,500 of 3,500 seats · full, 700 turned away/.test(g.text())&&/3,100 of 3,500/.test(g.text())&&/This week/.test(g.text()),'attendance is listed for each hosted event and each week');btn('stands').click();const j=S().cx.jobs[0];ok(j.lv===5&&S().cash===c-1185000,'level 5 is under way');j.to=1;st=S();st.cx.jobs=[j];store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');ok(/Level 5/.test(g.text())&&/Level 6/.test(btn('stands').closest('.cxcard').textContent),'it finishes, and level 6 is offered')}
+// the trainer runs the gym, and the next level says what it adds to the room
+st=S();st.cx.lv.gym=3;st.cx.jobs=[];st.staff.trainer=0;st.hired=Object.assign(st.hired||{},{trainer:0});store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=gym]');ok(/No athletic trainer yet/.test(g.text())&&/Adds a treatment corner/.test(g.text()),'no trainer: the gym says so, and says what level 4 adds');
+st=S();st.staff.trainer=2;st.hired.trainer=2;st.crew=Object.assign(st.crew||{},{trainer:{n:'Dana Reed',lv:2,xp:0}});store[K]=JSON.stringify(st);g=boot();g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=gym]');ok(/Dana Reed/.test(g.text())&&/Injury risk/.test(g.text())&&/Faster healing/.test(g.text()),'with one, the gym is his, with what he does today');
 ok(!g.errs.length,'no page errors '+g.errs.join('|'));
 process.exit(0);

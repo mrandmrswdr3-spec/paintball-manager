@@ -6,13 +6,13 @@ PAGE=re.search(r'PAGE="""(.*?)"""',open(ROOT+'/tests/pictures/drills.py').read()
 def hook(src):
     a=src.index('function targets'); b=src.index('function calls'); c=src.index('function rhythm'); L='    T.loop(() => {'
     f=lambda t,x: t.replace(L,'window._d='+x+';\n'+L,1)
-    return src[:a]+f(src[a:b],'{live,spots,at,R,T}')+f(src[b:c],'{pads,R,T,get seq(){return seq},get inp(){return inp},get phase(){return phase}}')+f(src[c:],'{notes,laneX,lineY,time,held,R,T}')
+    return src[:a]+f(src[a:b],'{live,spots,at,R,T}')+f(src[b:c],'{pads,R,T,get men(){return men},get phase(){return phase}}')+f(src[c:],'{notes,laneX,lineY,time,held,R,T}')
 BOT="""(k)=>{const c=document.querySelector('canvas'),ev=(t,x,y,id)=>{const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent(t,{clientX:r.left+x,clientY:r.top+y,pointerId:id||1,pointerType:'touch',bubbles:true}))};
  ev('pointerdown',100,300);ev('pointerup',100,300);const D=window._d;window.log=[];let lv=-1,holding=null;
  window.bot=setInterval(()=>{const t=D.T.clock();if(D.R.lv!==lv){lv=D.R.lv;log.push([lv+1,Math.round(t/1000)])}
   if(k==='tg'){const m=D.live.find(m=>m.foe&&!m.gone&&t-m.t>380);if(m){const a=D.at(m,D.spots(),t);ev('pointerdown',a.x,a.y-a.h*.5)}}
-  if(k==='call'&&D.phase==='in'&&!(window.n=(window.n||0)+1)%8===0){const p=D.pads()[D.seq[D.inp]];ev('pointerdown',p.x,p.y-p.s*.4)}
-  if(k==='beat'){const q=D.time();if(holding){if(q>holding.t+holding.len+30){ev('pointerup',9,9,7);holding=null}}else{const n=D.notes.find(n=>!n.j&&q>=n.t-20);if(n){ev('pointerdown',D.laneX(n.l),D.lineY(),7);if(n.len)holding=n;else ev('pointerup',9,9,7)}}}},15)}"""
+  if(k==='call'&&D.phase==='in'&&!(window.n=(window.n||0)+1)%8===0){const m=D.men.find(m=>m.foe&&!m.got);if(!m)return;const p=D.pads()[m.pad];ev('pointerdown',p.x,p.y-p.s*.4)}
+  if(k==='beat'){const q=D.time();if(holding){if(q>holding.t+holding.len+30){ev('pointerup',9,9,7);holding=null}}else{const n=D.notes.find(n=>!n.j&&!n.bad&&q>=n.t-20);if(n){ev('pointerdown',D.laneX(n.l),D.lineY(),7);if(n.len)holding=n;else ev('pointerup',9,9,7)}}}},15)}"""
 BOT=BOT.replace("!(window.n=(window.n||0)+1)%8===0","(window.n=(window.n||0)+1)%12===0")
 async def main():
     srv=subprocess.Popen([sys.executable,'-m','http.server','8792','--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -34,7 +34,7 @@ async def main():
             await asyncio.gather(*[one(k) for k in ['tg','call','beat']])
             # the real game
             pg=await b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
-            await pg.goto('http://127.0.0.1:8792/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]'); await pg.fill('#team-name','Eat My Paint'); await pg.click('[data-act=start]')
+            await pg.goto('http://127.0.0.1:8792/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50); await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]')
             async def clear():
                 for _ in range(6):
                     for s in ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]','[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=pop-ok]','[data-act=news-ok]']:

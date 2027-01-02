@@ -55,18 +55,24 @@ const prism = (g, w, h, d, c, x, y, z) => { const a = w / 2, b = d / 2, v = [-a,
 
 const planeUV = (geo, w, h, T) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / T, uv.getY(i) * h / T); };
 /* A field is a thousand small parts that never move. Once it is built they are welded together, one mesh for each
-   surface, so the device draws a few dozen things each frame in place of a thousand. */
+   surface, so the device draws a few dozen things each frame in place of a thousand. (Cut into sections so the part behind
+   you is skipped: tried 1/1/27, 7% fewer triangles for half as many draws again, so no.) Points are shared between triangles, and faces lying flat on the ground are left out. */
 function weld(root) {
-  root.updateMatrixWorld(true); const sets = new Map(), gone = [];
-  root.traverse(o => { if (!o.isMesh || o.userData.own || o.material.transparent) return;
-    const k = o.material.uuid + (o.castShadow ? 'c' : '-') + (o.receiveShadow ? 'r' : '-'); let S0 = sets.get(k); if (!S0) sets.set(k, S0 = { m: o.material, cast: o.castShadow, recv: o.receiveShadow, parts: [], n: 0 });
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!g.attributes.normal) g.computeVertexNormals();
-    S0.parts.push(g); S0.n += g.attributes.position.count; gone.push(o); });
-  gone.forEach(o => { o.parent.remove(o); o.geometry.dispose(); });
-  sets.forEach(S0 => { const pos = new Float32Array(S0.n * 3), nor = new Float32Array(S0.n * 3), uv = new Float32Array(S0.n * 2); let at = 0;
-    S0.parts.forEach(g => { const c = g.attributes.position.count; pos.set(g.attributes.position.array, at * 3); nor.set(g.attributes.normal.array, at * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, at * 2); at += c; g.dispose(); });
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    const m = new THREE.Mesh(geo, S0.m); m.castShadow = S0.cast; m.receiveShadow = S0.recv; root.add(m); });
+  root.updateMatrixWorld(true); const sets = new Map(), gone = [], nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  root.traverse(o => { if (!o.isMesh || o.userData.own || o.userData.live || o.material.transparent) return;
+    const k = o.material.uuid + (o.castShadow ? 'c' : '-') + (o.receiveShadow ? 'r' : '-'); let S0 = sets.get(k); if (!S0) sets.set(k, S0 = { m: o.material, cast: o.castShadow, recv: o.receiveShadow, parts: [] });
+    const g = o.geometry; if (!g.attributes.normal) g.computeVertexNormals();
+    S0.parts.push({ g, M: o.matrixWorld, n: g.attributes.position.count, t: g.index ? g.index.count : g.attributes.position.count }); gone.push(o); });
+  const out = []; sets.forEach(S0 => { const P = S0.parts; let n = 0, t = 0; P.forEach(p => { n += p.n; t += p.t; });
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = new (n > 65535 ? Uint32Array : Uint16Array)(t); let at = 0, w = 0;
+    P.forEach(({ g, M, n: c, t: T }) => { const A = g.attributes, I = g.index; nm.getNormalMatrix(M);
+      for (let i = 0; i < c; i++) { const q = (at + i) * 3; v.fromBufferAttribute(A.position, i).applyMatrix4(M); pos[q] = v.x; pos[q + 1] = v.y; pos[q + 2] = v.z; v.fromBufferAttribute(A.normal, i).applyNormalMatrix(nm); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z; if (A.uv) { uv[(at + i) * 2] = A.uv.getX(i); uv[(at + i) * 2 + 1] = A.uv.getY(i); } }
+      for (let i = 0; i < T; i += 3) { const a = at + (I ? I.getX(i) : i), b = at + (I ? I.getX(i + 1) : i + 1), d = at + (I ? I.getX(i + 2) : i + 2); if (pos[a * 3 + 1] < 0.02 && pos[b * 3 + 1] < 0.02 && pos[d * 3 + 1] < 0.02 && nor[a * 3 + 1] < -0.9) continue; ix[w++] = a; ix[w++] = b; ix[w++] = d; } at += c; });
+    if (!w) return; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(w < t ? ix.slice(0, w) : ix, 1));
+    const m = new THREE.Mesh(geo, S0.m); m.castShadow = S0.cast; m.receiveShadow = S0.recv; out.push(m); });
+  gone.forEach(o => { o.parent.remove(o); o.geometry.dispose(); }); out.forEach(m => root.add(m));
 }
-return { TEX, MAT, tex, mat, tm, signMat, boxUV, cylUV, planeUV, part, bx, cy, tube, wheels, blob, prism, weld };
+// The groups the parts stood in are empty now: take them away, or the device still walks through them every frame.
+function tidy(o) { for (let i = o.children.length - 1; i >= 0; i--) { const c = o.children[i]; tidy(c); if (c.isGroup && !c.children.length) o.remove(c); } }
+return { TEX, MAT, tex, mat, tm, signMat, boxUV, cylUV, planeUV, part, bx, cy, tube, wheels, blob, prism, weld, tidy };
 }

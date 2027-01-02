@@ -3,8 +3,8 @@ const html=fs.readFileSync('index.html','utf8').replace(/\.js\?v=\d+"/g,'.js"').
 const KEY='paintball-manager-v1';const errs=[];
 const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.localStorage.setItem('paintball-manager-classic','1');w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message))}});
 const w=dom.window,d=w.document;const S=()=>JSON.parse(w.localStorage.getItem(KEY));const click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};
-d.querySelector('#team-name').value='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');
-for(let wk=0;wk<2;wk++){click('[data-act=runweek]');click('[data-tab=events]');click('[data-act=enter]');
+d.defaultView.__team='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');click('[data-act=tour-skip]');
+for(let wk=0;wk<2;wk++){click('[data-tab=hq]');if(!d.querySelector('[data-act=runweek]'))click('[data-tab=team]');click('[data-act=runweek]');click('[data-tab=events]');click('[data-act=enter]');
 while(d.querySelector('[data-act=sim]')){click('[data-act=sim]');click('[data-act=match-close]')}
 click('[data-tab=hq]');}
 const s=S(),p=s.pnl;console.log('week',p.week,'items',JSON.stringify(p.items));
