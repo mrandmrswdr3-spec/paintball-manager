@@ -2921,7 +2921,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
      for the whole team. Shop parts come first; the best parts, research, the design and selling it to fans open once
      that piece's partner is signed. WORN says what differs between the pieces; everything below it is shared.
      `main` is the slot that lives in S.gear under its old name and is bought with the old `gear` button. */
-  const LAB_GAIN = { kit: 'new patterns and +5% merchandise', jersey: 'easier in heat and cold', pants: 'less trouble in the rain', pads: 'fewer upper-body injuries', shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat' };
+  const LAB_GAIN = { kit: 'new patterns and +5% merchandise', jersey: 'easier in heat and cold', pants: 'less trouble in the rain', pads: 'fewer upper-body injuries', shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat', scope: 'a closer look down the barrel' };
   const WEARS = { kit: 'Uniform', shoe: 'Shoes', mask: 'Masks' }, wearing = () => !!WEARS[ui.baySeg];   // the tabs for what the whole team wears
   const share = v => (v * 100).toFixed(v > 0 && v < 0.095 ? 1 : 0).replace(/\.0$/, '') + '%';
   const WORN = {
@@ -3048,8 +3048,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const labLeft = (k, pace) => { const o = labJob(k); return !o ? 0 : o.d >= 1 ? 1 : pace > 0 ? Math.max(1, Math.ceil((1 - o.d) * labTime(PB.labVer(S.gear, k)) / pace - 1e-9)) : 0; };
   const labStep = (v, up) => { const L = PB.LAB_STEPS; return up > 0 ? L.find(x => x > v) || v : L.slice().reverse().find(x => x < v) || 0; };
   const labFair = () => { const n = labSteady(); return PB.LAB_STEPS.find(x => x >= n * 0.98) || 0; };
-  const LAB_TRACK = { kit: 'Design', shoe: 'Speed', mask: 'Weight', mark: 'Accuracy' }, labTracks = k => k === 'mark' ? ['mark'] : WORN[k].rnd;
-  const trackName = (k, f) => f === k ? LAB_TRACK[k] : WORN[k].slots[f], trackGain = (k, f) => LAB_GAIN[f] || PB.LABS[k].gain;
+  const LAB_TRACK = { kit: 'Design', shoe: 'Speed', mask: 'Weight', mark: 'Accuracy' }, labTracks = k => k === 'mark' ? (PB.SCOPE_ON ? ['mark', 'scope'] : ['mark']) : WORN[k].rnd;
+  const trackName = (k, f) => f === k ? LAB_TRACK[k] : f === 'scope' ? 'Scope' : WORN[k].slots[f], trackGain = (k, f) => f === 'scope' ? PB.scopeZoom(labLv(f) + 1) + 'x zoom' : LAB_GAIN[f] || PB.LABS[k].gain;
   const whenShort = k => labWhen(k).replace(/^Opens (when you )?/, '').replace(/\.$/, '');
   // A week in the Lab. Wages come first: if the money is not there for both, nobody works and nothing is charged.
   function labWeek() {
@@ -3077,7 +3077,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const un = PB.LAB_ORDER.find(k => labOpen(k) && !labReady(k));
     if (un) return { say: `${brand(un)} wants to sign with us, and it costs nothing. Say yes.`, btn: 'Sign', attr: `data-act="${un}-sign"`, go: 1 };
     if (lv < 3) return { say: 'Send me on a course and I can pick the research too.', btn: 'Train him', attr: 'data-act="boss-staff"' };
-    const list = []; PB.LAB_ORDER.filter(k => labReady(k) && !labJob(k)).forEach(k => labTracks(k).forEach(f => {
+    const list = []; PB.LAB_ORDER.filter(k => labReady(k) && !labJob(k)).forEach(k => labTracks(k).forEach(f => { if (f === 'scope') return;      // it helps his aim, not the computer's sums
       const design = f === 'kit', cash = design ? Math.round(merchBase() * PB.LAB_MERCH / (1 + PB.LAB_MERCH * labLv('kit')) / 10) * 10 : 0; if (design && !cash) return;
       const up = Object.assign({}, S.gear, { lab: Object.assign({}, S.gear.lab, { [f]: labLv(f) + 1 }) });
       list.push({ k, f, gain: (design ? cash / 50 : f === k ? winsOf({ shoe: 'spd', mask: 'sta', mark: 'acc' }[k], 1) : winsOf(f, gearFx(f, up) - gearFx(f, S.gear))) / labPay(PB.labVer(S.gear, k)), why: design ? `About ${money(cash)} more a week from fans` : trackGain(k, f).replace(/^./, c => c.toUpperCase()) }); }));
@@ -3938,6 +3938,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
     const pack = { v: 1, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
       label: t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
+      scope: PB.scopeOf(S.gear),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
       paint: paintOn() ? { use: S.paint.use, left: S.paint[S.paint.use] | 0, fire: fireNow() } : null,

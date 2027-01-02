@@ -1063,6 +1063,13 @@
   PB.shoeSup = gear => shoeFx(gear, 'sup');
   // How many versions a partner has finished. The shoe has three things to research, and each one counts.
   PB.LAB_PARTS = { kit: ['kit', 'jersey', 'pants', 'pads'], shoe: ['shoe', 'grip', 'sup'], mask: ['mask', 'glare', 'fog', 'air'] };
+  /* The scope (Connor's ask, 1/1/27): the marker lab's second track. Off until a match can use it, so nobody can pay for
+     something that does nothing. To switch it on: build the zoom in arena.js, read `scope` from the match pack, then set
+     PB.SCOPE_ON to true. scopeOf is how much the view is magnified: 1 is no scope, v1 is 1.5x, closing on 3x. */
+  PB.SCOPE_ON = false;
+  PB.LAB_PARTS.mark = ['mark', 'scope'];
+  PB.scopeZoom = lv => lv > 0 ? Math.round((3 - 1.5 * Math.pow(0.8, lv - 1)) * 100) / 100 : 1;
+  PB.scopeOf = gear => PB.SCOPE_ON ? PB.scopeZoom(PB.labLv(gear, 'scope')) : 1;
   PB.labVer = (gear, k) => (PB.LAB_PARTS[k] || [k]).reduce((a, f) => a + PB.labLv(gear, f), 0);
   /* The team mask (12/31), built like the shoe. Every mask is fully safe, so there is no protection part.
        weight  S.gear.mask, the old mask levels at the old prices and the old +4 Stamina each

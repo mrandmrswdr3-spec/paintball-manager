@@ -41,4 +41,8 @@ lab('[data-act=mask-sign]');on('kit','kit');on('shoe','sup');on('mask','air');on
 {let st=S();st.gear.projs={shoe:{f:'shoe',d:0.2}};next(Object.assign(st,{rd:600000,cash:20000}));const s=S();ok(s.labDry===1&&s.gear.projs.shoe.d===0.2&&!(s.pnl.items||[]).some(x=>x.c==='Gear partners')&&s.cash>=0,'not enough after wages: no work, no charge');
  g.click('[data-tab=hq]');tips();ok(/The Lab did no work/.test(g.text()),'and HQ says so');}
 {const s=S();ok(s.books.ytd['out:Uniform, shoes, masks']>=500&&!('out:Team gear' in s.books.ytd),'the books dropped the old name and kept the money');}
+// the scope waits for the gameplay side: hidden and harmless until PB.SCOPE_ON
+ok(!PB.SCOPE_ON&&PB.scopeOf({lab:{scope:4}})===1,'no scope in a match yet');lab();ok(!g.has('[data-f=scope]'),'and nobody can pay for one');
+{let last=1,step=9,good=true;for(let v=1;v<20;v++){const z=PB.scopeZoom(v);if(z<last||z>3||(v>1&&z-last>step+0.011))good=false;if(v>1)step=z-last;last=z}ok(good&&PB.scopeZoom(1)===1.5,'zoom: '+[1,2,3,4,8].map(v=>PB.scopeZoom(v)+'x').join(', ')+', never past 3x');}
+{const E=(g.w||g.d.defaultView).PB;E.SCOPE_ON=true;const st=S();lab();ok(g.has('[data-act=rd-on][data-k=mark][data-f=scope]'),'switched on, the marker lab offers it');on('mark','scope');ok(S().gear.projs.mark.f==='scope'&&/x zoom/.test(g.d.querySelector('#lab-mark').textContent),'and it can be researched: '+/[0-9.]+x zoom/.exec(g.d.querySelector('#lab-mark').textContent)[0]);E.SCOPE_ON=false;}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));
