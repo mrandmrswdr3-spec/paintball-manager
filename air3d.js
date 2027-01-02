@@ -1,7 +1,7 @@
 /* The four fields with blow-up cover, drawn properly: Home, Rec Ball, The Arena and the World Stage. Sewn and strapped
    inflatables, real turf, crowds that bob, lights, flags and confetti. Only looks live here: where each piece stands and how
    big it is still comes from the match engine. The names on the boards are made up. */
-import { makePaint } from './paint3d.js?v=1798826104';
+import { makePaint } from './paint3d.js?v=1798858712';
 export function makeAir(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, face, old, shadows, tile, skyClouds, farGround, extrude, tuft, cutout, fires, alive, flag, wave, rock, treeline, puff } = makePaint(THREE, KIT);
 const still = m => { m.castShadow = m.receiveShadow = false; return m; };
