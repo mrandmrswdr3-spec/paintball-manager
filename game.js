@@ -354,7 +354,7 @@
   const YOU0 = () => ({ m: 0, w: 0, pts: 0, tags: 0, outs: 0 });
   const you = k => Object.assign(YOU0(), ((S.you || {})[k]));
   const youPut = (k, c) => { S.you = Object.assign({}, S.you, { [k]: c }); };
-  function youPoint(slot, outs, n) { const c = you('c'); c.pts++; c.tags += outs.filter(o => o.by === slot && o.who >= n).length; if (outs.some(o => o.who === slot)) c.outs++; youPut('c', c); }
+  function youPoint(slot, outs, n, s2, from) { const c = you('c'), two = (o, i) => s2 != null && i >= from; c.pts++; c.tags += outs.filter((o, i) => o.who >= n && (o.by === slot || (two(o, i) && o.by === s2))).length; c.outs += outs.filter((o, i) => o.who === slot || (two(o, i) && o.who === s2)).length; youPut('c', c); }   // s2: the teammate he took over, his from that tag on
   // Live matches leave their points in a box of their own (pvp.js). Take this team's, leave the other teams' for when they are open.
   function youTake() {
     const K = 'paintball-you-pvp'; let q; try { q = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return; }
@@ -644,6 +644,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 175, t: 'One more life', d: 'Tagged out in 3D? You jump into the nearest teammate and play on. Once a point. After that you watch. Not in games against a friend.' },
     { v: 174, t: 'A new HQ', d: 'Your staff now come to you: tap a card under the coach to hear them out. The Sunday Splat covers you and your team, season results too. League and World sit side by side, and the trophy room is in the side bar on a computer. On a phone it is under League.' },
     { v: 173, t: 'The Lab', d: 'Research has its own tab. Sign your partners there, pick what each lab works on, and set one amount to spend a week. More money is faster, but each extra dollar buys a little less. A project you already paid for finishes this week. The Budget page is gone.' },
     { v: 172, t: 'Quicker to start', d: 'New players open the link and match 1 is already on. A mini-game, a color, a name, then they are on the field in 3D. Signing in comes after match 4. A grown-up says yes to online play once for each team, not on every device.' },
@@ -4033,7 +4034,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       if (decided(m) || !p) return;
       const w = p.w ? 0 : 1;
       m.points.push({ winner: w, frames: [], shots: [], outs: (Array.isArray(p.outs) ? p.outs : []).filter(o => o && ok(o.who) && ok(o.by)).map(o => ({ t: 0, who: o.who, by: o.by })) });
-      if (p.me === (p.me | 0) && p.me >= 0 && p.me < fmtN()) { youPoint(p.me, m.points[m.points.length - 1].outs, fmtN()); lv.me = 1; }
+      if (p.me === (p.me | 0) && p.me >= 0 && p.me < fmtN()) { { const s2 = p.me2 === (p.me2 | 0) && p.me2 >= 0 && p.me2 < fmtN() && p.me2 !== p.me ? p.me2 : null; youPoint(p.me, m.points[m.points.length - 1].outs, fmtN(), s2, p.from | 0); } lv.me = 1; }
       usePaint(p.pg, Math.min(50000, p.used | 0));
       m.score[w]++; lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; if (PB.PLANS[p.opp]) lv.lastOpp = p.opp;
     });

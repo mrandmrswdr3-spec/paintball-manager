@@ -1456,6 +1456,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
 - Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).
 
+## One takeover a point in 3D (1/1, released as 175)
+- His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
+- As built: 2.2 seconds out (`BACK_IN`), then the nearest teammate still in, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `nextMate`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
+- Your own record counts both lives (`me2`, `from` in the result).
+- hard3d.py, 120 points a level, average win over six levels: careful player 47% before, 44% after; rusher 54% before, 57% after. Within chance. Scripted players, not people.
+- Tests: pictures/second.py, recordtest.js.
+
 ## Done 1/1/27: the Lab
 - His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.
 - New Lab tab: four labs (uniform, shoes, masks, markers), padlocked until each partner is won; sign there; tap what a lab works on, tap again to stop; one weekly dial with the curve drawn. Labs carry on to the next version until stopped.

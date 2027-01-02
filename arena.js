@@ -597,6 +597,7 @@ function clearSpot(p) {
   }
 }
 function newPoint() {
+  if (!PVP_ON && G.home != null) { if (G.slot !== G.home) { G.slot = G.home; buildGun(team.pl[G.slot].gun | 0); } G.took = null; G.backAt = 0; }   // every point starts as the player you picked
   const r = (PB.TIERS0 || PB.TIERS)[G.level].rating, st = (a, b, c) => ({ spd: clamp(r + a, 1, 99), acc: clamp(r + b, 1, 99), sta: clamp(r + c, 1, 99) });
   const A = team.pl.map(p => p.st);
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
@@ -615,15 +616,17 @@ function newPoint() {
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.sx = f.x; f.sz = f.z; f.fig.reset(); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall); setFlags();
-  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, shake: 0, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
+  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, shake: 0, tire: 0, speed: legs() });
   G.mv = 0; G.tk = 0; G.ot = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; RAD.talkAt = 0; CALL.hidden = true;
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
 }
+// How fast you run: his Speed, and in the mud you bog down exactly as the engine's players do.
+const legs = () => { const s = team.pl[G.slot].st; return (4.3 + 2.4 * (s.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(s.spd || 50, s.grip) : 1); };
 function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = G.home = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -668,18 +671,33 @@ function tick() {
 function youOut(by) {
   if (!H.alive) return;
   H.alive = false; PB.tagOut(X, G.slot, by); if (PVP) PVP.hit(G.slot, by); sound('out', 0); show('OUT', F_NAME[by] + ' got you', 1600);
+  if (!PVP_ON && !G.took && X.winner < 0 && nextMate() >= 0) G.backAt = G.now + BACK_IN;
   const fl = $('#flash'), pt = (S, x, y, r) => { const q = p => (x + p[0] * r).toFixed(1) + ' ' + (y - p[1] * r).toFixed(1), n = S.out.length, md = i => { const a = S.out[i % n], c = S.out[(i + 1) % n]; return q([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]); };
     let d = 'M' + md(0); for (let i = 1; i <= n; i++) d += 'Q' + q(S.out[i % n]) + ' ' + md(i); d += 'Z'; let h = '<path d="' + d + '"/>'; S.drops.forEach(o => { h += '<circle cx="' + (x + o[0] * r).toFixed(1) + '" cy="' + (y - o[1] * r).toFixed(1) + '" r="' + (o[2] * r).toFixed(1) + '"/>'; if (o[3]) h += '<rect x="' + (x + (o[0] - o[3]) * r).toFixed(1) + '" y="' + y + '" width="' + (o[3] * 2 * r).toFixed(1) + '" height="' + (-o[1] * r).toFixed(1) + '"/>'; }); return h; };
   const vw = innerWidth, vh = innerHeight, R = Math.min(vw, vh), sd = Math.floor(Math.random() * 40), sg = Math.random() < 0.5 ? -1 : 1;
   fl.innerHTML = '<svg width="100%" height="100%" fill="var(--them)">' + pt(PB.splatShape(sd + 1, true), vw / 2 + sg * vw * 0.14, vh * 0.36, R * 0.5) + pt(PB.splatShape(sd + 2), vw / 2 - sg * vw * 0.3, vh * 0.7, R * 0.24) + pt(PB.splatShape(sd + 3), vw / 2 + sg * vw * 0.38, vh * 0.8, R * 0.15) + '</svg>';
   fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');   // a splash of their paint across the screen
 }
+/* Second life (1/1, his call): tagged out, you take over a teammate, once a point. After that you watch. Never with a
+   friend (PvP). Until you are back in you look on from where you went down, and learn nothing your team cannot see. */
+const BACK_IN = 2.2;
+function nextMate() {   // the nearest one still in
+  let b = -1, bd = 1e9; for (let i = 0; i < N; i++) { if (i === G.slot || !X.ps[i].alive) continue; const d = dist2me(F[i]); if (d < bd) { bd = d; b = i; } }
+  return b;
+}
+function takeOver(i) {
+  const old = X.ps[G.slot], p = X.ps[i], f = F[i]; G.backAt = 0; G.took = { slot: i, from: X.outs.length };
+  old.you = old.free = false; F[G.slot].dead = true;
+  PB.takeOver(X, i); G.slot = i; buildGun(team.pl[i].gun | 0); f.g.visible = false;
+  Object.assign(H, { x: f.x, z: f.z, vx: 0, vz: 0, yaw: f.g.rotation.y, pitch: 0, alive: true, paint: HOPPER, cool: 0.3, kick: 0, air: 1, shake: 0, tire: 0, speed: legs() }); pushOut(H, R_BODY + 0.04);
+  G.yaw0 = H.yaw; sound('call', 0); show('YOU ARE ' + esc(F_NAME[i]).toUpperCase(), 'Last life this point', 1600); hud(true);
+}
 function endPoint() {
   if (G.state !== 'play') return;
   if (PVP) { PVP.over(); return; }
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
-  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), me: G.slot, pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
+  if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), me: G.home, me2: G.took ? G.took.slot : null, from: G.took ? G.took.from : null, pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   if (X.horn) { G.pt++; show(X.reason === 'horn' ? 'HORN!' : X.reason === 'defuse' ? 'SHUT OFF' : X.reason === 'time' ? 'TIME' : won ? 'POINT' : 'THEIR POINT', (won ? 'Your point' : 'Their point') + ' · ' + G.score[0] + ' – ' + G.score[1], 2400); hornHud(); hud(true); return; }
   show(won ? 'POINT' : 'THEIR POINT', (X.reason === 'flag' ? (X.fl.mode === 'ctf2' ? 'Flag brought home · ' : 'Flag hung · ') : X.reason === 'held' ? 'Holding the flag · ' : '') + G.score[0] + ' – ' + G.score[1], 2400); hud(true); $('#flag').hidden = true;
 }
@@ -895,9 +913,9 @@ function spot() {
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw);
   for (let i = N; i < 2 * N; i++) {
     const p = X.ps[i], f = F[i]; if (!p.alive || f.dead) { f.spot = false; continue; }
-    let s = !H.alive || G.now - (f.shotAt == null ? -9 : f.shotAt) < 1.2;
+    let s = (!H.alive && !G.backAt) || G.now - (f.shotAt == null ? -9 : f.shotAt) < 1.2;
     if (!s) for (let m = 0; m < N && !s; m++) { const q = X.ps[m]; s = m !== G.slot && q.alive && !!PB.canSee(q, p, X.bk); }
-    if (!s) { const dx = f.x - H.x, dz = f.z - H.z, d = Math.hypot(dx, dz) || 1; s = (dx * -sy + dz * -cy) / d > 0.6 && clearLine(H.x, H.z, f.x, f.z); }   // in front of you with nothing in the way
+    if (!s && H.alive) { const dx = f.x - H.x, dz = f.z - H.z, d = Math.hypot(dx, dz) || 1; s = (dx * -sy + dz * -cy) / d > 0.6 && clearLine(H.x, H.z, f.x, f.z); }   // in front of you with nothing in the way
     f.spot = s; if (s) f.spotAt = G.now;
   }
   // A runner coming your way: the first time anyone sees him, your team calls the side.
@@ -1044,7 +1062,7 @@ function frame(ts) {
   if (PVP) PVP.frame();
   if (!G.hold) weather(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
-  $('#dead').hidden = !(G.state === 'play' && !H.alive);
+  $('#dead').hidden = !(G.state === 'play' && !H.alive); const dt0 = G.backAt ? 'OUT · BACK IN ' + Math.max(1, Math.ceil(G.backAt - G.now)) : 'OUT · WATCHING'; if ($('#dead').textContent !== dt0) $('#dead').textContent = dt0;
   RAD.el.hidden = !inMatch(); if (!inMatch() && !CALL.hidden) CALL.hidden = true;
   $('#cross').style.display = H.alive ? '' : 'none';
   const lh = $('#lockhint'), free = inMatch() && document.body.classList.contains('mouse') && !locked(); lh.hidden = !free;
@@ -1059,7 +1077,8 @@ function advance(dt) {
   if (G.state === 'count' && G.now >= G.until) { G.count--; if (G.count > 0) { show(String(G.count), WX[G.wx] ? WX[G.wx].tip : '', 700); G.until = G.now + 0.8; } else { G.state = 'play'; show('GO', '', 700); sound('horn', 0); } }
   if (G.state === 'play') {
     if (H.alive) human(dt);
-    G.acc += dt * (H.alive || PVP ? 1 : 4);                       // once you are out the rest plays through fast
+    if (G.backAt && G.now >= G.backAt) { const i = nextMate(); if (i >= 0) takeOver(i); else G.backAt = 0; }
+    G.acc += dt * (H.alive || G.backAt || PVP ? 1 : 4);                       // once you are out the rest plays through fast
     while (G.acc >= TICK && G.state === 'play') { G.acc -= TICK; tick(); }
   } else if (G.state === 'over' && G.now >= G.until && !(PVP && PVP.guest)) { if (Math.max(G.score[0], G.score[1]) >= (G.horn ? PB.HORN.toWin : TO_WIN)) endMatch(); else newPoint(); }
   balls(dt); figs(dt); flags3d(); hud(); if (G.horn) hornDraw(dt);
@@ -1070,6 +1089,7 @@ function advance(dt) {
     vm.position.set(Math.sin(G.bob * 0.5) * 0.005 * sp, -Math.abs(Math.sin(G.bob)) * 0.007 * sp, H.kick); vm.rotation.set(H.kick * 0.9, G.sway, 0);
     const gap = Math.round(7 * H.shake + 14 * Math.pow(1 - H.air, 1.5)); if (gap !== G.gap) { G.gap = gap; $('#cross').style.setProperty('--g', gap + 'px'); }   // the crosshair opens when your paint will spray
     const av = Math.round(H.air * 50) / 50; if (av !== G.airShown) { G.airShown = av; const ab = $('#airbar'); ab.style.transform = 'scaleX(' + av + ')'; ab.className = av < 0.45 ? 'out' : av < 0.7 ? 'low' : ''; } }
+  else if (G.backAt) vm.visible = false;
   else { camera.position.lerp(SPEC, Math.min(1, dt * 2)); camera.lookAt(0, 0, -2); vm.visible = false; }
 }
 
@@ -1150,8 +1170,8 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
     : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> looks</span><span><b>Space</b> shoots</span><span><b>Arrows</b> turn too</span>';
-  $('#e-again').addEventListener('click', () => startMatch(G.slot));
-  $('#e-next').addEventListener('click', () => { setLevel(G.level + 1); startMatch(G.slot); });
+  $('#e-again').addEventListener('click', () => startMatch(G.home));
+  $('#e-next').addEventListener('click', () => { setLevel(G.level + 1); startMatch(G.home); });
   $('#m-lv').innerHTML = LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}">${i + 1}</button>`).join('');
   $('#m-lv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLevel(+b.dataset.l); });
   setLevel(G.level);
