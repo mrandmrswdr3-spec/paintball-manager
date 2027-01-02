@@ -5,9 +5,9 @@
    build(o) gives { scene, cam }. o: { lv 0-3, seats 0-3, c1, c2 team colours, name, asp width over height,
    spots: where each player's feet go, in hundredths across and down the picture; each gets cover of his own }
    The camera never moves, so game.js can stand the players on it by where their feet go on the picture. */
-import { makeKit } from './kit3d.js?v=1798867284';
-import { makePaint } from './paint3d.js?v=1798867284';
-import { makeAir } from './air3d.js?v=1798867284';
+import { makeKit } from './kit3d.js?v=1798867982';
+import { makePaint } from './paint3d.js?v=1798867982';
+import { makeAir } from './air3d.js?v=1798867982';
 export const TILT = 34 * Math.PI / 180, FOV = 36, EYE = 10;
 export function makeField(T, PB) {
 const KIT = makeKit(T), P = makePaint(T, KIT), A = makeAir(T, KIT).parts, { mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, line, board, pic, face, old, tile, treeline, tuft, cutout, tyre, drumShape, puff, extrude } = P;
