@@ -192,3 +192,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 184 | Jan 02 00:00 | Mini-games: levels a fifth shorter, one life in Snap shots and Call it out, smaller field on computer and iPad |
 | 185 | Jan 02 00:15 | Gear room: uniform, shoes and masks look and work like markers; bigger pictures |
 | 186 | Jan 02 00:27 | The Sunday Splat covers your whole week with a photo of your team; staff recommendations work on the spot; the day panel shrinks to fit |
+| 187 | Jan 02 09:30 | The complex rebuilt: picture cards, a bigger locker room with a lounge and film of your last game, your real players in the gym, a 3D trophy room with live walls |

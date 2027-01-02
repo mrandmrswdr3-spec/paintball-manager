@@ -55,7 +55,7 @@ section{display:grid;gap:12px}
 </main>
 <script type="module">
 /* The door to live PvP. Play online on HQ opens it. It never touches a saved team. */
-import { newCode, goodCode } from './net.js?v=1798871222';
+import { newCode, goodCode } from './net.js?v=1798903825';
 const $ = s => document.querySelector(s), via = new URLSearchParams(location.search).get('via') === 'local' ? 'local' : '', K = 'paintball-pvp-ok';
 const field = (s, code) => 'arena.html?pvp=1&s=' + s + (via ? '&via=local' : '') + '#' + code;
 let want = 0;
