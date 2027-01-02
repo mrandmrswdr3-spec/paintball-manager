@@ -1503,3 +1503,23 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - v178 (1/1/27): on a phone the Work box on the Team list is wider than the other four (his note from his phone: the pay ran out of it, with white space beside the names). Wider on a computer too. `fitNum` makes the pay shrink to fit the box however big it gets (his ask: "no matter what the numbers are, the numbers always shrink to the box"). Pictures: teampay.py.
 - v179 (1/1/27, by voice): a skill at its limit is a gold box on the Team list, colour only ("I don't want it to say maxed"), `isMax`. Free agents start open and remember the ones he shuts (`ui.shut`). Careers are in name order and open as a drop-down inside the row, on the player's own card too; `stayPut` keeps the tapped card where it was. The scout's lines are `SAY` in game.js: each part drawn on its own, every line true of the player (limits, age, wants, spot).
 - NEXT, his words: staff, sponsors and careers pages are "rough looking": mock-ups first. OPEN: "the players themselves might need more variety and depth" (ask: a story only, or real traits that change play).
+
+## A scope, and auto-fire on a computer (branch `scope`, released in 180 with the scopes)
+- His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
+- arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100 and 120 ft. It never changes accuracy. Works in live matches too.
+- Q and E used to turn you. Q is the scope now and E does nothing; the arrows still turn.
+- Auto-fire: 3D menu, computers only, remembered on the device, never in a live match. Not measured: how much easier it makes a match.
+- Talked about, NOT built: Shift to sprint, C to crouch.
+- Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person or on a real phone.
+
+## Scopes joined up (1/1/27 evening, released in 180; he said yes to this and to auto-fire as a switch that starts off)
+- His words (by voice): "a way to equip the scope and upgrade the scope", "quality's better", "infrared version", "5 or 6 crosshair options", "lighter, smaller", then "rushers might just want a red dot, while people in the back might want a 4x zoom... customize the zoom to the person". This replaces the notes above about one 2x scope and about research stretching the zoom.
+- Shop (marker part `scope`): red dot 1.25x $150, 2x $500, 4x $1,400, Thermal 2x $3,500. First guesses. Zoom is for spotting, so the Accuracy on them is 1 or 2.
+- Lab (`gear.lab.scope`): `PB.scopeQ`, closing in on 1. Up to 40% lighter, wider and clearer view, quicker to raise, less flash. Never more zoom.
+- Match: `glass()` in arena.js reads `mine[slot].scope` ({ z, lift, hot, q } or 0). No scope: no button, and Q says so. Live matches and the 3D page on its own use `PB.LIVE_SCOPE` (2x for everybody, no thermal).
+- Thermal (`thermal`): their team orange, yours teal, the field dark. Cover still hides people.
+- Flash: clear or hot days outdoors, up to 25% more of their paint finds you while you look through 2x or more. Not for the red dot, a roof, or live matches.
+- Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`). The first, Clean, is the look he asked the `scope` chat for, and the default. Two dashes with no writing mark the drop at 100 and 150 ft.
+- Jump into a teammate and you get the scope on his marker (`glass()` after each marker swap; `tests/pictures/scopetake.py`).
+- Releasing this also releases auto-fire on computers.
+- Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).

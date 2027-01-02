@@ -1064,7 +1064,7 @@
     shoe: { name: 'Turfhawk Footwear', what: 'Shoes', tier: 1, stat: 'spd', gain: '+1 Speed for everyone' },
     mask: { name: 'Clearcrest Masks', what: 'Masks', tier: 2, stat: 'sta', gain: '+1 Stamina for everyone' },
     mark: { name: 'Brasswing Airworks', what: 'Markers', tier: 3, stat: 'acc', gain: '+1 Accuracy for everyone' },
-    scope: { name: 'Farwick Optics', what: 'Scopes', tier: 3, gain: 'more zoom on every scope' }      // signed on the Sponsors page, his call 1/1/27
+    scope: { name: 'Farwick Optics', what: 'Scopes', tier: 3, gain: 'every scope lighter, clearer and quicker' }      // signed on the Sponsors page, his call 1/1/27
   };
   PB.LAB_ORDER = ['kit', 'shoe', 'mask', 'mark', 'scope'];
   PB.labCost = lv => Math.round(1200 * Math.pow(1.5, lv) / 100) * 100;      // 1,200 · 1,800 · 2,700 · 4,100 · 6,100 · 9,100 ...
@@ -1174,22 +1174,32 @@
     ],
     scope: [
       { id: 's0', name: 'No scope', price: 0, zoom: 1, wt: 0 },
-      { id: 's1', name: 'Red dot', price: 150, zoom: 1.25, wt: 0.2 },
-      { id: 's2', name: 'Short scope', price: 500, zoom: 1.5, wt: 0.4 },
-      { id: 's3', name: 'Long scope', price: 1400, zoom: 2, wt: 0.7 }
+      { id: 's1', name: 'Red dot', price: 150, zoom: 1.25, run: 0.05, wt: 0.2, lift: 1.6, who: 'the Front' },
+      { id: 's2', name: '2x scope', price: 500, zoom: 2, acc: 1, wt: 0.5, lift: 1, who: 'the Mid' },
+      { id: 's3', name: '4x scope', price: 1400, zoom: 4, acc: 2, wt: 1.0, lift: 0.7, who: 'the Back' },
+      { id: 's4', name: 'Thermal 2x', price: 3500, zoom: 2, acc: 2, wt: 0.9, lift: 0.9, hot: 1, who: 'dark fields' }
     ]
   };
   PB.PART_SLOTS = ['barrel', 'feeder', 'trigger', 'tank'];
-  /* The scope (Connor's ask, 1/1/27). Bought for each marker in the Gear room, improved for the whole team in the Lab.
-     Shown padlocked and not for sale until a match can use it, so nobody pays for something that does nothing.
-     To switch it on: build the zoom in arena.js from `scope` on each of your players in the match pack (1 is no scope),
-     then set SCOPE_ON to true here. */
-  PB.SCOPE_ON = false;
+  /* The scope (Connor's ask, 1/1/27). The shop picks the zoom for the man: a red dot for a rusher, 4x for the back.
+     The Lab makes every scope better, never stronger: lighter, a wider view, quicker to raise, and less flash in the sun.
+     arena.js reads `scope` of the player you take over: 0 is none. Live matches give everybody LIVE_SCOPE instead. */
+  PB.SCOPE_ON = true;
   PB.setScope = on => { PB.SCOPE_ON = !!on; PB.PART_SLOTS = ['barrel', 'feeder', 'trigger', 'tank'].concat(on ? ['scope'] : []); };
   PB.setScope(PB.SCOPE_ON);
-  PB.scopeLab = lv => 1 + 0.5 * (1 - Math.pow(0.8, lv || 0));      // research stretches every scope, up to half again
-  PB.scopeZoom = (id, lv) => Math.round((1 + (((PB.ITEM[id] || {}).zoom || 1) - 1) * PB.scopeLab(lv)) * 100) / 100;
-  PB.scopeOf = (mk, gear) => PB.SCOPE_ON && mk ? PB.scopeZoom(mk.scope, PB.labLv(gear, 'scope')) : 1;
+  PB.scopeQ = lv => 1 - Math.pow(0.85, lv || 0);                     // research, 0 up to but never reaching 1
+  PB.scopeWt = (id, lv) => Math.round(((PB.ITEM[id] || {}).wt || 0) * (1 - 0.4 * PB.scopeQ(lv)) * 100) / 100;
+  PB.scopeOf = (mk, gear) => { const it = PB.SCOPE_ON && mk && PB.ITEM[mk.scope]; if (!it || !(it.zoom > 1)) return 0; return { z: it.zoom, lift: it.lift, hot: it.hot || 0, q: Math.round(PB.scopeQ(PB.labLv(gear, 'scope')) * 1000) / 1000 }; };
+  PB.LIVE_SCOPE = { z: 2, lift: 1, hot: 0, q: 0.8 };
+  // The crosshairs inside it, drawn in a circle 200 across. All free.
+  PB.RETICLES = [
+{ n: 'Clean', d: '<path class="L" d="M-100 0H-7"/><path class="R" d="M7 0H100"/><path class="B" d="M0 15V100"/><circle r="1.8" class="d"/>' },      // his own pick for the look: no top line, the lines stop short of one red dot, and open when the paint will spray
+    { n: 'Dot', d: '<circle r="3.2" class="d"/>' },
+    { n: 'Circle dot', d: '<circle r="17"/><circle r="2.6" class="d"/>' },
+    { n: 'Chevron', d: '<path d="M-9 13L0 0L9 13" class="h"/><path d="M0 30V100"/>' },
+    { n: 'Post', d: '<path d="M-100 0H-22M100 0H22M0 100V22" class="w"/><circle r="2" class="d"/>' },
+    { n: 'Ruler', d: '<path d="M-100 0H100M0-100V100M-60-5V5M-40-5V5M-20-5V5M20-5V5M40-5V5M60-5V5M-5-40H5M-5-20H5M-5 60H5M-5 80H5"/><circle r="2" class="d"/>' }
+  ];
   PB.SLOT_LABEL = { body: 'Marker', barrel: 'Barrel', feeder: 'Feeder', trigger: 'Trigger', tank: 'Air tank', scope: 'Scope' };
   PB.STOCK = { barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0', scope: 's0' };
   PB.ITEM = {};
@@ -1244,6 +1254,7 @@
   // match engine reads as neutral.
   PB.effective = function (p, slotRole, gear, mk, tech, on) {
     const b = PB.spotBonus(p, slotRole) + PB.fitBonus(p, slotRole), m = PB.markerStats(mk);
+    if (mk && PB.SCOPE_ON && mk.scope !== 's0') m.spd += Math.round((((PB.ITEM[mk.scope] || {}).wt || 0) - PB.scopeWt(mk.scope, PB.labLv(gear, 'scope'))) * PB.SPEED_PER_LB);   // the Lab makes scopes lighter
     if (mk && tech) m.rof += 2 * PB.eLv(tech);   // the gear specialist keeps every marker tuned
     const c = PB.formDelta ? PB.formDelta(p) : 0;   // mood and health
     const hurt = k => p.inj && p.inj.k === k ? PB.INJ.pen : 0;   // a knock takes one stat down while it lasts

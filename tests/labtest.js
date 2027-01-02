@@ -43,16 +43,21 @@ lab('[data-act=mask-sign]');on('kit','kit');on('shoe','sup');on('mask','air');on
 {let st=S();st.gear.projs={shoe:{f:'shoe',d:0.2}};next(Object.assign(st,{rd:600000,cash:20000}));const s=S();ok(s.labDry===1&&s.gear.projs.shoe.d===0.2&&!(s.pnl.items||[]).some(x=>x.c==='Gear partners')&&s.cash>=0,'not enough after wages: no work, no charge');
  g.click('[data-tab=hq]');tips();ok(/The Lab did no work/.test(g.text()),'and HQ says so');}
 {const s=S();ok(s.books.ytd['out:Uniform, shoes, masks']>=500&&!('out:Team gear' in s.books.ytd),'the books dropped the old name and kept the money');}
-// the scope: shown padlocked in both rooms, not for sale, until a match can use it
+// the scope: the shop picks the zoom for the man, the Lab makes every scope better but never stronger
 const mkPage=s=>{g.click('[data-tab=shop]');tips();[...g.d.querySelectorAll('.gearseg [data-act=bay-seg]')].find(x=>x.dataset.k==='').click();tips();if(s){g.click('[data-act=mk-slot][data-k='+s+']');tips()}};
-ok(!PB.SCOPE_ON&&PB.scopeOf({scope:'s3'},{lab:{scope:4}})===1,'no scope in a match yet');lab();ok(!g.has('[data-f=scope]')&&/Coming soon/.test(g.d.querySelector('#lab-scope').textContent),'the Lab shows it padlocked');mkPage();ok(!g.has('[data-act=mk-slot][data-k=scope]')&&g.has('.soon[disabled]'),'so does the Gear room, and nobody can pay for one');
-ok(S().markers.every(m=>m.scope===undefined||m.scope==='s0'),'no marker has one');
-ok([0,1,2,3,10,60].every((v,i,a)=>PB.scopeZoom('s0',v)===1&&PB.scopeZoom('s3',v)<=2.5&&(!i||PB.scopeZoom('s3',v)>PB.scopeZoom('s3',a[i-1]))),'long scope: '+[0,1,2,3,10].map(v=>PB.scopeZoom('s3',v)+'x').join(', ')+', never past 2.5x');
+ok(PB.SCOPE_ON&&PB.scopeOf({scope:'s0'},{})===0&&PB.scopeOf(null,{})===0&&PB.scopeOf({},{})===0,'no scope, no zoom');
+ok(['s1','s2','s3','s4'].map(s=>PB.scopeOf({scope:s},{}).z).join()==='1.25,2,4,2'&&PB.scopeOf({scope:'s4'},{}).hot===1&&!PB.scopeOf({scope:'s3'},{}).hot,'red dot, 2x, 4x and a thermal 2x');
+ok([0,1,5,60].every((v,i,a)=>{const s=PB.scopeOf({scope:'s3'},{lab:{scope:v}});return s.z===4&&s.q<=1&&(!i||s.q>PB.scopeOf({scope:'s3'},{lab:{scope:a[i-1]}}).q)})&&PB.scopeWt('s3',60)<PB.scopeWt('s3',2)&&PB.scopeWt('s3',60)>=0.6,'research: clearer and lighter, still 4x');
+ok(PB.RETICLES.length===6,'six crosshairs');
 {const sp=()=>{g.click('[data-tab=team]');tips();g.click('[data-act=team-tab][data-k=sponsors]');tips()};
- const st0=S();st0.trophies=[1,1,1,1,1,1];st0.hired=Object.assign(st0.hired||{},{mgr:1});st0.staff=Object.assign({},st0.staff,{mgr:1});st0.sponsors=['s0'];reboot(st0);tips();(g.w||g.d.defaultView).PB.setScope(false);sp();ok(g.has('#sp-scope')&&g.has('#sp-scope button[disabled]')&&!S().gear.deal.scope,'the sponsor shows, and cannot be signed before scopes work');
- (g.w||g.d.defaultView).PB.setScope(true);lab();ok(g.has('#lab-scope.offer')&&!g.has('[data-f=scope]'),'no scope research until the sponsor is signed');g.click('#lab-scope [data-act=new-go]');tips();ok(g.has('[data-act=scope-sign]'),'the Lab sends him to the Sponsors page');
- g.click('[data-act=scope-sign]');tips();ok(S().gear.deal.scope===1&&S().sponsors.join()==='s0','signed, with no sponsor slot used');
- lab('[data-act=rd-on][data-k=scope][data-f=scope]');ok(S().gear.projs.scope.f==='scope'&&/2x to 2.1x/i.test(g.d.querySelector('#lab-scope').textContent),'switched on, the Lab researches it: '+g.d.querySelector('#lab-scope').textContent.match(/long scope[^A]*x/i)[0]);
- mkPage('scope');const c=S().cash;ok(g.d.querySelectorAll('[data-act=mk-fit]').length===3,'and the Gear room sells three');g.click('[data-act=mk-fit][data-part=s2]');tips();ok(S().markers.some(m=>m.scope==='s2')&&c-S().cash>=400&&c-S().cash<=500,'a short scope is fitted for $'+(c-S().cash));
- const PB2=(g.w||g.d.defaultView).PB,E=PB2;const m=S().markers.find(x=>x.scope==='s2');ok(PB2.scopeOf(m,S().gear)===1.5&&PB2.markerStats(m).spd<E.markerStats(Object.assign({},m,{scope:'s0'})).spd,'1.5x in the match pack, and its weight costs a little Speed');E.setScope(false);}
+ const st=S();st.hired=Object.assign(st.hired||{},{mgr:1});st.staff=Object.assign({},st.staff,{mgr:1});st.sponsors=['s0'];st.trophies=[1,1,0,0,0,0];st.gear={cleats:0,mask:0,deal:{kit:1},lab:{},projs:{}};st.cash=50000;reboot(st);tips();sp();ok(g.has('#sp-scope button[disabled]'),'the scope sponsor is locked early on');
+ st.trophies=[1,1,1,1,1,1];reboot(st);tips();lab();ok(g.has('#lab-scope.offer')&&!g.has('[data-f=scope]'),'no scope research until the sponsor is signed');g.click('#lab-scope [data-act=new-go]');tips();
+ g.click('[data-act=scope-sign]');tips();ok(S().gear.deal.scope===1&&S().sponsors.join()==='s0','signed on the Sponsors page, with no slot used');
+ lab('[data-act=rd-on][data-k=scope][data-f=scope]');g.click('[data-act=rd-fair]');tips();ok(S().gear.projs.scope.f==='scope'&&/Researching/.test(g.d.querySelector('#lab-scope').textContent),'and the Lab researches it');
+ next({cash:50000});ok(S().gear.lab.scope===1,'a week later every scope is better');
+ const old=S();old.gear.deal={kit:1};old.gear.lab={mark:1,scope:2};old.gear.projs={mark:{f:'scope',d:0.4}};reboot(old);tips();lab('[data-act=rd][data-d="1"]');ok(S().gear.deal.scope===1&&S().gear.projs.scope.d===0.4&&!S().gear.projs.mark&&S().gear.lab.scope===2,'scope research from before carries on, already signed');
+ mkPage('scope');const c=S().cash;ok(g.d.querySelectorAll('[data-act=mk-fit]').length===4,'the Gear room sells four');g.click('[data-act=mk-fit][data-part=s3]');tips();const m=S().markers.find(x=>x.scope==='s3');ok(m&&S().cash<c&&PB.markerStats(m).spd<PB.markerStats(Object.assign({},m,{scope:'s0'})).spd,'a 4x is fitted for $'+(c-S().cash)+', and its weight costs Speed');
+ const p={spd:50,acc:50,sta:50,pref:'B'},E=v=>PB.effective(p,'B',{cleats:0,mask:0,lab:{scope:v}},m,0,{}).spd;ok(E(12)>E(0),'the Lab gives some of that Speed back');
+ ok(g.d.querySelectorAll('[data-act=scope-ret]').length===6,'pick a crosshair');g.click('[data-act=scope-ret][data-i="3"]');tips();ok(S().reticle===3,'and it is kept');
+ g.click('[data-act=mk-fit][data-part=s0]');tips();ok(S().bag.s3===1,'taken off, it goes in the bag');}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));
