@@ -354,7 +354,7 @@
   const YOU0 = () => ({ m: 0, w: 0, pts: 0, tags: 0, outs: 0 });
   const you = k => Object.assign(YOU0(), ((S.you || {})[k]));
   const youPut = (k, c) => { S.you = Object.assign({}, S.you, { [k]: c }); };
-  function youPoint(slot, outs, n) { const c = you('c'); c.pts++; c.tags += outs.filter(o => o.by === slot && o.who >= n).length; if (outs.some(o => o.who === slot)) c.outs++; youPut('c', c); }
+  function youPoint(slot, outs, n, s2, from) { const c = you('c'), two = (o, i) => s2 != null && i >= from; c.pts++; c.tags += outs.filter((o, i) => o.who >= n && (o.by === slot || (two(o, i) && o.by === s2))).length; c.outs += outs.filter((o, i) => o.who === slot || (two(o, i) && o.who === s2)).length; youPut('c', c); }   // s2: the teammate he took over, his from that tag on
   // Live matches leave their points in a box of their own (pvp.js). Take this team's, leave the other teams' for when they are open.
   function youTake() {
     const K = 'paintball-you-pvp'; let q; try { q = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return; }
@@ -644,7 +644,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 175, t: 'Maps worth holding', d: 'At 5 v 5 and up in 3D, Army has a concrete bunker, the Woods a log fort and the Old West a saloon. Walk in, shoot out of the window, and make them cross open ground. There is a flag in the middle: hang it at their end, or have it when the clock runs out.' },
+    { v: 176, t: 'Maps worth holding', d: 'At 5 v 5 and up in 3D, Army has a concrete bunker, the Woods a log fort and the Old West a saloon. Walk in, shoot out of the window, and make them cross open ground. There is a flag in the middle: hang it at their end, or have it when the clock runs out.' },
+    { v: 175, t: 'One more life', d: 'Tagged out in 3D? You jump into the nearest teammate and play on. Once a point. After that you watch. Not in games against a friend.' },
     { v: 174, t: 'A new HQ', d: 'Your staff now come to you: tap a card under the coach to hear them out. The Sunday Splat covers you and your team, season results too. League and World sit side by side, and the trophy room is in the side bar on a computer. On a phone it is under League.' },
     { v: 173, t: 'The Lab', d: 'Research has its own tab. Sign your partners there, pick what each lab works on, and set one amount to spend a week. More money is faster, but each extra dollar buys a little less. A project you already paid for finishes this week. The Budget page is gone.' },
     { v: 172, t: 'Quicker to start', d: 'New players open the link and match 1 is already on. A mini-game, a color, a name, then they are on the field in 3D. Signing in comes after match 4. A grown-up says yes to online play once for each team, not on every device.' },
@@ -1568,7 +1569,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798860727'), import('./shoe3d.js?v=1798860727'), import('./mask3d.js?v=1798860727'), import('./uni3d.js?v=1798860727')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798861428'), import('./shoe3d.js?v=1798861428'), import('./mask3d.js?v=1798861428'), import('./uni3d.js?v=1798861428')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1650,7 +1651,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798860727'), import('./stadium.js?v=1798860727'), import('./rooms.js?v=1798860727')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798861428'), import('./stadium.js?v=1798861428'), import('./rooms.js?v=1798861428')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2371,7 +2372,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798860727'), import('./field3d.js?v=1798860727'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798861428'), import('./field3d.js?v=1798861428'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);
@@ -4034,7 +4035,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       if (decided(m) || !p) return;
       const w = p.w ? 0 : 1;
       m.points.push({ winner: w, frames: [], shots: [], outs: (Array.isArray(p.outs) ? p.outs : []).filter(o => o && ok(o.who) && ok(o.by)).map(o => ({ t: 0, who: o.who, by: o.by })) });
-      if (p.me === (p.me | 0) && p.me >= 0 && p.me < fmtN()) { youPoint(p.me, m.points[m.points.length - 1].outs, fmtN()); lv.me = 1; }
+      if (p.me === (p.me | 0) && p.me >= 0 && p.me < fmtN()) { { const s2 = p.me2 === (p.me2 | 0) && p.me2 >= 0 && p.me2 < fmtN() && p.me2 !== p.me ? p.me2 : null; youPoint(p.me, m.points[m.points.length - 1].outs, fmtN(), s2, p.from | 0); } lv.me = 1; }
       usePaint(p.pg, Math.min(50000, p.used | 0));
       m.score[w]++; lv.sa = m.score[0]; lv.sb = m.score[1]; lv.k++; if (PB.PLANS[p.opp]) lv.lastOpp = p.opp;
     });

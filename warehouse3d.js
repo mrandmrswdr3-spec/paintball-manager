@@ -1,7 +1,7 @@
 /* The Warehouse, drawn properly. Every picture here is painted in code when the map is first opened (grain, tape, rust,
    scuffs, dirt toward the floor) and laid once over a whole face, so a crate looks like a crate and not like a pattern.
    Only looks live here: the size of each piece, and so what you can hide behind, still comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1798860727';
+import { makePaint } from './paint3d.js?v=1798861428';
 export function makeWarehouse(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, cell, upright, plank, old, shadows, quads, fires } = makePaint(THREE, KIT);
 let FX = fires();

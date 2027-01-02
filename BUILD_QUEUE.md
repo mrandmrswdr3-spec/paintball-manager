@@ -1365,7 +1365,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Pick a theme. Cover pieces as icons down the side; drag them on. A line across the middle: whatever goes on one side must go on the other, in the same third of the field (front, middle, back) but not the same spot.
 - Against the computer a home edge is fine; against real people swap ends each point. Always refuse a field where someone is walled in or the two start gates see each other.
 
-## 1/1/27: strongholds, so a hold wins on some maps (released in 175)
+## 1/1/27: strongholds, so a hold wins on some maps (released in 176)
 - His words: "You can't just rush every map and win", "World War II style bunker", "at least 3 maps have a higher probability of winning with a hold".
 - Army (bunker), Woods (log fort), Old West (saloon), 5 a side and up. Two at each end: two front walls with a firing slit, side walls, open back, 11 m of bare ground in front, a wall beyond it. `forts` on the map in `arena.js`, sizes `PB.BIG.fort`, art `arBunk`, `tbHold`, `wsHold`.
 - Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. Only where the map has `forts`: the other ten maps and 3 a side are the same to the last digit.
@@ -1472,6 +1472,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Signing in with a trial team when the account already has one: the team with more matches stays, the other is kept as a backup (`mergeCloud`).
 - Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
 - Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).
+
+## One takeover a point in 3D (1/1, released as 175)
+- His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
+- As built: 2.2 seconds out (`BACK_IN`), then the nearest teammate still in, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `nextMate`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
+- Your own record counts both lives (`me2`, `from` in the result).
+- hard3d.py, 120 points a level, average win over six levels: careful player 47% before, 44% after; rusher 54% before, 57% after. Within chance. Scripted players, not people.
+- Tests: pictures/second.py, recordtest.js.
 
 ## Done 1/1/27: the Lab
 - His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.

@@ -16,6 +16,10 @@ g=boot(live(),{[R]:{v:1,mid:'zz',points:[P(1,2,[[2,3],[3,2],[4,0],[5,1]])]}});y=
 ok(y.pts===2&&y.tags===3&&y.outs===1&&y.m===1&&y.w===1,'the next as another player goes on the same record, and the match is won');
 const nm=g.S();ok(nm.players.reduce((a,p)=>a+((p.car||{}).tags||0),0)===6,'the players keep their own stats as before');
 g.tips();
+// tagged out as player 0, then he took over player 1: only what player 1 did from there on is his
+{const z=live.call?g.S():0;z.tour=null;z.day=1;z.t=Date.now()+2e5;g=boot(z);g.tips();g.click('[data-tab=events]');g.tips();g.click('[data-act=enter]');g.tips();const was=g.S().you.c,q=live();q.t=Date.now()+25e4;
+g=boot(q,{[R]:{v:1,mid:'zz',points:[Object.assign(P(1,0,[[3,1],[0,4],[4,1],[1,5]]),{me2:1,from:2})]}});const c=g.S().you.c;ok(c.tags-was.tags===1&&c.outs-was.outs===2&&c.pts-was.pts===1,'after a takeover both lives count, and the tag before it does not '+[c.tags-was.tags,c.outs-was.outs]);
+const e=g.S();e.tour=null;e.day=1;e.t=Date.now()+28e4;g=boot(e);g.tips()}
 // a match that is only simulated
 {let z=g.S();z.tour=null;z.day=1;z.t=Date.now()+3e5;g=boot(z);g.tips();g.click('[data-tab=events]');g.tips();g.click('[data-act=enter]');g.tips();const was=JSON.stringify(g.S().you);g.click('[data-act=sim]');ok(JSON.stringify(g.S().you)===was,'a simulated match is not yours')}
 // an old result with no "me", and a silly one

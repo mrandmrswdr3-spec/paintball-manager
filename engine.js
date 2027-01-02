@@ -787,6 +787,15 @@
   };
   // Paint landing close makes a computer player duck back in for a while (real-time mode).
   PB.suppress = function (X, who, ticks) { const s = X.ps[who]; if (!s || !s.alive || s.free || s.moving) return false; s.pkOut = false; s.pkEnd = s.pin = X.t + ticks; return true; };
+  // A person takes over a computer player in the middle of a point (the 3D game): he drops whatever the engine had him doing.
+  PB.takeOver = function (X, who) {
+    const p = X.ps[who]; if (!p || !p.alive) return false;
+    if (X.flank) { const a = X.flank[p.team], b = X.flank[1 - p.team]; if (a.who === who) a.who = -1; b.hid = 0; b.lx = null; }
+    if (X.fl && X.fl.run && X.fl.run[p.team] === who) X.fl.run[p.team] = -1;
+    Object.assign(p, { you: true, free: true, moving: false, settled: 0, mark: null, job: null, fr: false, fret: false, dug: false });
+    X.ps.forEach(o => { if (o.team !== p.team) o.sawF = 0; });   // nobody is on him yet
+    return true;
+  };
   // Someone outside the engine (the 3D game's paintballs) tagged a player.
   PB.tagOut = function (X, who, by) {
     const g = X.ps[who]; if (!g || !g.alive || X.winner >= 0) return false;
