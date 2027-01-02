@@ -1,9 +1,9 @@
 /* The Old West, drawn properly: weathered board buildings with porches, staved barrels, covered wagons, sandstone, a street
    of shops, a school, a windmill and mesas on the horizon. Only looks live here: where each piece of cover stands and how
    big it is still comes from the match engine. */
-import { makePaint } from './paint3d.js?v=1798860727';
+import { makePaint } from './paint3d.js?v=1798865253';
 export function makeWest(THREE, KIT) {
-const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, face, cell, upright, shadows, quads, tile, skyClouds, farGround, fires, alive } = makePaint(THREE, KIT);
+const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, face, cell, upright, shadows, quads, tile, skyClouds, farGround, fires, alive, lead } = makePaint(THREE, KIT);
 let FX = fires(), FAN = null, WEED = [];
 const sheet = (...a) => { const m = face(...a); m.castShadow = false; return m; };
 /* ---- The pictures ---- */
@@ -86,6 +86,12 @@ const skins = {
   // a stockade: split logs stood on end, points up, tied with two rails
   wsStockade: (g, hx, hz, q, i) => { const r = rng(i + 6), n = Math.max(6, Math.round(2 * hx / 0.25)), w = 2 * hx / n, m = logP(); for (let k = 0; k < n; k++) { const h = 1.98 + r() * 0.2, x = -hx + (k + 0.5) * w, rad = w * 0.56; cy(g, rad, h, m, x, h / 2, (r() - 0.5) * 0.05, rad * 0.94, 6); const c = new THREE.ConeGeometry(rad * 0.94, 0.24, 6, 1, true); part(g, c, pale(), x, h + 0.12, 0); } [-1, 1].forEach(s => { [0.55, 1.5].forEach(y => tube(g, 0.07, 2 * hx, m, 0, y, s * (w * 0.56 + 0.05), 'x', null, 6)); [-0.82, 0, 0.82].forEach(a => [0.55, 1.5].forEach(y => bx(g, 0.1, 0.19, 0.12, 0xb59a6a, a * hx, y, s * (w * 0.56 + 0.06)))); upright(g, 0.14, 1.2, 0.14, m, s * hx * 0.7, 0.55, s * Math.min(hz, 0.45)).rotation.x = -s * 0.42; }); return { h: 2.1 }; },
   wsRock: (g, hx, hz, q, i) => { rock(g, hx * 0.96, 1.25, hz * 0.96, 0, 1.08, 0, i + 1, 2.1); rock(g, hx * 0.4, 0.42, hz * 0.42, hx * 0.72, 0.26, hz * 0.62, i + 20, 2.1, 1); rock(g, hx * 0.3, 0.3, hz * 0.3, -hx * 0.78, 0.18, -hz * 0.6, i + 31, 2.1, 1); return { h: 2.3 }; },
+  // the saloon you walk into: false front, boards, a window to shoot from
+  wsHoldF: (g, hx, hz, q, i) => { const W = wall(2), P = pale(); bx(g, 2 * hx, 2.2, 2 * hz, W, 0, 1.1, 0); bx(g, 2 * hx + 0.02, 0.26, 2 * hz + 0.05, timber(), 0, 0.13, 0); [-1, 1].forEach(a => bx(g, 0.13, 2.2, 2 * hz + 0.07, P, a * (hx - 0.057), 1.1, 0));
+    if (q.side < 0) { const o = lead(g, hx, hz, q); bx(o, 5.1, 1.35, 0.2, W, 0, 2.95, 0.1); bx(o, 3.0, 0.4, 0.2, W, 0, 3.8, 0.1); [[5.3, 3.62, 1.35], [3.2, 4.04, 0]].forEach(a => bx(o, a[0], 0.12, 0.34, P, 0, a[1], 0.08)); sheet(o, 3.3, 0.66, signB('SALOON'), 0, 3.0, -0.012, Math.PI); bx(o, 0.96, 0.12, 0.68, P, 0, 2.1, 0.28); bx(o, 5.1, 0.12, 2.3, deck(), 0, 2.3, 1.2).rotation.x = 0.05;
+      [-1.42, 1.42].forEach(x => sheet(o, 0.8, 1.15, openings(), x, 1.28, -0.014, Math.PI, 0, OPEN.window)); } return { h: 2.2 }; },
+  wsHoldFSill: (g, hx, hz) => { bx(g, 2 * hx, 0.94, 2 * hz, wall(2), 0, 0.47, 0); bx(g, 2 * hx, 0.07, 2 * hz + 0.16, pale(), 0, 0.97, 0); },
+  wsHoldS: (g, hx, hz, q) => { bx(g, 2 * hx, 2.2, 2 * hz, wall(2), 0, 1.1, 0); bx(g, 2 * hx + 0.05, 0.26, 2 * hz + 0.02, timber(), 0, 0.13, 0); sheet(g, 0.7, 1.0, openings(), q.side * (hx + 0.012), 1.3, 0, q.side * Math.PI / 2, 0, OPEN.window); return { h: 2.2 }; },
   wsStore: shop({ sign: 'GENERAL STORE', wall: 0, front: 4, trim: 1 }), wsJail: shop({ sign: 'JAIL', wall: 1, front: 3, win: 'bars' })
 };
 const logP = () => tile('splitlog', 512, 512, 1.4, (g, r, S) => { board(g, -8, -8, S + 16, S + 16, 0x8a6a48, r); for (let i = 0; i < 260; i++) line(g, r() * S, r() * S, r() * S, r() * S * 0 + r() * S, 0.01, 'rgba(0,0,0,0)'); g.save(); for (let i = 0; i < 240; i++) { const x = r() * S, y = r() * S; line(g, x, y, x + (r() - 0.5) * 8, y + 40 + r() * 150, 1 + r() * 2.4, r() < 0.6 ? 'rgba(46,28,12,.34)' : 'rgba(232,206,160,.2)'); } g.restore(); grime(g, 0, 0, S, S, 0.45, 2); });

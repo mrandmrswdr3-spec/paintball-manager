@@ -1360,6 +1360,23 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
+## Next for maps: build your own home field (his rules, 1/1/27; not started)
+- Maps chat builds the field and its editor. He will have the way in put on the team page by that chat.
+- Pick a theme. Cover pieces as icons down the side; drag them on. A line across the middle: whatever goes on one side must go on the other, in the same third of the field (front, middle, back) but not the same spot.
+- Against the computer a home edge is fine; against real people swap ends each point. Always refuse a field where someone is walled in or the two start gates see each other.
+
+## 1/1/27: strongholds, so a hold wins on some maps (released in 176)
+- His words: "You can't just rush every map and win", "World War II style bunker", "at least 3 maps have a higher probability of winning with a hold".
+- Army (bunker), Woods (log fort), Old West (saloon), 5 a side and up. Two at each end: two front walls with a firing slit, side walls, open back, 11 m of bare ground in front, a wall beyond it. `forts` on the map in `arena.js`, sizes `PB.BIG.fort`, art `arBunk`, `tbHold`, `wsHold`.
+- Cover alone did not do it. Hold teams left cover to chase and were tagged in the open. `PB.FORT` in engine.js: a hold team goes to the strongholds and stays until two up or late; hard to hit from the front; no help from beside or behind. Only where the map has `forts`: the other ten maps and 3 a side are the same to the last digit.
+- Centre flag, always on there in the 3D game (`modeNow` in arena.js). He asked what two holds do: on Army nobody was tagged for over two minutes and 61 in 100 ran out the clock. The team holding the flag wins the clock, so somebody has to come out. He turned down closing smoke ("not sure it's real paintball").
+- Equal computer teams at 5 v 5, a hold's wins in 100 against the other plans: Army 39 to 75, Woods 40 to 68, Old West 41 to 73. Against a rush alone: about 63 to 72, 57, 66. At 7 v 7: 67, 73, 67. At 10 v 10 (few points, so rough) rush and hold are about level.
+- Two holds now: 110 to 116 seconds a point, none on the clock. Other points 63 to 73 seconds.
+- Still weak: a flank beats a hold only about 1 in 5.
+- Layouts are sensitive: check hold against rush over 400 points or more before trusting a number.
+- Not checked: a person playing it. 3 v 3 on these maps has no strongholds (small fields).
+- Tests: holdtest.js, bigmaptest.js. Picture scripts kept out of the repo.
+
 ## 1/1/27: lighter 3D, same look (released in 168)
 - His words: "make the game as easy to load as possible", and "we can not lose the great look we have".
 - Fixed pictures of all 13 maps, old against new, match dot for dot (players and effects hidden).
@@ -1456,6 +1473,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
 - Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).
 
+## One takeover a point in 3D (1/1, released as 175)
+- His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
+- As built: 2.2 seconds out (`BACK_IN`), then the nearest teammate still in, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `nextMate`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
+- Your own record counts both lives (`me2`, `from` in the result).
+- hard3d.py, 120 points a level, average win over six levels: careful player 47% before, 44% after; rusher 54% before, 57% after. Within chance. Scripted players, not people.
+- Tests: pictures/second.py, recordtest.js.
+
 ## Done 1/1/27: the Lab
 - His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.
 - New Lab tab: four labs (uniform, shoes, masks, markers), padlocked until each partner is won; sign there; tap what a lab works on, tap again to stop; one weekly dial with the curve drawn. Labs carry on to the next version until stopped.
@@ -1476,7 +1500,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
 
-## A scope, and auto-fire on a computer (branch `scope`, NOT released: waiting on his yes)
+## A scope, and auto-fire on a computer (branch `scope`, released in 177 with the scopes)
 - His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
 - arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100 and 120 ft. It never changes accuracy. Works in live matches too.
 - Q and E used to turn you. Q is the scope now and E does nothing; the arrows still turn.
@@ -1484,13 +1508,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Talked about, NOT built: Shift to sprint, C to crouch.
 - Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person or on a real phone.
 
-## Scopes joined up (1/1/27 evening, branch `scope-shop` = main + `lab` + `scope`; NOT released)
+## Scopes joined up (1/1/27 evening, released in 177; he said yes to this and to auto-fire as a switch that starts off)
 - His words (by voice): "a way to equip the scope and upgrade the scope", "quality's better", "infrared version", "5 or 6 crosshair options", "lighter, smaller", then "rushers might just want a red dot, while people in the back might want a 4x zoom... customize the zoom to the person". This replaces the notes above about one 2x scope and about research stretching the zoom.
 - Shop (marker part `scope`): red dot 1.25x $150, 2x $500, 4x $1,400, Thermal 2x $3,500. First guesses. Zoom is for spotting, so the Accuracy on them is 1 or 2.
 - Lab (`gear.lab.scope`): `PB.scopeQ`, closing in on 1. Up to 40% lighter, wider and clearer view, quicker to raise, less flash. Never more zoom.
 - Match: `glass()` in arena.js reads `mine[slot].scope` ({ z, lift, hot, q } or 0). No scope: no button, and Q says so. Live matches and the 3D page on its own use `PB.LIVE_SCOPE` (2x for everybody, no thermal).
 - Thermal (`thermal`): their team orange, yours teal, the field dark. Cover still hides people.
 - Flash: clear or hot days outdoors, up to 25% more of their paint finds you while you look through 2x or more. Not for the red dot, a roof, or live matches.
-- Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`).
+- Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`). The first, Clean, is the look he asked the `scope` chat for, and the default. Two dashes with no writing mark the drop at 100 and 150 ft.
+- Jump into a teammate and you get the scope on his marker (`buildGun` calls `glass`).
 - Releasing this also releases auto-fire on computers.
 - Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).

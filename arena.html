@@ -8,18 +8,18 @@
 <link rel="icon" href="icon-192.png">
 <!-- every 3D file asked for at once, not one after another as each is read -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="modulepreload" href="arena.js?v=1798860727">
-<link rel="modulepreload" href="kit3d.js?v=1798860727">
-<link rel="modulepreload" href="paint3d.js?v=1798860727">
-<link rel="modulepreload" href="figure3d.js?v=1798860727">
-<link rel="modulepreload" href="warehouse3d.js?v=1798860727">
-<link rel="modulepreload" href="west3d.js?v=1798860727">
-<link rel="modulepreload" href="army3d.js?v=1798860727">
-<link rel="modulepreload" href="ruin3d.js?v=1798860727">
-<link rel="modulepreload" href="timber3d.js?v=1798860727">
-<link rel="modulepreload" href="yard3d.js?v=1798860727">
-<link rel="modulepreload" href="air3d.js?v=1798860727">
-<link rel="modulepreload" href="stadium.js?v=1798860727">
+<link rel="modulepreload" href="arena.js?v=1798865253">
+<link rel="modulepreload" href="kit3d.js?v=1798865253">
+<link rel="modulepreload" href="paint3d.js?v=1798865253">
+<link rel="modulepreload" href="figure3d.js?v=1798865253">
+<link rel="modulepreload" href="warehouse3d.js?v=1798865253">
+<link rel="modulepreload" href="west3d.js?v=1798865253">
+<link rel="modulepreload" href="army3d.js?v=1798865253">
+<link rel="modulepreload" href="ruin3d.js?v=1798865253">
+<link rel="modulepreload" href="timber3d.js?v=1798865253">
+<link rel="modulepreload" href="yard3d.js?v=1798865253">
+<link rel="modulepreload" href="air3d.js?v=1798865253">
+<link rel="modulepreload" href="stadium.js?v=1798865253">
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url("fonts/bungee-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
@@ -44,15 +44,13 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #scope.dot{background:none}#scope.dot::before{content:"";position:absolute;left:calc(50% - var(--r));top:calc(50% - var(--r));width:calc(2*var(--r));height:calc(2*var(--r));box-sizing:border-box;border:7px solid #14171a;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 #scope.dot b{display:none}#scope.hot{color:rgba(255,255,255,.9)}
 #scope svg{position:absolute;left:calc(50% - var(--r));top:calc(50% - var(--r));width:calc(2*var(--r));height:calc(2*var(--r));fill:none;stroke:currentColor;stroke-width:.45}
+#scope svg .L{transform:translateX(calc(var(--g,0px)*-.7))}#scope svg .R{transform:translateX(calc(var(--g,0px)*.7))}#scope svg .B{transform:translateY(calc(var(--g,0px)*.7))}
 #scope svg .d{fill:#e0245e;stroke:none}#scope svg .w{stroke-width:2}#scope svg .h{stroke:#e0245e;stroke-width:1}
 .noscope #sbtn{display:none}
 #scope b{position:absolute;height:2px;background:#0b0d0f;box-shadow:0 0 0 .5px rgba(255,255,255,.7)}
-#scope b::after{position:absolute;white-space:nowrap;top:-5px;font:700 11px/1 "Barlow Condensed",sans-serif;color:#0b0d0f;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff}
 #scope b:nth-of-type(1){top:calc(50% + var(--a,8px) - 1px);left:calc(50% - 9px);width:18px}
-#scope b:nth-of-type(1)::after{content:"100 ft";left:22px}
 #scope b:nth-of-type(2){top:calc(50% + var(--b,16px) - 1px);left:calc(50% - 6px);width:12px}
-#scope b:nth-of-type(2)::after{content:"120 ft";right:16px;white-space:nowrap}
-.scoped #cross{width:calc(12px + 2*var(--g));height:calc(12px + 2*var(--g));border:1.5px solid rgba(255,255,255,.9);border-radius:50%}
+.scoped #cross{width:20px;height:20px;border-radius:50%}
 .scoped #cross::before,.scoped #cross::after{display:none}
 .scoped #cross.hit{border:3px solid var(--gold)}
 #sbtn{position:fixed;left:max(18px,env(safe-area-inset-left));top:calc(50% - 62px);width:66px;height:66px;border-radius:50%;background:rgba(20,23,26,.6);border:3px solid #fff;display:grid;place-items:center;font:400 11px/1 "Bungee","Arial Black",sans-serif;pointer-events:none}
@@ -170,7 +168,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798860727"></script>
-<script type="module" src="arena.js?v=1798860727"></script>
+<script src="engine.js?v=1798865253"></script>
+<script type="module" src="arena.js?v=1798865253"></script>
 </body>
 </html>
