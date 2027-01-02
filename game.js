@@ -637,7 +637,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 172, t: 'A scope in 3D', d: 'Connor asked for it. Computer: Q or right-click. Phone: the SCOPE button. It zooms in twice as close and drops when you run. The marks show how far paint falls at 100 and 120 feet. On a computer you can also turn on auto-fire in the 3D menu.' },
+    { v: 173, t: 'A scope in 3D', d: 'Connor asked for it. Computer: Q or right-click. Phone: the SCOPE button. It zooms in twice as close and drops when you run. The marks show how far paint falls at 100, 120 and 150 feet. On a computer you can also turn on auto-fire in the 3D menu.' },
     { v: 171, t: 'Crowns', d: 'Lead the world in a mini-game and wear its crown: a title, a prize part and a boost for your whole team until someone beats you. Scores start again every Monday. Your own best now wins free parts. Coach\'s call is now Call it out: remember who is behind which bunker.' },
     { v: 170, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
     { v: 169, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },

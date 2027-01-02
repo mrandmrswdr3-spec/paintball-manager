@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #cross::before{left:calc(50% - 1px);top:0;width:2px;height:100%;background:linear-gradient(var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
 #cross::after{top:calc(50% - 1px);left:0;height:2px;width:100%;background:linear-gradient(90deg,var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
 #cross.hit::before,#cross.hit::after{--c:var(--gold)}
-/* the scope: a round view, a fine cross, and two ticks for the drop at 100 and 120 feet */
+/* the scope: a round view, a fine cross, and two ticks for the drop at 100, 120 and 150 feet */
 #scope{--r:min(44vh,46vw);top:0;left:0;right:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 5px),#0b0d0f calc(var(--r) - 3px))}
 .scoped #scope{display:block}
 #scope::before,#scope::after{content:"";position:absolute;background:rgba(11,13,15,.75)}
@@ -51,6 +51,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #scope b:nth-of-type(1)::after{content:"100 ft";left:22px}
 #scope b:nth-of-type(2){top:calc(50% + var(--b,16px) - 1px);left:calc(50% - 6px);width:12px}
 #scope b:nth-of-type(2)::after{content:"120 ft";right:16px;white-space:nowrap}
+#scope b:nth-of-type(3){top:calc(50% + var(--c,30px) - 1px);left:calc(50% - 4px);width:8px}
+#scope b:nth-of-type(3)::after{content:"150 ft";left:18px}
 .scoped #cross{width:calc(12px + 2*var(--g));height:calc(12px + 2*var(--g));border:1.5px solid rgba(255,255,255,.9);border-radius:50%}
 .scoped #cross::before,.scoped #cross::after{display:none}
 .scoped #cross.hit{border:3px solid var(--gold)}
@@ -125,7 +127,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
 <canvas id="gl"></canvas>
 <div id="touch"></div>
 <div class="hud" id="flash"></div>
-<div class="hud" id="scope"><i></i><b></b><b></b></div>
+<div class="hud" id="scope"><i></i><b></b><b></b><b></b></div>
 <div class="hud" id="top"><span style="color:var(--you)" class="pips" id="pipA"></span><span id="score">0 – 0</span><span style="color:var(--them)" class="pips" id="pipB"></span></div>
 <div class="hud" id="cross"></div>
 <div class="hud" id="paint"><b></b><span id="balls">200</span><small>AIR</small><span id="air"><i id="airbar"></i></span></div>

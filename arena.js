@@ -126,13 +126,13 @@ const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.or
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
 /* The scope: ZOOM times closer. G.zoom is how far up it is, 0 to 1. The ticks under the middle show how far paint drops at
-   100 and 120 feet on full air: put the tick on him, not the middle. */
+   100, 120 and 150 feet on full air: put the tick on him, not the middle. */
 const ZOOM = 2; let baseFov = 72, zoomNow = 0;
 const mag = () => 1 + (ZOOM - 1) * zoomNow;
 function lens() { const t = Math.tan(baseFov * Math.PI / 360) / mag(); camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); }
 function ticks() {
   const px = window.innerHeight / 2 / (Math.tan(baseFov * Math.PI / 360) / ZOOM), el = $('#scope');
-  [[30.5, '--a'], [36.6, '--b']].forEach(o => el.style.setProperty(o[1], ((sag(o[0]) / o[0] - sag(BALL.zero) / BALL.zero) * px).toFixed(1) + 'px'));
+  [[30.5, '--a'], [36.6, '--b'], [45.7, '--c']].forEach(o => el.style.setProperty(o[1], ((sag(o[0]) / o[0] - sag(BALL.zero) / BALL.zero) * px).toFixed(1) + 'px'));
 }
 function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = w >= h ? 72 : 96; lens(); }
 fit();
