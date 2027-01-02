@@ -648,6 +648,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 187, t: 'A new Lab', d: 'Your gear is built in front of you in 3D. The glowing part is what is still to come. Spend more and the robot arms work faster.' },
     { v: 186, t: 'Your week in the paper', d: 'The Sunday Splat now covers everything: signings, retirements, sponsors, the Lab, buildings and fan events. The front page photo is your own team, holding the trophy when you win one. Your staff only recommend what you can do today, and the button does it right there.' },
     { v: 185, t: 'One Gear room', d: 'Uniform, shoes and masks now look and work like markers: arrows, bigger pictures, parts in the same place. Swipe to see each player\'s number on his jersey.' },
     { v: 184, t: 'Quicker mini-games', d: 'Levels are about a fifth shorter, so they get hard sooner. Snap shots and Call it out are one life now: one miss ends it. Rhythm run keeps three. On a computer or iPad the field is smaller, so it is easier to get round with a trackpad.' },
@@ -964,7 +965,7 @@
     scope: { t: 'Scopes', d: ['A scope goes on one marker, so pick the zoom for the man who carries it: a red dot up front, 4x at the back.', 'You see through it when you play in 3D as him. In matches you watch, it helps his aim a little.', 'More zoom is slower to raise and shows less around it. Glass flashes on sunny days and draws fire. The Lab makes every scope lighter, clearer and quicker.'] },
     mask: { t: 'The team mask', d: ['One mask for the whole team. Every mask is fully safe: the parts are about comfort and seeing well.', 'A lighter mask is Stamina. The lens helps aim on clear days, anti-fog in cold and rain, and airflow in the heat.', 'Research makes the part you pick a little better every time.'] },
     sell: { t: 'Selling your gear', d: ['It earns a share of your merchandise money every week.', 'Better versions sell more, and so does a name with more followers. Faces of the team build followers.', 'You can change the name any time.'] },
-    labs: { t: 'The Lab', d: ['Pick what each lab works on and set what you spend a week. They share the money and keep going until you stop them.', 'Spend more and it all comes sooner, but every extra dollar buys a little less. Slow is the cheap way.', 'Each version costs more than the last, and there is no last one.'] },
+    labs: { t: 'The Lab', d: ['Tap a part to research it. Yellow means it is being researched. Tap it again to stop.', 'Everything yellow shares the money you set for the week. Spend more and it all comes sooner, but every extra dollar buys a little less.', 'Each new version costs more than the one before. You can always make a better one.'] },
     markers: { t: 'Markers', d: ['Every marker comes with four stock parts: barrel, feeder, trigger and air tank. Each can be upgraded.', 'Weight matters: every pound lighter than a stock setup is Speed gained, every pound heavier is Speed lost.', 'A new marker waits on the rack until you hand it to a player.'] },
     tourn: { t: 'Tournaments', d: ['Open tournaments can be entered on any weekend that is not a league match.', 'The grand tournaments are invite only: finish in the top two of your league, or win the State Cup that season.', 'Once a season you can host your own.'] },
     pcard: { t: 'Reading a player', d: ['Front runs on Speed, Mid on Stamina, Back on Accuracy. ' + PB.LEARN + ' matches at a new spot make it his main one.', 'Everyone is a year older when a season ends. He learns fast through ' + PB.AGE.fast + ', loses a little Speed and Stamina each year from ' + PB.AGE.fade + ', and retires at ' + PB.AGE.out + '. A good trainer and a gym slow the fade.', 'The striped part of a bar is the bonus from gear and from playing his best position.', 'Health is energy. Work, training and matches use it; a Rest day gives back ' + PB.ENERGY.rest + '. Tired players play worse and get hurt more.', 'He plays for two or three things besides money. Once a week each one that is met adds ' + PB.MOOD_STEP.met + ' mood, and each one missed takes ' + (-PB.MOOD_STEP.unmet) + '.'] },
@@ -1640,6 +1641,42 @@
         if (mk3.drag == null && Date.now() > mk3.rest) { if (sw) { mk3.ang = ((mk3.ang + 5) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - 5; if (mk3.ang > sw[1]) mk3.dir = -1; else if (mk3.ang < sw[0]) mk3.dir = 1; } mk3.ang += dt * 0.35 * (sw ? mk3.dir || 1 : 1); }
         mk3.pivot.rotation.y = mk3.ang; const d = (mk3.len || 26) * (mk3.wide ? 2.38 / mk3.cam.aspect : mk3.was === 'sway' ? 1.38 : 1.28); mk3.cam.position.set(0, d * 0.16, d); mk3.cam.lookAt(0, -1.6, 0); mk3.r.render(mk3.scene, mk3.cam); }; mk3.last = 0; mk3.raf = requestAnimationFrame(loop); }
     } catch (e) { mk3.bad = true; }
+  }
+
+  /* ---------- The Lab's chamber, in 3D (lab3d.js) ----------
+     The same gear models, in a test hall. It only runs while the Lab is open, and not at all if the device asks for less motion
+     (then it is a still picture). A device that cannot draw it keeps the flat drawing. */
+  const lab3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, last: 0, drag: null };
+  function lab3Mount() {
+    const host = document.getElementById('lab3d'), stop = () => { if (lab3.raf) cancelAnimationFrame(lab3.raf); lab3.raf = 0; };
+    if (!host) return stop();
+    if (lab3.bad || !window.WebGLRenderingContext) return;
+    if (!lab3.mod) {
+      if (lab3.busy) return; lab3.busy = true;
+      Promise.all([import('./vendor/three.module.min.js'), import('./lab3d.js?v=1798871222'), import('./marker3d.js?v=1798871222'), import('./shoe3d.js?v=1798871222'), import('./mask3d.js?v=1798871222'), import('./uni3d.js?v=1798871222')])
+        .then(m => { lab3.mod = { T: m[0], L: m[1], mark: m[2].buildMarker, studio: m[2].studio, shoe: m[3].buildShoe, mask: m[4].buildMask, kit: m[5].buildUni }; lab3.busy = false; lab3Mount(); })
+        .catch(() => { lab3.bad = true; lab3.busy = false; });
+      return;
+    }
+    const M = lab3.mod, T = M.T, k = host.dataset.k, calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+      if (!lab3.r) {
+        const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1)); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.localClippingEnabled = true;
+        lab3.r = r; lab3.hall = M.L.makeLab(T, M.studio(T, r)); const el = r.domElement; el.style.touchAction = 'pan-y'; el.setAttribute('role', 'img');
+        el.addEventListener('pointerdown', e => { lab3.drag = e.clientX; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+        el.addEventListener('pointermove', e => { if (lab3.drag == null) return; lab3.hall.turn(e.clientX - lab3.drag); lab3.drag = e.clientX; });
+        const end = () => { lab3.drag = null; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      }
+      const el = lab3.r.domElement, H = lab3.hall; if (el.parentNode !== host) { host.textContent = ''; host.appendChild(el); } el.setAttribute('aria-label', PB.LABS[k].what + ' in the test chamber. Drag to turn.');
+      const ix = (q, v) => Math.max(0, PB.CATALOG[q].findIndex(x => x.id === v)), best = S.markers.slice().sort((a, b) => ix('body', b.model) - ix('body', a.model))[0] || PB.newMarker(0, 0, 'm1');
+      const o = WORN[k] ? wearModel(k, 'none') : { bi: ix('body', best.model), b: ix('barrel', best.barrel), f: ix('feeder', best.feeder), t: ix('trigger', best.trigger), k: ix('tank', best.tank), s: k === 'scope' ? Math.max(3, ...S.markers.map(m => ix('scope', m.scope))) : ix('scope', best.scope), color: S.color, sel: 'none' };
+      const sig = k + JSON.stringify(o);
+      if (sig !== lab3.sig) { const g = k === 'scope' ? M.L.scopeOnly(T, M.mark(T, o)) : WORN[k] ? M[k](T, o) : M.mark(T, o); H.show(g, S.color); lab3.sig = sig; }
+      const j = labReady(k) ? labJob(k) : null, kept = (S.gear.projs || {})[k]; H.state(!labReady(k) ? { d: 0, mode: 'holo', pace: 0 } : j ? { d: Math.min(1, j.d), mode: S.rd || j.d >= 1 ? 'run' : 'dry', pace: labPaceNow() } : { d: kept && kept.d ? Math.min(1, kept.d) : 1, mode: 'idle', pace: 0 });
+      const w = Math.max(240, host.clientWidth || 360), h = Math.max(200, host.clientHeight || 320); if (lab3.w !== w || lab3.h !== h) { lab3.w = w; lab3.h = h; lab3.r.setSize(w, h, false); el.style.cssText += ';display:block;width:100%;height:100%'; H.size(w, h); }
+      if (calm) { stop(); H.snap(); for (let i = 0; i < 40; i++) H.frame(0.03); lab3.r.render(H.scene, H.cam); return; }
+      if (!lab3.raf) { lab3.last = 0; const loop = ts => { lab3.raf = requestAnimationFrame(loop); if (!document.getElementById('lab3d')) return stop(); const dt = Math.min(0.05, lab3.last ? (ts - lab3.last) / 1000 : 0.016); lab3.last = ts; H.frame(dt); lab3.r.render(H.scene, H.cam); }; lab3.raf = requestAnimationFrame(loop); }
+    } catch (e) { stop(); lab3.bad = true; }
   }
 
   /* ---------- The complex, in 3D ----------
@@ -3250,7 +3287,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function labLink(k) {
     const o = labJob(k), ver = PB.labVer(S.gear, k), left = o && labReady(k) ? labLeft(k, labPaceNow()) : 0;
     const say = !labOpen(k) ? '🔒 Opens: ' + whenShort(k) : !labReady(k) ? brand(k) + ' wants to sign' : o ? trackName(k, o.f) + (left ? ' · ' + wks(left) + ' left' : ' · no money set') : 'Nothing running';
-    return `<button class="bayrow lablink" data-tab="lab"><span><b>Research${ver ? ' · v' + ver : ''}</b><span class="muted">${esc(say)}</span></span><b>The Lab ›</b></button>`;
+    return `<button class="bayrow lablink" data-tab="lab" data-lab="${k}"><span><b>Research${ver ? ' · v' + ver : ''}</b><span class="muted">${esc(say)}</span></span><b>The Lab ›</b></button>`;
   }
   // What the specialist would research next: most wins for the money, judged on a whole season's weather.
   function labPick(lv) {
@@ -3271,32 +3308,34 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function labCurve() {
     const st = labSteady(), W = 300, H = 92, top = PB.labPace(4, 1), X = r => 8 + (W - 16) * Math.min(4, r) / 4, Y = r => H - 8 - (H - 22) * PB.labPace(Math.min(4, r), 1) / top, r = st ? (S.rd || 0) / st : 0;
     let p = ''; for (let i = 0; i <= 40; i++) { const t = i * i / 400; p += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(t).toFixed(1); }
-    return `<svg class="labcurve" viewBox="0 0 ${W} ${H}" role="img" aria-label="More money, more speed, a little less each time"><path d="M${X(1)} ${H - 8}V${Y(1)}" class="st"/><text x="${X(1) + 5}" y="${H - 12}">steady</text><path d="${p}" class="ln"/>${st ? `<circle cx="${X(r)}" cy="${Y(r)}" r="7"/>` : ''}</svg>`;
+    return `<svg class="labcurve" viewBox="0 0 ${W} ${H}" role="img" aria-label="More money, more speed, a little less each time"><path d="M${X(1)} ${H - 8}V${Y(1)}" class="st"/><text x="${X(1) + 5}" y="${H - 12}">steady</text><path d="${p}L${X(4)} ${H - 8}L8 ${H - 8}Z" class="fl"/><path d="${p}" class="ln"/>${st ? `<circle cx="${X(r)}" cy="${Y(r)}" r="7"/>` : ''}</svg>`;
   }
   function labDial() {
-    const run = labRuns(), rd = S.rd || 0, pace = labPaceNow(), fair = labFair(), word = !run.length ? 'Pick something to work on' : !rd ? 'No money, no progress' : pace < 0.7 ? 'Slow and cheap' : pace < 1.4 ? 'Steady' : pace < 2.2 ? 'Fast' : 'Flat out';
-    return `<div class="labdial"><div class="row"><span class="eyebrow">Spend a week</span><b class="labword">${word}</b></div>
-      <div class="labset"><button data-act="rd" data-d="-1" aria-label="Spend less" ${rd ? '' : 'disabled'}>−</button><b class="num" id="rdnow">${money(rd)}</b><button data-act="rd" data-d="1" aria-label="Spend more">+</button></div>
-      <div class="labhow">Tap a part below to research it. <mark>Yellow</mark> is being researched, and all the yellow ones share this money. Tap it again to stop.</div>
-      ${labCurve()}${run.length && rd !== fair ? `<button class="btn small labfair" data-act="rd-fair">Steady · ${money(fair)}</button>` : ''}
+    const run = labRuns(), rd = S.rd || 0, pace = labPaceNow(), fair = labFair(), word = !run.length ? 'Nothing running' : !rd ? 'No money, no progress' : pace < 0.7 ? 'Slow and cheap' : pace < 1.4 ? 'Steady' : pace < 2.2 ? 'Fast' : 'Flat out';
+    return `<div class="labdial"><div class="labset"><button data-act="rd" data-d="-1" aria-label="Spend less" ${rd ? '' : 'disabled'}>−</button><div><b class="num" id="rdnow">${money(rd)}</b><span>a week · ${word}</span></div><button data-act="rd" data-d="1" aria-label="Spend more">+</button></div>
+      ${labCurve()}${run.length && rd !== fair ? `<button class="labfair" data-act="rd-fair">Set to steady · ${money(fair)}</button>` : ''}
       ${S.labDry ? '<div class="labwarn">Last week there was not enough cash after wages, so nobody worked and nothing was charged.</div>' : run.length && rd && S.cash < rd + wageBill() ? '<div class="labwarn">Not enough cash for this and wages yet.</div>' : ''}</div>`;
   }
   const SCOPE_ART = `<svg viewBox="0 0 260 110" role="img" aria-label="A scope"><g stroke="#0b0d0f" stroke-width="2"><rect x="92" y="74" width="14" height="18" fill="#2b3036"/><rect x="152" y="74" width="14" height="18" fill="#2b3036"/><rect x="72" y="90" width="114" height="9" rx="2" fill="#3b424a"/><rect x="60" y="38" width="140" height="34" rx="5" fill="#2b3036"/><path d="M66 38 48 26H20v58h28l18-12z" fill="#3b424a"/><path d="M194 38l14-8h30v50h-30l-14-8z" fill="#3b424a"/><rect x="118" y="20" width="24" height="18" rx="3" fill="#aab1b8"/><rect x="14" y="28" width="8" height="54" rx="3" fill="#8fc4ea"/><rect x="236" y="33" width="7" height="44" rx="3" fill="#8fc4ea"/></g><path d="M78 46h62" stroke="#aab1b8" stroke-width="3" stroke-linecap="round"/></svg>`;
   const labPic = k => k === 'kit' ? '<canvas data-kit="front" width="300" height="340"></canvas>' : k === 'shoe' ? '<canvas data-kit="shoe" width="440" height="230"></canvas>' : k === 'mask' ? maskArt() : k === 'scope' ? SCOPE_ART : markerArt(S.markers[0] || PB.newMarker(0, 0, 'm1'), '');
-  function labPiece(k) {
-    const L = PB.LABS[k], ver = PB.labVer(S.gear, k), open = labOpen(k), ready = labReady(k), o = labJob(k), kept = (S.gear.projs || {})[k], d = Math.min(1, (kept && kept.d) || 0), left = labLeft(k, labPaceNow());
-    const top = `<div class="labpic">${labPic(k)}</div><div class="row"><div><h3>${L.what}</h3><span class="muted">${esc(L.name)}</span></div>${ready ? `<span class="tag gold">v${ver}</span>` : ''}</div>`;
-    if (!open) return `<div class="labcard locked" id="lab-${k}">${top}<div class="lablock">${LOCK_SVG}<span>Opens: ${esc(whenShort(k))}</span></div></div>`;
-    if (!ready && k === 'scope') return `<div class="labcard offer" id="lab-scope">${top}<div>They want to build for your team only.</div><button class="btn wide go" data-act="new-go" data-k="sponsors">Sign on the Sponsors page</button></div>`;
-    if (!ready) return `<div class="labcard offer" id="lab-${k}">${top}<div>They want to build for your team only.</div><button class="btn wide go" data-act="${k}-sign">Sign · free</button></div>`;
-    return `<div class="labcard${o ? ' on' : ''}" id="lab-${k}">${top}
-      <div class="labtracks">${labTracks(k).map(f => `<button data-act="rd-on" data-k="${k}" data-f="${f}" aria-pressed="${!!(o && o.f === f)}">${trackName(k, f)}<small>${o && o.f === f ? (S.rd || o.d >= 1 ? 'Researching' : 'Needs money') : labLv(f) ? '+' + labLv(f) : 'new'}</small></button>`).join('')}</div>
-      ${o || d ? `<div class="labbar" role="img" aria-label="${Math.round(d * 100)} percent done"><i style="width:${Math.round(d * 100)}%"></i></div>` : ''}
-      <div class="row"><span>${o ? esc(trackGain(k, o.f).replace(/^./, c => c.toUpperCase())) : 'Tap one to research it'}</span>${o ? `<b class="labweeks">${left ? (d >= 1 ? 'Ready this week' : 'About ' + wks(left)) : 'Waiting'}</b>` : ''}</div></div>`;
+  // Which lab is in the chamber: the one he tapped, or one that wants something, or one that is working.
+  const labSel = () => PB.LABS[ui.lab] ? ui.lab : PB.LAB_ORDER.find(k => labOpen(k) && !labReady(k)) || labRuns()[0] || PB.LAB_ORDER.find(labReady) || 'kit';
+  const labCap = s => s.replace(/^./, c => c.toUpperCase());
+  function labPiece(k, sel) {
+    const ver = PB.labVer(S.gear, k), ready = labReady(k), o = labJob(k), kept = (S.gear.projs || {})[k], d = Math.min(1, (kept && kept.d) || 0), left = labLeft(k, labPaceNow()), box = (c, x) => `<div class="labcard ${c}" id="lab-${k}" ${sel ? '' : 'hidden'}>${x}</div>`;
+    if (!labOpen(k)) return box('locked', `<div class="lablock">${LOCK_SVG}<span>Opens: ${esc(whenShort(k))}</span></div>`);
+    if (!ready) return box('offer', `<div>${esc(PB.LABS[k].name)} wants to build for your team only.</div>${k === 'scope' ? '<button class="labgo" data-act="new-go" data-k="sponsors">Sign on the Sponsors page</button>' : `<button class="labgo" data-act="${k}-sign">Sign · free</button>`}`);
+    const num = (b, l) => `<div><b>${b}</b><span>${l}</span></div>`;
+    return box(o ? 'on' : '', `<div class="labnums">${num(o || d ? Math.floor(d * 100) + '<i>%</i>' : '–', o || d ? 'of v' + (ver + 1) + ' built' : 'nothing running')}${num(!o ? '–' : left || '–', !o ? 'weeks left' : d >= 1 ? 'ready this week' : left ? (left === 1 ? 'week left' : 'weeks left') : 'needs money')}${num('v' + ver, 'in use')}</div>
+      <div class="labtracks">${labTracks(k).map(f => { const on = !!(o && o.f === f); return `<button data-act="rd-on" data-k="${k}" data-f="${f}" aria-pressed="${on}"><span><b>${trackName(k, f)}</b><small>${esc(labCap(trackGain(k, f)))}</small></span><em>${on ? (S.rd || o.d >= 1 ? 'Researching' : 'Needs money') : labLv(f) ? 'v' + labLv(f) : 'Start'}</em></button>`; }).join('')}</div>`);
   }
   function viewLab() {
-    const any = PB.LAB_ORDER.some(labReady);
-    return `<div class="labpage"><div class="row"><h2>The Lab${info('labs')}</h2><span class="labtag">Research &amp; development</span></div>${gearBoss('lab')}${any ? labDial() : ''}<div class="labgrid">${PB.LAB_ORDER.map(labPiece).join('')}</div></div>`;
+    const any = PB.LAB_ORDER.some(labReady), now = labSel(), word = k => !labOpen(k) ? 'Locked' : !labReady(k) ? 'Sign' : labJob(k) ? (S.rd || labJob(k).d >= 1 ? Math.floor(Math.min(1, labJob(k).d) * 100) + '%' : 'No money') : 'Idle', pct = k => { const o = (S.gear.projs || {})[k]; return o ? Math.round(Math.min(1, o.d) * 100) : 0; };
+    return `<div class="labpage"><div class="labtop"><h2>The Lab${info('labs')}</h2><span>Research and development</span></div><div class="labstage"><div id="lab3d" data-k="${now}">${labPic(now)}</div>
+        <div class="labname"><b>${PB.LABS[now].what}</b><span>${esc(PB.LABS[now].name)}</span></div></div>
+      <div class="labnav">${PB.LAB_ORDER.map(k => `<button data-act="lab-see" data-k="${k}" aria-pressed="${k === now}" class="${!labOpen(k) ? 'off' : !labReady(k) ? 'new' : labJob(k) ? 'run' : ''}"><b>${PB.LABS[k].what}</b><small>${word(k)}</small><i><u style="width:${pct(k)}%"></u></i></button>`).join('')}</div>
+      <div class="labside">${PB.LAB_ORDER.map(k => labPiece(k, k === now)).join('')}
+      ${any ? `<div class="labhow">Tap a part to research it. <mark>Yellow</mark> is being researched. Everything yellow, in every lab, shares this money.</div>${labDial()}` : ''}</div>${gearBoss('lab')}</div>`;
   }
   // Draw every uniform and shoe picture on the page. Runs after each render; a page with none costs nothing.
   function kitMount() {
@@ -4105,7 +4144,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     paintTour();
     paintHot(ideas);
     paintToast(); paintPop();
-    cx3Mount(); kitMount(); mk3Mount(); fig3Mount();
+    cx3Mount(); kitMount(); mk3Mount(); lab3Mount(); fig3Mount();
   }
   function fitPart(m, k, it) {
     if (!m || !it || it.slot !== k || m[k] === it.id) return false;
@@ -4646,7 +4685,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   }, { passive: true });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { go(b.dataset.tab); if (b.dataset.tab === 'acct') { slotsLoad(); boxLoad(); } if (b.dataset.tab === 'own') ownLoad(true); } return; }
+    if (b.dataset.tab) { if (!S) { if (b.dataset.tab === 'own' && own.rows) { tab = 'own'; ownLoad(true); } else { tab = 'hq'; render(); } return; } if (S && !match) { if (b.dataset.lab) ui.lab = b.dataset.lab; go(b.dataset.tab); if (b.dataset.tab === 'acct') { slotsLoad(); boxLoad(); } if (b.dataset.tab === 'own') ownLoad(true); } return; }
     const act = b.dataset.act; if (!act) return;
     const d = b.dataset;
     if (act !== 'reset' && act !== 'release' && act !== 'mk-sell' && act !== 'load-go' && act !== 'acct-out' && act !== 'staff-go') ui.armed = '';
@@ -4717,7 +4756,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'pop-ok': if (ui.pops && ui.pops.length) ui.pops.shift(); else ui.info = ''; render(); return;
       case 'tour-more': ui.tourMore = !ui.tourMore; render(); return;
       case 'tip-ok': S.seen[String(d.k).replace(/^new:/, '')] = 1; save(); render(); return;
-      case 'new-go': if (['shoe', 'labmask', 'labmark'].indexOf(d.k) >= 0) { tab = 'lab'; ui.books = ''; ui.player = 0; ui.marker = 0; } else { tab = 'team'; ui.books = ''; ui.player = 0; ui.teamTab = d.k; } render(); $('#view').scrollTop = 0; return;
+      case 'new-go': if (['shoe', 'labmask', 'labmark'].indexOf(d.k) >= 0) { tab = 'lab'; ui.lab = { shoe: 'shoe', labmask: 'mask', labmark: 'mark' }[d.k]; ui.books = ''; ui.player = 0; ui.marker = 0; } else { tab = 'team'; ui.books = ''; ui.player = 0; ui.teamTab = d.k; } render(); $('#view').scrollTop = 0; return;
       case 'tour-next': tourTo(ui.tour + 1); return;
       case 'tour-back': tourTo(ui.tour - 1); return;
       case 'tour-skip': tourTo(-1); return;
@@ -4806,8 +4845,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'boss-paint': if (!PB.PAINT[d.k] || !buyPaint(d.k, 1)) return; S.paint.use = d.k; break;
       case 'kit-turn': mk3.ang = +d.i ? Math.PI - 0.25 : -0.25; mk3.rest = Date.now() + 6000; return;
       case 'shoe-lace': if (!PB.SHOE_LACES[+d.i]) return; wearSet('shoe', { lace: +d.i }); break;
-      case 'kit-sign': case 'shoe-sign': case 'mask-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); inPaper('partner', PB.LABS[q].name, 'They build for ' + S.name + ' only.'); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break; }
-      case 'kit-sign': case 'shoe-sign': case 'mask-sign': case 'scope-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', q === 'scope' ? 'Scope research is open in the Lab.' : 'Partner parts, research and your own design are open.'], '🤝'); break; }
+      case 'kit-sign': case 'shoe-sign': case 'mask-sign': case 'scope-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); inPaper('partner', PB.LABS[q].name, 'They build for ' + S.name + ' only.'); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', q === 'scope' ? 'Scope research is open in the Lab.' : 'Partner parts, research and your own design are open.'], '🤝'); break; }
       case 'kit-buy': case 'shoe-buy': case 'mask-buy': { const q = act.split('-')[0], L = d.k === WORN[q].main ? null : WORN[q].slots[d.k] && WORN[q].T[d.k], i = +d.i; if (!L || !L[i] || i <= (S.gear[d.k] || 0) || (L[i].own && !signed(q))) return;
         const cost = wearStep(q, d.k, i); if (S.cash < cost) return; S.cash -= cost; S.gear[d.k] = i; book('out', WEAR, L[i].n, cost); sfx('bolt'); break; }
       case 'kit-sig': case 'shoe-sig': case 'mask-sig': { const q = act.split('-')[0]; if (!byId(+d.id) || PB.labVer(S.gear, q) < 1 || !(S.merch > 0)) return; S.gear.sig = Object.assign({}, S.gear.sig, { [q]: +d.id }); ui.sigOpen = ''; ui.wearer = +d.id; sfx('cash'); break; }
@@ -4820,10 +4858,11 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         if (nameBad(v)) { ui.lookErr = 'That name is not allowed. Pick another.'; render(); return; }
         if (S.players.concat(S.market || []).some(x => x.id !== q.id && sameName(x.name, v))) { ui.lookErr = 'Someone already has that name.'; render(); return; }
         if (!q.look) q.look = lookOf(q); q.name = v; ui.lookErr = ''; break; }
+      case 'lab-see': if (!PB.LABS[d.k]) return; ui.lab = d.k; render(); return;
       case 'rd': S.rd = labStep(S.rd || 0, +d.d); break;
       case 'rd-fair': S.rd = labFair(); sfx('cash'); break;
       // Point a lab at something. Tapping what it is on already stops it; what is done so far is kept either way.
-      case 'rd-on': { const k = d.k, f = d.f; if (!PB.LABS[k] || !labReady(k) || labTracks(k).indexOf(f) < 0) return; const o = (S.gear.projs || {})[k], same = labJob(k) && o.f === f;
+      case 'rd-on': { const k = d.k, f = d.f; if (!PB.LABS[k] || !labReady(k) || labTracks(k).indexOf(f) < 0) return; ui.lab = k; const o = (S.gear.projs || {})[k], same = labJob(k) && o.f === f;
         S.gear.projs = Object.assign({}, S.gear.projs, { [k]: Object.assign({ f, d: (o && o.d) || 0 }, same ? { off: 1 } : {}) }); break; }
       case 'face': { const id = +d.id, fs = faces(); if (!byId(id)) return; if (fs.includes(id)) S.faces = fs.filter(x => x !== id); else if (fs.length < FACES) S.faces = fs.concat(id); else return; break; }
       case 'fanev': { const e = FANEV.find(x => x.k === d.k); if (!e || fanEvWhy(e)) return; const c = fanEvCost(e), n = fanEvFans(e); S.cash -= c; if (c) book('out', 'Advertising', e.n, c); addFans(n);
@@ -5390,7 +5429,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       ctx.fillText(M.banner.toUpperCase(), W / 2, H / 2 + 2);
     }
   }
-  const refit = () => { if (match) draw(); cx3Mount(); mk3Mount(); };
+  const refit = () => { if (match) draw(); cx3Mount(); mk3Mount(); lab3Mount(); };
   const turned = () => { refit(); setTimeout(refit, 150); setTimeout(refit, 500); };   // a phone that has just been turned reports its old size for a moment
   window.addEventListener('resize', turned); window.addEventListener('orientationchange', turned);
   window.__match = () => match;   // read-only, for the automated checks

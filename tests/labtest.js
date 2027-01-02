@@ -23,7 +23,7 @@ ok(PB.LAB_STEPS.every((x,i,a)=>!i||x>a[i-1]),'the dial only climbs: '+PB.LAB_STE
 {let st=S();st.trophies=[1,1,1,1,0,0];st.cash=90000;st.week=9;st.day=2;st.gear={cleats:1,mask:0,deal:{shoe:1},lab:{kit:1},proj:{k:'shoe',f:'grip',w:2}};st.labDone={k:'kit',f:'kit',lv:1};st.budget={gear:500};delete st.rd;
  st.wk=Object.assign({work:0,prize:0,ach:0,fee:0,start:st.cash},st.wk,{items:[{d:'out',c:'Team gear',l:'Turf sole',v:200}]});st.books={ytd:{'out:Team gear':500},wks:3};reboot(st);tips();
  g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready/.test(deskSay(g)),'an old finished project still shows');
- lab();ok(g.d.querySelector('#rdnow').textContent==='$0'&&/Ready this week/.test(g.d.querySelector('#lab-shoe').textContent),'what he already paid for is ready this week, with no money set');
+ lab();ok(g.d.querySelector('#rdnow').textContent==='$0'&&/ready this week/.test(g.d.querySelector('#lab-shoe').textContent),'what he already paid for is ready this week, with no money set');
  next();ok(S().gear.lab.grip===1&&S().gear.projs.shoe.d===0&&!(S().pnl.items||[]).some(x=>x.c==='Gear partners')&&!('budget' in S()),'and it is done for free');}
 ok([...(g.click('[data-tab=shop]'),tips(),g.d).querySelectorAll('[data-act=bay-seg]')].filter(b=>b.closest('.gearseg')).map(b=>b.firstChild.textContent).join()==='Markers,Uniform,Shoes,Masks,Paint','the Gear room keeps its five tabs');
 {const all=['','kit','shoe','mask'].map(k=>{g.click('[data-tab=shop]');tips();const b=[...g.d.querySelectorAll('.gearseg [data-act=bay-seg]')].find(x=>x.dataset.k===k);b.click();tips();return !g.has('#view [data-act=rd-on]')&&!g.has('#view [data-act$="-sign"]')&&g.has('.lablink')});ok(all.every(Boolean),'no research and no signing left in the Gear room, only the way to the Lab');}

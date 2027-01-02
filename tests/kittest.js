@@ -35,8 +35,8 @@ gearPage('shoe');ok(!g.has('[data-act=shoe-st]')&&!g.has('[data-act=shoe-sign]')
 // win the Backyard Brawl: the uniform partner opens
 {let st=S();st.trophies[0]=1;st.unlocked=1;st.cash=5000;st.day=6;reboot(st);tips();
  lab('[data-act=kit-sign]');const b=g.d.querySelector('[data-act=rd-on][data-k=kit][data-f=kit]');ok(b,'Kitforge will work on the design');
- const c0=S().cash;b.click();tips();const s=S();console.log('   cash',c0,'->',s.cash,'proj',JSON.stringify(s.gear.projs),'errs',g.errs.join('|'));ok(s.cash===c0&&s.gear.projs.kit&&s.gear.projs.kit.d===0&&/Waiting/.test(g.text()),'picking costs nothing, and nothing happens without money');g.click('[data-act=rd-fair]');tips();
- ok(S().rd===1500&&/About 1 week/.test(g.text()),'steady money finishes the first version in a week');
+ const c0=S().cash;b.click();tips();const s=S();console.log('   cash',c0,'->',s.cash,'proj',JSON.stringify(s.gear.projs),'errs',g.errs.join('|'));ok(s.cash===c0&&s.gear.projs.kit&&s.gear.projs.kit.d===0&&/needs money/.test(g.text()),'picking costs nothing, and nothing happens without money');g.click('[data-act=rd-fair]');tips();
+ ok(S().rd===1500&&/1week left/.test(g.text()),'steady money finishes the first version in a week');
  // close the week
  g.click('[data-tab=events]');tips();g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]');tips();
  const s2=S();ok(s2.gear.lab&&s2.gear.lab.kit===1&&s2.gear.projs.kit.d<1&&(s2.pnl.items||[]).some(x=>x.c==='Gear partners'&&x.v===1500)&&s2.labDone.length===1&&s2.labDone[0].k==='kit','a week later uniform v1 is done, it is on the books, and the lab carries on');

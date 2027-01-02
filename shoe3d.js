@@ -102,7 +102,7 @@ export function buildShoe(T, o) {
   if (sup >= 3) { add(su, mesh(16, 60, (u, v) => { const a = Math.PI + (v - 0.5) * 2.5, e = Math.abs(v - 0.5) * 2; return pt(0.25 + (2.9 - 2.3 * e * e) * u, a, 0.13); }), CARBON);
     [-1, 1].forEach(s => { const pts = []; for (let i = 0; i <= 8; i++) pts.push(pt(0.8 + (TOP - 1.9) * i / 8, s * (Math.PI - 1.15 - 0.35 * i / 8), 0.2)); add(su, tube(pts, 0.2, 24), CARBON); }); }
 
-  const hot = g.getObjectByName({ sole: 'sole', grip: 'grip', sup: 'sup' }[o.sel] || ''); if (hot) { const team = new T.Color(o.color || '#e0245e'); hot.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = team; m.material.emissiveIntensity = 0.06; } }); }
+  const hot = g.getObjectByName({ sole: 'sole', grip: 'grip', sup: 'sup' }[o.sel] || 'none'); if (hot) { const team = new T.Color(o.color || '#e0245e'); hot.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = team; m.material.emissiveIntensity = 0.06; } }); }
   // Centre it, then lean it: the spikes want to be seen from below. A tall boot is made to fit the same turntable.
   const box = new T.Box3().setFromObject(g), c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()); g.children.forEach(ch => ch.position.sub(c));
   const out = new T.Group(), lean = new T.Group(), fit = Math.min(1, 10.4 / size.y); lean.add(g); out.add(lean); lean.scale.setScalar(o.sel === 'grip' ? fit * 0.86 : fit);

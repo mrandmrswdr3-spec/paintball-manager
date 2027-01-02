@@ -79,6 +79,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 
 ## The Lab (1/1/27)
 - His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
+- Look (1/2/27, his words: like SpaceX or Tesla, the most impressive page in the game): black, white, thin lines, big numbers; gold only means being researched. `lab3d.js` is the 3D hall, `lab3Mount` in `game.js` runs it. The gear is a hologram above the cut and solid below it, and the cut is the progress. All five lab panels are on the page, four hidden. Pictures: `tests/pictures/lab2.py`.
 - One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
 - **Scopes (Connor's ask): shop, Lab and match are joined, live since 180.** Branches `scope`, `lab` and `scope-shop` are finished; start from main. See the end of BUILD_QUEUE.md. Each of your players in the match pack carries `scope` from `PB.scopeOf`. Scope research is its own lab (`gear.projs.scope`), opened by signing Farwick Optics (`gear.deal.scope`) on the Sponsors page from the National League: no slot, no pay.
 - Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
