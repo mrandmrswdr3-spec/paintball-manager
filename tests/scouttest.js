@@ -8,8 +8,8 @@ const scout=()=>g.w.PB.staffMeeting(S()).find(a=>a.role==='Scout'),acts=a=>(a.op
 if(!S().lg){base(()=>{})}
 [1,3,6,9,12].forEach(wk=>{base(s=>{s.lg.wk=wk;s.lg.div=4;s.lg.invite=null;s.lg.res=[];});const a=scout();if(!a)return;const t=acts(a);ok(t.every(i=>g.w.PB.canEnter(i)),'week '+wk+', no invite: '+(t.length?'suggests only what is open ('+t.join()+')':a.text.slice(0,70)));ok(!t.includes(5),'  and never the World Cup')});
 base(s=>{s.lg.wk=12;s.lg.div=4;s.lg.invite=5;s.lg.champ=0;s.lg.res=[];});
-{const a=scout(),t=acts(a);ok(t.includes(5),'finals week with an invite: the World Cup is suggested');g.click('[data-tab=hq]');tips();g.click('[data-act=room][data-k=office]');tips();
- for(let i=0;i<14&&![...g.d.querySelectorAll('.office button')].some(b=>/Enter the World Cup/.test(b.textContent));i++){const n=g.d.querySelector('[data-act=idea-next]');if(n)n.click()}
- const b=[...g.d.querySelectorAll('.office button')].find(b=>/Enter the World Cup/.test(b.textContent));ok(b,'the office has the button');b.click();ok(S().tour&&S().tour.tier===5,'and one tap enters the World Cup')}
+{const a=scout(),t=acts(a);ok(t.includes(5),'finals week with an invite: the World Cup is suggested');g.click('[data-tab=hq]');tips();const find=()=>[...g.d.querySelectorAll('button')].find(b=>/Enter the World Cup/.test(b.textContent));
+ const desk=[...g.d.querySelectorAll('[data-act=desk]')].find(e=>/Scout/.test(e.textContent));ok(desk,'the scout has a card on HQ');desk.click();tips();
+ const b=find();ok(b,'HQ has the button');b.click();ok(S().tour&&S().tour.tier===5,'and one tap enters the World Cup')}
 ok(g.errs.length===0,'no page errors '+g.errs.join('|'));
 `);
