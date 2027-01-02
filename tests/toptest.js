@@ -10,7 +10,7 @@ const html=src('index.html').replace(/<script src="([a-z]+)\.js(\?v=\d+)?"><\/sc
 function boot(save){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){const L=w.localStorage;L.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}));L.setItem('paintball-manager-news','999');if(save)L.setItem(K,JSON.stringify(save));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));w.HTMLMediaElement.prototype.play=()=>Promise.resolve();}});
   const w=dom.window,d=w.document;return{w,d,errs,S:()=>JSON.parse(w.localStorage.getItem(K)),has:s=>!!d.querySelector(s),click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()}}}
 const tips=g=>{for(let i=0;i<12;i++)['ob-skip','ob-pick','tour-skip','tip-ok','toast-ok','pop-ok','news-ok','lg-ok'].forEach(a=>{const b=g.d.querySelector('[data-act='+a+']');if(b)b.click()})};
-let g=boot();g.d.querySelector('#team-name').value='Mine';g.click('[data-act=start]');tips(g);let s=g.S();
+let g=boot();g.d.defaultView.__team='Mine';g.click('[data-act=start]');tips(g);let s=g.S();
 // an older save, part-way through a season against made-up rivals
 Object.assign(s,{ob:0,trophies:[1,1,0,0,0,0],unlocked:2,wins:12,losses:3,week:5,openSeen:3,moodSeen:1});
 const fake=i=>({name:'Old '+i,style:'rush',players:PB.genOpponents(PB.rng(i),PB.TIERS[2],1,5)[0].players.map(p=>({name:p.name,spd:p.spd,acc:p.acc,sta:p.sta,rof:1,run:.4,fp:4})),drop:2,rating:60,w:i,l:1});

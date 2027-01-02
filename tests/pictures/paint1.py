@@ -16,8 +16,8 @@ async def main():
             for nm,vp in [('phone',(390,844)),('wide',(1440,900))]:
                 ctx=await b.new_context(viewport={'width':vp[0],'height':vp[1]}); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
                 click=lambda s: pg.evaluate("s=>document.querySelector(s).click()",s)
-                await pg.goto('http://127.0.0.1:8795/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-                await pg.fill('#team-name','Paint Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
+                await pg.goto('http://127.0.0.1:8795/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+                await pg.evaluate('v=>{window.__team=v}','Paint Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
                 await pg.evaluate("(K)=>{const S=JSON.parse(localStorage.getItem(K));S.trophies=[1,1,1,0,0,0];S.steps={town:1,tri:1,gate:1};S.unlocked=2;S.cash=9000;S.week=9;S.day=2;S.wins=20;localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('paintball-manager-news','999')}",K)
                 await pg.reload(); await pg.wait_for_timeout(800); await dismiss(pg)
                 await click('[data-tab=shop]'); await dismiss(pg); await click('[data-act=bay-seg][data-k=paint]'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+f'paint-{nm}.png')

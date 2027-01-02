@@ -177,3 +177,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 169 | Jan 01 10:46 | First screen no longer gets stuck in a browser that cannot save; signing out only signs out this device |
 | 170 | Jan 01 11:27 | Your stats on the trophy room wall; KDR in World; HQ back to League and World |
 | 171 | Jan 01 11:55 | Mini-game crowns, prize parts and a Monday reset; Call it out replaces Coach's call, with a field that grows |
+| 172 | Jan 01 20:58 | New start: match 1 from the link, mini-games, then 3D; sign in after match 4. Live Death match and Capture the flag; online stays on |

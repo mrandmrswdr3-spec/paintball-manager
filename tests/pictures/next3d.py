@@ -12,8 +12,8 @@ async def main():
         async with async_playwright() as p:
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS)
             pg=await b.new_page(viewport={'width':1100,'height':700}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
-            await pg.goto('http://127.0.0.1:8793/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-            await pg.fill('#team-name','Step Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
+            await pg.goto('http://127.0.0.1:8793/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+            await pg.evaluate('v=>{window.__team=v}','Step Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
             await pg.evaluate("(K)=>{const S=JSON.parse(localStorage.getItem(K));S.trophies=[1,0,0,0,0,0];S.unlocked=1;S.cash=40000;S.week=3;S.day=2;S.wins=6;localStorage.setItem(K,JSON.stringify(S))}",K)
             await pg.reload(); await pg.wait_for_timeout(700); await dismiss(pg)
             await pg.evaluate("(K)=>{const S=JSON.parse(localStorage.getItem(K));S.week=3;S.day=2;localStorage.setItem(K,JSON.stringify(S))}",K); await pg.reload(); await pg.wait_for_timeout(700); await dismiss(pg)

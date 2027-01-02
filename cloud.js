@@ -178,7 +178,9 @@
         try { localStorage.setItem(PEND, JSON.stringify({ s: secret, t: Date.now() })); } catch (e) { /* ignore */ }
         back += '?handoff=' + secret;
       }
-      const url = URL0 + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(back);   // always let the player pick which Google account
+      // Signed out by the server, not by him: go straight back to the same Google account. Any other time he picks which one.
+      const L = this.lost && this.lost(), hint = L && L.how === 'google' && L.mail ? 'login_hint=' + encodeURIComponent(L.mail) : 'prompt=select_account';
+      const url = URL0 + '/auth/v1/authorize?provider=google&' + hint + '&redirect_to=' + encodeURIComponent(back);
       if (app && canHand()) { let w = null; try { w = root.open(url, '_blank'); } catch (e) { w = null; } if (w) return 'window'; }
       root.location.href = url;
       return 'here';

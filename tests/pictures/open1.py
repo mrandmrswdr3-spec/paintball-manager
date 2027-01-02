@@ -8,8 +8,8 @@ async def main():
         async with async_playwright() as p:
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
             pg=await b.new_page(viewport={'width':390,'height':844}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
-            await pg.goto('http://127.0.0.1:8795/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-            await pg.fill('#team-name','Fresh Paint'); await pg.click('[data-act=start]'); await pg.wait_for_timeout(400)
+            await pg.goto('http://127.0.0.1:8795/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+            await pg.evaluate('v=>{window.__team=v}','Fresh Paint'); await pg.click('[data-act=start]'); await pg.wait_for_timeout(400)
             seen=[]
             for i in range(40):
                 acts=await pg.evaluate("[...document.querySelectorAll('#app [data-act]')].filter(e=>e.offsetParent!==null&&!e.disabled).map(e=>e.dataset.act)")

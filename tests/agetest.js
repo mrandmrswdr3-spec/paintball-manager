@@ -5,7 +5,7 @@ const store={};const K='paintball-manager-v1';
 function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}));for(const k in store)w.localStorage.setItem(k,store[k]);w.scrollTo=()=>{};w.HTMLCanvasElement.prototype.getContext=()=>null;w.addEventListener('error',e=>errs.push(e.message))}});
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent}}
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
-let g=boot();g.d.querySelector('#team-name').value='Agers';g.click('[data-act=start]');['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
+let g=boot();g.d.defaultView.__team='Agers';g.click('[data-act=start]');['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K)),PB=()=>g.w.PB;
 const reboot=st=>{g.w.close();store[K]=JSON.stringify(st);g=boot()};
 const pops=[];const tips=()=>{for(let i=0;i<14;i++){const p=g.d.querySelector('#pop');const t=g.d.querySelector('#toast');[p,t].forEach(x=>{if(x&&x.textContent.trim()&&pops[pops.length-1]!==x.textContent)pops.push(x.textContent)});['[data-act=tip-ok]','[data-act=toast-ok]','[data-act=pop-ok]','[data-act=news-ok]'].forEach(s=>{const b=g.d.querySelector(s);if(b)b.click()})}};
