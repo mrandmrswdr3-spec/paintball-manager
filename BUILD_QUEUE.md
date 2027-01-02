@@ -1556,3 +1556,4 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Faster: `ownBk` skips far bunkers before the slow sum. Same dice, same results: 1,272 runs (matches, coached points, 3D points) identical.
 - Fixed: the gold dot on the Gear tab led to a page with nothing marked. It now marks the gear specialist's button (`#bossgo`), or the Markers tab from another page. `hottest.js` checks it.
 - Listed, not changed: signing the scope company is not news in The Sunday Splat, though the other three partners are. `fps.html` (the first 3D prototype) is linked from nowhere.
+- TO DO IN THE NEXT SWEEP: delete `fps.html`. He said yes on 1/2/27.
