@@ -1516,6 +1516,6 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Thermal (`thermal`): their team orange, yours teal, the field dark. Cover still hides people.
 - Flash: clear or hot days outdoors, up to 25% more of their paint finds you while you look through 2x or more. Not for the red dot, a roof, or live matches.
 - Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`). The first, Clean, is the look he asked the `scope` chat for, and the default. Two dashes with no writing mark the drop at 100 and 150 ft.
-- Jump into a teammate and you get the scope on his marker (`buildGun` calls `glass`).
+- Jump into a teammate and you get the scope on his marker (`glass()` after each marker swap; `tests/pictures/scopetake.py`).
 - Releasing this also releases auto-fire on computers.
 - Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).

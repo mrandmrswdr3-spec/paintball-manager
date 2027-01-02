@@ -448,7 +448,6 @@ function setFigs(n) {
 // plain shapes. A better marker body (tier 0 to 5) wears more of your team's colour.
 const vm = new THREE.Group(); vm.scale.setScalar(0.72); camera.add(vm);
 function buildGun(tier) {
-  glass();      // a new marker in hand, so a new scope, or none
   while (vm.children.length) { const o = vm.children[0]; vm.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); }); }
   const g = new THREE.Group(); g.position.set(0.3, -0.31, -0.6); g.rotation.set(0.05, 0.075, 0); vm.add(g);
   const you = mat(team.color), body = mat(tier >= 4 ? 0x3b3f45 : 0x2b2e33), black = mat(0x15171a), rubber = mat(0x101214), glove = mat(0x23262b), steel = mat(0xb9bec4), acc = tier >= 2 ? you : mat(0x41454b);
@@ -637,7 +636,7 @@ function clearSpot(p) {
    the clock runs out the team with the flag wins, so somebody always has to come out. A tournament's own flag game stays as it is. */
 const modeNow = () => G.horn ? null : G.mode || (!PVP_ON && N >= 5 && G.field && G.field.forts ? 'ctf1' : null);
 function newPoint() {
-  if (!PVP_ON && G.home != null) { if (G.slot !== G.home) { G.slot = G.home; buildGun(team.pl[G.slot].gun | 0); } G.took = null; G.backAt = 0; }   // every point starts as the player you picked
+  if (!PVP_ON && G.home != null) { if (G.slot !== G.home) { G.slot = G.home; buildGun(team.pl[G.slot].gun | 0); glass(); } G.took = null; G.backAt = 0; }   // every point starts as the player you picked
   const r = (PB.TIERS0 || PB.TIERS)[G.level].rating, st = (a, b, c) => ({ spd: clamp(r + a, 1, 99), acc: clamp(r + b, 1, 99), sta: clamp(r + c, 1, 99) });
   const A = team.pl.map(p => p.st);
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
@@ -666,7 +665,7 @@ function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = G.home = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = G.home = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); glass(); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -728,7 +727,8 @@ function nextMate() {   // the nearest one still in
 function takeOver(i) {
   const old = X.ps[G.slot], p = X.ps[i], f = F[i]; G.backAt = 0; G.took = { slot: i, from: X.outs.length };
   old.you = old.free = false; F[G.slot].dead = true;
-  PB.takeOver(X, i); G.slot = i; buildGun(team.pl[i].gun | 0); f.g.visible = false;
+  PB.takeOver(X, i); G.slot = i; buildGun(team.pl[i].gun | 0); glass();      // his marker, so his scope, or none
+  f.g.visible = false;
   Object.assign(H, { x: f.x, z: f.z, vx: 0, vz: 0, yaw: f.g.rotation.y, pitch: 0, alive: true, paint: HOPPER, cool: 0.3, kick: 0, air: 1, shake: 0, tire: 0, speed: legs() }); pushOut(H, R_BODY + 0.04);
   G.yaw0 = H.yaw; sound('call', 0); show('YOU ARE ' + esc(F_NAME[i]).toUpperCase(), 'Last life this point', 1600); hud(true);
 }
