@@ -183,3 +183,5 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 175 | Jan 01 21:43 | One takeover a point: tagged out in 3D, you jump into a teammate once, then watch |
 | 176 | Jan 01 22:47 | Strongholds and a centre flag on Army, Woods and Old West |
 | 177 | Jan 01 23:03 | Tagged out in 3D: five seconds out, then pick which teammate to take over |
+| 178 | Jan 01 23:10 | Team list: wider pay box, and big pay shrinks to fit it |
+| 179 | Jan 01 23:21 | Team: gold at the limit, recruits open, a scout with more to say, careers stay put in name order |

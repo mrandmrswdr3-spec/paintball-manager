@@ -1448,7 +1448,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Scores come from the player's own device, so a cheater could take a crown.
 - TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
 
-## A scope, and auto-fire on a computer (1/1/27, released in 178)
+## A scope, and auto-fire on a computer (1/1/27, released in 180)
 - His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
 - arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Two dashes, no writing, mark the real drop at 100 and 150 ft. His look: no top line, the lines stop short of the middle, one red dot. It never changes accuracy. Works in live matches too.
 - His pick, 1/1/27: "they've got to fit it. So it doesn't come standard on a paintball marker." `PB.SCOPE_ON` is true. arena.js `scopeFit`: the zoom of the scope on the marker of whoever you are playing, teammate takeovers included; none means no button.
@@ -1507,3 +1507,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
 - The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
+
+- v178 (1/1/27): on a phone the Work box on the Team list is wider than the other four (his note from his phone: the pay ran out of it, with white space beside the names). Wider on a computer too. `fitNum` makes the pay shrink to fit the box however big it gets (his ask: "no matter what the numbers are, the numbers always shrink to the box"). Pictures: teampay.py.
+- v179 (1/1/27, by voice): a skill at its limit is a gold box on the Team list, colour only ("I don't want it to say maxed"), `isMax`. Free agents start open and remember the ones he shuts (`ui.shut`). Careers are in name order and open as a drop-down inside the row, on the player's own card too; `stayPut` keeps the tapped card where it was. The scout's lines are `SAY` in game.js: each part drawn on its own, every line true of the player (limits, age, wants, spot).
+- NEXT, his words: staff, sponsors and careers pages are "rough looking": mock-ups first. OPEN: "the players themselves might need more variety and depth" (ask: a story only, or real traits that change play).
