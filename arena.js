@@ -660,13 +660,18 @@ function onShot(s) {
   fireBall(from, tmpA.set(ax, ay, az), AI_SPEED, s.from < N ? 0 : 1, kind, s.from, kind === 'fx' && s.hit ? s.to : -1);
   sound('far', Math.hypot(ox - H.x, oz - H.z));
 }
+/* The film for the locker room: where everyone was, four times a second, for the point being played. Only in a real match,
+   and only the last point is kept (the manager reads it: filmGet in game.js). */
+const FILM = { X: null, t: 0, fr: [] }, filmCh = v => String.fromCharCode(40 + Math.round(clamp(v, 0, 1) * 80));
+function filmTick() { if (FILM.X !== X) { FILM.X = X; FILM.t = 0; FILM.fr = []; } if (G.now < FILM.t || FILM.fr.length > 480) return; FILM.t = G.now + 0.25; FILM.fr.push(X.ps.map(p => filmCh(p.x) + filmCh(p.y) + (p.alive ? 'a' : 'x')).join('')); }
+function filmSave() { try { localStorage.setItem('paintball-manager-film', JSON.stringify({ v: 1, fresh: 1, slot: localStorage.getItem('paintball-manager-slot') || '1', n: X.n, dt: 0.25, bk: (X.bk || PB.bunkers(X.F, X.n)).map(b => [+b.x.toFixed(3), +b.y.toFixed(3), b.kind | 0]), fr: FILM.fr })); } catch (e) { /* no room: no film */ } }
 // One engine tick: tell it where you are, let everyone else think, then turn its shots into paintballs.
 function tick() {
   const flagsNews = () => { if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); } };
   if (PVP && PVP.tick(X)) { spot(); flagsNews(); return; }   // the friend who joined: the other device runs the field
   const me = X.ps[G.slot];
   if (H.alive) { me.x = clamp(fx(H.x), 0.02, 0.98); me.y = clamp(fy(H.z), 0.02, 0.98); me.moving = Math.hypot(H.vx, H.vz) > 1.2; }
-  const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true);
+  const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true); if (MATCH) filmTick();
   X.ps.forEach(p => { if (p.alive && p.moving && !p.free) clearSpot(p); });
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx; f.pz = f.cz; f.cx = wx(p.x); f.cz = wz(p.y); f.moving = !!p.moving; if (!p.alive && !f.dead && !f.dieAt) f.dieAt = G.now; });
   for (let k = n0; k < X.shots.length; k++) { onShot(X.shots[k]); if (PVP) PVP.shot(X.shots[k]); }
@@ -716,6 +721,7 @@ function endPoint() {
   if (PVP) { PVP.over(); return; }
   if (X.winner < 0) PB.pointEnd(X, rng);
   const won = X.winner === 0; G.score[won ? 0 : 1]++; G.state = 'over'; G.until = G.now + 2.6; sound('horn', 0);
+  if (MATCH) filmSave();
   if (MATCH) { RES.points.push({ w: won ? 1 : 0, opp: G.oppPlan, outs: X.outs.map(o => ({ who: o.who, by: o.by })), me: G.home, me2: G.took ? G.took.slot : null, from: G.took ? G.took.from : null, pg: G.pg || null, used: Math.round(G.used || 0) }); RES.sa = G.score[0]; RES.sb = G.score[1]; RES.done = Math.max(RES.sa, RES.sb) >= TO_WIN; saveRes(); }
   if (X.horn) { G.pt++; show(X.reason === 'horn' ? 'HORN!' : X.reason === 'defuse' ? 'SHUT OFF' : X.reason === 'time' ? 'TIME' : won ? 'POINT' : 'THEIR POINT', (won ? 'Your point' : 'Their point') + ' · ' + G.score[0] + ' – ' + G.score[1], 2400); hornHud(); hud(true); return; }
   show(won ? 'POINT' : 'THEIR POINT', (X.reason === 'flag' ? (X.fl.mode === 'ctf2' ? 'Flag brought home · ' : 'Flag hung · ') : X.reason === 'held' ? 'Holding the flag · ' : '') + G.score[0] + ' – ' + G.score[1], 2400); hud(true); $('#flag').hidden = true;

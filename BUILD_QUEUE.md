@@ -1501,3 +1501,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
 
 - v178 (1/1/27): on a phone the Work box on the Team list is wider than the other four (his note from his phone: the pay ran out of it, with white space beside the names). Wider on a computer too. `fitNum` makes the pay shrink to fit the box however big it gets (his ask: "no matter what the numbers are, the numbers always shrink to the box"). Pictures: teampay.py.
+
+## The complex, rebuilt (1/1/27 night, by voice; branch complex-cards, not released)
+- His words: the upgrade cards "feel janky ... 1990 computer graphics"; the locker room shoes "look like bricks", show the new gear, make it bigger with a player lounge and a TV "running film from the last game. Or a game", "a spotlight on each player's jersey"; the gym should use "the real players" and they should move; the trophy room: a 3D room to look round, no seasons, "do away with the trophy case card", and the wall itself is the display for his stats and the team's ("don't make it a TV"); the office suggested the World Cup and the button did nothing.
+- Cards: pictures of the building now and next, taken from the same 3D models one at a time while idle (`shotTake`), one button.
+- Locker room (`rooms.js`): gear pictures come from the Gear room's own models (`gearShots`, one every few frames, its own WebGL context that is closed after). Tap a locker or a name to walk up to it.
+- Film: `paintball-manager-film` on the device only, never in the save. A watched or simmed match hands over its frames (`filmSave`); a 3D match records the last point itself (`filmTick` in arena.js, 4 a second, about 4 to 20 KB).
+- Gym: figure3d.js has two more body shapes, 'rack' and 'down' (no marker, no mask, bare head). The match shape is untouched. One figure per player; the hurt lie on the trainer's table from level 4.
+- Trophy room: the same 3D room from HQ and the Complex. No WebGL: the old flat wall and shelves.
+- Scout: `enterWhy(i, n)` is the one rule for entering a major; the scout asks it too (`PB.enterWhy`). Test: scouttest.js. Pictures: `rooms.py phone 3`.
+- NOT checked: a real phone. The locker room and the gym draw the most.

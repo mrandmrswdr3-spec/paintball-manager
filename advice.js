@@ -145,11 +145,14 @@
     const out = { role: 'Scout', who: PB.staffTitle('scout', lv) };
     const mine = PB.teamScore(S);
     const chance = i => Math.pow(PB.ratingOdds(mine, PB.TIERS[i].rating), Math.log2(PB.TIERS[i].size));
-    let rec = 0;
-    for (let i = 0; i <= S.unlocked; i++) if (chance(i) >= 0.2) rec = i;
+    // Only what he can really enter today. PB.enterWhy comes from the game and knows invites, league weekends and money.
+    const no = i => PB.enterWhy ? PB.enterWhy(i) : '', can = []; for (let i = 0; i <= S.unlocked; i++) if (!no(i)) can.push(i);
+    const closed = PB.enterWhy && !prepping(S) && !S.tour && !can.length, pool = can.length ? can : PB.TIERS.map((_, i) => i).filter(i => i <= S.unlocked), topT = pool[pool.length - 1];
+    let rec = pool[0] || 0; pool.forEach(i => { if (chance(i) >= 0.2) rec = i; });
     const t = PB.TIERS[rec];
     let text = `I would enter the ${t.name}. The field is around ${t.rating}, we are ${Math.round(mine)}, and I make it about ${Math.round(chance(rec) * 100)}% to win the whole thing.`;
-    if (rec < S.unlocked) text += ` The ${PB.TIERS[S.unlocked].name} is a long shot at ${Math.round(chance(S.unlocked) * 100)}%.`;
+    if (closed) text = `Nothing to enter today. ${no(S.unlocked)}`;
+    else if (rec < topT) text += ` The ${PB.TIERS[topT].name} is a long shot at ${Math.round(chance(topT) * 100)}%.`;
     // A free agent who would start for us, compared marker for marker.
     let tip = null;
     (S.market || []).forEach(q => S.lineup.forEach((id, i) => {
@@ -157,13 +160,13 @@
       if (a - b >= 3 && (!tip || a - b > tip.g)) tip = { g: a - b, q, i, a, b };
     }));
     const tipLine = tip && S.players.length < PB.MAX_ROSTER ? ` Also, free agent ${tip.q.name} would start at ${PB.SLOT_NAME[PB.SLOTS[tip.i]]} for us (${Math.round(tip.a)} against ${Math.round(tip.b)}) for ${money(PB.recruitCost(tip.q))}.` : '';
-    if (!prepping(S) && !S.tour) {
+    if (!prepping(S) && !S.tour && !closed) {
       const ev = i => ({ text: `${PB.TIERS[i].name}: about ${Math.round(chance(i) * 100)}% to win it, ${money(PB.TIERS[i].prize)} to the winner, ${money(PB.feeFor(S, i))} to enter.`, label: 'Enter the ' + PB.TIERS[i].name, act: { type: 'enter', tier: i } });
-      const picked = choices(S, out, `We rate ${Math.round(mine)}. Here are the events I would look at.${tipLine}`, [ev(rec), rec < S.unlocked ? ev(S.unlocked) : null, rec > 0 ? ev(rec - 1) : null].filter(o => o && S.cash >= PB.feeFor(S, o.act.tier)));
+      const picked = choices(S, out, `We rate ${Math.round(mine)}. Here are the events I would look at.${tipLine}`, [ev(rec), rec < topT ? ev(topT) : null, pool.filter(i => i < rec).length ? ev(pool.filter(i => i < rec).pop()) : null].filter(o => o && S.cash >= PB.feeFor(S, o.act.tier)));
       if (picked) return picked;
     }
     if (tipLine) return Object.assign(out, { text: text + tipLine, label: 'See recruits', act: { type: 'goto', tab: 'team', sub: 'recruits' } });
-    return Object.assign(out, { text, label: prepping(S) ? '' : 'Pick a tournament', act: prepping(S) ? null : { type: 'goto', tab: 'events' } });
+    return Object.assign(out, { text, label: prepping(S) ? '' : closed ? 'See the calendar' : 'Pick a tournament', act: prepping(S) ? null : { type: 'goto', tab: 'events' } });
   }
 
   function manager(S) {

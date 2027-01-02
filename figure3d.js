@@ -46,14 +46,17 @@ function sheet(kit, o, px) {
   { fill('shell', shell); dim(158, 158, 68, 3, -0.16); for (let i = 0; i < 4; i++) { [[183, 7], [194, 7]].forEach(s => { x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(s[0] * u, (167 + i * 5) * u, s[1] * u, 2.4 * u); }); [[168, 9], [207, 9]].forEach(s => { x.fillStyle = i < 2 ? trim : 'rgba(0,0,0,.6)'; x.fillRect(s[0] * u, (168 + i * 5) * u, s[1] * u, 2.2 * u); }); } }
   fill('shoe', kit.shoe.c1); dim(2, 206, 28, 3, -0.3); dim(2, 212, 28, 2, -0.3); fill('sole', kit.shoe.c2); fill('glove', '#1d2126'); dim(66, 200, 28, 4, -0.12); fill('metal', o.metal || '#3b4249'); dim(98, 194, 28, 5, -0.22); fill('accent', kit.c1); dim(130, 194, 28, 5, -0.25);
   fill('pod', '#8d979f'); dim(162, 194, 28, 5, 0.55); dim(170, 199, 5, 23, -0.4); fill('pad', '#23282d'); for (let i = 0; i < 4; i++) dim(194, 198 + i * 6, 28, 2, 0.45); fill('belt', '#15181b');
+  if (o.skin) { fill('shell', o.skin); fill('lens', o.hair || '#2a1c14'); fill('glove', o.skin); }      // at the complex: no mask and no gloves
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = px > 256 ? 4 : 1; return t;
 }
 
 /* ---- The body. Every part is skinned to the joints and shaded a little where the light would not reach. The shape is
    the same for every player, so it is built once for each level of detail and shared. ---- */
+/* v: '' is the player in a match. 'rack' and 'down' are for the rooms at the complex: no marker, no mask, no pods; his hands
+   are up at his shoulders holding a bar, or hang at his sides. */
 const SHAPE = {};
-function shape(level) {      // 2: seen up close. 1: fewer sides. 0: for ten a side, or a device that is struggling
-  if (SHAPE[level]) return SHAPE[level]; const fine = level === 2;
+function shape(level, v) {      // 2: seen up close. 1: fewer sides. 0: for ten a side, or a device that is struggling
+  const gym = v || '', id = level + gym; if (SHAPE[id]) return SHAPE[id]; const fine = level === 2;
   const P = [], N = [], U = [], C = [], SI = [], SW = [], IX = [], seg = [7, 9, 14][level], k = n => Math.max(2, Math.round(n * [0.42, 0.62, 1][level]));
   // pts: points in rows. bone(p) gives [joint, joint, how much of the second]; shade(p) 0 to 1. smoothN: no hard edges.
   const put = (pts, tri, uvs, bone, shade, hard) => {
@@ -85,7 +88,7 @@ function shape(level) {      // 2: seen up close. 1: fewer sides. 0: for ten a s
   const tint = p => clamp(0.74 + 0.26 * smooth(0.86, 1.0, p.y), 0, 1) * (1 - 0.3 * smooth(1.47, 1.53, p.y));
   skin(k(15), seg, (u, v) => jersey(1 - u, -v * Math.PI), R.front, trunk, tint, false);        // u on the sheet runs from his right side to his left: what a person looking at him reads
   skin(k(15), seg, (u, v) => jersey(1 - u, Math.PI - v * Math.PI), R.back, trunk, tint, false);
-  limb([V(0, 1.47, 0.005), V(0, 1.6, 0.0)], 2, () => [0.066, 0.068], R.belt, p => [ID.torso, ID.head, smooth(1.48, 1.56, p.y)], () => 0.8);                                       // the neck guard
+  limb([V(0, 1.47, 0.005), V(0, 1.6, 0.0)], 2, () => gym ? [0.052, 0.056] : [0.066, 0.068], gym ? R.shell : R.belt, p => [ID.torso, ID.head, smooth(1.48, 1.56, p.y)], () => 0.8);                                       // the neck guard
   // collar
   limb([V(0, 1.495, 0.004), V(0, 1.535, 0.002)], 2, u => [0.092 - 0.016 * u, 0.088 - 0.012 * u], R.cuff, only('torso'), null);
 
@@ -109,38 +112,45 @@ function shape(level) {      // 2: seen up close. 1: fewer sides. 0: for ten a s
   const arm = line => { limb(line, k(18), u => { const f = Math.sin(u * 44) * 0.004 * smooth(0.25, 0.6, u) + Math.sin(u * 27) * 0.002; return [tab(A, u, 1) + f, tab(A, u, 2) + f]; }, R.sleeve, aw, p => 0.78 + 0.22 * smooth(1.2, 1.36, p.y));
     const e = line[line.length - 1], q = line[line.length - 2], d = V(0, 0, 0).subVectors(e, q).normalize(); rod(e.clone().addScaledVector(d, -0.045), e.clone().addScaledVector(d, 0.006), 0.041, R.cuff, arms, 0, seg); };
   const hr = V(GX + 0.012, GY - 0.115, -0.235), hl = V(GX - 0.02, GY - 0.1, -0.4);
-  arm([V(0.155, 1.405, 0.0), V(0.225, 1.33, -0.02), V(0.268, 1.19, -0.075), V(0.215, 1.215, -0.15), V(GX + 0.045, GY - 0.13, -0.2)]);
+  if (gym) { const up = gym === 'rack'; [1, -1].forEach(s => { const line = up ? [V(s * 0.155, 1.405, 0), V(s * 0.225, 1.345, -0.05), V(s * 0.285, 1.25, -0.15), V(s * 0.285, 1.33, -0.19), V(s * 0.272, 1.415, -0.18)] : [V(s * 0.155, 1.405, 0), V(s * 0.218, 1.32, 0), V(s * 0.24, 1.14, 0), V(s * 0.246, 1.0, -0.03), V(s * 0.246, 0.88, -0.055)];
+      const wt = p => [ID.torso, ID.arms, up ? smooth(-0.02, -0.13, p.z) : smooth(1.42, 1.27, p.y)]; limb(line, k(18), u => { const f = Math.sin(u * 44) * 0.003 * smooth(0.25, 0.6, u); return [tab(A, u, 1) + f, tab(A, u, 2) + f]; }, R.sleeve, wt, p => 0.78 + 0.22 * smooth(1.2, 1.36, p.y));
+      const e = line[4]; egg(e.x, e.y + (up ? 0.03 : -0.035), e.z, 0.036, 0.05, 0.042, R.glove, arms, k(6), 8); for (let i = 0; i < 4; i++) { const x = e.x + (i - 1.5) * 0.019; if (up) rod(V(x, e.y + 0.05, e.z - 0.03), V(x, e.y + 0.03, e.z - 0.05), 0.011, R.glove, arms, 0.4, 6); else rod(V(x, e.y - 0.06, e.z - 0.03), V(x, e.y - 0.095, e.z - 0.012), 0.011, R.glove, arms, 0.4, 6); } }); }
+  if (!gym) { arm([V(0.155, 1.405, 0.0), V(0.225, 1.33, -0.02), V(0.268, 1.19, -0.075), V(0.215, 1.215, -0.15), V(GX + 0.045, GY - 0.13, -0.2)]);
   arm([V(-0.155, 1.405, 0.0), V(-0.215, 1.32, -0.05), V(-0.2, 1.2, -0.165), V(-0.1, 1.215, -0.28), V(GX - 0.06, GY - 0.125, -0.36)]);
   // gloves: a palm, curled fingers round the grip, a thumb
   const hand = (h, s) => { egg(h.x + s * 0.014, h.y, h.z + 0.012, 0.034, 0.048, 0.04, R.glove, arms, k(6), 8); for (let i = 0; i < (fine ? 4 : 2); i++) { const y = h.y + 0.032 - i * (fine ? 0.02 : 0.036); rod(V(h.x + s * 0.03, y, h.z - 0.022), V(h.x - s * 0.03, y - 0.002, h.z - 0.034), fine ? 0.0105 : 0.018, R.glove, arms, 0.35, 6); } rod(V(h.x - s * 0.012, h.y + 0.03, h.z + 0.03), V(h.x - s * 0.03, h.y + 0.036, h.z - 0.014), 0.011, R.glove, arms, 0.4, 6); };
-  hand(hr, 1); hand(hl, -1);
+  hand(hr, 1); hand(hl, -1); }
 
   /* The marker, held up to the mask: body, barrel, feed neck, loader, grip, regulator, tank into the shoulder. */
-  box(0.034, 0.062, 0.25, GX, GY, -0.31, R.metal, arms); box(0.036, 0.014, 0.22, GX, GY + 0.036, -0.31, R.accent, arms); box(0.03, 0.03, 0.15, GX, GY - 0.045, -0.27, R.metal, arms);
+  if (!gym) { box(0.034, 0.062, 0.25, GX, GY, -0.31, R.metal, arms); box(0.036, 0.014, 0.22, GX, GY + 0.036, -0.31, R.accent, arms); box(0.03, 0.03, 0.15, GX, GY - 0.045, -0.27, R.metal, arms);
   rod(V(GX, GY + 0.008, -0.43), V(GX, GY + 0.008, -0.76), 0.0125, R.metal, arms); rod(V(GX, GY + 0.008, -0.68), V(GX, GY + 0.008, -0.79), 0.0165, R.metal, arms); rod(V(GX, GY + 0.008, -0.44), V(GX, GY + 0.008, -0.47), 0.0185, R.accent, arms);
   rod(V(GX, GY + 0.03, -0.31), V(GX, GY + 0.085, -0.31), 0.018, R.metal, arms);
   egg(GX, GY + 0.122, -0.285, 0.047, 0.048, 0.088, R.metal, arms, k(8), seg, 0.08); egg(GX, GY + 0.15, -0.28, 0.038, 0.026, 0.066, R.accent, arms, k(5), seg, 0.08);
   box(0.028, 0.11, 0.04, GX, GY - 0.11, -0.232, R.metal, arms, -0.2); rod(V(GX, GY - 0.04, -0.4), V(GX, GY - 0.155, -0.4), 0.016, R.metal, arms); box(0.008, 0.008, 0.07, GX, GY - 0.095, -0.28, R.metal, arms);
-  rod(V(GX, GY - 0.15, -0.215), V(GX + 0.012, GY - 0.11, -0.16), 0.016, R.metal, arms); rod(V(GX + 0.008, GY - 0.13, -0.19), V(GX + 0.035, GY - 0.045, 0.035), 0.044, R.belt, arms, 0.3, seg);
+  rod(V(GX, GY - 0.15, -0.215), V(GX + 0.012, GY - 0.11, -0.16), 0.016, R.metal, arms); rod(V(GX + 0.008, GY - 0.13, -0.19), V(GX + 0.035, GY - 0.045, 0.035), 0.044, R.belt, arms, 0.3, seg); }
 
   /* Head: a cloth wrap, and a full mask with the glass standing proud of it, a peak and ear covers. */
   const hd = only('head'), HY = 1.645;
-  egg(0, HY + 0.012, 0.012, 0.087, 0.112, 0.106, R.wrap, hd, k(10), seg);
+  if (gym) {   // a bare head: skin, hair, ears, nose, brow and eyes
+    skin(k(14), seg + 4, (u, v) => { const a = u * Math.PI, b = v * TAU, y = Math.cos(a), low = clamp(-y, 0, 1), front = Math.max(0, -Math.sin(b)); return V(Math.sin(a) * Math.cos(b) * (0.08 - 0.018 * low), HY + y * 0.118, 0.004 + Math.sin(a) * Math.sin(b) * (0.098 - 0.012 * low * (1 - front)) ); }, R.shell, hd, p => 1 - 0.18 * smooth(HY - 0.05, HY - 0.12, p.y), true);
+    skin(k(9), seg + 4, (u, v) => { const b = v * TAU, front = Math.max(0, -Math.sin(b)), a = u * Math.PI * (0.62 - 0.33 * Math.pow(front, 0.6)); return V(Math.sin(a) * Math.cos(b) * 0.087, HY + 0.004 + Math.cos(a) * 0.124, 0.008 + Math.sin(a) * Math.sin(b) * 0.104); }, R.lens, hd, null, true);
+    egg(0, HY - 0.016, -0.096, 0.012, 0.024, 0.017, R.shell, hd, 6, 8, 0.25); [-1, 1].forEach(s => { egg(s * 0.081, HY - 0.008, 0.012, 0.012, 0.028, 0.018, R.shell, hd, 6, 8); egg(s * 0.031, HY + 0.012, -0.084, 0.012, 0.0075, 0.008, R.belt, hd, 5, 8); box(0.032, 0.008, 0.012, s * 0.032, HY + 0.034, -0.088, R.lens, hd); }); box(0.036, 0.006, 0.01, 0, HY - 0.06, -0.083, R.belt, hd); }
+  else { egg(0, HY + 0.012, 0.012, 0.087, 0.112, 0.106, R.wrap, hd, k(10), seg);
   egg(0.0, HY - 0.012, 0.122, 0.02, 0.022, 0.016, R.wrap, hd, 4, 6); [-1, 1].forEach(s => rod(V(s * 0.006, HY - 0.02, 0.124), V(s * 0.03, HY - 0.12, 0.138), 0.011, R.wrap, hd, 0.3, 5));        // the knot and its two tails
   const face = (a, y) => { const t = clamp((HY + 0.06 - y) / 0.2, 0, 1), jaw = Math.pow(Math.max(0, Math.cos(a)), 2.2); return V(-Math.sin(a) * (0.1 - 0.03 * t * t), y, -Math.cos(a) * (0.104 - 0.012 * t) - jaw * (0.022 + 0.028 * Math.sin(t * 2.6)) + 0.006); };
   skin(k(9), k(18), (u, v) => { const a = (v - 0.5) * 3.7, e = Math.abs(v - 0.5) * 2; return face(a, mixN(HY + 0.064, HY - 0.135 + 0.075 * Math.pow(e, 2.2), u)); }, R.shell, hd, p => 1 - 0.3 * smooth(HY - 0.06, HY - 0.14, p.y), false);
   skin(k(6), k(14), (u, v) => { const a = (v - 0.5) * 2.5, e = Math.abs(v - 0.5) * 2, y0 = HY + 0.056 - 0.012 * e * e, y1 = HY - 0.028 + 0.02 * Math.pow(e, 3), y = mixN(y0, y1, u), q = face(a, y), b = Math.pow(Math.sin(Math.PI * clamp(u, 0.0, 1)), 0.5) * Math.pow(Math.max(0, 1 - Math.pow(e, 6)), 0.5); q.x += -Math.sin(a) * (0.003 + 0.011 * b); q.z -= Math.cos(a) * (0.003 + 0.011 * b); return q; }, R.lens, hd, null, false);
   [[0, false], [0.004, true]].forEach(([dy, fl]) => skin(k(4), k(12), (u, v) => { const a = (v - 0.5) * 2.3, q = face(a, HY + 0.064), c = Math.cos(a); return V(q.x * (1 + 0.1 * u), HY + 0.068 + dy + 0.01 * (1 - u) - 0.006 * u - 0.012 * Math.abs(Math.sin(a)), q.z - u * 0.06 * c); }, R.belt, hd, null, fl));      // the peak, seen from above and below
   [-1, 1].forEach(s => egg(s * 0.09, HY - 0.012, 0.022, 0.018, 0.046, 0.038, R.belt, hd, k(6), 8));
-  limb([V(0, HY + 0.026, 0.012), V(0, HY - 0.004, 0.012)], 2, () => [0.0915, 0.111], R.belt, hd, null);       // the strap
+  limb([V(0, HY + 0.026, 0.012), V(0, HY - 0.004, 0.012)], 2, () => [0.0915, 0.111], R.belt, hd, null); }       // the strap
 
   /* Pods on the belt, under his number. */
   skin(1, seg * 2, (u, v) => { const a = v * TAU, q = jersey((mixN(0.968, 0.925, u) - 0.865) / 0.665, a); q.x += Math.cos(a) * 0.007; q.z += Math.sin(a) * 0.007; return q; }, R.belt, trunk, null, true);
-  [-0.105, -0.035, 0.035, 0.105].forEach(x => { const z = 0.176 - Math.abs(x) * 0.28, l = x * 0.16; rod(V(x - l, 0.88, z), V(x + l, 1.055, z + 0.008), 0.03, R.pod, only('hips'), 0.22, fine ? 10 : 7); });
+  if (!gym) [-0.105, -0.035, 0.035, 0.105].forEach(x => { const z = 0.176 - Math.abs(x) * 0.28, l = x * 0.16; rod(V(x - l, 0.88, z), V(x + l, 1.055, z + 0.008), 0.03, R.pod, only('hips'), 0.22, fine ? 10 : 7); });
 
   const g = new THREE.BufferGeometry(), at = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s));
   at('position', new Float32Array(P), 3); at('normal', new Float32Array(N), 3); at('uv', new Float32Array(U), 2); at('color', new Float32Array(C), 3); at('skinIndex', new Uint16Array(SI), 4); at('skinWeight', new Float32Array(SW), 4); g.setIndex(IX);
-  return (SHAPE[level] = g);
+  return (SHAPE[id] = g);
 }
 
 /* ---- Poses: how far each joint is turned. Lean and look are forward and back, legs are forward swing and knee bend. ---- */
@@ -156,7 +166,7 @@ function running(ph, hard) {   // ph goes round once for every two steps
 /* One player. o: { chest, num, name, metal (the marker's colour, if it is not the usual grey) }. level: 2, 1 or 0, as in shape(). Returns the mesh, its material and sheet, and
    pose(dt, { speed, out, t, lean, steady }): metres a second, seconds since he was tagged, the game clock, how far he is leaning out. */
 function build(kit, o, level) {
-  const geo = shape(level), tex = sheet(kit, o, level === 2 ? 512 : 256), mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+  const geo = shape(level, o.gym), tex = sheet(kit, o, level === 2 ? 512 : 256), mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
   const b = {}, list = NAMES.map(n => { const q = new THREE.Bone(), j = J[n], up = j[3] ? J[j[3]] : null; q.name = n; q.position.set(j[0] - (up ? up[0] : 0), j[1] - (up ? up[1] : 0), j[2] - (up ? up[2] : 0)); b[n] = q; if (up) b[j[3]].add(q); return q; });
   const body = new THREE.SkinnedMesh(geo, mat); body.receiveShadow = true; body.add(b.hips); body.updateMatrixWorld(true); const sk = new THREE.Skeleton(list); body.bind(sk); body.boundingSphere = new THREE.Sphere(V(0, 0.95, 0), 1.35);
   const now = ZERO(); let ph = Math.random() * TAU, run = 0, spd = 0;
@@ -176,7 +186,9 @@ function build(kit, o, level) {
   };
   const reset = () => { run = 0; spd = 0; pose(0, { speed: 0, out: 0, t: 0 }); };
   reset();
-  return { body, mat, tex, pose, reset, setLevel(l) { body.geometry = shape(l); }, dispose() { mat.dispose(); tex.dispose(); sk.dispose(); } };   // the shape is shared, so it stays
+  return { body, mat, tex, pose, reset, setLevel(l) { body.geometry = shape(l, o.gym); }, bones: b,
+    /* Any pose at all, for the rooms: the same numbers as AIM and OUTP, and hz, hy to move his hips (his feet stay where they are without them). */
+    set(q) { KEYS.forEach(k => { now[k] = q[k] || 0; }); apply(); b.hips.position.z = q.hz != null ? q.hz : q.plant ? 0.4 * Math.sin((now.tL + now.tR) / 2) + 0.41 * Math.sin((now.tL + now.sL + now.tR + now.sR) / 2) : 0; if (q.hy != null) b.hips.position.y = q.hy; }, dispose() { mat.dispose(); tex.dispose(); sk.dispose(); } };   // the shape is shared, so it stays
 }
 return { build };
 }

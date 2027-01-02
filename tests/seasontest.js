@@ -17,7 +17,7 @@ store[K]=JSON.stringify(st);
 g=boot();
 let S=()=>JSON.parse(g.w.localStorage.getItem(K));
 ok(g.w.PB.season===2&&g.w.PB.TIERS[5].rating===96&&g.w.PB.TIERS[5].prize===42000,'old save with one World Cup opens in season 2: rating 96, prize $42,000');
-g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=trophy]');if(g.has?g.has('[data-act=cx-case]'):g.d.querySelector('[data-act=cx-case]'))g.click('[data-act=cx-case][data-i="0"]');ok(g.d.querySelector('.caseframe')&&/World Cup/.test(g.d.querySelector('#view').textContent),'the trophy case, at the Complex, shows the cup already won');g.click('[data-tab=hq]');
+g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=trophy]');ok(g.d.querySelector('.caseframe .cup[alt^="World Cup"]'),'the trophy case, at the Complex, shows the cup already won');g.click('[data-tab=hq]');
 let tries=0,won=false,paidText='';
 while(tries++<60&&!won){
   const cur=S();
@@ -37,6 +37,6 @@ ok(a.season===3&&a.cups.length===2&&a.cups[1].s===2&&a.cups[1].w>=3,'season move
 ok(/\$42,000 prize money/.test(paidText)&&/Season 2 champions/.test(paidText)&&/Season 3/.test(paidText),'result screen shows the prize actually paid and announces season 3');
 ok(g.w.PB.TIERS[5].rating===97&&g.w.PB.TIERS[5].prize===49000,'season 3 World Cup: rating 97, prize $49,000');
 g.click('[data-act=finish]');g.click('[data-tab=hq]');
-g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=trophy]');{const T=[...g.d.querySelectorAll('[data-act=cx-case]')],i=T.findIndex(b=>b.textContent==='Season 2');ok(/Season 3/.test(g.d.querySelector('#view').textContent)&&i>=0,'the trophy room has a case for season 2 and season 3');T[i].click();ok(/World Cup/.test(g.d.querySelector('.plates').textContent),'the new World Cup is in the season 2 case')}g.click('[data-tab=hq]');
+g.click('[data-tab=cx]');g.click('[data-act=cx-room][data-k=trophy]');ok(g.d.querySelector('.caseframe .cup[alt^="World Cup"]'),'the World Cup stands in the trophy room');
 ok(a.ach&&a.ach.s2!=null,'Back to back achievement earned');
 ok(!g.errs.length,'no page errors '+g.errs.join('|'));
