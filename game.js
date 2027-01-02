@@ -644,7 +644,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 180, t: 'Your week in the paper', d: 'The Sunday Splat now covers everything: signings, retirements, sponsors, the Lab, buildings and fan events. The front page photo is your own team, holding the trophy when you win one. Your staff only recommend what you can do today, and the button does it right there.' },
+    { v: 183, t: 'Your week in the paper', d: 'The Sunday Splat now covers everything: signings, retirements, sponsors, the Lab, buildings and fan events. The front page photo is your own team, holding the trophy when you win one. Your staff only recommend what you can do today, and the button does it right there.' },
+    { v: 181, t: 'MVPs and rivals', d: 'Every tournament names an MVP, the best player in its final, and The Sunday Splat prints them each week. Yours win fans and fame, more at bigger events and more for weeks in a row, and it goes on his player card. Keep losing to the same star and you have a rival: the rematch draws extra fans.' },
+    { v: 180, t: 'Scopes', d: 'Connor asked for them. Buy one for a marker in the Gear room: a red dot for the front, 2x, 4x for the back, or thermal. Pick your crosshair there too. In a 3D match press Q or right-click, or the SCOPE button on a phone. The Lab makes them better. On a computer you can also turn on auto-fire in the 3D menu.' },
     { v: 179, t: 'A scout with more to say', d: 'Recruits open up on their own, and your scout has much more to say about each one. Careers stay put when you tap, in name order. On the Team list, gold means a skill is at its limit.' },
     { v: 178, t: 'Room for big pay', d: 'The pay box on the Team list is wider, and big pay shrinks to fit it.' },
     { v: 177, t: 'Pick who you take over', d: 'Tagged out in 3D? You now sit out five seconds, then pick which teammate to jump into. Still once a point.' },
@@ -952,6 +954,7 @@
     careers: { t: 'Careers', d: ['Bigger jobs pay more but take more energy out of a player on a work day.', 'Higher Stamina means less energy lost. Raises from steady work add pay.', 'The total is what the whole team earns in a day if everyone works.'] },
     kit: { t: 'The team uniform', d: ['One uniform for the whole team, with each player\'s own name and number.', 'The jersey helps in heat and cold, on top of your mask. Pants help in the rain, on top of your spikes. Padding stops upper-body injuries.', 'Research on the Look tab brings new patterns and sells more merchandise.'] },
     shoe: { t: 'The team shoe', d: ['One pair for the whole team.', 'A lighter sole is Speed. Spikes give back what mud takes when it rains. Support stops leg injuries.', 'Research makes the part you pick a little better every time.'] },
+    scope: { t: 'Scopes', d: ['A scope goes on one marker, so pick the zoom for the man who carries it: a red dot up front, 4x at the back.', 'You see through it when you play in 3D as him. In matches you watch, it helps his aim a little.', 'More zoom is slower to raise and shows less around it. Glass flashes on sunny days and draws fire. The Lab makes every scope lighter, clearer and quicker.'] },
     mask: { t: 'The team mask', d: ['One mask for the whole team. Every mask is fully safe: the parts are about comfort and seeing well.', 'A lighter mask is Stamina. The lens helps aim on clear days, anti-fog in cold and rain, and airflow in the heat.', 'Research makes the part you pick a little better every time.'] },
     sell: { t: 'Selling your gear', d: ['It earns a share of your merchandise money every week.', 'Better versions sell more, and so does a name with more followers. Faces of the team build followers.', 'You can change the name any time.'] },
     labs: { t: 'The Lab', d: ['Pick what each lab works on and set what you spend a week. They share the money and keep going until you stop them.', 'Spend more and it all comes sooner, but every extra dollar buys a little less. Slow is the cheap way.', 'Each version costs more than the last, and there is no last one.'] },
@@ -1133,13 +1136,14 @@
   const mkName = m => `${PB.ITEM[m.model].name} #${m.id}`;
   function itemBits(it) {
     const b = [];
-    if (it.zoom > 1) b.push(PB.scopeZoom(it.id, PB.labLv(S.gear, 'scope')) + 'x zoom');
+    if (it.zoom > 1) b.push(it.zoom + 'x zoom' + (it.hot ? ', people glow' : ''));
     if (it.acc) b.push('+' + it.acc + ' Accuracy');
     if (it.rof) b.push('+' + it.rof + '% fire rate');
     if (it.run) b.push('+' + Math.round(it.run * 100) + ' run-and-gun');
     if (it.sta) b.push('+' + it.sta + ' Stamina');
     if (!b.length) b.push('no bonus');
-    if (it.wt) b.push(lb(it.wt));
+    if (it.wt) b.push(lb(it.zoom ? PB.scopeWt(it.id, PB.labLv(S.gear, 'scope')) : it.wt));
+    if (it.who) b.push('good for ' + it.who);
     return b.join(' · ');
   }
   function mkSummary(m) {
@@ -1590,7 +1594,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798867284'), import('./shoe3d.js?v=1798867284'), import('./mask3d.js?v=1798867284'), import('./uni3d.js?v=1798867284')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798868695'), import('./shoe3d.js?v=1798868695'), import('./mask3d.js?v=1798868695'), import('./uni3d.js?v=1798868695')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1672,7 +1676,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798867284'), import('./stadium.js?v=1798867284'), import('./rooms.js?v=1798867284')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798868695'), import('./stadium.js?v=1798868695'), import('./rooms.js?v=1798868695')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2296,6 +2300,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const verdict = played.length < 2 ? '' : r >= avg * 1.15 ? 'Pulling more than his weight.' : r <= avg * 0.85 ? 'Behind the rest of the team.' : 'Right around the team average.';
     return `<div class="bcard"><div class="bhead"><span>Player card</span><span>${esc(S.name)}</span></div>
       <div class="statgrid" style="grid-template-columns:repeat(4,1fr);padding:10px 12px 0">${cell('Matches', c.m)}${cell('Wins', c.w)}${cell('Tags', c.tags)}${cell('Tagged out', c.outs)}${cell('Tag ratio', r.toFixed(2))}${cell('Survived', Math.round(c.surv / c.pts * 100) + '%')}${cell('Events', c.t)}${cell('Titles', c.tw)}</div>
+      ${c.mvp ? `<div class="bmvp"><b>★ MVP ${c.mvp === 1 ? 'once' : c.mvp + ' times'}</b> ${Object.keys(c.mv || {}).map(k => esc(k) + (c.mv[k] > 1 ? ' ×' + c.mv[k] : '')).join(' · ')}</div>` : ''}
       <div class="muted" style="padding:8px 12px 10px"><b>Tag ratio</b>: players he tagged for each time he was tagged out. ${played.length > 1 ? `#${rank} of ${played.length} on the team. ${verdict} ` : ''}Fronts get tagged out more than Backs.</div></div>`;
   }
   function pRow(p) {
@@ -2437,7 +2442,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || document.querySelector('img[data-shot]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798867284'), import('./field3d.js?v=1798867284'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798868695'), import('./field3d.js?v=1798868695'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);
@@ -2572,7 +2577,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const pick = (act, cur, list) => `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${list.map(([v, l]) => `<button data-act="${act}" data-k="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
     const stat = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
     const end = r => r.me ? `<button class="btn small" data-act="open-player" data-id="${r.id}">His card</button>` : r.fa ? `<button class="btn small go" data-act="top-sign" data-id="${r.id}">See his offer</button>` : '<span class="muted">🔒 Signing him opens with contracts.</span>';
-    const row = (r, i) => `<details class="agent tprow${r.me ? ' me' : ''}"><summary><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span><span class="pname"><b>${esc(r.p.name)}</b><small>${esc(r.team)}${r.div != null ? ' · ' + DIV_NAME[r.div] : ''} · age ${r.age}</small></span><span class="ovr">${txt(r)}</span></summary>
+    const row = (r, i) => `<details class="agent tprow${r.me ? ' me' : ''}"><summary><span class="lbrank">${i + 1}</span><span class="lbdot" style="background:${/^#[0-9a-f]{3,6}$/i.test(r.color) ? r.color : '#888'}"></span><span class="pname"><b>${esc(r.p.name)}</b><small>${esc(r.team)}${r.div != null ? ' · ' + DIV_NAME[r.div] : ''} · age ${r.age}${r.c.mvp ? ' · MVP ×' + r.c.mvp : ''}</small></span><span class="ovr">${txt(r)}</span></summary>
       <div class="tpstats">${stat('Speed', Math.round(r.p.spd)) + stat('Accuracy', Math.round(r.p.acc)) + stat('Stamina', Math.round(r.p.sta)) + stat('Fame', r.fame.toLocaleString('en-US')) + stat('Matches', r.c.m) + stat('Wins', r.c.w) + stat('Tags', r.c.tags) + stat('Tag ratio', r.c.m ? ratioOf(r.c).toFixed(2) : '–')}</div>${end(r)}</details>`;
     const shown = all.map((r, i) => open || i < TOP_N || r.me ? row(r, i) : '').join('');
     const say = { ovr: 'Skill, without gear.', kd: `Tags for each time tagged out. ${TOP_MIN} matches to be ranked.`, fame: 'Tags, wins and titles. Worth more in a higher division.' }[by];
@@ -2878,7 +2883,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (k === 1) tank += `<rect x="252" y="${84 - tk[1] / 2}" width="5" height="${tk[1]}" fill="#8e969e"/>`;
     tank += `<rect x="234" y="79" width="10" height="10" rx="2" fill="#6f7780" stroke="#0b0d0f"/></g>`;
     // Scope: a small window, a short tube, a long tube, on a rail over the barrel
-    const sn = PB.SCOPE_ON ? ix('scope') : 0, sw = [0, 22, 36, 54][sn], sx = 146 - sw;
+    const sn = PB.SCOPE_ON ? ix('scope') : 0, sw = [0, 22, 36, 54, 40][sn], sx = 146 - sw;
     const scope = !sn ? '' : `<rect x="${sx + sw / 2 - 7}" y="42" width="14" height="8" fill="#2b3036" stroke="#0b0d0f"/>` + (sn === 1 ? `<rect x="${sx}" y="24" width="22" height="19" rx="4" fill="#14171a" ${hot('scope')}/><rect x="${sx + 5}" y="28" width="12" height="10" rx="2" fill="#4a525b"/><circle cx="${sx + 11}" cy="33" r="2" fill="#ff3b30"/>`
       : `<rect x="${sx}" y="30" width="${sw}" height="11" rx="3" fill="#14171a" ${hot('scope')}/><rect x="${sx - 5}" y="26" width="13" height="19" rx="3" fill="#2b3036" stroke="#0b0d0f"/><rect x="${sx + sw - 8}" y="28" width="10" height="15" rx="3" fill="#2b3036" stroke="#0b0d0f"/>`);
     return `<svg viewBox="0 0 320 124" role="img" aria-label="The marker with its barrel, feeder, trigger and air tank" style="height:112px;width:auto;max-width:100%;display:block;margin:0 auto">
@@ -2940,7 +2945,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // Who carries this marker: starters first in lineup order, then the bench. A swap names the marker coming back.
   function givePanel(m, owner, rackLabel) {
     const row = q => { const qm = mkOf(q), i = slotOf(q.id), has = qm && qm.id === m.id;
-      return `<button data-act="mk-assign" data-id="${q.id}" ${has ? 'disabled' : ''}><span><span class="postag">${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span> <b>${esc(q.name)}</b></span><span class="muted">${has ? 'has it now' : qm ? 'swap for ' + esc(mkName(qm)) : 'has a rental'}</span></button>`; };
+      return `<button data-act="mk-assign" data-id="${q.id}" ${has ? 'disabled' : ''}><span><span class="postag">${PB.SLOT_NAME[i >= 0 ? PB.SLOTS[i] : q.pref]}</span> <b>${esc(q.name)}</b></span><span class="muted">${has ? 'has it now' : qm ? 'swap for ' + esc(mkName(qm)) : 'has a rental'}</span></button>`; };
     const st = S.players.filter(q => slotOf(q.id) >= 0).sort((a, b) => slotOf(a.id) - slotOf(b.id)), bn = S.players.filter(q => slotOf(q.id) < 0);
     return `<div class="pick who"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div><div class="picksub">Starters</div>${st.map(row).join('')}${bn.length ? '<div class="picksub">Bench</div>' + bn.map(row).join('') : ''}${owner ? `<button data-act="mk-assign" data-id="0"><span><b>${rackLabel}</b></span><span class="muted">nobody carries it</span></button>` : ''}</div>`;
   }
@@ -2951,7 +2956,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const stop = k => k < N ? `data-act="bay-mk" data-id="${S.markers[k].id}"` : 'data-act="bay-seg" data-k="new"';
     const cm = at < N ? S.markers[at] : null, co = cm && cm.pid ? byId(cm.pid) : null;
     const rack = `<div class="car" data-swipe="1"><button class="carnav" id="car-prev" ${at > 0 ? stop(at - 1) : 'disabled'} aria-label="Previous marker">‹</button>
-      <div class="carmid"><b>${cm ? esc(mkName(cm)) : 'New marker'}</b><small>${cm ? (co ? esc(co.name) + ' · ' + (slotOf(co.id) >= 0 ? PB.SLOT_NAME[PB.SLOTS[slotOf(co.id)]] : 'Bench') : 'On the rack') + ' · ' + (at + 1) + ' of ' + N : 'Buy one for the rack'}</small>
+      <div class="carmid"><b>${cm ? esc(mkName(cm)) : 'New marker'}</b><small>${cm ? (co ? esc(co.name) + ' · ' + PB.SLOT_NAME[slotOf(co.id) >= 0 ? PB.SLOTS[slotOf(co.id)] : co.pref] : 'On the rack') + ' · ' + (at + 1) + ' of ' + N : 'Buy one for the rack'}</small>
       <div class="cardots">${S.markers.map((x, k) => `<button ${stop(k)} aria-pressed="${k === at}" aria-label="${esc(mkName(x))}"></button>`).join('')}<button ${stop(N)} class="plus" aria-pressed="${at === N}" aria-label="New marker">+</button></div></div>
       <button class="carnav" id="car-next" ${at < N ? stop(at + 1) : 'disabled'} aria-label="Next marker">›</button></div>`;
     // One tab for each piece of gear. What the team wears needs no marker, so a new team can dress itself.
@@ -2985,9 +2990,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         const btn = fitted ? '<span class="tag you">Fitted</span>'
           : (stock || have) ? `<button class="btn small go" data-act="mk-fit" data-part="${x.id}">Fit${have ? ' · have ' + S.bag[x.id] : ''}</button>`
           : `<button class="btn small" data-act="mk-fit" data-part="${x.id}" ${S.cash < cost ? 'disabled' : ''}>${money(cost)}</button>`;
-        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
+        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : seg === 'scope' ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
       }).join('');
     }
+    if (seg === 'scope') list += `<div class="card"><div class="row"><b>Crosshair in the scope</b>${info('scope')}</div><div class="rets">${PB.RETICLES.map((r, i) => `<button data-act="scope-ret" data-i="${i}" aria-pressed="${(S.reticle | 0) === i}"><svg viewBox="-60 -60 120 120" aria-hidden="true">${r.d}</svg>${r.n}</button>`).join('')}</div></div>`;
     list += labLink('mark');
     if (deskOn) return `<div class="bay"><div class="drow"><div class="dcol dmain">${top}${bench}</div><div class="dcol dside">${tabs}${list}</div></div></div>`;
     return `<div class="bay">${top}${bench}${tabs}${list}</div>`;
@@ -3016,7 +3022,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       const parts = open ? partsPanel(m) : '';
       const give = giving ? givePanel(m, owner, 'Put it in the gear bag') : '';
       const sell = true ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc())) + ' (parts go to the bag)'}</button>` : '';
-      return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + (sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench') : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
+      return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + PB.SLOT_NAME[sl >= 0 ? PB.SLOTS[sl] : owner.pref] : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small" data-act="mk-build" data-id="${m.id}">Upgrade parts</button><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : 'Give to a player'}</button></div>${give}${sell}</div>`;
     }).join('');
     const full = S.markers.length >= PB.MAX_MARKERS;
@@ -3065,7 +3071,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
      for the whole team. Shop parts come first; the best parts, research, the design and selling it to fans open once
      that piece's partner is signed. WORN says what differs between the pieces; everything below it is shared.
      `main` is the slot that lives in S.gear under its old name and is bought with the old `gear` button. */
-  const LAB_GAIN = { kit: 'new patterns and +5% merchandise', jersey: 'easier in heat and cold', pants: 'less trouble in the rain', pads: 'fewer upper-body injuries', shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat', scope: 'a closer look down the barrel' };
+  const LAB_GAIN = { kit: 'new patterns and +5% merchandise', jersey: 'easier in heat and cold', pants: 'less trouble in the rain', pads: 'fewer upper-body injuries', shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat', scope: 'every scope lighter, clearer and quicker' };
   const WEARS = { kit: 'Uniform', shoe: 'Shoes', mask: 'Masks' }, wearing = () => !!WEARS[ui.baySeg];   // the tabs for what the whole team wears
   const share = v => (v * 100).toFixed(v > 0 && v < 0.095 ? 1 : 0).replace(/\.0$/, '') + '%';
   const WORN = {
@@ -3193,7 +3199,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const labStep = (v, up) => { const L = PB.LAB_STEPS; return up > 0 ? L.find(x => x > v) || v : L.slice().reverse().find(x => x < v) || 0; };
   const labFair = () => { const n = labSteady(); return PB.LAB_STEPS.find(x => x >= n * 0.98) || 0; };
   const LAB_TRACK = { kit: 'Design', shoe: 'Speed', mask: 'Weight', mark: 'Accuracy' }, labTracks = k => k === 'mark' ? (PB.SCOPE_ON ? ['mark', 'scope'] : ['mark']) : WORN[k].rnd;
-  const trackName = (k, f) => f === k ? LAB_TRACK[k] : f === 'scope' ? 'Scope' : WORN[k].slots[f], trackGain = (k, f) => f === 'scope' ? 'long scope ' + PB.scopeZoom('s3', labLv(f)) + 'x to ' + PB.scopeZoom('s3', labLv(f) + 1) + 'x' : LAB_GAIN[f] || PB.LABS[k].gain;
+  const trackName = (k, f) => f === k ? LAB_TRACK[k] : f === 'scope' ? 'Scope' : WORN[k].slots[f], trackGain = (k, f) => LAB_GAIN[f] || PB.LABS[k].gain;
   const whenShort = k => labWhen(k).replace(/^Opens (when you )?/, '').replace(/\.$/, '');
   // A week in the Lab. Wages come first: if the money is not there for both, nobody works and nothing is charged.
   function labWeek() {
@@ -3351,7 +3357,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const lgRivals = div => PB.WORLD.filter(t => t.div === div).map(t => { const e = PB.worldTeam(t.i, 5); return { name: t.name, style: t.style, players: e.players, drop: e.drop, rating: PB.worldTeam(t.i, 3).rating, world: t.i, w: 0, l: 0 }; });
   /* What the world's players have done since this team started: S.world.st[wid] = [matches, wins, points, tags, outs], on top of
      the past each one was made with. Their matches are played in the real match sim, so a tag means the same for everyone. */
-  const worldCar = p => { const a = ((S.world || {}).st || {})[p.wid] || [0, 0, 0, 0, 0], c = p.car; return { m: c.m + a[0], w: c.w + a[1], pts: c.pts + a[2], tags: c.tags + a[3], outs: c.outs + a[4], tw: c.tw }; };
+  const worldCar = p => { const a = ((S.world || {}).st || {})[p.wid] || [0, 0, 0, 0, 0], v = ((S.world || {}).mvp || {})[p.wid] || [0, 0], c = p.car; return { mvp: v[0], mf: v[1], m: c.m + a[0], w: c.w + a[1], pts: c.pts + a[2], tags: c.tags + a[3], outs: c.outs + a[4], tw: c.tw }; };
   function worldNote(team, from, won, points) {      // team: the players as they stood; from: where they start in the match's numbering
     const st = (S.world = S.world || { st: {} }).st;
     team.forEach((q, k) => { if (q.wid == null) return; const i = from + k, a = st[q.wid] || (st[q.wid] = [0, 0, 0, 0, 0]);
@@ -3360,6 +3366,77 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function worldPlay(i, j) {
     const a = PB.worldTeam(i, 5, Math.floor(R() * 3)), b = PB.worldTeam(j, 5, Math.floor(R() * 3)), m = PB.simulateMatch(a.players, b.players, PB.oppPlan(R, a.style), PB.oppPlan(R, b.style), R, { dropA: a.drop, dropB: b.drop });
     worldNote(a.players, 0, m.won, m.points); worldNote(b.players, 5, !m.won, m.points); return m.won;
+  }
+  /* ---- The MVP of every tournament, every week (1/1/27). Yours comes from the final as it was played. The tournaments you
+     skip play their final in the real match sim, between two world teams of that strength. The grand ones are only held in
+     finals week. S.mvp = { now: this week's so far, wk: last finished week, run: who is on a streak }. ---- */
+  const mvpBook = () => S.mvp || (S.mvp = { now: [], wk: null, run: {} });
+  function mvpAward(row, q) {         // q: your player, or a world player with a wid. A local side's player is only a name.
+    const B = mvpBook(), wk = S.week || 1, key = row.me ? 'p' + q.id : q.wid != null ? 'w' + q.wid : '';
+    if (key) { const r = B.run[key]; B.run[key] = { w: wk, n: !r || r.w < wk - 1 ? 1 : r.w === wk ? r.n : r.n + 1 }; row.s = B.run[key].n; }
+    const fame = PB.mvpPay('fame', row.t, row.lg, row.s);
+    if (row.me) {
+      const c = q.car || (q.car = {}), f = PB.mvpPay('fans', row.t, row.lg, row.s);
+      c.mvp = (c.mvp || 0) + 1; c.mf = (c.mf || 0) + fame; if (!c.mv) c.mv = {}; c.mv[row.e] = (c.mv[row.e] || 0) + 1;
+      if (fansOn()) { addFans(f); q.soc = Math.round((q.soc || 0) + f * 6); row.f = f; }
+    } else if (q.wid != null) { if (!S.world) S.world = { st: {} }; const M = S.world.mvp || (S.world.mvp = {}), a = M[q.wid] || (M[q.wid] = [0, 0]); a[0]++; a[1] += fame; }
+    B.now.push(row);
+  }
+  // Your tournament or league match is over. fin: the two teams of the final if you were not in it, the winner's name is t.champ.
+  function mvpTour(t, ids, m, lv, opp, tier, fin) {
+    if (S.ob || t.host || t.friendly || t.single) return;
+    const pts = (lv.p3 || []).concat(m.points), n = ids.length;
+    rivalMatch(t, ids, m, pts, opp);
+    if (!t.done) return;
+    const row = { e: t.league ? DIV_NAME[t.tier] + ' League' : tier.name, t: t.tier }; if (t.league) row.lg = 1;
+    if (!fin) {
+      const b = PB.mvpOf(pts, n); row.k = b.k;
+      if (b.side === 0) { const p = byId(ids[b.at]); Object.assign(row, { me: 1, n: p.name, tm: S.name }); mvpAward(row, p); }
+      else { const q = opp.players[b.at]; Object.assign(row, { n: q.name, tm: opp.name }); mvpAward(row, q); }
+      return;
+    }
+    const x = fin[0].name === t.champ ? 0 : 1; let r = null;
+    for (let k = 0; k < 8 && !(r && (r.won ? 0 : 1) === x); k++) r = PB.simulateMatch(fin[0].players, fin[1].players, PB.oppPlan(R, fin[0].style), PB.oppPlan(R, fin[1].style), R, { dropA: fin[0].drop, dropB: fin[1].drop, mode: tourMode() });
+    const same = (r.won ? 0 : 1) === x, b = PB.mvpOf(r.points, n, same ? undefined : x), T = fin[b.side];
+    if (same) { const z = t.rounds[t.rounds.length - 1].res[0]; z.sa = r.score[0]; z.sb = r.score[1]; }
+    Object.assign(row, { k: b.k, n: T.players[b.at].name, tm: T.name }); mvpAward(row, T.players[b.at]);
+  }
+  // The week is over: every other tournament names its MVP, and the list goes to the paper.
+  function mvpWeek() {
+    if (S.ob) return;
+    const B = mvpBook(), wk = S.week || 1, grand = CAL[((lg() ? lg().wk : wk) - 1) % CAL.length] === 'G';
+    const all = []; PB.TIERS.forEach((x, i) => { if (i < GRAND || grand) all.push({ e: x.name, t: i, n: i < 2 ? 3 : 5 }); }); TSTEPS.forEach(x => all.push({ e: x.name, t: x.after, n: x.n, mode: PB.MODES[x.mode] ? x.mode : null }));
+    all.forEach(ev => {
+      if (B.now.some(r => r.e === ev.e)) return;
+      const i = Math.floor(R() * 4), j = (i + 1 + Math.floor(R() * 3)) % 4, two = [i, j].map(k => PB.worldTeam(ev.t * 4 + k, ev.n, Math.floor(R() * 3)));
+      const r = PB.simulateMatch(two[0].players, two[1].players, PB.oppPlan(R, two[0].style), PB.oppPlan(R, two[1].style), R, { dropA: two[0].drop, dropB: two[1].drop, mode: ev.mode });
+      const b = PB.mvpOf(r.points, ev.n), q = two[b.side].players[b.at]; mvpAward({ e: ev.e, t: ev.t, k: b.k, n: q.name, tm: two[b.side].name }, q);
+    });
+    B.wk = { w: wk, l: B.now }; B.now = [];
+    Object.keys(B.run).forEach(k => { if (B.run[k].w < wk) delete B.run[k]; });
+    const V = S.riv; if (V && V.on && wk - V.on.w >= CAL.length) delete V.on;       // a season without meeting: the story is over
+  }
+  /* Rivalries: lose twice to a world team with the same player the best on the field, and the paper makes it a story. The
+     rematch draws extra fans, twice as many for a win, and a win settles it. S.riv = { c: times by player, on, done }. */
+  function rivalMatch(t, ids, m, pts, opp) {
+    const V = S.riv || (S.riv = { c: {} }), on = V.on, wk = S.week || 1, w = opp.world;
+    if (w == null) return;
+    if (on && PB.worldPlayer(on.wid).team === w) {
+      const f = PB.MVP.rival[PB.clamp(t.tier, 0, 5)] * (m.won ? 2 : 1); addFans(f);
+      if (m.won) { V.done = { wid: on.wid, w: wk, f: fansOn() ? f : 0 }; delete V.c[on.wid]; delete V.on; } else { on.l++; on.w = wk; }
+      return;
+    }
+    if (m.won) return;
+    const b = PB.mvpOf(pts, ids.length), q = b.side === 1 ? opp.players[b.at] : null; if (!q || q.wid == null) return;
+    V.c[q.wid] = (V.c[q.wid] || 0) + 1;
+    if (!on && V.c[q.wid] >= 2) V.on = { wid: q.wid, me: ids[PB.mvpOf(pts, ids.length, 0).at], l: V.c[q.wid], w: wk };
+  }
+  // How many weeks until the league brings that team round again. null: not on the calendar.
+  function rivalNext(team) {
+    const L = lg(); if (!L) return null;
+    let no = CAL.slice(0, L.wk - 1).filter(k => k === 'L').length;
+    for (let w = L.wk; w <= CAL.length; w++) if (CAL[w - 1] === 'L') { if (L.res[no] == null && L.rivals[L.sched[no]].world === team) return w - L.wk; no++; }
+    return null;
   }
   // Every division you are not in plays its own league matches on the same calendar.
   function worldWeek() {
@@ -4101,7 +4178,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const lv = t.live, ids = lineupIds(), mine = lineupStats();
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
-    const pack = { v: 1, easy: t.single && openStage() < 3 ? openStage() : null, first: t.first | 0, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
+    const pack = { v: 1, ret: S.reticle | 0, easy: t.single && openStage() < 3 ? openStage() : null, first: t.first | 0, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
       label: t.first ? 'Match ' + (t.first + 2) : t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), scope: PB.scopeOf(mkOf(byId(id)), S.gear), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
@@ -4353,6 +4430,22 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (P.k === 'major' || P.k === 'step' || P.k === 'host') return /^final$/i.test(P.fin) ? 'So Close' : 'Out in the ' + P.fin;
     return one ? 'Lost by One' : 'A Rough Day';
   }
+  // Last week's MVPs: yours first, then streaks, then the biggest tournaments. Three on the page, the rest behind a tap.
+  function paperMvps() {
+    const B = S.mvp, l = B && (B.now.length ? B.now : B.wk && B.wk.l); if (!l || !l.length) return '';
+    const s = l.slice().sort((a, b) => (b.me || 0) - (a.me || 0) || (b.s > 1 ? b.s : 0) - (a.s > 1 ? a.s : 0) || b.t - a.t);
+    const row = r => `<p${r.me ? ' class="mine"' : ''}><b>${esc(r.n)}</b>${r.me ? ' ★' : ''}<br>${esc(r.e)}${r.me ? '' : ' · ' + esc(r.tm)}${r.s > 1 ? ` · <b>${r.s} weeks running</b>` : ''}${r.f ? ` · +${r.f} fans` : ''}</p>`;
+    return `<div class="pmvp"><h3>${l === B.now ? 'MVP This Week' : 'MVPs of the Week'}</h3><div class="pmvps">${s.slice(0, 3).map(row).join('')}</div>${s.length > 3 ? `<details><summary>All ${s.length}</summary><div class="pmvps">${s.slice(3).map(row).join('')}</div></details>` : ''}</div>`;
+  }
+  function paperRival() {
+    const V = S.riv; if (!V) return '';
+    if (V.on) {
+      const q = PB.worldPlayer(V.on.wid), tm = PB.WORLD[q.team].name, me = byId(V.on.me), k = rivalNext(q.team);
+      return `<div class="priv"><h3>${k === 0 ? 'Rematch This Saturday!' : 'Rivals'}</h3><p><b>${esc(me ? me.name : S.name)} vs ${esc(q.name)}</b></p><p>${esc(q.name)} and ${esc(tm)} have beaten us ${V.on.l} times. ${k === 0 ? 'Extra fans are coming to see it.' : k ? 'They meet again in ' + k + ' week' + (k === 1 ? '' : 's') + '.' : 'The next meeting will draw a crowd.'}</p></div>`;
+    }
+    if (V.done && (S.week || 1) - V.done.w <= 1) { const q = PB.worldPlayer(V.done.wid); return `<div class="priv"><h3>Rivalry Settled!</h3><p>${esc(S.name)} beat <b>${esc(q.name)}</b> and ${esc(PB.WORLD[q.team].name)} at last.${V.done.f ? ' ' + V.done.f + ' new fans saw it.' : ''}</p></div>`; }
+    return '';
+  }
   function paperCard() {
     const P = S.paper, big = P && P.won && (P.k === 'major' || P.k === 'step' || P.k === 'host');
     const pic = !P ? 'field' : big ? 'cup' : P.won ? 'fans' : 'coach', L = P && P.r[P.r.length - 1];
@@ -4362,15 +4455,16 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const z = S.lgLast, nth = n => ['1st', '2nd', '3rd', '4th', '5th'][n - 1], zh = z && (z.pos === 1 ? (z.div > 4 ? 'Kings of the World League!' : DIV_NAME[z.div] + ' League Champions!') : z.promo ? 'Going Up!' : 'Season ' + z.yr + ' Is Over');
     const lead = z ? `<p><b>${nth(z.pos)} in the ${DIV_NAME[z.div]} League</b><br>${esc(S.name)} finished <span class="nb">${z.w}–${z.l}</span>.</p><p>${z.promo ? '<b>Promoted.</b> Next stop, the ' + DIV_NAME[Math.min(5, z.div + 1)] + ' League.' : 'They stay in the ' + DIV_NAME[z.div] + ' League.'}${z.cash ? ' The prize is ' + money(z.cash) + '.' : ''}</p><p>Season ${z.yr + 1} starts now.</p>`
       : P ? P.r.slice(deskOn ? -3 : -2).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') : '<p>Play an event and make the front page.</p>';
-    // The MVP is the most tags at the event (P.star). When MVPs are counted somewhere, P.star.m is how many he has, and it shows here.
-    const hit = P && P.star && S.players.find(p => P.star.id ? p.id === P.star.id : first(p.name) === P.star.n), star = hit || S.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], isStar = !!hit, sc = carOf(star);
+    // His own MVP of the week if he has one (S.mvp), or the star of the last event: the most tags (P.star).
+    const mv = S.mvp ? ((S.mvp.now || []).concat((S.mvp.wk || {}).l || [])).find(r => r.me && S.players.some(p => p.name === r.n)) : null, mvp = mv && S.players.find(p => p.name === mv.n);
+    const hit = mvp || P && P.star && S.players.find(p => P.star.id ? p.id === P.star.id : first(p.name) === P.star.n), star = hit || S.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], isStar = !!hit, sc = carOf(star);
     const L2 = lg(), me = yours().all;
     const col = (h, b) => `<div class="pcol"><h3>${h}</h3>${b}</div>`;
     // Short news from the team: who is hurt, tired, happiest and youngest. Three lines at most.
     const hurt = S.players.filter(p => p.inj), worn = S.players.filter(p => !p.inj && p.health < 60), glad = S.players.filter(p => !worn.includes(p) && !p.inj).sort((a, b) => b.mood - a.mood)[0], kid = S.players.slice().sort((a, b) => ageOf(a) - ageOf(b))[0], N = p => `<b>${esc(first(p.name))}</b>`;
     const notes = [hurt.length ? `${N(hurt[0])} is out for ${wks(hurt[0].inj.w)}.` : '', worn.length ? `${worn.slice(0, 2).map(N).join(' and ')} ${worn.length > 1 ? 'need' : 'needs'} rest.` : '', glad && glad.mood >= 60 ? `${N(glad)} is the happiest on the team.` : '', kid !== glad || glad.mood < 60 ? `At ${ageOf(kid)}, ${N(kid)} is the youngest.` : `${N(kid)}, ${ageOf(kid)}, is also the youngest.`].filter(Boolean).slice(0, 3);
     const sat = S.tour ? '' : L2 && lgKind() === 'L' ? `<b>${esc(S.name)} vs ${esc(lgRival().name)}</b>${lgRival().w + lgRival().l ? '<br>They are ' + lgRival().w + '–' + lgRival().l + ' this season.' : '<br>' + (L2.w + L2.l ? 'League match ' + (L2.w + L2.l + 1) : 'The first league match') + ' of the season.'}` : L2 ? '<b>' + esc(CAL_NAME[lgKind()]) + '</b>' : 'A tournament is open.';
-    const side = col(isStar ? 'MVP' : 'Player to Watch', `<div class="pstar">${figure(star, deskOn ? 104 : 84)}<div><b class="pn">${esc(star.name)}</b><p>${PB.SLOT_NAME[star.pref]}, age ${ageOf(star)}, rated ${PB.ovr(star)}.</p>${isStar ? `<p><b>${P.star.k} tag${P.star.k === 1 ? '' : 's'}</b> at the ${z ? 'last event' : P.k === 'single' || P.k === 'friendly' ? 'last match' : esc(P.ev)}.${P.star.m > 1 ? ' MVP number ' + P.star.m + '.' : ''}</p>` : ''}${sc.tags ? `<p>${sc.tags} tags in ${sc.m} match${sc.m === 1 ? '' : 'es'} for ${esc(S.name)}.</p>` : ''}</div></div>`)
+    const side = col(mvp ? 'MVP' : isStar ? 'Star of the Event' : 'Player to Watch', `<div class="pstar">${figure(star, deskOn ? 104 : 84)}<div><b class="pn">${esc(star.name)}</b><p>${PB.SLOT_NAME[star.pref]}, age ${ageOf(star)}, rated ${PB.ovr(star)}.</p>${mvp ? `<p><b>${esc(mv.e)}</b>${mv.s > 1 ? ', ' + mv.s + ' weeks running' : ''}.${sc.mvp > 1 ? ' MVP number ' + sc.mvp + '.' : ''}</p>` : isStar ? `<p><b>${P.star.k} tag${P.star.k === 1 ? '' : 's'}</b> at the ${z ? 'last event' : P.k === 'single' || P.k === 'friendly' ? 'last match' : esc(P.ev)}.</p>` : ''}${sc.tags ? `<p>${sc.tags} tags in ${sc.m} match${sc.m === 1 ? '' : 'es'} for ${esc(S.name)}.</p>` : ''}</div></div>`)
       + (sat ? col('This Saturday', `<p>${sat}</p>`) : '') + col('Around the Team', notes.map(x => `<p>${x}</p>`).join(''));
     // Big numbers along the foot, each one from the save.
     const gp = S.wins + S.losses, cups = CUPS.reduce((a, c) => a + cupCount(c[0]), 0);
@@ -4390,7 +4484,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const ph = z ? (z.pos === 1 || z.promo ? 'cup' : 'field') : pic;
     return `<section class="paper" id="paper" aria-label="The Sunday Splat, your last event"><div class="pmast">The Sunday Splat</div><div class="pline"><span>${z ? 'Season ' + z.yr + ' final' : P ? 'Week ' + P.wk : 'First edition'}</span><span>All the news about ${esc(S.name)}</span><span>${z ? DIV_NAME[z.div] + ' League' : P ? esc(P.ev) : 'Coming soon'}</span></div>
       <h2>${z ? esc(zh) : P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><div class="pmain"><figure><img src="${shot || 'img/hq-' + ph + '.jpg'}" alt=""${shot || fig3.bad || !window.WebGLRenderingContext ? '' : ' data-shot'}>${cap && !z ? `<figcaption>${cap}</figcaption>` : ''}</figure><div class="plead${z ? ' long' : ''}">${lead}</div></div><div class="pside">${side}</div></div>
-      ${news}<div class="pnums">${nums.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></section>`;
+      ${paperRival()}${paperMvps()}${news}<div class="pnums">${nums.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></section>`;
   }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
@@ -4405,7 +4499,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const rest = runBracketRound(E.slice(2), rn, others);
     if (others.length) round.res = round.res.concat(others[0].res);
     t.rounds.push(round);
-    let cash = 0;
+    let cash = 0, fin = null;
     if (t.league) {         // one match, no bracket: it goes on the league table
       const L = lg(), rv = lgRival(); L.res[lgMatchNo() - 1] = m.won ? 1 : 0;
       if (m.won) { S.wins++; L.w++; rv.l++; addFans((t.tier + 1) * 4 * cxWinFans()); cash += lgPay(); S.lossRun = 0; }
@@ -4434,10 +4528,11 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
           cheer('A helper', [esc(hp.name) + ' saw you play and wants to join.', 'He is free. Find him on the Team page, under Recruit.'], '🤝'); } }
       if (E.length === 2) cash += Math.round(prize * PB.RUNNER_UP);
       let F = [opp].concat(rest), r = t.round + 1;
-      while (F.length > 1) { F = runBracketRound(F, PB.roundName(tier.size, r), t.rounds); r++; }
+      while (F.length > 1) { if (F.length === 2) fin = F; F = runBracketRound(F, PB.roundName(tier.size, r), t.rounds); r++; }
       t.champ = F[0].name;
     }
     if (t.host && t.done) hostSettle(t, t.result === 'champ');
+    mvpTour(t, ids, m, lv, opp, tier, fin);
     paperNote(t, ids, m, lv, opp, rn, tier);
     S.cash += cash; tally('prize', cash); book('in', 'Prize money', t.league ? 'League match' : tier.name, cash);
     worldNote(opp.players, ids.length, !m.won, (lv.p3 || []).concat(m.points));
@@ -4481,7 +4576,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // A week with no tournament: only allowed once the league is on, on a week that is not a league match.
   function endWeek() { if (!lg() || lgKind() === 'L' || S.tour || prepping()) return; weekWrap(false); go('hq'); }
   function weekWrap(good) {
-    S.moodLog = PB.weekMood(S, good); moodOff();
+    S.moodLog = PB.weekMood(S, good); moodOff(); mvpWeek();
     S.tour = null; S.last = null; S.day = 1; S.dayLog = null; S.week = (S.week || 1) + 1; S.wkEv = null;
     S.weekPay = sponsorPay(); S.cash += S.weekPay;
     S.sponsors.forEach(id => book('in', 'Sponsors', sponsorOf(id).name, sponsorOf(id).pay || 0));
@@ -4724,6 +4819,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'bay-mk': { const cur = bayMk(), a = cur && ui.baySeg !== 'new' ? S.markers.indexOf(cur) : S.markers.length, b2 = S.markers.findIndex(x => x.id === +d.id); ui.carDir = b2 > a ? 'L' : b2 < a ? 'R' : ''; } ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
       case 'bay-seg': ui.carDir = d.k === 'new' ? 'L' : ''; ui.baySeg = d.k; ui.giveMk = 0; break;
       case 'mk-slot': ui.mkSlot = d.k; ui.baySeg = ''; break;
+      case 'scope-ret': if (!PB.RETICLES[+d.i]) return; S.reticle = +d.i; break;
       case 'mk-fit': if (fitPart(bayMk(), ui.mkSlot, PB.ITEM[d.part])) sfx('bolt'); break;
       case 'advice-skip': { const a = PB.staffMeeting(S)[+d.i]; if (a) { const wk = S.week || 1; if (!S.skipIdea || S.skipIdea.wk !== wk) S.skipIdea = { wk, k: [] }; S.skipIdea.k.push(a.role + '|' + a.text); save(); } render(); return; }
       case 'advice': { ui.deskNote = ''; let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }

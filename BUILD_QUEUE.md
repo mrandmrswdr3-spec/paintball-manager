@@ -1504,9 +1504,37 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - v179 (1/1/27, by voice): a skill at its limit is a gold box on the Team list, colour only ("I don't want it to say maxed"), `isMax`. Free agents start open and remember the ones he shuts (`ui.shut`). Careers are in name order and open as a drop-down inside the row, on the player's own card too; `stayPut` keeps the tapped card where it was. The scout's lines are `SAY` in game.js: each part drawn on its own, every line true of the player (limits, age, wants, spot).
 - NEXT, his words: staff, sponsors and careers pages are "rough looking": mock-ups first. OPEN: "the players themselves might need more variety and depth" (ask: a story only, or real traits that change play).
 
+## A scope, and auto-fire on a computer (branch `scope`, released in 180 with the scopes)
+- His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
+- arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100 and 120 ft. It never changes accuracy. Works in live matches too.
+- Q and E used to turn you. Q is the scope now and E does nothing; the arrows still turn.
+- Auto-fire: 3D menu, computers only, remembered on the device, never in a live match. Not measured: how much easier it makes a match.
+- Talked about, NOT built: Shift to sprint, C to crouch.
+- Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person or on a real phone.
+
+## Scopes joined up (1/1/27 evening, released in 180; he said yes to this and to auto-fire as a switch that starts off)
+- His words (by voice): "a way to equip the scope and upgrade the scope", "quality's better", "infrared version", "5 or 6 crosshair options", "lighter, smaller", then "rushers might just want a red dot, while people in the back might want a 4x zoom... customize the zoom to the person". This replaces the notes above about one 2x scope and about research stretching the zoom.
+- Shop (marker part `scope`): red dot 1.25x $150, 2x $500, 4x $1,400, Thermal 2x $3,500. First guesses. Zoom is for spotting, so the Accuracy on them is 1 or 2.
+- Lab (`gear.lab.scope`): `PB.scopeQ`, closing in on 1. Up to 40% lighter, wider and clearer view, quicker to raise, less flash. Never more zoom.
+- Match: `glass()` in arena.js reads `mine[slot].scope` ({ z, lift, hot, q } or 0). No scope: no button, and Q says so. Live matches and the 3D page on its own use `PB.LIVE_SCOPE` (2x for everybody, no thermal).
+- Thermal (`thermal`): their team orange, yours teal, the field dark. Cover still hides people.
+- Flash: clear or hot days outdoors, up to 25% more of their paint finds you while you look through 2x or more. Not for the red dot, a roof, or live matches.
+- Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`). The first, Clean, is the look he asked the `scope` chat for, and the default. Two dashes with no writing mark the drop at 100 and 150 ft.
+- Jump into a teammate and you get the scope on his marker (`glass()` after each marker swap; `tests/pictures/scopetake.py`).
+- Releasing this also releases auto-fire on computers.
+- Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).
+
+## Weekly MVPs, streaks and rivals (1/1/27, his idea)
+- Every tournament names an MVP each week: the best player in its final (`PB.mvpOf`: 10 a tag, 5 a point won, 15 for last one standing in a won point). His own comes from the final as played; the ones he skips play a final in the match sim. Regional and up only in finals week. League matches name one too, at a quarter of the pay. Not for challenges, single matches or hosted events, so it cannot be farmed.
+- An MVP gives fans, followers and fame by size of event (`PB.MVP`), 25% more for each week in a row, up to double. Computer players earn the same fame.
+- Rival: lose twice to a world team with the same player best on the field. The paper previews the league rematch; it draws extra fans, double for a win, and a win settles it. Dropped after 12 weeks without meeting. Local sides cannot be rivals.
+- His call: no trophy for it. It is a line on the player card.
+- In the paper: the rival story, then three MVPs with the rest behind a tap. Save: `S.mvp`, `S.riv`, `S.world.mvp`, and `mvp`, `mf`, `mv` in a player's `car`. All optional, so old saves need nothing.
+- First-guess numbers, not play-tested by a person. Test: `mvptest.js`.
+
 ## The Sunday Splat is the whole week (1/1/27, his ask)
 - "The paper should be the highlights of the entire game for that week." `inPaper(kind, headline, line)` in game.js logs a line in `S.wkNews`; the paper prints this week's and last week's, six on a computer and five on a phone, ranked by `PAPER_RANK`. Wired: retirements, signings, tryouts, sponsors, gear partners, camp, sponsor day, hosting, fan events, staff hired or moved up, players let go, buildings, and the Lab (`S.labDone`). ANY CHAT that adds something worth reporting: call `inPaper`, and add the kind to `PAPER_RANK`.
-- MVP: the paper calls the player with the most tags at the event the MVP (`S.paper.star`, `{ id, n, k }`). HE WANTS MVPs COUNTED, FOR FAME, built elsewhere. Whoever builds it: put the MVP in `S.paper.star` and his MVP count in `star.m`; the paper then prints "MVP number 3".
+- MVP: when one of his players is a tournament's MVP (`S.mvp`), the side column and the middle of the photo are his. Otherwise it is the Star of the Event, the most tags (`S.paper.star`).
 - The photo is his own team (`shotTake`): lifting the trophy they won, fists up after a win, heads down after a loss. New still poses in figure3d.js (`arms`: lift, cheer, cheerL, down, hips), with no marker. Matches never ask for them. No 3D on the device: the old set picture.
 
 ## A recommendation is done where it is made (1/1/27, his bug)
