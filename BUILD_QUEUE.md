@@ -1531,3 +1531,8 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - His call: no trophy for it. It is a line on the player card.
 - In the paper: the rival story, then three MVPs with the rest behind a tap. Save: `S.mvp`, `S.riv`, `S.world.mvp`, and `mvp`, `mf`, `mv` in a player's `car`. All optional, so old saves need nothing.
 - First-guess numbers, not play-tested by a person. Test: `mvptest.js`.
+
+## One Gear room (1/1/27 late, by voice)
+- His words: "I love the way markers lay out. Wish the marker image was a little bigger. But when I hit uniforms, it completely changes... can markers, uniform, shoes, and mask all feel and function like markers?" Paint may stay a little different.
+- `frame()` in viewBay puts every tab in the same two columns. `viewWear` returns { top, side, end }. The arrows go from player to player (`wearers`, `ui.wearer`): still one set for the whole team. Parts show what changes as chips (`wearDelta`). Picture about a fifth bigger. Picture check: `tests/pictures/gearsame.py`.
+- The Gear room shows a bench player's main position, never "Bench" (182).
