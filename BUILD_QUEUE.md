@@ -1534,6 +1534,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - MINI-GAMES A FIFTH SHORTER (1/1 night, his ask: "harder, faster"): fewer tags or notes to a level (Snap shots 7 and 6 in turn, Rhythm run 11) and shorter waits in Call it out (first look 2.5 s). A given level is as hard as it was, so old scores still compare. His son's Rhythm run 2436 is real: he is a top Magic Tiles player, so leave Rhythm run's difficulty alone.
 - ONE LIFE in Snap shots and Call it out (his words: by round 50 or 60 "between all my lives" he was done with it); Rhythm run keeps 3. Smaller field on wide screens in both (trackpad on iPad and laptop): Snap shots 9 to 12 bunkers, no longer 15.
 
+## One Gear room (1/1/27 late, by voice)
+- His words: "I love the way markers lay out. Wish the marker image was a little bigger. But when I hit uniforms, it completely changes... can markers, uniform, shoes, and mask all feel and function like markers?" Paint may stay a little different.
+- `frame()` in viewBay puts every tab in the same two columns. `viewWear` returns { top, side, end }. The arrows go from player to player (`wearers`, `ui.wearer`): still one set for the whole team. Parts show what changes as chips (`wearDelta`). Picture about a fifth bigger. Picture check: `tests/pictures/gearsame.py`.
+- The Gear room shows a bench player's main position, never "Bench" (182).
+
 ## The Sunday Splat is the whole week (1/1/27, his ask)
 - "The paper should be the highlights of the entire game for that week." `inPaper(kind, headline, line)` in game.js logs a line in `S.wkNews`; the paper prints this week's and last week's, six on a computer and five on a phone, ranked by `PAPER_RANK`. Wired: retirements, signings, tryouts, sponsors, gear partners, camp, sponsor day, hosting, fan events, staff hired or moved up, players let go, buildings, and the Lab (`S.labDone`). ANY CHAT that adds something worth reporting: call `inPaper`, and add the kind to `PAPER_RANK`.
 - MVP: when one of his players is a tournament's MVP (`S.mvp`), the side column and the middle of the photo are his. Otherwise it is the Star of the Event, the most tags (`S.paper.star`).
