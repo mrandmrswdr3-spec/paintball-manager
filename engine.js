@@ -225,7 +225,7 @@
   };
   const inBox = (x, y, q, mx, my) => Math.abs(x - q.x) < q.hw + mx && Math.abs(y - q.y) < q.hh + my;
   function bigBunkers(F) {
-    const G = F.big; if (G.bk) return G.bk;
+    const G = F.big; if (G.bk) return G.bk; if (G.own) return (G.bk = ownBunkers(F));
     const C = PB.BIG, W = 28 * G.w, L = 28 * PB.GEO.asp * G.l, U = 28 * PB.GEO.ux, r = PB.rng(G.lay != null ? G.lay : (F.seed || 0) * 97 + Math.round(W * 10) + 5), out = [];   // U: one bunker unit in metres
     const kinds = F.kinds || BK, small = F.rk || [0, 1, 2, 3, 2, 1], sets = F.set || [], plan = F.plan || [[0.5, 0.5, 'w', 1], [0.28, 0.56, 'w', 0], [0.72, 0.6, 'w', 1], [0.12, 0.64, 'w', 1], [0.88, 0.7, 'w', 0], [0.5, 0.7, 'w', 0]];
     const size = (k, turn) => { let d; if (k === 'A' || k === 'B') { const e = sets[k === 'A' ? 0 : 1]; d = e ? [e[3], e[4], e[2]] : [2.6, 0.6, 0]; } else if (k === 'w') d = [Math.max(C.wall[0], kinds[0][0]), kinds[0][1], 0]; else d = [kinds[k][0], kinds[k][1], k];
@@ -280,15 +280,42 @@
     const shut = (x0, x1) => out.some(q => hitsBox(x0 * W, L * 0.95, x1 * W, L * 0.05, { x: q.mx, y: q.mz, hw: q.hx - 0.1, hh: q.hz - 0.1 }));
     for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) { const x0 = 0.3 + i * 0.02, x1 = 0.3 + j * 0.02; if (shut(x0, x1)) continue;
       for (let t = 0, ok = false; t < 90 && !ok; t++) { const last = t > 60, u = last ? 0.065 + r() * 0.05 : 0.08 + r() * 0.84, k = t % 3 ? any() : 'w'; join = t > 30; ends = last; ok = put((x0 + (x1 - x0) * u) * W + (r() - 0.5), L * (0.95 - 0.9 * u), k, 0, t > 30 ? 1.1 : C.gap); } join = ends = false; }   // the last tries stand right in front of the gate, past the end of any shooting lane
-    // Where a player can stand behind each piece, for each end: in the middle of a small one, at either end of a big one.
-    const mx = 0.42 / W, my = 0.42 / L;
-    out.posts = [1, -1].map(dir => { const P = []; out.forEach(q => { const y = q.y + dir * (q.hh + 0.75 / L); if (y < 0.03 || y > 0.97) return;
-      (q.hx <= 1.9 ? [0] : [-(q.hx - 0.7), q.hx - 0.7]).forEach(o => { const x = q.x + o / W; if (x < 0.015 || x > 0.985 || out.some(c => inBox(x, y, c, mx, my))) return; P.push({ x, y, by: q }); }); }); return P; });
+    standing(out, W, L);
     // Set down by hand, not by ruler: small pieces stand a little crooked. Only for the eye, and never enough to matter to a shot.
     out.forEach((q, i) => { if (q.fort) return; const t = ((Math.sin(i * 12.9898 + W) * 43758.5453) % 1); q.tilt = t * Math.min(0.17, 0.15 / Math.max(q.hx, q.hz)); });
     out.lanes = lanes; out.kx = G.w; out.ky = G.l; out.big = 1; out.W = W; out.L = L;
     return (G.bk = out);
   }
+  // Where a player can stand behind each piece, for each end: in the middle of a small one, at either end of a big one.
+  function standing(out, W, L) {
+    const mx = 0.42 / W, my = 0.42 / L;
+    out.posts = [1, -1].map(dir => { const P = []; out.forEach(q => { const y = q.y + dir * (q.hh + 0.75 / L); if (y < 0.03 || y > 0.97) return;
+      (q.hx <= 1.9 ? [0] : [-(q.hx - 0.7), q.hx - 0.7]).forEach(o => { const x = q.x + o / W; if (x < 0.015 || x > 0.985 || out.some(c => inBox(x, y, c, mx, my))) return; P.push({ x, y, by: q }); }); }); return P; });
+  }
+  /* ---------- A field the owner drew (his home field, built in the 3D game: builder3d.js) ----------
+     own: every piece on both halves, [kind, x, y, turned], x and y as shares of the field. kind is a number (a place in F.kinds)
+     or 'F', a stronghold, with the kinds of its front and side walls as a fifth entry. Every size has the sizes of PB.OWN: 3 a side is the home field's own size. */
+  PB.OWN = { size: { 3: [1, 1], 5: [1.25, 1.24], 7: [1.55, 1.36], 10: [1.95, 1.48] }, per: { 3: 9, 5: 18, 7: 26, 10: 36 }, gap: 1.4, back: 0.9, fort: 3, home: BK };   // per: pieces on each half. gap: metres between pieces, so nobody can be walled in (less and the players' way-finding, on half-metre squares, misses the way through). back: nothing further back than this. fort: what a stronghold counts as
+  PB.ownSize = function (F, k, turn) {
+    if (k === 'F') { const t = PB.BIG.fort; return { hx: t.half, hz: (t.deep + 2 * t.thick) / 2, kind: 'F' }; }
+    const U = 28 * PB.GEO.ux, K = (F && F.kinds) || BK, set = ((F && F.set) || []).find(e => e[2] === k), d = K[k] || (set && [set[3], set[4]]) || K[0];
+    return { hx: (turn ? d[1] : d[0]) * U, hz: (turn ? d[0] : d[1]) * U, kind: k };
+  };
+  PB.ownField = function (F, own, n) {
+    const Z = PB.OWN.size[n]; if (!Z) return F; const plain = !F || F === PB.FIELD0 || !!F.home; F = F || PB.FIELD0;
+    return Object.assign({}, F, { len: Z[1], home: plain ? 1 : 0, forts: own.some(p => p[0] === 'F') ? { own: 1 } : undefined, big: { w: Z[0], l: Z[1], lanes: 0, n, own, bk: null } });
+  };
+  function ownBunkers(F) {
+    const G = F.big, W = 28 * G.w, L = 28 * PB.GEO.asp * G.l, out = [], one = (x, z, hx, hz, kind, turn, id, o) => out.push(Object.assign({ x: x / W, y: z / L, hw: hx / W, hh: hz / L, kind, id, turn: turn ? 1 : 0, mx: x, mz: z, hx, hz, tilt: 0 }, o));
+    G.own.forEach((p, i) => { const x = p[1] * W, z = p[2] * L, d = PB.ownSize(F, p[0], p[3]);
+      if (p[0] !== 'F') { one(x, z, d.hx, d.hz, d.kind, p[3], 'o' + i); return; }
+      const t = PB.BIG.fort, e = p[2] > 0.5 ? 1 : -1, oz = z - e * d.hz;   // the same four walls as a stronghold on a built-in map, its front toward the other end
+      [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sd, wing]) => { const hx = wing ? t.thick : (t.half - t.slit) / 2, hz = wing ? t.deep / 2 : t.thick; one(x + sd * (wing ? t.half - t.thick : t.slit + hx), oz + e * (wing ? t.thick * 2 + hz : t.thick), hx, hz, p[4][wing], 0, (e > 0 ? 'f' : 'F') + i + sd + wing, { fort: 1, side: sd, end: e }); });
+      (out.forts = out.forts || []).push({ x: p[1], y: p[2], hw: t.half / W, hh: d.hz / L, end: e > 0 ? 0 : 1, front: p[4][0] }); });
+    standing(out, W, L); out.lanes = []; out.kx = G.w; out.ky = G.l; out.big = 1; out.W = W; out.L = L; return out;
+  }
+  // The one thing a drawn field must not do: let one start gate see the other. Gives back the first open line, [x at the near end, x at the far end], or null.
+  PB.ownOpen = function (F, own, n, all) { let c = 0; const B = ownBunkers(PB.ownField(F, own, n)); for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) { const a = 0.3 + i * 0.02, b = 0.3 + j * 0.02; if (clearLine(a, 0.95, b, 0.05, B)) { if (!all) return [a, b]; c++; } } return all ? c : null; };   // all: how many such lines
   /* The way round: a run on a big map goes round the cover, not through it. Half-metre squares, the shortest way, then
      every corner that can be cut is cut. Returns the points to run to, the last one being where he was sent. */
   function bigRoute(B, ax, ay, bx, by) {

@@ -1158,6 +1158,12 @@
   // Fields change once the County Open is won; weather arrives with the State Cup. Before that it is the home field on a clear day.
   const fieldOf = i => { if (!rung('t1')) return Object.assign({}, PB.FIELD0); const f = PB.genField(PB.rng(hashStr((S.gid || 'x') + ':field:' + (S.week || 1) + ':' + i)), i); if (!rung('t2')) f.wx = 'clear'; return f; };
   const tourField = () => (S.tour && S.tour.field) || null;
+  /* His own home field, drawn in the builder (arena.html?build=1, builder3d.js). The builder leaves it on the device and it goes
+     into the save here. mine: 1 on a match's field asks the 3D game to play it there, if he has one for that size. League
+     matches 1, 3, 5 and 7 are at home once he has; challenges and tournaments he hosts always are. */
+  const HF_KEY = 'paintball-home-field', hfOk = n => !!(S.hf && S.hf.l && S.hf.l[n] && S.hf.l[n].ok);
+  function hfPull() { let r = null; try { r = JSON.parse(localStorage.getItem(HF_KEY) || 'null'); } catch (e) { return; } if (!r || !r.l || r.gid !== (S.gid || '')) return; S.hf = { v: 1, l: r.l }; try { localStorage.removeItem(HF_KEY); } catch (e) { /* ignore */ } save(); }
+  const lgField = n => { const f = fieldOf(lg().div); return lgMatchNo() % 2 === 1 && hfOk(n) ? Object.assign({}, PB.FIELD0, { name: 'your home field', wx: f.wx, home: 1, mine: 1 }) : f; };
   const wxOf = f => PB.WX[(f && f.wx) || 'clear'] || PB.WX.clear;
   const fieldLine = f => f ? `<b>${esc(f.name)}</b> · ${PB.fieldTraits(f).join(' · ')}${f.wx && f.wx !== 'clear' ? ' · <b>' + wxOf(f).name + '</b>' : ''}` : '';
   const FIELD_TIP = { Small: 'Small: fights happen at close range.', 'Mid-size': '', Big: 'Big: long shots and a long run to cover, so Accuracy and Speed matter more.', wide: '', narrow: '',
@@ -3310,7 +3316,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function lgEnter(n) {
     const L = lg(); n = PB.SIZES.indexOf(n) >= 0 ? n : 3;
     if (!L || lgKind() !== 'L' || S.tour || prepping() || sizeWhy(n) || !lineupFor(n)) return;
-    S.tour = { tier: L.div, n, league: true, field: fieldOf(L.div), round: 0, entrants: [{ you: true }, lgOpp(n)], rounds: [], done: false, result: null, champ: '' };
+    S.tour = { tier: L.div, n, league: true, field: lgField(n), round: 0, entrants: [{ you: true }, lgOpp(n)], rounds: [], done: false, result: null, champ: '' };
     S.last = null; S.dayLog = null; rollRound();
   }
   // The other league results this week: two of the three rivals who are not playing you meet, the third sits out.
@@ -3390,7 +3396,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     let week = '';
     if (k === 'L') { const r = lgRival(), o3 = lgOpp(3);
       week = `<div class="card" style="border-color:var(--you)"><div class="row"><div><div class="eyebrow">League match ${lgMatchNo()} of 8</div><h3>vs ${esc(r.name)}</h3></div><span class="tag gold">${money(lgPay())} to win</span></div>
-        <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(fieldOf(L.div))}</div>
+        <div class="muted">Their record ${r.w}–${r.l} · Strength ${o3.rating} · yours ${teamRating()} · at ${fieldLine(lgField(evN()))}</div>
         <button class="btn go wide" data-act="lg-enter" data-n="${evN()}" ${ui.tour >= 0 ? 'disabled' : ''}>${prep ? 'Run to Friday and play · ' + evN() + ' v ' + evN() : 'Play the league match · ' + evN() + ' v ' + evN()}</button></div>`; }
     else if (k === 'G') week = L.invite != null
       ? `<div class="card" style="border-color:var(--gold)"><div class="eyebrow">Finals week · you are invited</div><h3>${esc(PB.TIERS[L.invite].name)}</h3><div>${pos <= 2 ? 'You finished the league in the top two.' : 'Your ' + esc(PB.TIERS[GRAND - 1].name) + ' win this season is your way in.'} Your invitation is below. Win it and you go up a division for certain.</div></div>`
@@ -3458,7 +3464,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     let ti = 0; PB.TIERS.forEach((t, i) => { if (Math.abs(t.rating - r.rating) < Math.abs(PB.TIERS[ti].rating - r.rating)) ti = i; });
     const opp = r.world != null ? PB.worldTeam(r.world, n) : PB.genOpponents(R, PB.TIERS[ti], 1, n)[0]; opp.name = r.name;
     if (r.world == null) { delete opp.world; opp.players.forEach(q => { delete q.wid; }); }      // another person's team: its players are stand-ins
-    S.tour = { tier: ti, n, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }, opp], rounds: [], done: false, result: null, champ: '', friendly: true, side: CHAL_DAYS, d0: S.day };
+    S.tour = { tier: ti, n, field: Object.assign({}, PB.FIELD0, { mine: 1 }), round: 0, entrants: [{ you: true }, opp], rounds: [], done: false, result: null, champ: '', friendly: true, side: CHAL_DAYS, d0: S.day };
     S.last = null; S.dayLog = null; rollRound();
   }
   function hostGo(n) {
@@ -3466,7 +3472,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const c = PB.hostPick(ui.host), p = PB.hostPlan(c, hostCtx()), need = p.cost + p.purse; if (S.cash < need) return;
     S.cash -= need; tally('fee', need); if (p.cost) book('out', 'Hosting', 'Referees, field and visiting teams', p.cost); book('out', 'Hosting', 'Purse set aside', p.purse);
     const tier = Object.assign({}, PB.TIERS[p.tier], { size: p.size });
-    S.tour = { tier: p.tier, n, field: Object.assign({}, PB.FIELD0), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, p.size - 1, n)), rounds: [], done: false, result: null, champ: '', host: { name: hostName(), size: p.size, c, plan: p } };
+    S.tour = { tier: p.tier, n, field: Object.assign({}, PB.FIELD0, { mine: 1 }), round: 0, entrants: [{ you: true }].concat(PB.genOpponents(R, tier, p.size - 1, n)), rounds: [], done: false, result: null, champ: '', host: { name: hostName(), size: p.size, c, plan: p } };
     if (wasPrep) { S.tour.side = HOST_DAYS; S.tour.d0 = S.day; }
     if (lg()) lg().hosted = 1; S.hostWk = S.week || 1; S.last = null; S.dayLog = null;
     rollRound();
@@ -3870,7 +3876,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   function render() {
     realLimits(); ageAll();
     paintUpd(); noSide(); if (tab !== 'hq') ui.room = ''; { const f = $('#fans'), h = $('#achline'), v = $('#sidesave'); if (f) f.hidden = true; if (h) h.hidden = true; if (v) v.hidden = true; }
-    if (S && !match) { youTake(); arenaReturn(); }
+    if (S && !match) { hfPull(); youTake(); arenaReturn(); }
     if (LV()) setTimeout(LV().sync, 0);      // who is on: follows the switch, the sign-in and the team slot
     const view = $('#view');
     deskOn = deskWide() && !!S && !match && !S.ob && !ui.handed && !(ui.tour >= 0);
@@ -4049,7 +4055,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       if (S.tour && !S.tour.done && !match && !(ui.pops && ui.pops.length)) { save(); play3d(); } }
     return true;
   }
-  window.addEventListener('pageshow', e => { if (e.persisted && S) render(); });   // coming back with the browser's Back button
+  window.addEventListener('pageshow', e => { if (e.persisted && S) { hfPull(); render(); } });   // coming back with the browser's Back button
   // Money that has to fit a narrow card: $9,950 stays as it is, $52,581 becomes $52.6k, $1,240,000 becomes $1.24m.
   const moneyK = n => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'm' : Math.abs(n) >= 1e4 ? '$' + (n / 1e3).toFixed(1) + 'k' : money(n);
   // Bring something into view by scrolling the page up or down only. The browser's own scrollIntoView also slides

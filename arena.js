@@ -57,6 +57,7 @@ const SHARP = PVP_ON ? 1 : (window.__sharp || 1.25);   // every level's aim at y
 const DEEP = PVP_ON ? [1, 1, 1, 1, 1, 1] : [1.1, 1.4, 1.6, 1.6, 1.5, 1.4];   // running through their end is no longer a free ride: how much surer they are of you past the 50
 const MATES_MIX = { move: [2.5, 6], talk: 0.5 };
 let PVP = null;
+const BUILD = !PVP_ON && /[?&]build=1/.test(window.location.search);   // the field builder: builder3d.js
 const wx = x => (x - 0.5) * W, wz = y => (y - 0.5) * L, fx = x => x / W + 0.5, fy = z => z / L + 0.5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -324,8 +325,9 @@ function weather(dt) {
 let shown = '';
 function buildField(MAP, FIELD, n) {
   if (FG) { scene.remove(FG); FG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); }
-  if (shown && shown !== MAP.look) { Object.keys(MAT).forEach(k => { const t = MAT[k].map; if (t && Object.keys(TEX).some(q => q.startsWith('wh:') && TEX[q] === t)) delete MAT[k]; }); Object.keys(TEX).forEach(k => { if (k.startsWith('wh:')) { TEX[k].dispose(); delete TEX[k]; } }); }   // the last map's pictures, or memory fills up as you play one map after another. Not dispose() on the surface: that throws away its compiled program, and the next map waits for it again
-  shown = MAP.look;
+  const themes = MAP.themes || [], sh = [MAP.look].concat(themes).join();
+  if (shown && shown !== sh && !(BUILD && MAP.look === 'turf')) { Object.keys(MAT).forEach(k => { const t = MAT[k].map; if (t && Object.keys(TEX).some(q => q.startsWith('wh:') && TEX[q] === t)) delete MAT[k]; }); Object.keys(TEX).forEach(k => { if (k.startsWith('wh:')) { TEX[k].dispose(); delete TEX[k]; } }); }   // the last map's pictures, or memory fills up as you play one map after another. Not dispose() on the surface: that throws away its compiled program, and the next map waits for it again
+  shown = sh;
   FG = new THREE.Group(); scene.add(FG); COL.length = 0;
   const size = PB.fieldSize(FIELD, n), look = MAP.look, K = LOOK[look];
   const mine = look === 'turf' && (FIELD === PB.FIELD0 || FIELD.home) && SAVE && SAVE.cx ? SAVE.cx : null, turfed = !!mine && mine.surface === 'turf', GK = turfed ? ['wh:airturf1', 0xffffff, 6] : K.ground;   // your home field: your complex, your surface
@@ -334,7 +336,7 @@ function buildField(MAP, FIELD, n) {
   hemi.color.set(K.hemi[0]); hemi.groundColor.set(K.hemi[1]); hemi.intensity = K.hemi[2];
   sun.intensity = K.sun[0]; sun.position.set(K.sun[1], K.sun[2], K.sun[3]).normalize().multiplyScalar(90); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   const R = Math.hypot(W, L) / 2 + 12, sc = sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
-  const hd = HD[look]; hd.ready();
+  const hd = HD[look]; themes.forEach(k => HD[k].ready()); hd.ready();
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; ground.renderOrder = 1; FG.add(ground);   // the ground after what stands on it, the sky last: nothing hidden is painted first
@@ -347,12 +349,12 @@ function buildField(MAP, FIELD, n) {
   // cover: the very same layout and footprints the match engine uses for line of sight
   PB.bunkers(FIELD, n).forEach((q, i) => {
     const x = wx(q.x), z = wz(q.y), hx = q.hw * W, hz = q.hh * L;
-    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); g.rotation.y = (q.turn ? Math.PI / 2 : 0) + (q.tilt || 0); const r = SKIN[MAP.skins[q.kind]](g, q.turn ? hz : hx, q.turn ? hx : hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
+    if (MAP.skins) { const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); g.rotation.y = (q.turn ? Math.PI / 2 : 0) + (q.tilt || 0); const r = SKIN[MAP.skins[q.kind]](g, q.turn ? hz : hx, q.turn ? hx : hz, q, i + (FIELD.seed | 0)); COL.push(r.round ? { src: g, x, z, hx: Math.min(hx, hz), hz: Math.min(hx, hz), h: r.h, kind: 'cyl' } : r.top ? { src: g, x, z, hx, hz, h: r.h, kind: 'pyr', top: r.top } : { src: g, x, z, hx, hz, h: r.h, kind: 'box' }); return; }
     const g = new THREE.Group(); g.position.set(x, 0, z); FG.add(g); if (q.tilt && q.kind !== 1) g.rotation.y = q.tilt; AI.cover(g, q.kind, hx, hz, i);
     COL.push(q.kind === 1 ? { src: g, x, z, hx, hz: hx, h: 2.3, kind: 'cyl' } : q.kind === 2 ? { src: g, x, z, hx, hz, h: 2.4, kind: 'pyr', top: 0.38 } : { src: g, x, z, hx, hz, h: q.kind === 0 ? 2.0 : 2.1, kind: 'box' });
   });
   // the sill under a stronghold's firing slit: low, so you shoot over it, and you cannot walk out through the slit. The engine sees only the slit
-  (PB.bunkers(FIELD, n).forts || []).forEach((f, i) => { const g = new THREE.Group(), d = f.end ? -1 : 1, t = PB.BIG.fort, x = wx(f.x), z = wz(f.y) - d * (f.hh * L - t.thick); g.position.set(x, 0, z); FG.add(g); SKIN[MAP.skins[FIELD.forts.kinds[0]] + 'Sill'](g, t.slit, t.thick - 0.03); COL.push({ src: g, x, z, hx: t.slit, hz: t.thick - 0.03, h: 1.0, kind: 'box' }); });
+  (PB.bunkers(FIELD, n).forts || []).forEach((f, i) => { const g = new THREE.Group(), d = f.end ? -1 : 1, t = PB.BIG.fort, x = wx(f.x), z = wz(f.y) - d * (f.hh * L - t.thick); g.position.set(x, 0, z); FG.add(g); SKIN[MAP.skins[f.front != null ? f.front : FIELD.forts.kinds[0]] + 'Sill'](g, t.slit, t.thick - 0.03); COL.push({ src: g, x, z, hx: t.slit, hz: t.thick - 0.03, h: 1.0, kind: 'box' }); });
   // the snake down the left side of a tournament field: low, only scenery to the engine, but solid here
   if (look === 'turf' && !FIELD.big) for (let k = -2; k <= 2; k++) { const g = new THREE.Group(); g.position.set(wx(0.035), 0, k * 2.3); FG.add(g); AI.cover(g, 9, 0.45, 0.85, k + 2); COL.push({ src: g, x: wx(0.035), z: k * 2.3, hx: 0.45, hz: 0.85, h: 1.1, kind: 'box' }); }
   // each bunker's own triangles, taken before everything is welded together: paint is laid on these
@@ -558,6 +560,21 @@ const OPP = ['Ace', 'Blitz', 'Cruz', 'Dax', 'Echo', 'Finn', 'Gage', 'Hawk', 'Ivy
 const isPlain = f => !f || (f.len === 1 && f.wid === 1 && f.cover === 1 && f.gaps === 1 && f.snake === 1 && !(f.extra && f.extra.length) && !f.kinds);
 const esc = t => String(t).replace(/[<>&"]/g, '');
 // Everything that depends on the map and the team size: the field, the figures, the names, the buttons.
+/* His own home field, drawn in the builder (builder3d.js). Pieces from any theme stand on his own complex. SAVE.hf.l[size].p
+   holds them as ['theme:piece', x, y, turned]. A field counts only once the builder has passed it (ok). */
+const OWN_KEY = 'paintball-home-field';
+if (SAVE) try { const r = JSON.parse(localStorage.getItem(OWN_KEY) || 'null'); if (r && r.gid === (SAVE.gid || '') && r.l) SAVE.hf = { v: 1, l: r.l }; } catch (e) { /* the save's own */ }   // drawn just now: the manager has not picked it up yet
+[0, 1, 2, 3].forEach(k => { SKIN['home' + k] = (g, hx, hz, q, i) => { AI.cover(g, k, hx, hz, i); return { h: [2.0, 2.3, 2.4, 2.1][k], round: k === 1, top: k === 2 ? 0.38 : 0 }; }; });
+const partOf = id => { const a = String(id).split(':'), m = MAPS.find(q => q.id === a[0]); if (!m) return null; const f = m.field;
+  if (a[1] === 'F') return f.forts ? { id, map: m, fort: 1, skins: f.forts.kinds.map(k => m.skins[k]) } : null;
+  const k = a[1] | 0, set = (f.set || []).find(e => e[2] === k), d = m.skins ? f.kinds[k] || (set && [set[3], set[4]]) : PB.OWN.home[k]; return d ? { id, map: m, d, skin: m.skins ? m.skins[k] : 'home' + k } : null; };
+function ownMap(list, n, wx) {
+  const kinds = [], skins = [], at = {}, themes = [], own = [], kind = (key, skin, d) => { if (at[key] == null) { at[key] = kinds.length; kinds.push(d); skins.push(skin); } return at[key]; };
+  list.forEach(p => { const q = partOf(p[0]); if (!q) return; if (q.map.skins && !themes.includes(q.map.look)) themes.push(q.map.look);
+    own.push(q.fort ? ['F', p[1], p[2], 0, q.skins.map(s => kind(s, s, [1, 1]))] : [kind(p[0], q.skin, q.d), p[1], p[2], p[3]]); });
+  return { map: Object.assign({}, MAPS[0], { skins, themes }), field: PB.ownField(Object.assign({}, PB.FIELD0, { home: 1, mine: 1, wx: wx || 'clear', kinds }), own, n) };
+}
+const ownAt = n => { const h = !PVP_ON && SAVE && SAVE.hf && SAVE.hf.l && SAVE.hf.l[n]; return h && h.ok && Array.isArray(h.p) ? h.p : null; };
 function setup(mapI, n) {
   if (MATCH) { n = MATCH.mine.length; mapI = 0; const f = MATCH.opts && MATCH.opts.field, wx = f && WX[f.wx] ? f.wx : 'clear';   // a real match: the event's own field, in the event's own weather
     const mi = f && f.map ? MAPS.findIndex(m => m.id === f.map) : -1;                                                               // a tournament with a map of its own is played there: same cover, that place's look
@@ -572,7 +589,8 @@ function setup(mapI, n) {
     if (!PVP_ON) try { localStorage.setItem('paintball-arena-map', MAPS[mapI].id); if (!G.horn) localStorage.setItem('paintball-arena-size', String(n)); } catch (e) { /* not kept */ }
   }
   if (n >= 5) { const f = mapI > 0 ? Object.assign({}, MAPS[mapI].field, { wx: G.field.wx }) : G.field; G.field = PB.bigField(f, n); }   // 5 a side and up is played on the big version of the map
-  N = n; G.map = mapI; buildField(MAPS[mapI], G.field, n); setFigs(n); X = null; radarFit();
+  const mine = mapI === 0 && !G.horn && (!MATCH || (MATCH.opts && MATCH.opts.field && MATCH.opts.field.mine)) && ownAt(n), own = mine ? ownMap(mine, n, G.field.wx) : null; if (own) G.field = own.field;
+  N = n; G.map = mapI; buildField(own ? own.map : MAPS[mapI], G.field, n); setFigs(n); X = null; radarFit();
   G.rv = (L0 / L) * (G.field.len || 1);   // opponents and teammates run as fast in metres here as on the home field
   F_NAME = team.pl.map(p => p.n).concat(MATCH ? MATCH.opp.players.map(p => String(p.n || 'Them')) : OPP.slice(0, n));
   $('#top').classList.toggle('many', n > 5);
@@ -1194,3 +1212,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
 if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798865253').then(m => { PVP = m.start(window.__arena); }); }
+if (BUILD && !MATCH) { $('#menu').hidden = true; import('./builder3d.js?v=1798865253').then(m => m.start(window.__arena, { partOf, ownMap, buildField, SKIN, HD, SAVE, OWN_KEY, camera })); }

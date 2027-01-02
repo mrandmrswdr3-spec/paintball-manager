@@ -1360,7 +1360,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Not checked: the real Supabase server with presence, and two real phones.
 - Tests: livetest.js (stand-in server). Pictures: live2.py.
 
-## Next for maps: build your own home field (his rules, 1/1/27; not started)
+## Field builder (1/1/27; built on branch `field-builder`, waiting for his yes)
+- `builder3d.js`, opened by `arena.html?build=1` (`&n=3`, 5, 7 or 10 picks the size). **The Team page chat adds the button: a plain link to that address is all it needs** (call `save()` first).
+- A piece is always a pair: the twin appears turned round on the other side, in the same third (front, middle, back). Either one then moves freely inside its third; take one to another third and the twin goes too. Pieces from any theme, three themes a field (plus the air bunkers), on his own complex. Each size (3, 5, 7, 10) has its own field.
+- A field is used only when it is ok: size + 2 pieces a side, and no line from start gate to start gate (`PB.ownOpen`, the red line; Fix it nudges the fewest pieces). Pieces keep `PB.OWN.gap` (1.4 m) apart: nobody can be walled in, and less than that breaks the players' way-finding.
+- Saved on the device under `paintball-home-field`, then into the save as `S.hf` by `hfPull` (no database change). `mine: 1` on a match's field sends it there: league matches 1, 3, 5, 7 when he has one for that size, challenges, and tournaments he hosts. Only in the 3D match: "Watch it instead" still plays on the plain home field. Live PvP never uses it.
+- A field with a stronghold has the centre flag, like the three hold maps. Bunkers that burn on their own map do not burn here yet.
+
+## The rules he gave for it
 - Maps chat builds the field and its editor. He will have the way in put on the team page by that chat.
 - Pick a theme. Cover pieces as icons down the side; drag them on. A line across the middle: whatever goes on one side must go on the other, in the same third of the field (front, middle, back) but not the same spot.
 - Against the computer a home edge is fine; against real people swap ends each point. Always refuse a field where someone is walled in or the two start gates see each other.
