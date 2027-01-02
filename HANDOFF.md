@@ -41,7 +41,7 @@ Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `vi
 - **One unlock at a time**, from winning tournaments. A slow trickle, no gaps. Nothing pops between rounds.
 - **The gold dot** shows only when there is something worth doing. Never on skipping a day.
 - **"The do is the plan."** On Team, tap what each player does, then Run the day; picks carry over. Training is a day, an event is its days, match on Saturday.
-- **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. Never the word "full".
+- **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. At the limit the box turns gold, with no word on it (not "full", not "max").
 - **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. Staff bring news and decisions as small cards under the coach. No trophies, no Play online bar and no Skip to Saturday bar on HQ. League and World are two boards, with a CPU teams switch. No Next unlock card.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
@@ -80,7 +80,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## The Lab (1/1/27)
 - His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
 - One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
-- **Scopes (Connor's ask): shop, Lab and match are joined, live since 178.** Branches `scope`, `lab` and `scope-shop` are finished; start from main. See the end of BUILD_QUEUE.md. Each of your players in the match pack carries `scope` from `PB.scopeOf`.
+- **Scopes (Connor's ask): shop, Lab and match are joined, live since 180.** Branches `scope`, `lab` and `scope-shop` are finished; start from main. See the end of BUILD_QUEUE.md. Each of your players in the match pack carries `scope` from `PB.scopeOf`.
 - Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
 
 ## Agreed next: living rivals, then contracts

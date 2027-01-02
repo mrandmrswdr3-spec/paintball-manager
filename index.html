@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="177">
+<meta name="build" content="179">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -603,7 +603,7 @@ body.desk #teamday .seg{max-width:560px}
 .tall{flex:1;min-width:0;min-height:44px;padding:0 2px;border:3px solid var(--ink);border-radius:10px;background:#fff;font:400 13px/1 var(--display);text-transform:uppercase}
 .tall.gold{background:var(--gold)}.tall:disabled{opacity:.5}
 #teamday{padding-left:10px;padding-right:10px}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,43px);gap:3px;align-items:center;padding:5px 0;border-top:1.5px solid rgba(20,23,26,.14)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) var(--wb) repeat(4,43px);gap:3px;align-items:center;padding:5px 0;border-top:1.5px solid rgba(20,23,26,.14)}
 .tgroup{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--ink);color:var(--paper)}.tgroup b{font:400 14px/1 var(--display);text-transform:uppercase}.tgroup span{font:600 14.5px/1 var(--cond);opacity:.85}.tgroup em{margin-left:auto;font:700 15px/1 var(--cond);font-style:normal;color:var(--gold)}
 .st{font-style:normal;color:#b07d00;margin-right:2px}.tname .st{font-size:13px;margin-right:1px}.tkey .st{width:22px;text-align:center;font-size:16px;margin:0 0 0 2px}.tname .nt{color:#8a5a00;font-weight:700}
 .onlist{margin:0}.onlist button{min-height:44px}body.desk .onlist{display:none}
@@ -619,9 +619,12 @@ body.desk #teamday .seg{max-width:560px}
 .tname small{font:500 12.5px/1.2 var(--body);color:var(--ink2);display:flex;align-items:center;gap:4px;white-space:nowrap}
 .tcell{height:46px;min-width:0;padding:0 3px;border:2.5px solid #cfc7b2;border-radius:9px;background:#fff;color:var(--ink);font:700 18px/1 var(--cond);font-variant-numeric:tabular-nums;display:grid;gap:5px;align-content:center;justify-items:center}
 .tcell .rat{font-size:16px;letter-spacing:-.02em;white-space:nowrap}.tcell em{font-style:normal;font-size:13.5px;font-weight:600}
+.trow{--wb:60px}@media(max-width:359px){body:not(.desk) .trow{--wb:48px;grid-template-columns:minmax(0,1fr) var(--wb) repeat(4,35px);gap:2px}body:not(.desk) .tcell{padding:0 1px;border-width:2px}body:not(.desk) .tcell .rat{font-size:13px}body:not(.desk) .tcell em{font-size:11px}body:not(.desk) .tcell:not([data-j=work]){font-size:15px}}body.desk .trow{--wb:84px}.tcell .fit{font-size:min(18px,calc((var(--wb) - 12px)/var(--c)/.5));white-space:nowrap}
 .tcell:disabled{color:var(--ink);cursor:default}
 .tcell i{display:block;width:100%;height:8px;border:1.5px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
 .tcell u{display:block;height:100%;background:var(--gold)}.tcell.hp u{background:#6fb53a}.tcell.low u{background:var(--bad)}
+.tcell.max,.tcell.max:disabled{background:var(--gold);opacity:1}.tcell.max i u{background:var(--ink)}
+.cardrop{display:grid;gap:10px;border-top:2px solid var(--line);padding-top:10px}
 .tcell.low{color:var(--bad);border-color:var(--bad)}
 .tcell[aria-pressed="true"]{background:var(--you);border-color:var(--ink);color:#fff}
 .tcell.coach{box-shadow:0 0 0 3px var(--gold)}
@@ -633,7 +636,7 @@ body.desk #teamday .seg{max-width:560px}
 .rbar i{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}.rbar u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(115deg,var(--ink) 0 2px,#fff 2px 5px);border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
 .rsay{width:100%;padding:8px 10px;border-radius:9px;background:#efe7d3;font:500 15px/1.35 var(--body)}
 .spots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.spots span{display:grid;justify-items:center;gap:2px;padding:7px 2px;border:2px solid var(--ink);border-radius:9px;background:#fff;font:700 14px/1.1 var(--body)}.spots b{font:700 22px/1 var(--cond)}.spots small{font:500 12.5px/1.2 var(--body);color:var(--ink2)}
-body.desk .trow{grid-template-columns:minmax(0,1fr) repeat(5,68px);gap:7px}
+body.desk .trow{grid-template-columns:minmax(0,1fr) var(--wb) repeat(4,66px);gap:7px}
 /* The trophy room (12/31) */
 .cup{display:block;filter:drop-shadow(0 5px 5px rgba(0,0,0,.55))}
 .caseframe{flex:none;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#140a05}
@@ -818,12 +821,12 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798866218"></script>
-<script src="advice.js?v=1798866218"></script>
-<script src="storage.js?v=1798866218"></script>
-<script src="cloud.js?v=1798866218"></script>
-<script src="practice.js?v=1798866218"></script>
-<script src="live.js?v=1798866218"></script>
-<script src="game.js?v=1798866218"></script>
+<script src="engine.js?v=1798867284"></script>
+<script src="advice.js?v=1798867284"></script>
+<script src="storage.js?v=1798867284"></script>
+<script src="cloud.js?v=1798867284"></script>
+<script src="practice.js?v=1798867284"></script>
+<script src="live.js?v=1798867284"></script>
+<script src="game.js?v=1798867284"></script>
 </body>
 </html>
