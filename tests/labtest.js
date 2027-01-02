@@ -29,6 +29,7 @@ ok([...(g.click('[data-tab=shop]'),tips(),g.d).querySelectorAll('[data-act=bay-s
 {const all=['','kit','shoe','mask'].map(k=>{g.click('[data-tab=shop]');tips();const b=[...g.d.querySelectorAll('.gearseg [data-act=bay-seg]')].find(x=>x.dataset.k===k);b.click();tips();return !g.has('#view [data-act=rd-on]')&&!g.has('#view [data-act$="-sign"]')&&g.has('.lablink')});ok(all.every(Boolean),'no research and no signing left in the Gear room, only the way to the Lab');}
 // everything at once, one amount
 lab('[data-act=mask-sign]');on('kit','kit');on('shoe','sup');on('mask','air');on('mark','mark');g.click('[data-act=rd-fair]');tips();
+{const ys=[...g.d.querySelectorAll('.labtracks [aria-pressed=true]')];ok(ys.length===4&&ys.every(b=>/Researching/.test(b.textContent))&&g.d.querySelectorAll('.labtracks [aria-pressed=false]').length>4&&/Yellow is being researched/.test(g.text()),'each yellow one says Researching, and a line explains it');}
 {const s=S(),c=s.cash;ok(['kit','shoe','mask','mark'].every(k=>s.gear.projs[k]),'four labs at work at once');ok(s.rd===6000,'one steady amount for all four: $'+s.rd);
  next({cash:200000});const t=S(),it=(t.pnl.items||[]).filter(x=>x.c==='Gear partners');ok(it.length===1&&it[0].v===6000,'one line in the books, $6,000');ok(t.gear.lab.kit===2&&t.gear.lab.sup===1&&t.gear.lab.air===1&&t.gear.lab.mark===1,'a week later each has its next version');
  g.click('[data-tab=hq]');tips();ok(/Uniform v2 is ready/.test(deskSay(g))&&/Masks v1 is ready/.test(deskSay(g))&&/Markers v1 is ready/.test(deskSay(g)),'HQ names them');}
@@ -48,7 +49,13 @@ ok(PB.SCOPE_ON&&PB.scopeOf({scope:'s0'},{})===0&&PB.scopeOf(null,{})===0&&PB.sco
 ok(['s1','s2','s3','s4'].map(s=>PB.scopeOf({scope:s},{}).z).join()==='1.25,2,4,2'&&PB.scopeOf({scope:'s4'},{}).hot===1&&!PB.scopeOf({scope:'s3'},{}).hot,'red dot, 2x, 4x and a thermal 2x');
 ok([0,1,5,60].every((v,i,a)=>{const s=PB.scopeOf({scope:'s3'},{lab:{scope:v}});return s.z===4&&s.q<=1&&(!i||s.q>PB.scopeOf({scope:'s3'},{lab:{scope:a[i-1]}}).q)})&&PB.scopeWt('s3',60)<PB.scopeWt('s3',2)&&PB.scopeWt('s3',60)>=0.6,'research: clearer and lighter, still 4x');
 ok(PB.RETICLES.length===6,'six crosshairs');
-{lab();ok(g.has('[data-act=rd-on][data-k=mark][data-f=scope]'),'the Lab can research it');
+{const sp=()=>{g.click('[data-tab=team]');tips();g.click('[data-act=team-tab][data-k=sponsors]');tips()};
+ const st=S();st.hired=Object.assign(st.hired||{},{mgr:1});st.staff=Object.assign({},st.staff,{mgr:1});st.sponsors=['s0'];st.trophies=[1,1,0,0,0,0];st.gear={cleats:0,mask:0,deal:{kit:1},lab:{},projs:{}};st.cash=50000;reboot(st);tips();sp();ok(g.has('#sp-scope button[disabled]'),'the scope sponsor is locked early on');
+ st.trophies=[1,1,1,1,1,1];reboot(st);tips();lab();ok(g.has('#lab-scope.offer')&&!g.has('[data-f=scope]'),'no scope research until the sponsor is signed');g.click('#lab-scope [data-act=new-go]');tips();
+ g.click('[data-act=scope-sign]');tips();ok(S().gear.deal.scope===1&&S().sponsors.join()==='s0','signed on the Sponsors page, with no slot used');
+ lab('[data-act=rd-on][data-k=scope][data-f=scope]');g.click('[data-act=rd-fair]');tips();ok(S().gear.projs.scope.f==='scope'&&/Researching/.test(g.d.querySelector('#lab-scope').textContent),'and the Lab researches it');
+ next({cash:50000});ok(S().gear.lab.scope===1,'a week later every scope is better');
+ const old=S();old.gear.deal={kit:1};old.gear.lab={mark:1,scope:2};old.gear.projs={mark:{f:'scope',d:0.4}};reboot(old);tips();lab('[data-act=rd][data-d="1"]');ok(S().gear.deal.scope===1&&S().gear.projs.scope.d===0.4&&!S().gear.projs.mark&&S().gear.lab.scope===2,'scope research from before carries on, already signed');
  mkPage('scope');const c=S().cash;ok(g.d.querySelectorAll('[data-act=mk-fit]').length===4,'the Gear room sells four');g.click('[data-act=mk-fit][data-part=s3]');tips();const m=S().markers.find(x=>x.scope==='s3');ok(m&&S().cash<c&&PB.markerStats(m).spd<PB.markerStats(Object.assign({},m,{scope:'s0'})).spd,'a 4x is fitted for $'+(c-S().cash)+', and its weight costs Speed');
  const p={spd:50,acc:50,sta:50,pref:'B'},E=v=>PB.effective(p,'B',{cleats:0,mask:0,lab:{scope:v}},m,0,{}).spd;ok(E(12)>E(0),'the Lab gives some of that Speed back');
  ok(g.d.querySelectorAll('[data-act=scope-ret]').length===6,'pick a crosshair');g.click('[data-act=scope-ret][data-i="3"]');tips();ok(S().reticle===3,'and it is kept');

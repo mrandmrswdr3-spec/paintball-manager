@@ -1490,7 +1490,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 
 ## Scope, the shop and research half (1/1/27, Connor's ask)
 - Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
-- Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
+- Lab: scopes are their own lab. His call: it is unlocked by signing a scope company on the Sponsors page. It stretches every scope the team owns, by up to half again and less each time.
 - Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
 
 ## HQ, his walk-through (1/1, branch hq-staff)
@@ -1531,6 +1531,8 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - His call: no trophy for it. It is a line on the player card.
 - In the paper: the rival story, then three MVPs with the rest behind a tap. Save: `S.mvp`, `S.riv`, `S.world.mvp`, and `mvp`, `mf`, `mv` in a player's `car`. All optional, so old saves need nothing.
 - First-guess numbers, not play-tested by a person. Test: `mvptest.js`.
+- MINI-GAMES A FIFTH SHORTER (1/1 night, his ask: "harder, faster"): fewer tags or notes to a level (Snap shots 7 and 6 in turn, Rhythm run 11) and shorter waits in Call it out (first look 2.5 s). A given level is as hard as it was, so old scores still compare. His son's Rhythm run 2436 is real: he is a top Magic Tiles player, so leave Rhythm run's difficulty alone.
+- ONE LIFE in Snap shots and Call it out (his words: by round 50 or 60 "between all my lives" he was done with it); Rhythm run keeps 3. Smaller field on wide screens in both (trackpad on iPad and laptop): Snap shots 9 to 12 bunkers, no longer 15.
 
 ## The Sunday Splat is the whole week (1/1/27, his ask)
 - "The paper should be the highlights of the entire game for that week." `inPaper(kind, headline, line)` in game.js logs a line in `S.wkNews`; the paper prints this week's and last week's, six on a computer and five on a phone, ranked by `PAPER_RANK`. Wired: retirements, signings, tryouts, sponsors, gear partners, camp, sponsor day, hosting, fan events, staff hired or moved up, players let go, buildings, and the Lab (`S.labDone`). ANY CHAT that adds something worth reporting: call `inPaper`, and add the kind to `PAPER_RANK`.

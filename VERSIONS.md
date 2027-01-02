@@ -188,3 +188,5 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 180 | Jan 01 23:33 | Scopes: red dot, 2x, 4x and thermal, six crosshairs, Lab upgrades; auto-fire switch on computers, off to start |
 | 181 | Jan 01 23:40 | Weekly MVPs, streaks and rivals in The Sunday Splat |
 | 182 | Jan 01 23:44 | Gear room shows a bench player's main position |
+| 183 | Jan 01 23:50 | Scope sponsor: sign Farwick Optics on the Sponsors page to open scope research; the Lab says Researching and explains the yellow |
+| 184 | Jan 02 00:00 | Mini-games: levels a fifth shorter, one life in Snap shots and Call it out, smaller field on computer and iPad |
