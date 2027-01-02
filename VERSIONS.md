@@ -181,3 +181,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 173 | Jan 01 21:18 | The Lab: research gets its own tab, paid by the week; Budget page gone; scope shown padlocked in Gear and Lab |
 | 174 | Jan 01 21:32 | A new HQ: your staff come to you, a bigger Sunday Splat, League and World side by side |
 | 175 | Jan 01 21:43 | One takeover a point: tagged out in 3D, you jump into a teammate once, then watch |
+| 176 | Jan 01 22:47 | Strongholds and a centre flag on Army, Woods and Old West |
