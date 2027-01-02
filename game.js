@@ -644,6 +644,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 181, t: 'Quicker mini-games', d: 'Levels are about a fifth shorter, so they get hard sooner. Snap shots and Call it out are one life now: one miss ends it. Rhythm run keeps three. On a computer or iPad the field is smaller, so it is easier to get round with a trackpad.' },
     { v: 180, t: 'Scopes', d: 'Connor asked for them. Buy one for a marker in the Gear room: a red dot for the front, 2x, 4x for the back, or thermal. Pick your crosshair there too. In a 3D match press Q or right-click, or the SCOPE button on a phone. The Lab makes them better. On a computer you can also turn on auto-fire in the 3D menu.' },
     { v: 179, t: 'A scout with more to say', d: 'Recruits open up on their own, and your scout has much more to say about each one. Careers stay put when you tap, in name order. On the Team list, gold means a skill is at its limit.' },
     { v: 178, t: 'Room for big pay', d: 'The pay box on the Team list is wider, and big pay shrinks to fit it.' },
@@ -2007,7 +2008,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       <span class="track"><span class="fill" style="width:${Math.round(have / cost * 100)}%"></span></span>
       <div class="muted">${itemBits(it)}. ${ok ? 'Buy it in the Gear room.' : 'Work days are how the team pays for it.'}</div></div>`;
   }
-  /* ---- Team practice: once a week the whole team trains together. Play a drill until three misses; the farther you
+  /* ---- Team practice: once a week the whole team trains together. Play a drill until the lives run out; the farther you
      get the more points, with no top (12/30); or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
      costs more than the last, and much more once a stat is past what the team's division expects. ---- */
   const PRAC = { tg: { n: 'Snap shots', b: 'Shots', s: 'acc', title: 'Sharpshooter' }, call: { n: 'Call it out', b: 'Calls', s: 'spd', title: 'Field general' }, beat: { n: 'Rhythm run', b: 'Rhythm', s: 'sta', title: 'Iron lungs' } };

@@ -1523,3 +1523,6 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Jump into a teammate and you get the scope on his marker (`glass()` after each marker swap; `tests/pictures/scopetake.py`).
 - Releasing this also releases auto-fire on computers.
 - Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).
+
+- MINI-GAMES A FIFTH SHORTER (1/1 night, his ask: "harder, faster"): fewer tags or notes to a level (Snap shots 7 and 6 in turn, Rhythm run 11) and shorter waits in Call it out (first look 2.5 s). A given level is as hard as it was, so old scores still compare. His son's Rhythm run 2436 is real: he is a top Magic Tiles player, so leave Rhythm run's difficulty alone.
+- ONE LIFE in Snap shots and Call it out (his words: by round 50 or 60 "between all my lives" he was done with it); Rhythm run keeps 3. Smaller field on wide screens in both (trackpad on iPad and laptop): Snap shots 9 to 12 bunkers, no longer 15.
