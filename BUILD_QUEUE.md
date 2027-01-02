@@ -1524,5 +1524,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Releasing this also releases auto-fire on computers.
 - Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).
 
+## Weekly MVPs, streaks and rivals (1/1/27, his idea)
+- Every tournament names an MVP each week: the best player in its final (`PB.mvpOf`: 10 a tag, 5 a point won, 15 for last one standing in a won point). His own comes from the final as played; the ones he skips play a final in the match sim. Regional and up only in finals week. League matches name one too, at a quarter of the pay. Not for challenges, single matches or hosted events, so it cannot be farmed.
+- An MVP gives fans, followers and fame by size of event (`PB.MVP`), 25% more for each week in a row, up to double. Computer players earn the same fame.
+- Rival: lose twice to a world team with the same player best on the field. The paper previews the league rematch; it draws extra fans, double for a win, and a win settles it. Dropped after 12 weeks without meeting. Local sides cannot be rivals.
+- His call: no trophy for it. It is a line on the player card.
+- In the paper: the rival story, then three MVPs with the rest behind a tap. Save: `S.mvp`, `S.riv`, `S.world.mvp`, and `mvp`, `mf`, `mv` in a player's `car`. All optional, so old saves need nothing.
+- First-guess numbers, not play-tested by a person. Test: `mvptest.js`.
 - MINI-GAMES A FIFTH SHORTER (1/1 night, his ask: "harder, faster"): fewer tags or notes to a level (Snap shots 7 and 6 in turn, Rhythm run 11) and shorter waits in Call it out (first look 2.5 s). A given level is as hard as it was, so old scores still compare. His son's Rhythm run 2436 is real: he is a top Magic Tiles player, so leave Rhythm run's difficulty alone.
 - ONE LIFE in Snap shots and Call it out (his words: by round 50 or 60 "between all my lives" he was done with it); Rhythm run keeps 3. Smaller field on wide screens in both (trackpad on iPad and laptop): Snap shots 9 to 12 bunkers, no longer 15.
