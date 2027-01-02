@@ -1456,7 +1456,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
 - Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).
 
-## One takeover a point in 3D (1/1, released as 174)
+## One takeover a point in 3D (1/1, released as 175)
 - His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
 - As built: 2.2 seconds out (`BACK_IN`), then the nearest teammate still in, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `nextMate`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
 - Your own record counts both lives (`me2`, `from` in the result).
@@ -1475,3 +1475,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
 - Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
 - Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
+
+## HQ, his walk-through (1/1, branch hq-staff)
+- From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
+- Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone).
+- Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
+- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
