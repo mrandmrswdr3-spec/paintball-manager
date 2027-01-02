@@ -1593,7 +1593,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798868409'), import('./shoe3d.js?v=1798868409'), import('./mask3d.js?v=1798868409'), import('./uni3d.js?v=1798868409')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798868695'), import('./shoe3d.js?v=1798868695'), import('./mask3d.js?v=1798868695'), import('./uni3d.js?v=1798868695')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1675,7 +1675,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798868409'), import('./stadium.js?v=1798868409'), import('./rooms.js?v=1798868409')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798868695'), import('./stadium.js?v=1798868695'), import('./rooms.js?v=1798868695')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -2398,7 +2398,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798868409'), import('./field3d.js?v=1798868409'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798868695'), import('./field3d.js?v=1798868695'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);
@@ -2901,7 +2901,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // Who carries this marker: starters first in lineup order, then the bench. A swap names the marker coming back.
   function givePanel(m, owner, rackLabel) {
     const row = q => { const qm = mkOf(q), i = slotOf(q.id), has = qm && qm.id === m.id;
-      return `<button data-act="mk-assign" data-id="${q.id}" ${has ? 'disabled' : ''}><span><span class="postag">${i >= 0 ? PB.SLOT_NAME[PB.SLOTS[i]] : 'Bench'}</span> <b>${esc(q.name)}</b></span><span class="muted">${has ? 'has it now' : qm ? 'swap for ' + esc(mkName(qm)) : 'has a rental'}</span></button>`; };
+      return `<button data-act="mk-assign" data-id="${q.id}" ${has ? 'disabled' : ''}><span><span class="postag">${PB.SLOT_NAME[i >= 0 ? PB.SLOTS[i] : q.pref]}</span> <b>${esc(q.name)}</b></span><span class="muted">${has ? 'has it now' : qm ? 'swap for ' + esc(mkName(qm)) : 'has a rental'}</span></button>`; };
     const st = S.players.filter(q => slotOf(q.id) >= 0).sort((a, b) => slotOf(a.id) - slotOf(b.id)), bn = S.players.filter(q => slotOf(q.id) < 0);
     return `<div class="pick who"><div class="eyebrow">Who carries ${esc(mkName(m))}?</div><div class="picksub">Starters</div>${st.map(row).join('')}${bn.length ? '<div class="picksub">Bench</div>' + bn.map(row).join('') : ''}${owner ? `<button data-act="mk-assign" data-id="0"><span><b>${rackLabel}</b></span><span class="muted">nobody carries it</span></button>` : ''}</div>`;
   }
@@ -2912,7 +2912,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const stop = k => k < N ? `data-act="bay-mk" data-id="${S.markers[k].id}"` : 'data-act="bay-seg" data-k="new"';
     const cm = at < N ? S.markers[at] : null, co = cm && cm.pid ? byId(cm.pid) : null;
     const rack = `<div class="car" data-swipe="1"><button class="carnav" id="car-prev" ${at > 0 ? stop(at - 1) : 'disabled'} aria-label="Previous marker">‹</button>
-      <div class="carmid"><b>${cm ? esc(mkName(cm)) : 'New marker'}</b><small>${cm ? (co ? esc(co.name) + ' · ' + (slotOf(co.id) >= 0 ? PB.SLOT_NAME[PB.SLOTS[slotOf(co.id)]] : 'Bench') : 'On the rack') + ' · ' + (at + 1) + ' of ' + N : 'Buy one for the rack'}</small>
+      <div class="carmid"><b>${cm ? esc(mkName(cm)) : 'New marker'}</b><small>${cm ? (co ? esc(co.name) + ' · ' + PB.SLOT_NAME[slotOf(co.id) >= 0 ? PB.SLOTS[slotOf(co.id)] : co.pref] : 'On the rack') + ' · ' + (at + 1) + ' of ' + N : 'Buy one for the rack'}</small>
       <div class="cardots">${S.markers.map((x, k) => `<button ${stop(k)} aria-pressed="${k === at}" aria-label="${esc(mkName(x))}"></button>`).join('')}<button ${stop(N)} class="plus" aria-pressed="${at === N}" aria-label="New marker">+</button></div></div>
       <button class="carnav" id="car-next" ${at < N ? stop(at + 1) : 'disabled'} aria-label="Next marker">›</button></div>`;
     // One tab for each piece of gear. What the team wears needs no marker, so a new team can dress itself.
@@ -2978,7 +2978,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       const parts = open ? partsPanel(m) : '';
       const give = giving ? givePanel(m, owner, 'Put it in the gear bag') : '';
       const sell = true ? `<button class="btn small ghost" data-act="mk-sell" data-id="${m.id}" style="align-self:flex-start">${ui.armed === 'sellmk' + m.id ? 'Tap again to sell' : 'Sell for ' + money(PB.sellFor(PB.ITEM[m.model], S.staff.tech, sponsorDisc())) + ' (parts go to the bag)'}</button>` : '';
-      return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + (sl >= 0 ? PB.SLOT_NAME[PB.SLOTS[sl]] : 'Bench') : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
+      return `<div class="card"><div><h3>${esc(mkName(m))}</h3><div class="muted">${owner ? 'Carried by <b>' + esc(owner.name) + '</b> · ' + PB.SLOT_NAME[sl >= 0 ? PB.SLOTS[sl] : owner.pref] : 'In the gear bag, nobody is using it'}<br>${mkSummary(m)}</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small" data-act="mk-build" data-id="${m.id}">Upgrade parts</button><button class="btn small ghost" data-act="mk-give" data-id="${m.id}">${giving ? 'Close' : 'Give to a player'}</button></div>${give}${sell}</div>`;
     }).join('');
     const full = S.markers.length >= PB.MAX_MARKERS;
