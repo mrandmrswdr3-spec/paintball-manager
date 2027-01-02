@@ -15,7 +15,7 @@ for(let n=0;n<45;n++){
     const before=w.localStorage.getItem(KEY);const label=ab[0].textContent.replace(/[\d$,·]+/g,'').trim();ab[0].click();
     if(w.localStorage.getItem(KEY)===before){stuck++;console.log('NO EFFECT:',label);break}seen[label]=(seen[label]||0)+1;
   }
-  click('[data-tab=hq]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');else if(d.querySelector('[data-act=runday]'))click('[data-act=runday]');
+  click('[data-tab=hq]');if(!d.querySelector('[data-act=runweek]'))click('[data-tab=team]');if(d.querySelector('[data-act=runweek]'))click('[data-act=runweek]');else if(d.querySelector('[data-act=runday]'))click('[data-act=runday]');
   click('[data-tab=events]');const en=[...d.querySelectorAll('[data-act=enter]:not([disabled])')];if(!en.length)throw new Error('cannot enter');
   // follow the scout: enter the tier he names if it is enterable
   const I1=ideas();const sc=I1.map(a=>a.t).find(t=>t.includes('I would enter the'));

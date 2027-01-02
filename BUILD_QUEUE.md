@@ -1468,3 +1468,10 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
 - Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
 - Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
+
+## HQ, his walk-through (1/1, branch hq-staff)
+- From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
+- Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone).
+- Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
+- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.

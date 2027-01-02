@@ -33,7 +33,7 @@ g.click('#countask [data-v="1"]');ok(JSON.parse(g.w.localStorage.getItem('paintb
 g.click('#countask [data-v="0"]');ok(JSON.parse(g.w.localStorage.getItem('paintball-manager-ok')).track===false&&!g.w.localStorage.getItem('paintball-manager-dev'),'No thanks turns it off');
 const n0=g.S().players.length;g.click('[data-act=ob-later]');ok(!g.S().ob&&g.S().players.length===n0+1&&/joined your team/.test(g.d.querySelector('#pop').textContent),'later: HQ, and a free fourth player');clear(g);
 ok(!g.box()&&g.d.querySelector('#tour')?.hidden!==false,'no tour and no more questions');ok(!g.S().prac,'the week still has its team practice');
-ok(/Sign in to play/.test(g.d.querySelector('.callbar.online').textContent),'Play online is there, locked until he signs in');
+ok(/Sign in to play/.test(g.d.querySelector('.liveplay').textContent),'Play online is there, locked until he signs in');
 const at=(w,o={})=>{const k=g.keep(),s=Object.assign(JSON.parse(k[K]),{wins:w,openSeen:3,tour:null},o);k[K]=JSON.stringify(s);g=boot(k);clear(g);g.click('[data-tab=hq]');clear(g)};
 at(6);ok(!g.box(),'quiet for a while');at(7);ok(/Don't lose/.test(g.box())&&g.has('#babystep [data-act=acct-google]'),'asked again five wins on');g.click('[data-act=save-user]');ok(g.has('#acct-name')&&g.has('#acct-pw'),'a username goes straight to the form');
 at(7,{unnamed:1,name:'Paint Crew'});ok(/Name your team/.test(g.box()),'someone who skipped the name is asked later');g.click('[data-act=name-later]');ok(!/Name your team/.test(g.box()),'and can put it off');
