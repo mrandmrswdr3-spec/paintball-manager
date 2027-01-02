@@ -39,12 +39,13 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #cross::after{top:calc(50% - 1px);left:0;height:2px;width:100%;background:linear-gradient(90deg,var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
 #cross.hit::before,#cross.hit::after{--c:var(--gold)}
 /* the scope: a round view, a fine cross, and two ticks for the drop at 100 and 120 feet */
-#scope{--r:min(44vh,46vw);top:0;left:0;right:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 5px),#0b0d0f calc(var(--r) - 3px))}
+#scope{--r:min(44vh,46vw);color:rgba(11,13,15,.8);top:0;left:0;right:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - var(--soft,5px)),#0b0d0f calc(var(--r) - 3px))}
 .scoped #scope{display:block}
-#scope::before,#scope::after{content:"";position:absolute;background:rgba(11,13,15,.75)}
-#scope::before{left:calc(50% - .5px);width:1px;top:calc(50% - var(--r));height:calc(2*var(--r));}
-#scope::after{top:calc(50% - .5px);height:1px;left:calc(50% - var(--r));width:calc(2*var(--r))}
-#scope i{position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e0245e}
+#scope.dot{background:none}#scope.dot::before{content:"";position:absolute;left:calc(50% - var(--r));top:calc(50% - var(--r));width:calc(2*var(--r));height:calc(2*var(--r));box-sizing:border-box;border:7px solid #14171a;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+#scope.dot b{display:none}#scope.hot{color:rgba(255,255,255,.9)}
+#scope svg{position:absolute;left:calc(50% - var(--r));top:calc(50% - var(--r));width:calc(2*var(--r));height:calc(2*var(--r));fill:none;stroke:currentColor;stroke-width:.45}
+#scope svg .d{fill:#e0245e;stroke:none}#scope svg .w{stroke-width:2}#scope svg .h{stroke:#e0245e;stroke-width:1}
+.noscope #sbtn{display:none}
 #scope b{position:absolute;height:2px;background:#0b0d0f;box-shadow:0 0 0 .5px rgba(255,255,255,.7)}
 #scope b::after{position:absolute;white-space:nowrap;top:-5px;font:700 11px/1 "Barlow Condensed",sans-serif;color:#0b0d0f;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff}
 #scope b:nth-of-type(1){top:calc(50% + var(--a,8px) - 1px);left:calc(50% - 9px);width:18px}
@@ -125,7 +126,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
 <canvas id="gl"></canvas>
 <div id="touch"></div>
 <div class="hud" id="flash"></div>
-<div class="hud" id="scope"><i></i><b></b><b></b></div>
+<div class="hud" id="scope"><svg viewBox="-100 -100 200 200"></svg><b></b><b></b></div>
 <div class="hud" id="top"><span style="color:var(--you)" class="pips" id="pipA"></span><span id="score">0 – 0</span><span style="color:var(--them)" class="pips" id="pipB"></span></div>
 <div class="hud" id="cross"></div>
 <div class="hud" id="paint"><b></b><span id="balls">200</span><small>AIR</small><span id="air"><i id="airbar"></i></span></div>

@@ -644,7 +644,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 173, t: 'A scope in 3D', d: 'Connor asked for it. Computer: Q or right-click. Phone: the SCOPE button. It zooms in twice as close and drops when you run. The marks show how far paint falls at 100 and 120 feet. On a computer you can also turn on auto-fire in the 3D menu.' },
+    { v: 173, t: 'Scopes', d: 'Connor asked for them. Buy one for a marker in the Gear room: a red dot for the front, 2x, 4x for the back, or thermal. Pick your crosshair there too. In a 3D match press Q or right-click, or the SCOPE button on a phone. The Lab makes them better. On a computer you can also turn on auto-fire in the 3D menu.' },
     { v: 173, t: 'The Lab', d: 'Research has its own tab. Sign your partners there, pick what each lab works on, and set one amount to spend a week. More money is faster, but each extra dollar buys a little less. A project you already paid for finishes this week. The Budget page is gone.' },
     { v: 172, t: 'Quicker to start', d: 'New players open the link and match 1 is already on. A mini-game, a color, a name, then they are on the field in 3D. Signing in comes after match 4. A grown-up says yes to online play once for each team, not on every device.' },
     { v: 172, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
@@ -946,6 +946,7 @@
     careers: { t: 'Careers', d: ['Bigger jobs pay more but take more energy out of a player on a work day.', 'Higher Stamina means less energy lost. Raises from steady work add pay.', 'The total is what the whole team earns in a day if everyone works.'] },
     kit: { t: 'The team uniform', d: ['One uniform for the whole team, with each player\'s own name and number.', 'The jersey helps in heat and cold, on top of your mask. Pants help in the rain, on top of your spikes. Padding stops upper-body injuries.', 'Research on the Look tab brings new patterns and sells more merchandise.'] },
     shoe: { t: 'The team shoe', d: ['One pair for the whole team.', 'A lighter sole is Speed. Spikes give back what mud takes when it rains. Support stops leg injuries.', 'Research makes the part you pick a little better every time.'] },
+    scope: { t: 'Scopes', d: ['A scope goes on one marker, so pick the zoom for the man who carries it: a red dot up front, 4x at the back.', 'You see through it when you play in 3D as him. In matches you watch, it helps his aim a little.', 'More zoom is slower to raise and shows less around it. Glass flashes on sunny days and draws fire. The Lab makes every scope lighter, clearer and quicker.'] },
     mask: { t: 'The team mask', d: ['One mask for the whole team. Every mask is fully safe: the parts are about comfort and seeing well.', 'A lighter mask is Stamina. The lens helps aim on clear days, anti-fog in cold and rain, and airflow in the heat.', 'Research makes the part you pick a little better every time.'] },
     sell: { t: 'Selling your gear', d: ['It earns a share of your merchandise money every week.', 'Better versions sell more, and so does a name with more followers. Faces of the team build followers.', 'You can change the name any time.'] },
     labs: { t: 'The Lab', d: ['Pick what each lab works on and set what you spend a week. They share the money and keep going until you stop them.', 'Spend more and it all comes sooner, but every extra dollar buys a little less. Slow is the cheap way.', 'Each version costs more than the last, and there is no last one.'] },
@@ -1127,13 +1128,14 @@
   const mkName = m => `${PB.ITEM[m.model].name} #${m.id}`;
   function itemBits(it) {
     const b = [];
-    if (it.zoom > 1) b.push(PB.scopeZoom(it.id, PB.labLv(S.gear, 'scope')) + 'x zoom');
+    if (it.zoom > 1) b.push(it.zoom + 'x zoom' + (it.hot ? ', people glow' : ''));
     if (it.acc) b.push('+' + it.acc + ' Accuracy');
     if (it.rof) b.push('+' + it.rof + '% fire rate');
     if (it.run) b.push('+' + Math.round(it.run * 100) + ' run-and-gun');
     if (it.sta) b.push('+' + it.sta + ' Stamina');
     if (!b.length) b.push('no bonus');
-    if (it.wt) b.push(lb(it.wt));
+    if (it.wt) b.push(lb(it.zoom ? PB.scopeWt(it.id, PB.labLv(S.gear, 'scope')) : it.wt));
+    if (it.who) b.push('good for ' + it.who);
     return b.join(' · ');
   }
   function mkSummary(m) {
@@ -2784,7 +2786,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (k === 1) tank += `<rect x="252" y="${84 - tk[1] / 2}" width="5" height="${tk[1]}" fill="#8e969e"/>`;
     tank += `<rect x="234" y="79" width="10" height="10" rx="2" fill="#6f7780" stroke="#0b0d0f"/></g>`;
     // Scope: a small window, a short tube, a long tube, on a rail over the barrel
-    const sn = PB.SCOPE_ON ? ix('scope') : 0, sw = [0, 22, 36, 54][sn], sx = 146 - sw;
+    const sn = PB.SCOPE_ON ? ix('scope') : 0, sw = [0, 22, 36, 54, 40][sn], sx = 146 - sw;
     const scope = !sn ? '' : `<rect x="${sx + sw / 2 - 7}" y="42" width="14" height="8" fill="#2b3036" stroke="#0b0d0f"/>` + (sn === 1 ? `<rect x="${sx}" y="24" width="22" height="19" rx="4" fill="#14171a" ${hot('scope')}/><rect x="${sx + 5}" y="28" width="12" height="10" rx="2" fill="#4a525b"/><circle cx="${sx + 11}" cy="33" r="2" fill="#ff3b30"/>`
       : `<rect x="${sx}" y="30" width="${sw}" height="11" rx="3" fill="#14171a" ${hot('scope')}/><rect x="${sx - 5}" y="26" width="13" height="19" rx="3" fill="#2b3036" stroke="#0b0d0f"/><rect x="${sx + sw - 8}" y="28" width="10" height="15" rx="3" fill="#2b3036" stroke="#0b0d0f"/>`);
     return `<svg viewBox="0 0 320 124" role="img" aria-label="The marker with its barrel, feeder, trigger and air tank" style="height:112px;width:auto;max-width:100%;display:block;margin:0 auto">
@@ -2891,9 +2893,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         const btn = fitted ? '<span class="tag you">Fitted</span>'
           : (stock || have) ? `<button class="btn small go" data-act="mk-fit" data-part="${x.id}">Fit${have ? ' · have ' + S.bag[x.id] : ''}</button>`
           : `<button class="btn small" data-act="mk-fit" data-part="${x.id}" ${S.cash < cost ? 'disabled' : ''}>${money(cost)}</button>`;
-        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
+        return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : seg === 'scope' ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
       }).join('');
     }
+    if (seg === 'scope') list += `<div class="card"><div class="row"><b>Crosshair in the scope</b>${info('scope')}</div><div class="rets">${PB.RETICLES.map((r, i) => `<button data-act="scope-ret" data-i="${i}" aria-pressed="${(S.reticle | 0) === i}"><svg viewBox="-60 -60 120 120" aria-hidden="true">${r.d}</svg>${r.n}</button>`).join('')}</div></div>`;
     list += labLink('mark');
     if (deskOn) return `<div class="bay"><div class="drow"><div class="dcol dmain">${top}${bench}</div><div class="dcol dside">${tabs}${list}</div></div></div>`;
     return `<div class="bay">${top}${bench}${tabs}${list}</div>`;
@@ -2971,7 +2974,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
      for the whole team. Shop parts come first; the best parts, research, the design and selling it to fans open once
      that piece's partner is signed. WORN says what differs between the pieces; everything below it is shared.
      `main` is the slot that lives in S.gear under its old name and is bought with the old `gear` button. */
-  const LAB_GAIN = { kit: 'new patterns and +5% merchandise', jersey: 'easier in heat and cold', pants: 'less trouble in the rain', pads: 'fewer upper-body injuries', shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat', scope: 'a closer look down the barrel' };
+  const LAB_GAIN = { kit: 'new patterns and +5% merchandise', jersey: 'easier in heat and cold', pants: 'less trouble in the rain', pads: 'fewer upper-body injuries', shoe: '+1 Speed for everyone', grip: 'more grip in the mud', sup: 'fewer leg injuries', mask: '+1 Stamina for everyone', glare: 'better aim on clear days', fog: 'better aim in cold and rain', air: 'cooler heads in the heat', scope: 'every scope lighter, clearer and quicker' };
   const WEARS = { kit: 'Uniform', shoe: 'Shoes', mask: 'Masks' }, wearing = () => !!WEARS[ui.baySeg];   // the tabs for what the whole team wears
   const share = v => (v * 100).toFixed(v > 0 && v < 0.095 ? 1 : 0).replace(/\.0$/, '') + '%';
   const WORN = {
@@ -3099,7 +3102,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const labStep = (v, up) => { const L = PB.LAB_STEPS; return up > 0 ? L.find(x => x > v) || v : L.slice().reverse().find(x => x < v) || 0; };
   const labFair = () => { const n = labSteady(); return PB.LAB_STEPS.find(x => x >= n * 0.98) || 0; };
   const LAB_TRACK = { kit: 'Design', shoe: 'Speed', mask: 'Weight', mark: 'Accuracy' }, labTracks = k => k === 'mark' ? (PB.SCOPE_ON ? ['mark', 'scope'] : ['mark']) : WORN[k].rnd;
-  const trackName = (k, f) => f === k ? LAB_TRACK[k] : f === 'scope' ? 'Scope' : WORN[k].slots[f], trackGain = (k, f) => f === 'scope' ? 'long scope ' + PB.scopeZoom('s3', labLv(f)) + 'x to ' + PB.scopeZoom('s3', labLv(f) + 1) + 'x' : LAB_GAIN[f] || PB.LABS[k].gain;
+  const trackName = (k, f) => f === k ? LAB_TRACK[k] : f === 'scope' ? 'Scope' : WORN[k].slots[f], trackGain = (k, f) => LAB_GAIN[f] || PB.LABS[k].gain;
   const whenShort = k => labWhen(k).replace(/^Opens (when you )?/, '').replace(/\.$/, '');
   // A week in the Lab. Wages come first: if the money is not there for both, nobody works and nothing is charged.
   function labWeek() {
@@ -3997,7 +4000,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (!t.live) t.live = { sa: 0, sb: 0, k: 0, odds: Math.round(matchOdds()[S.plan] * 100), lastOpp: null };
     const lv = t.live, ids = lineupIds(), mine = lineupStats();
     lv.cur = null; lv.mid = Date.now().toString(36) + Math.floor(R() * 1e9).toString(36);
-    const pack = { v: 1, easy: t.single && openStage() < 3 ? openStage() : null, first: t.first | 0, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
+    const pack = { v: 1, ret: S.reticle | 0, easy: t.single && openStage() < 3 ? openStage() : null, first: t.first | 0, mid: lv.mid, team: S.name, color: S.color, them: themColor(), mute: !!S.mute, plan: S.plan, sa: lv.sa, sb: lv.sb, k: lv.k, need: 2, more: !t.league && !t.single && t.entrants.length > 2,
       label: t.first ? 'Match ' + (t.first + 2) : t.league ? 'League match' : PB.roundName(tierOf(t).size, t.round),
       mine: ids.map((id, i) => ({ n: first(byId(id).name), st: mine[i], air: PB.airHold(mkOf(byId(id))), gun: PB.gunTier(mkOf(byId(id))), scope: PB.scopeOf(mkOf(byId(id)), S.gear), num: byId(id).num | 0, ln: lastName(byId(id).name) })),
       opp: { name: opp.name, style: opp.style, rating: opp.rating, plan: lv.k === 0 || !lv.lastOpp ? (t.oppPlan || null) : null, last: lv.lastOpp || null, players: opp.players.map(p => ({ n: first(p.name), st: p })) },
@@ -4581,6 +4584,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'bay-mk': { const cur = bayMk(), a = cur && ui.baySeg !== 'new' ? S.markers.indexOf(cur) : S.markers.length, b2 = S.markers.findIndex(x => x.id === +d.id); ui.carDir = b2 > a ? 'L' : b2 < a ? 'R' : ''; } ui.bayMk = +d.id; if (ui.marker) ui.marker = +d.id; if (ui.baySeg === 'new') ui.baySeg = ''; ui.giveMk = 0; break;
       case 'bay-seg': ui.carDir = d.k === 'new' ? 'L' : ''; ui.baySeg = d.k; ui.giveMk = 0; break;
       case 'mk-slot': ui.mkSlot = d.k; ui.baySeg = ''; break;
+      case 'scope-ret': if (!PB.RETICLES[+d.i]) return; S.reticle = +d.i; break;
       case 'mk-fit': if (fitPart(bayMk(), ui.mkSlot, PB.ITEM[d.part])) sfx('bolt'); break;
       case 'advice-skip': { const a = PB.staffMeeting(S)[+d.i]; if (a) { const wk = S.week || 1; if (!S.skipIdea || S.skipIdea.wk !== wk) S.skipIdea = { wk, k: [] }; S.skipIdea.k.push(a.role + '|' + a.text); save(); } render(); return; }
       case 'advice': { let a = PB.staffMeeting(S)[+d.i]; if (a && a.opts && d.j != null) a = a.opts[+d.j]; doAdvice(a); if (a && a.act && a.act.type === 'goto') { save(); return; } if (a && a.act && a.act.type === 'player') { render(); $('#view').scrollTop = 0; return; } break; }

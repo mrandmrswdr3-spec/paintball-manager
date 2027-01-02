@@ -1476,3 +1476,14 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Auto-fire: 3D menu, computers only, remembered on the device, never in a live match. Not measured: how much easier it makes a match.
 - Talked about, NOT built: Shift to sprint, C to crouch.
 - Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person or on a real phone.
+
+## Scopes joined up (1/1/27 evening, branch `scope-shop` = main + `lab` + `scope`; NOT released)
+- His words (by voice): "a way to equip the scope and upgrade the scope", "quality's better", "infrared version", "5 or 6 crosshair options", "lighter, smaller", then "rushers might just want a red dot, while people in the back might want a 4x zoom... customize the zoom to the person". This replaces the notes above about one 2x scope and about research stretching the zoom.
+- Shop (marker part `scope`): red dot 1.25x $150, 2x $500, 4x $1,400, Thermal 2x $3,500. First guesses. Zoom is for spotting, so the Accuracy on them is 1 or 2.
+- Lab (`gear.lab.scope`): `PB.scopeQ`, closing in on 1. Up to 40% lighter, wider and clearer view, quicker to raise, less flash. Never more zoom.
+- Match: `glass()` in arena.js reads `mine[slot].scope` ({ z, lift, hot, q } or 0). No scope: no button, and Q says so. Live matches and the 3D page on its own use `PB.LIVE_SCOPE` (2x for everybody, no thermal).
+- Thermal (`thermal`): their team orange, yours teal, the field dark. Cover still hides people.
+- Flash: clear or hot days outdoors, up to 25% more of their paint finds you while you look through 2x or more. Not for the red dot, a roof, or live matches.
+- Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`).
+- Releasing this also releases the Lab tab and auto-fire on computers.
+- Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).

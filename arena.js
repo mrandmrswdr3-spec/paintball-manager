@@ -131,9 +131,31 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd0f2); s
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.order = 'YXZ'; scene.add(camera);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
-/* The scope: ZOOM times closer. G.zoom is how far up it is, 0 to 1. The ticks under the middle show how far paint drops at
-   100 and 120 feet on full air: put the tick on him, not the middle. */
-const ZOOM = 2; let baseFov = 72, zoomNow = 0;
+/* The scope on the marker of the player you took: GLASS.z times closer, GLASS.q how good the Lab has made it (0 to 1).
+   No scope, no zoom. A live match, or the 3D page with no match behind it, gives everybody the same one. G.zoom is how far
+   up it is. The ticks under the middle show how far paint drops at 100 and 120 feet on full air: put the tick on him. */
+const glassNow = () => MATCH && !PVP_ON ? MATCH.mine[G.slot] && MATCH.mine[G.slot].scope || null : PB.LIVE_SCOPE;
+let GLASS = PB.LIVE_SCOPE, ZOOM = 2; let baseFov = 72, zoomNow = 0;
+function glass() {      // at the start of a match, and every time it comes up
+  const g = glassNow(); document.body.classList.toggle('noscope', !g); if (!g) return false;
+  GLASS = g; ZOOM = clamp(+g.z || 2, 1.1, 4); const el = $('#scope'), dot = ZOOM < 1.6, q = clamp(+g.q || 0, 0, 1);
+  const r = dot ? 0.5 : (0.78 + 0.22 * q) * (ZOOM > 3 ? 0.92 : 1);
+  el.style.setProperty('--r', `min(${(44 * r).toFixed(1)}vh,${(46 * r).toFixed(1)}vw)`); el.style.setProperty('--soft', (5 + 40 * (1 - q)).toFixed(0) + 'px');      // plain glass is dim round the edge
+  el.classList.toggle('dot', dot); el.classList.toggle('hot', !!g.hot); el.querySelector('svg').innerHTML = (PB.RETICLES[MATCH && MATCH.ret] || PB.RETICLES[0]).d; return true;
+}
+/* Thermal: the field goes cold and dark, people glow. Their team hot, your own side cooler. It does not see through cover. */
+const HOT = [new THREE.MeshBasicMaterial({ color: 0x3fb6c9, fog: false }), new THREE.MeshBasicMaterial({ color: 0xffc23a, fog: false })], COLD = { on: false };
+function thermal(on) {
+  if (COLD.on !== on) {
+    COLD.on = on;
+    if (on) { Object.assign(COLD, { bg: scene.background.getHex(), fog: scene.fog.color.getHex(), hc: hemi.color.getHex(), hg: hemi.groundColor.getHex(), hi: hemi.intensity, si: sun.intensity }); scene.background.set(0x0b1030); scene.fog.color.set(0x0b1030); hemi.color.set(0x5a6cff); hemi.groundColor.set(0x1a1f55); hemi.intensity = 0.55; sun.intensity = 0.12; skyDome.material.color.set(0x141a48); }
+    else { scene.background.set(COLD.bg); scene.fog.color.set(COLD.fog); hemi.color.set(COLD.hc); hemi.groundColor.set(COLD.hg); hemi.intensity = COLD.hi; sun.intensity = COLD.si; skyDome.material.color.set(0xffffff); }
+  }
+  F.forEach((f, i) => { const want = on && !f.fall && !f.dead; if (!!f.hot === want) return; f.hot = want;
+    f.body.traverse(m => { if (!m.isMesh) return; if (want) { m.userData.cool = m.material; m.material = HOT[i < N ? 0 : 1]; } else if (m.userData.cool) { m.material = m.userData.cool; m.userData.cool = null; } }); });
+}
+// Sun on the glass gives you away: their paint finds you more often while you look through it, less with better glass.
+const flash = () => IN.scope && ZOOM >= 1.6 && !PVP_ON && (G.wx === 'clear' || G.wx === 'hot') && !skyIn ? 1 + 0.25 * (1 - clamp(+GLASS.q || 0, 0, 1)) : 1;
 const mag = () => 1 + (ZOOM - 1) * zoomNow;
 function lens() { const t = Math.tan(baseFov * Math.PI / 360) / mag(); camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); }
 function ticks() {
@@ -265,7 +287,7 @@ if (Q < 2) setQ(Q);
 sun.castShadow = true; sun.shadow.mapSize.set(SHADOW, SHADOW); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun.target);
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;
 const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace;
-{ const dome = new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = 2; scene.add(dome); }
+let skyDome = null, skyIn = false; { const dome = skyDome = new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = 2; scene.add(dome); }
 const hexOf = n => '#' + ('00000' + n.toString(16)).slice(-6);
 function setSky(top, hor) { const g = skyC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, hexOf(top)); gr.addColorStop(0.27, hexOf(top)); gr.addColorStop(0.5, hexOf(hor)); gr.addColorStop(1, hexOf(hor)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyT.needsUpdate = true; }
 let FG = null;
@@ -344,7 +366,7 @@ function buildField(MAP, FIELD, n) {
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; ground.renderOrder = 1; FG.add(ground);   // the ground after what stands on it, the sky last: nothing hidden is painted first
-  setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
+  skyIn = !!K.indoor; setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
   const lineM = hd.line();
   [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; });
@@ -632,7 +654,7 @@ function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = clamp(slot | 0, 0, N - 1); glass(); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -647,7 +669,7 @@ function onShot(s) {
     kind = 'atMe';
     const fl = d / AI_SPEED, still = Math.hypot(H.vx, H.vz) < 1.2;
     ax += H.vx * fl * 0.85; az += H.vz * fl * 0.85;                                   // every ball is thrown at where you are heading, so stopping or turning throws them off
-    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * foe().aim * (easy ? 1 : SHARP) * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
+    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * foe().aim * flash() * (easy ? 1 : SHARP) * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
     else if (!s.blk) { const r = Math.random();                                       // a miss, still real paint: over your head, short, or wide
       if (r < 0.35) ay = rnd(2.3, 3.4); else if (r < 0.55) { const sh = rnd(1.5, 4); ax -= ux * sh; az -= uz * sh; ay = 0.05; } else { const lat = H.vx * -uz + H.vz * ux;                                         // how fast you are crossing the shooter's line of fire
         const off = Math.abs(lat) > 1 ? -Math.sign(lat) * (rnd(0.9, 2.6) + Math.abs(lat) * fl * 0.85) : rnd(1.0, 2.4) * wide();   // crossing: the paint trails behind you. Otherwise: wide to one side
@@ -981,6 +1003,7 @@ let AUTO = false; try { AUTO = localStorage.getItem('paintball-arena-auto') === 
 const scopeBtn = $('#sbtn');
 function scope(up) {
   if (up && (!H.alive || !playing())) return;
+  if (up && !glass()) { show('NO SCOPE', 'Buy one in the Gear room', 1400); return; }
   if (up && G.ran) { G.ask = G.now + 0.6; return; }   // asked for while running: it comes up if you stop right away
   if (!up) G.ask = 0; if (up) ticks();
   IN.scope = !!up; scopeBtn.classList.toggle('on', IN.scope);
@@ -1075,8 +1098,8 @@ function frame(ts) {
   if (!G.hold) advance(dt);
   if (PVP) PVP.frame();
   if (IN.scope && (!H.alive || !playing())) scope(false);
-  const zt = IN.scope ? 1 : 0; if (zoomNow !== zt) { zoomNow = Math.abs(zt - zoomNow) < 0.02 ? zt : zoomNow + (zt - zoomNow) * Math.min(1, dt * 18); lens(); }
-  if (H.alive) vm.visible = zoomNow < 0.5; document.body.classList.toggle('scoped', zoomNow >= 0.5);
+  const zt = IN.scope ? 1 : 0; if (zoomNow !== zt) { zoomNow = Math.abs(zt - zoomNow) < 0.02 ? zt : zoomNow + (zt - zoomNow) * Math.min(1, dt * 18 * (zt ? (0.4 + 0.6 * (+GLASS.q || 0)) * (GLASS.lift || 1) : 1)); lens(); }
+  if (H.alive) vm.visible = zoomNow < 0.5; document.body.classList.toggle('scoped', zoomNow >= 0.5); if (GLASS.hot || COLD.on) thermal(!!GLASS.hot && zoomNow >= 0.5 && H.alive);
   if (!G.hold) weather(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive);
