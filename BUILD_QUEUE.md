@@ -1499,3 +1499,5 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
 - The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
+
+- v177 (1/1/27): on a phone the Work box on the Team list is wider than the other four (his note from his phone: the pay ran out of it, with white space beside the names). Wider on a computer too. `fitNum` makes the pay shrink to fit the box however big it gets (his ask: "no matter what the numbers are, the numbers always shrink to the box"). Pictures: teampay.py.
