@@ -8,18 +8,18 @@
 <link rel="icon" href="icon-192.png">
 <!-- every 3D file asked for at once, not one after another as each is read -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="modulepreload" href="arena.js?v=1798865253">
-<link rel="modulepreload" href="kit3d.js?v=1798865253">
-<link rel="modulepreload" href="paint3d.js?v=1798865253">
-<link rel="modulepreload" href="figure3d.js?v=1798865253">
-<link rel="modulepreload" href="warehouse3d.js?v=1798865253">
-<link rel="modulepreload" href="west3d.js?v=1798865253">
-<link rel="modulepreload" href="army3d.js?v=1798865253">
-<link rel="modulepreload" href="ruin3d.js?v=1798865253">
-<link rel="modulepreload" href="timber3d.js?v=1798865253">
-<link rel="modulepreload" href="yard3d.js?v=1798865253">
-<link rel="modulepreload" href="air3d.js?v=1798865253">
-<link rel="modulepreload" href="stadium.js?v=1798865253">
+<link rel="modulepreload" href="arena.js?v=1798866218">
+<link rel="modulepreload" href="kit3d.js?v=1798866218">
+<link rel="modulepreload" href="paint3d.js?v=1798866218">
+<link rel="modulepreload" href="figure3d.js?v=1798866218">
+<link rel="modulepreload" href="warehouse3d.js?v=1798866218">
+<link rel="modulepreload" href="west3d.js?v=1798866218">
+<link rel="modulepreload" href="army3d.js?v=1798866218">
+<link rel="modulepreload" href="ruin3d.js?v=1798866218">
+<link rel="modulepreload" href="timber3d.js?v=1798866218">
+<link rel="modulepreload" href="yard3d.js?v=1798866218">
+<link rel="modulepreload" href="air3d.js?v=1798866218">
+<link rel="modulepreload" href="stadium.js?v=1798866218">
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url("fonts/bungee-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
@@ -94,6 +94,12 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .keys b{color:var(--ink)}
 #dead,#lockhint{left:50%;transform:translateX(-50%);background:var(--ink);border:3px solid #fff;border-radius:10px;padding:8px 14px;font:400 16px/1 "Bungee","Arial Black",sans-serif;white-space:nowrap}
 #dead{top:64px;color:var(--gold)}
+#pick{position:fixed;left:0;right:0;bottom:max(64px,env(safe-area-inset-bottom));padding:0 14px;z-index:4;pointer-events:none}
+#pick[hidden]{display:none}
+#pick>div{display:grid;gap:8px;width:min(600px,100%);margin:auto}
+#pick .btn{pointer-events:auto;min-height:64px;overflow:hidden;touch-action:manipulation}
+#pick .btn .at{color:var(--you)}
+#pick .btn:disabled{opacity:.45}
 #flag{top:64px;left:50%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--gold);border-radius:10px;padding:6px 12px;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#fff;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #flag[hidden]{display:none}
 #radar{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));border-radius:10px}
@@ -129,6 +135,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
 <div class="hud" id="paint"><b></b><span id="balls">200</span><small>AIR</small><span id="air"><i id="airbar"></i></span></div>
 <div class="hud" id="msg"></div>
 <div class="hud" id="dead" hidden>OUT · WATCHING</div>
+<div id="pick" hidden><div></div></div>
 <div class="hud" id="flag" hidden></div>
 <canvas class="hud" id="radar" hidden></canvas>
 <div class="hud" id="call" hidden></div>
@@ -167,7 +174,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798865253"></script>
-<script type="module" src="arena.js?v=1798865253"></script>
+<script src="engine.js?v=1798866218"></script>
+<script type="module" src="arena.js?v=1798866218"></script>
 </body>
 </html>

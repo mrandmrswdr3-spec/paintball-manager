@@ -80,7 +80,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## The Lab (1/1/27)
 - His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
 - One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
-- **Scope (Connor's ask): live in 177.** Bought in the Gear room, fitted per marker, stretched by the Lab, never standard. Zoom is in arena.js (`scopeFit`, `scope`, `lens`). Computer teams have none.
+- **Scope (Connor's ask): live in 178.** Bought in the Gear room, fitted per marker, stretched by the Lab, never standard. Zoom is in arena.js (`scopeFit`, `scope`, `lens`). Computer teams have none.
 - Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
 
 ## Agreed next: living rivals, then contracts

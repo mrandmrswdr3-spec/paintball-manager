@@ -1448,7 +1448,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Scores come from the player's own device, so a cheater could take a crown.
 - TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
 
-## A scope, and auto-fire on a computer (1/1/27, released in 177)
+## A scope, and auto-fire on a computer (1/1/27, released in 178)
 - His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
 - arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Two dashes, no writing, mark the real drop at 100 and 150 ft. His look: no top line, the lines stop short of the middle, one red dot. It never changes accuracy. Works in live matches too.
 - His pick, 1/1/27: "they've got to fit it. So it doesn't come standard on a paintball marker." `PB.SCOPE_ON` is true. arena.js `scopeFit`: the zoom of the scope on the marker of whoever you are playing, teammate takeovers included; none means no button.
@@ -1483,7 +1483,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 
 ## One takeover a point in 3D (1/1, released as 175)
 - His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
-- As built: 2.2 seconds out (`BACK_IN`), then the nearest teammate still in, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `nextMate`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
+- As built: 5 seconds out (`BACK_IN`; 2.2 in version 175, he asked for at least 5), then you pick from the teammates still in (`pickOpen`; 175 gave you the nearest). The pick is after the wait so he cannot pick a man who is then tagged. One man left: you get him without a pick. The point plays on while you choose, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `pickOpen`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
 - Your own record counts both lives (`me2`, `from` in the result).
 - hard3d.py, 120 points a level, average win over six levels: careful player 47% before, 44% after; rusher 54% before, 57% after. Within chance. Scripted players, not people.
 - Tests: pictures/second.py, recordtest.js.
