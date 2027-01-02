@@ -335,7 +335,7 @@
       ['str', 'Rating', r => r.rating || 0, (a, b) => b.rating - a.rating, 'Team rating.']]
       .concat([['kdr', 'KDR', r => Math.max(0, Math.round(kd(r) * 100)), (a, b) => kd(b) - kd(a) || ((per(b) || {}).all || YOU0()).pts - ((per(a) || {}).all || YOU0()).pts, `Real people only, by tags for each time out in 3D. ${PP_MIN} points played to be ranked.`],
         ['mini', 'Mini-games', minis, (a, b) => minis(b) - minis(a), `This week: best Shots, Calls and Rhythm added up. Lead one and wear its crown: +${CROWN_UP} to that skill for your whole team. Starts again Monday.`]]);
-    const by = COLS.find(c => c[0] === ui.boardBy) || COLS[0], all = (by[0] === 'kdr' ? board.rows.filter(r => per(r) && per(r).slot === (+r.slot || 1)) : board.rows.concat(board.cpu ? CPU : [])).sort((a, b) => by[3](a, b) || title(a, b));
+    const by = COLS.find(c => c[0] === ui.boardBy) || COLS[0], own = board.state === 'ok' ? [Object.assign({}, board.rows.find(isMe), boardRow(), { user_id: u.id, slot: PBStore.slot })] : [], rows = board.rows.filter(r => !isMe(r)).concat(own), all = (by[0] === 'kdr' ? rows.filter(r => per(r) && per(r).slot === (+r.slot || 1)) : rows.concat(board.cpu ? CPU : [])).sort((a, b) => by[3](a, b) || title(a, b));
     const top = {}; COLS.forEach(c => { top[c[0]] = Math.max(0, ...all.map(c[2])); });
     const mine = all.findIndex(isMe);
     const cell = (c, r) => { const v = c[2](r), t = c[0] === 'kdr' ? (v ? (v / 100).toFixed(2) : per(r) && per(r).all.pts ? 'New' : '–') : v ? (c[0] === 'mini' ? crowns(r) : '') + v + (c[0] === 'win' ? '%' : '') : c[0] === 'win' && n(r) ? 'New' : '–'; return `<span class="lbc${c === by ? ' by' : ''}${v && v === top[c[0]] ? ' top' : ''}${v ? '' : ' no'}">${t}</span>`; };
@@ -394,11 +394,11 @@
       ${side('Vs computer', y.c, 'No 3D matches yet')}${side('Vs people', y.p, 'No live matches yet')}
       <div class="frame"><small>Mini-games</small>${['tg', 'call', 'beat'].map(k => `<div><span>${PRAC[k].b}</span><b>${b[k] || '–'}</b></div>`).join('')}</div></section>`;
   }
+  // Two boards (1/1): the league and the world, both open. His own record is in the trophy room.
   function rankCard() {
-    if (!ui.rankTab) { try { ui.rankTab = localStorage.getItem('paintball-manager-rank') || 'league'; } catch (e) { ui.rankTab = 'league'; } }   // it opens on the one he last looked at
-    const world = !!(window.PBAuth && window.PBAuth.enabled), k = world && ui.rankTab === 'world' ? 'world' : 'league';
+    const world = !!(window.PBAuth && window.PBAuth.enabled);
     const league = lg() ? `<div id="lgtable"><div class="eyebrow">Season standings</div>${lgStandings()}</div>` : `<div class="muted">🔒 The league opens when you win the ${esc(PB.TIERS[0].name)}.</div>`;
-    return `<div class="card" id="rankcard">${world ? `<div class="seg" style="grid-template-columns:1fr 1fr">${[['league', 'League'], ['world', 'World']].map(([v, l]) => `<button data-act="rank" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div>` : ''}${k === 'world' ? boardCard() : league}${topBtn()}</div>`;
+    return `<div class="boards${world ? ' two' : ''}" id="rankcard"><div class="card"><h2>League</h2>${league}<button class="btn ghost wide trolink" data-act="room" data-k="trophy">🏆 Trophy room</button></div>${world ? `<div class="card"><h2>World</h2>${boardCard()}${topBtn()}</div>` : ''}</div>`;
   }
   // Team slots: one player, up to three teams. Switching saves this team, then loads the other one.
   const slots = { state: '', rows: [] };
@@ -644,7 +644,8 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 173, t: 'Scopes', d: 'Connor asked for them. Buy one for a marker in the Gear room: a red dot for the front, 2x, 4x for the back, or thermal. Pick your crosshair there too. In a 3D match press Q or right-click, or the SCOPE button on a phone. The Lab makes them better. On a computer you can also turn on auto-fire in the 3D menu.' },
+    { v: 175, t: 'Scopes', d: 'Connor asked for them. Buy one for a marker in the Gear room: a red dot for the front, 2x, 4x for the back, or thermal. Pick your crosshair there too. In a 3D match press Q or right-click, or the SCOPE button on a phone. The Lab makes them better. On a computer you can also turn on auto-fire in the 3D menu.' },
+    { v: 174, t: 'A new HQ', d: 'Your staff now come to you: tap a card under the coach to hear them out. The Sunday Splat covers you and your team, season results too. League and World sit side by side, and the trophy room is in the side bar on a computer. On a phone it is under League.' },
     { v: 173, t: 'The Lab', d: 'Research has its own tab. Sign your partners there, pick what each lab works on, and set one amount to spend a week. More money is faster, but each extra dollar buys a little less. A project you already paid for finishes this week. The Budget page is gone.' },
     { v: 172, t: 'Quicker to start', d: 'New players open the link and match 1 is already on. A mini-game, a color, a name, then they are on the field in 3D. Signing in comes after match 4. A grown-up says yes to online play once for each team, not on every device.' },
     { v: 172, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
@@ -1569,7 +1570,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798858712'), import('./shoe3d.js?v=1798858712'), import('./mask3d.js?v=1798858712'), import('./uni3d.js?v=1798858712')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798860727'), import('./shoe3d.js?v=1798860727'), import('./mask3d.js?v=1798860727'), import('./uni3d.js?v=1798860727')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1651,7 +1652,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798858712'), import('./stadium.js?v=1798858712'), import('./rooms.js?v=1798858712')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798860727'), import('./stadium.js?v=1798860727'), import('./rooms.js?v=1798860727')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1755,11 +1756,6 @@
   function viewTrophies() {
     return `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Trophy room</h2><span class="tag gold">${cupsWon().length} of ${CUPS.length}</span></div>${youWall()}${caseFrame()}${caseBelow()}`;
   }
-  // HQ: a lit shelf in the space beside the day. A tap walks into the room.
-  function hqShelf() {
-    const won = cupsWon(), k = caseOf(won), max = deskOn ? 9 : 5, show = won.slice(-max);
-    return `<button class="hqshelf" data-act="room" data-k="trophy" aria-label="Open the trophy room, ${won.length} of ${CUPS.length} won" style="background-image:url(img/shelf-${k}.jpg)">${show.length ? show.map(c => cupPic(c, `height:${Math.min(86, c[2] * 80).toFixed(1)}%`)).join('') : '<em>Your first trophy goes here</em>'}<i>Trophies ${won.length}/${CUPS.length}${yours().all.pts ? ' · KDR ' + kdr(yours().all) : ''} ›</i></button>`;
-  }
   // The day he wins a new one: it drops onto its place, once, the next time he is at HQ. Never between rounds.
   function newCupCard() {
     const k = S.newCup, c = CUPS.find(x => x[0] === k); if (!c || S.tour || !cupCount(k)) return '';
@@ -1850,7 +1846,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // Play online (12/31): the door to Players, the list of who is online. Playing live spends no day, so it sits outside the day's choices.
   const mask = (x, flip, c) => `<g transform="translate(${x} 9)${flip ? ' scale(-1 1)' : ''}" stroke="#14171a" stroke-width="3" stroke-linejoin="round"><path d="M3 22C2 8 12 1 22 2c9 1 14 7 14 14l-2 4H10l-2 9z" fill="${c}"/><path d="M12 18h25l1 13H16c-4 0-6-7-4-13z" fill="#f2b705"/><path d="M14 31h24l3 8-9 9H21l-9-9z" fill="#14171a"/><path d="M27 38h9M26 43h7" stroke="#f4efe2" stroke-width="2"/><path d="M19 22h8" stroke="#fff" stroke-linecap="round"/></g>`;
   const ONLINE_PIC = `<svg class="onlinepic" viewBox="0 0 104 66" aria-hidden="true"><path fill="#1d5fd1" d="M0 0h58L46 66H0z"/><path fill="#e0245e" d="M58 0h46v66H46z"/><path d="M58 0L46 66" stroke="#14171a" stroke-width="4"/>${mask(5, false, '#fff')}${mask(99, true, '#fff')}</svg>`;
-  const onlineCard = () => { const n = onCount(); return `<button class="callbar online" data-tab="play">${ONLINE_PIC}<span><b>Play online</b><span>${canSignIn() ? '🔒 Sign in to play' : n ? '<i class="ondot"></i>' + n + ' online now' : 'See who is online'}</span></span><i aria-hidden="true">›</i></button>`; };
+  const onlineBtn = () => { const n = onCount(); return `<button class="fanbtn liveplay" data-tab="play"><b>Play a live person</b><span>${canSignIn() ? '🔒 Sign in to play' : n ? '<i class="ondot"></i>' + n + ' online now' : 'See who is online'}</span></button>`; };
   function viewHQ() {
     if (ui.room === 'trophy') return viewTrophies();      // open during a tournament too: his own record hangs there
     if (ui.room === 'office' && staffOpen() && !S.tour) return viewOffice();
@@ -1865,15 +1861,15 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     // then the day's result; money and the rest after. The 3D card is gone from HQ: 3D is offered at the match.
     const P = {
       news: `${stepCard1() || (S.ob || ui.tour >= 0) ? stepCard1() : (c => c ? '<div class="newsover"><div class="newsbox">' + c + '</div></div>' : '')(newsCard())}`,
-      review: `${lgReview()}${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
-      opened: `${openedCard()}`,
+      review: `${lg() && lgSpecialOpen() ? lgSpecialCard() : ''}`,
       lost: `${lostCard()}`,
       money: `${moneyCard()}`,
       books: `${booksCard()}`,
       pnl: `${pnlCard()}`,
       week: '',
       main: `${!t && weekOn() ? callsCard() : prepping() ? prepCard() : '<div class="card">' + next + '</div>'}`,
-      online: S.ob || ui.tour >= 0 ? '' : onlineCard(),
+      desk: S.ob || ui.tour >= 0 || (!t && weekOn()) ? '' : staffDesk(true),
+      live: S.ob || ui.tour >= 0 || (!t && weekOn()) ? '' : `<div class="liveline">${onlineBtn()}</div>`,      // the first week and tournaments have no Play an event card to hold it
       prac: `${t || weekOn() ? '' : pracCard()}`,
       three: `${S.ob || ui.tour >= 0 ? '' : '<div class="card soft"><div class="row"><div><div class="eyebrow">New · 3D</div><b>In the game</b></div><a class="btn small go" href="arena.html" style="text-decoration:none">Play</a></div></div>'}`,
       daylog: `${t || weekOn() ? '' : dayLogCard()}`,
@@ -1883,7 +1879,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       save: `${S.ob || ui.tour >= 0 || lostCard() || deskOn ? '' : deviceCard()}`,
     };
     P.three = '';
-    const order = ['cup', 'review', 'lost', 'opened', 'online', 'main', 'prac', 'daylog', 'paper', 'money', 'books', 'pnl', 'rank', 'save', 'news'];
+    const order = ['cup', 'review', 'lost', 'desk', 'main', 'live', 'prac', 'daylog', 'paper', 'books', 'pnl', 'money', 'rank', 'save', 'news'];
     return deskOn ? deskHQ(P, next) : '\n      ' + order.map(k => P[k]).join('\n      ');
   }
 
@@ -2062,10 +2058,44 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const JOBWORD = { work: 'Work', rest: 'Rest', train: 'Train', spd: 'Speed', acc: 'Accuracy', sta: 'Stamina' };
   // What a player needs today, at a glance: on the field, on the by-hand list and at the top of the Team page.
   const dayFlag = p => p.inj ? { c: 'down', t: p.inj.n + ' (' + wks(p.inj.w) + ')', pic: '🩹' } : p.health < 60 ? { c: 'down', t: 'Needs rest', pic: '😴' } : ['spd', 'acc', 'sta'].every(k => p[k] >= (capOf(p, k) || 97)) ? { c: 'full', t: 'At his best', pic: '★' } : { c: 'up', t: 'Fine', pic: '✓' };
-  const weekTags = () => `${S.weekPay ? '<div><span class="tag gold">Sponsors +' + money(S.weekPay) + '</span></div>' : ''}
-      ${(S.fit || []).length ? '<div><span class="tag you">Fit again: ' + S.fit.map(esc).join(', ') + '</span></div>' : ''}
-      ${(S.staffUp || []).length ? '<div><span class="tag you">Moved up: ' + S.staffUp.map(esc).join(', ') + '</span></div>' : ''}
-      ${(Array.isArray(S.labDone) ? S.labDone : []).filter(x => PB.LABS[x.k]).map(x => '<div><span class="tag gold" style="white-space:normal">' + PB.LABS[x.k].what + ' v' + x.lv + ' is ready: ' + (LAB_GAIN[x.f] || PB.LABS[x.k].gain) + '</span></div>').join('')}${S.labDry ? '<div><span class="tag" style="white-space:normal">The Lab did no work: not enough cash after wages</span></div>' : ''}`;
+  /* From your staff (1/1). Everything that used to be a yellow tab or a New for you button is said by the person whose job
+     it is: money, sponsors and what has opened by the team manager, gear and partners by the gear specialist, and so on.
+     One card a person. What needs him is on a button; a choice opens under the cards. The coach keeps his own card. */
+  const DESK = { mgr: ['Team manager', '#7a4bc2', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.500h6V4M8.500 10h7M8.500 14h7"/>'], tech: ['Gear specialist', '#1d6fd1', '<path d="M14.500 6.500a4.200 4.200 0 0 1 5.500-3l-3 3 .8 2.200 2.200.8 3-3a4.200 4.200 0 0 1-5.800 5.200L8.500 20.500a2.100 2.100 0 0 1-3-3L14 9a4 4 0 0 1 .5-2.500z" transform="translate(-2 0)"/>'],
+    scout: ['Scout', '#0f766e', '<circle cx="7" cy="15" r="4"/><circle cx="17" cy="15" r="4"/><path d="M11 14h2M5 11.500 7 5h2.500v6M19 11.500 17 5h-2.500v6"/>'], pit: ['Pit crew', '#b45309', '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'],
+    trainer: ['Athletic trainer', '#b91c1c', '<path d="M12 5v14M5 12h14"/>'], coach: ['Coach', '#17703c', '<path d="M4 10h10a5 5 0 1 1-4.600 7H4zM14 10V6h4"/>'], team: ['Locker room', '#4b5563', '<circle cx="12" cy="8" r="4"/><path d="M4.500 21a7.500 7.500 0 0 1 15 0"/>'] };
+  const OPEN_BY = { labs: 'tech', shoe: 'tech', labmask: 'tech', labmark: 'tech' };
+  function staffNews() {
+    const at = {}, put = (k, self) => (k = self || hired(k) ? k : 'mgr', at[k]) || (at[k] = { k, info: [], go: [], ask: null });
+    openedNew().filter(x => !x.here()).slice(0, 4).forEach(x => { const c = put(OPEN_BY[x.k] || 'mgr'); c.go.push(x); });
+    if (S.tour) return Object.values(at);
+    meetingIdeas().forEach(x => { const k = x.a.role === 'Locker room' ? 'team' : Object.keys(DESK).find(q => (PB.STAFF[q] || {}).name === x.a.role) || 'mgr';
+      if (k === 'coach' && S.staff.coach > 0) return;      // he has his own card, and his office
+      const c = put(k, true); if (!c.ask) c.ask = x; });
+    if (S.weekPay) put('mgr').info.push('Sponsors paid ' + money(S.weekPay) + ' this week.');
+    if ((S.staffUp || []).length) put('mgr').info.push('Moved up: ' + S.staffUp.join(', ') + '.');
+    if ((S.fit || []).length) put('trainer').info.push('Fit again: ' + S.fit.join(', ') + '.');
+    (Array.isArray(S.labDone) ? S.labDone : []).filter(x => PB.LABS[x.k]).forEach(x => { const c = put('tech'); if (!c.hot) c.hot = PB.LABS[x.k].what + ' v' + x.lv + ' is ready'; c.info.push(PB.LABS[x.k].what + ' v' + x.lv + ' is ready: ' + (LAB_GAIN[x.f] || PB.LABS[x.k].gain) + '.'); });
+    if (S.labDry) { const c = put('tech'); c.hot = 'The Lab did no work'; c.info.push('The Lab did no work: not enough cash after wages.'); }
+    return Object.keys(DESK).map(k => at[k]).filter(Boolean).sort((a, b) => (b.ask ? 2 : b.go.length ? 1 : 0) - (a.ask ? 2 : a.go.length ? 1 : 0));
+  }
+  function staffDesk(alone) {
+    if (!S || S.ob || match || prepLesson()) return '';
+    const L = staffNews(); if (!L.length) return '';
+    const open = L.find(c => c.k === ui.desk);
+    const pic = k => `<span class="dkpic" style="background:${DESK[k][1]}"><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${DESK[k][2]}</svg></span>`;
+    const name = c => hired(c.k) || c.k === 'team' || c.ask ? DESK[c.k][0] : 'Front office', need = c => (c.ask ? 1 : 0) + c.go.length;
+    // The few words on the card: what it is about, never the whole speech.
+    const about = c => { if (c.hot) return c.hot; const a = c.ask && c.ask.a, x = a && a.act; if (!a) return c.go.length ? c.go[0].name : c.info[0];
+      if (!x || x.type === 'paywage') return x ? 'A wage was missed' : a.warn ? 'A warning' : 'Has a word for you';
+      return { sponsor: 'Sponsor offer', sponsorswap: 'Better sponsor offer', fit: S.bag[x.part] > 0 ? 'A part to fit' : 'Gear worth buying', gear: 'Gear worth buying', givemk: 'A marker to hand out', slot: 'A lineup change', enter: 'Events to pick from', player: first(a.who) + ' needs you' }[x.type] || (x.sub === 'recruits' ? 'A player to sign' : x.sub === 'staff' ? 'Needs better staff' : x.tab === 'lab' ? 'Research to start' : x.tab === 'events' ? 'An event to enter' : 'Has an idea'); };
+    const card = c => `<button class="dk${need(c) ? ' ask' : ''}" data-act="desk" data-k="${c.k}" data-desk="${c.k}" aria-expanded="${open === c}">${pic(c.k)}<span><b>${name(c)}</b><span>${esc(about(c))}</span></span>${need(c) ? `<i aria-label="${need(c)} waiting">${need(c)}</i>` : ''}</button>`;
+    const x = open && open.ask, idea = !x ? '' : `<div class="dksay">${esc(x.a.text)}</div>${x.a.opts ? x.a.opts.map((o, j) => `<div class="choice"><div>${esc(o.text)}</div><button class="btn small go" data-act="advice" data-i="${x.i}" data-j="${j}">${esc(o.label)}</button></div>`).join('') : ''}
+      <div class="yn">${!x.a.opts && x.a.act && x.a.label ? `<button class="btn go" data-act="advice" data-i="${x.i}">${esc(x.a.label)}</button>` : ''}<button class="btn ghost" data-act="advice-skip" data-i="${x.i}">Not now</button></div>`;
+    const panel = !open ? '' : `<div class="dkopen"><div class="row"><b>${name(open)}</b><span>${esc(x ? x.a.who : '')}</span></div>${idea}${open.go.length ? `<div class="dkgo">${open.go.map(q => `<button class="btn small" ${q.go}>${q.name} ›</button>`).join('')}</div>` : ''}${open.info.length ? `<div>${open.info.map(esc).join('<br>')}</div>` : ''}</div>`;
+    const ask = L.filter(need).length, body = `<div class="callsec"><h3>From your staff</h3><span>${ask ? ask + (ask === 1 ? ' needs' : ' need') + ' you' : 'All quiet'}</span></div><div class="dkgrid">${L.map(card).join('')}</div>${panel}`;
+    return alone ? `<div class="calls" id="staffdesk">${body}</div>` : `<div id="staffdesk">${body}</div>`;
+  }
   function coachWord(p) {
     if (!(S.staff.coach > 0)) return null;
     if (p.inj || p.health < 60) return { j: 'rest', w: 'Rest him' };
@@ -2109,12 +2139,13 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       .concat(PB.TIERS.map((x, i) => sideOpen(i) && (i === 0 || majorOpen(i)) && DAY_COST[i] <= daysLeft() ? { n: x.name, d: DAY_COST[i], w: sidePrize(i, evN()) } : null).filter(Boolean)).sort((a, b) => b.w - a.w)
       .concat(openStage() < 3 ? [] : !hostWhy() ? [{ n: 'Host your own', d: HOST_DAYS }] : [{ n: 'Challenge a team', d: CHAL_DAYS }]).slice(0, 3);   // the three highest he can enter (12/30)
     const dn = n => n + ' day' + (n === 1 ? '' : 's');
-    const evDo = `<div class="dayquick">${evs.map(x => `<button class="fanbtn" data-tab="events"><b>${esc(x.n)}</b><span>${dn(x.d)}${x.w ? ' · win ' + money(x.w) : ''}</span></button>`).join('')}<button class="bylink" data-tab="events">All events ›</button></div>`;
+    const evDo = `<div class="dayquick">${evs.map(x => `<button class="fanbtn" data-tab="events"><b>${esc(x.n)}</b><span>${dn(x.d)}${x.w ? ' · win ' + money(x.w) : ''}</span></button>`).join('')}${onlineBtn()}<button class="bylink" data-tab="events">All events ›</button></div>`;
     // One coach (12/30): his plan for the day and the staff's ideas are the same card.
     const coached = S.staff.coach > 0 && !sat && !lock, cw = coached ? S.players.map(p => ({ p, c: coachWord(p) })) : [], who = f => cw.filter(x => x.c && f(x.c.j)).map(x => esc(first(x.p.name)));
     const say = [['rest', who(j => j === 'rest')], ['train', who(j => j !== 'rest' && j !== 'work')], ['work', who(j => j === 'work')]].filter(x => x[1].length)
       .map(([k, n], i, all) => `${k === 'rest' ? 'Rest' : k === 'train' ? 'Train' : 'Send'} ${n.length === S.players.length ? 'everyone' : n.length <= 2 ? n.join(' and ') : (i && i === all.length - 1 ? 'the other ' : '') + n.length}${k === 'work' ? ' to work' : ''}`).join(', ').replace(/, (\w)/g, (m, c) => ', ' + c.toLowerCase());
-    const walk = `<button class="btn ${coached ? 'ghost' : ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in<small>${ideas ? ideas + ' idea' + (ideas === 1 ? '' : 's') : 'nothing new'} · free</small></button>`;
+    const coachIdea = meetingIdeas().some(x => x.a.role === 'Coach' && x.a.act && x.a.act.type === 'slot');
+    const walk = `<button class="btn ${coached ? 'ghost' : ideas ? 'go' : 'ghost'}" data-act="room" data-k="office">Walk in<small>${coachIdea ? 'lineup change · free' : ideas ? ideas + ' idea' + (ideas === 1 ? '' : 's') + ' · free' : 'nothing new'}</small></button>`;
     // The space beside the coach: what yesterday did, or on a fresh week, who does what in his plan.
     const names = f => cw.filter(x => x.c && x.c.j === f).map(x => esc(first(x.p.name))).join(', ');
     const planList = coached ? `<div class="recap"><b class="rh">His plan</b>${[['rest', 'Rest'], ['spd', 'Speed'], ['acc', 'Accuracy'], ['sta', 'Stamina'], ['work', 'Work']].map(([k, l]) => names(k) ? `<span><b>${l}</b> ${names(k)}</span>` : '').join('')}</div>` : '';
@@ -2122,13 +2153,12 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const free = `<div class="toprow${side ? ' two' : ''}"><div class="coachcard${staff ? '' : ' locked'}" data-call="staff"><img src="img/hq-coach.jpg" alt=""><div><h3>${coached ? 'Coach' : 'Staff meeting'}</h3><div class="csay">${!staff ? rung('t3') : coached ? `“${say}.”` : ideas ? `${ideas} idea${ideas === 1 ? '' : 's'} for you` : 'Nothing new today'}</div>
       ${staff ? `<div class="cbtns">${coached ? '<button class="btn go" data-act="day-go" data-k="coach">Follow his plan<small>uses 1 day</small></button>' : ''}${walk}</div>` : ''}</div>${staff ? '' : `<span class="calllock">${LOCK_SVG}</span>`}</div>${side}</div>`;
     const day = DAYLONG[S.day - 1];
-    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div><div class="headtags">${weekTags()}</div>${hqShelf()}</div>
-      ${sat ? '' : free}
-      ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>')}</div>${free}`
+    return `<div class="calls" id="todayhq"><div class="callhead"><div><h2>${sat ? 'Game day' : 'Today is ' + day}</h2><div>${sat ? 'Saturday · ' + end : left + ' day' + (left === 1 ? '' : 's') + ' to game day · ' + end}</div></div></div>
+      ${sat ? '' : free}${staffDesk()}
+      ${sat ? `<div class="callgrid one">${card('play', 'cup', 'Play', L && lgKind() === 'L' ? end : 'Pick your event', '<button class="btn go" data-tab="events">' + (L && lgKind() === 'L' ? 'Go to the match' : 'See the events') + '</button>' + onlineBtn())}</div>${free}`
         : `<div class="callsec"><h3>${coached ? 'Or your way' : 'Spend ' + day}</h3><span>Pick one</span></div><div class="callgrid">${card('team', 'field', 'Team day', rest ? `<b>${rest} player${rest === 1 ? ' needs' : 's need'} rest</b>` : 'Tap one and the day is played', dayDo, false, 'Uses 1 day')}
         ${card('fans', 'fans', 'Fan event', !fans ? rung('fans') : fanDone ? 'Done for this week' : fanFree ? 'Once a week' : 'Not today', fanFree ? fanDo : '<button class="btn ghost" disabled>' + (fanDone ? 'Done' : 'Not today') + '</button>', !fans, 'Uses 1 day')}
-        ${card('event', 'cup', 'Play an event', 'Win prize money', evDo, false, 'Uses ' + ([...new Set(evs.map(x => x.d))].sort().filter((x, i, a) => i === 0 || i === a.length - 1).join('–') || '1') + (evs.some(x => x.d > 1) || !evs.length ? ' days' : ' day'))}</div>
-      <button class="btn ghost wide" data-act="runweek">Skip to Saturday<small>Plays the ${left === 1 ? 'last day' : left + ' days left'} as they are set</small></button>`}</div>`;
+        ${card('event', 'cup', 'Play an event', 'Win prize money', evDo, false, 'Uses ' + ([...new Set(evs.map(x => x.d))].sort().filter((x, i, a) => i === 0 || i === a.length - 1).join('–') || '1') + (evs.some(x => x.d > 1) || !evs.length ? ' days' : ' day'))}</div>`}</div>`;
   }
   function teamDay() {
     if (S.ob) return '';
@@ -2145,7 +2175,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const drill = on && nt && pracReady() ? (ui.dayTrain ? `<div class="planrow">${['tg', 'call', 'beat'].map(k => `<button class="planbtn" data-act="day-drill" data-go="${k}"><b style="font-size:14px">${PRAC[k].b}</b><small>play the drill</small></button>`).join('')}</div>` : `<button class="btn ghost wide" data-act="drill-open">Run it with a drill · bonus</button>`) : '';
     const head = on ? `<div class="row"><div><div class="eyebrow">Week ${wk} · ${left} day${left === 1 ? '' : 's'} left</div><h2>Today is ${DAYLONG[S.day - 1]}</h2></div><span class="tag gold">Sat · ${end}</span></div>`
       : `<div class="row"><div><div class="eyebrow">Week ${wk}</div><h2>${S.tour ? esc(S.tour.league ? 'League match' : tierOf(S.tour).name) : prepping() ? 'Your team' : 'Today is Saturday'}</h2></div>${S.tour || prepping() ? '' : `<span class="tag gold">${end}</span>`}</div>`;
-    const foot = on ? `<button class="btn go wide trun" data-act="runday">Run ${DAYLONG[S.day - 1]}<small>${sum}</small></button>${drill}` : S.tour || !prepping() ? `<button class="btn go wide trun" data-tab="events">${S.tour ? 'Go to the match' : L && lgKind() === 'L' ? 'Go to the match' : 'See the events'}<small>Work and training start again Monday</small></button>` : '';
+    const foot = on ? `<button class="btn go wide trun" data-act="runday">Run ${DAYLONG[S.day - 1]}<small>${sum}</small></button>${drill}<button class="bylink skipweek" data-act="runweek">Skip to Saturday · ${left} day${left === 1 ? '' : 's'} as set</button>` : S.tour || !prepping() ? `<button class="btn go wide trun" data-tab="events">${S.tour ? 'Go to the match' : L && lgKind() === 'L' ? 'Go to the match' : 'See the events'}<small>Work and training start again Monday</small></button>` : '';
     return `<div class="card" id="teamday">${head}
       <div class="tallrow"><span>Everyone:</span>${hasCoach ? all('coach', 'Coach', lock) : ''}${all('train', 'Train', lock)}${all('work', 'Work')}${all('rest', 'Rest')}</div>
       ${sizeSeg('onlist')}
@@ -2182,7 +2212,6 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const rows = need.map(row).join('') + (fine.length ? `<details class="restrows"${ui.prepOpen ? ' open' : ''}><summary>${need.length ? 'Everyone else' : 'Everyone'} is fine · ${fine.length} on the plan</summary>${fine.map(row).join('')}</details>` : '');
     return `<div class="card" data-tour="prep">
       <div class="row"><div><div class="eyebrow">Prep week</div><h2>Day ${S.day} of ${PB.PREP_DAYS}</h2></div><span class="tag gold">${left} day${left === 1 ? '' : 's'} to ${lg() ? (lgKind() === 'L' ? 'the league match' : lgKind() === 'G' ? 'finals day' : 'the weekend') : openStage() < 3 ? 'match day' : 'the tournament'}</span></div>
-      ${weekTags()}
       ${all ? '<div class="muted">Pick a plan, then run the day.</div>' : ''}
       ${planRow()}
       ${(S.week || 1) > 1 ? goalLine() : ''}
@@ -2344,7 +2373,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798858712'), import('./field3d.js?v=1798858712'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798860727'), import('./field3d.js?v=1798860727'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);
@@ -2723,10 +2752,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         ${w.cap || w.sold ? `<div class="eyebrow">Bought to keep · not in the profit${w.cap ? ' · ' + money(w.cap) : ''}</div>${group('out', isCap)}${group('in', c => c === 'Gear sold')}` : ''}`
       : '<div class="eyebrow">Revenue</div>' + row('Day jobs', p.work) + row('Prize money', p.prize) + row('Sponsors', p.spon) + row('Merchandise', p.merch) + row('Achievements', p.ach) + '<div class="eyebrow">Expenses</div>' + row('Staff wages', p.wage) + row('Entry fees', p.fee) + row('Gear, players and staff fees', p.buys) + '<div class="muted">Line-by-line detail starts with next week\'s statement.</div>';
     const top = it ? `Revenue ${money(w.rev)}${w.cogs ? ' · COGS ' + money(w.cogs) : ''} · Expenses ${money(w.exp)}` : `Revenue ${money(inn)} · Expenses ${money(out)}`;
-    const line = (l, v) => `<div class="row"><span>${l}</span><b>${money(v)}</b></div>`;
-    return `<div class="card" id="pnlcard"><div class="row"><div><h2>Money</h2><div class="muted">${p.week ? 'Week ' + p.week : 'Last week'}</div></div><span><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Detail'}</button> <button class="btn small" data-act="books" data-k="pl">Finance</button></span></div>
-      ${line('Revenue', it ? w.rev : inn)}${line('Cost of goods', it ? w.cogs : p.fee)}${line('Expenses', it ? w.exp : out - p.fee)}
-      <div class="row netrow" style="color:${net >= 0 ? 'var(--good, #1b7a3a)' : 'var(--bad)'}"><b>${net >= 0 ? 'Net profit' : 'Net loss'}</b><b>${money(Math.abs(net))}</b></div>
+    const line = (l, v, c) => `<div class="mfig"${c ? ` style="color:${c}"` : ''}><span>${l}</span><b>${money(v)}</b></div>`;
+    return `<div class="card" id="pnlcard"><div class="mbar"><div class="mname"><h2>Money</h2><span>${p.week ? 'Week ' + p.week : 'Last week'}</span></div>${line('Revenue', it ? w.rev : inn)}${line('Cost of goods', it ? w.cogs : p.fee)}${line('Expenses', it ? w.exp : out - p.fee)}${line(net >= 0 ? 'Net profit' : 'Net loss', Math.abs(net), net >= 0 ? 'var(--good, #1b7a3a)' : 'var(--bad)')}
+      <div class="mbtn"><button class="btn small ghost" data-act="pnl-toggle">${ui.pnlOpen ? 'Hide' : 'Detail'}</button><button class="btn small" data-act="books" data-k="pl">Finance</button></div></div>
       ${p.out && p.out.length ? `<div><span class="tag you">Not paid this week</span> ${esc(p.out.join(', '))}. They sit out until next payday.</div>` : ''}
       ${detail}</div>`;
   }
@@ -3375,12 +3403,6 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       <div class="muted">Week ${L.wk} of ${CAL.length} · ${CAL_NAME[k]} · you are <b>${['1st', '2nd', '3rd', '4th', '5th'][pos - 1]}</b> at ${L.w}–${L.l}.${L.wild ? ' <b>You hold a wild card.</b>' : ''}</div>
       ${lgStrip()}${week}${end}`;
   }
-  function lgReview() {    // last season's result, on HQ until dismissed
-    const z = S.lgLast; if (!z) return '';
-    return `<div class="banner" style="border-left-color:var(--gold)"><div class="eyebrow">Season ${z.yr} is over</div><h2>${['1st', '2nd', '3rd', '4th', '5th'][z.pos - 1]} in the ${DIV_NAME[z.div]} League · ${z.w}–${z.l}</h2>
-      <div>${z.promo ? '<b>Promoted</b> to the ' + DIV_NAME[Math.min(5, z.div + 1)] + ' League. ' : 'You stay in the ' + DIV_NAME[z.div] + ' League. '}${z.cash ? money(z.cash) + ' in league prize money. ' : ''}A new season starts now.</div><button class="btn small" data-act="lg-ok" style="justify-self:start">OK</button></div>`;
-  }
-
   /* ---- Hosting. Once a season, on a weekend with no league match, you run your own tournament at your complex: who is
      invited, how many, the purse, the referees, the field, the tickets. Your team plays in it. The crowd is limited by
      your seating, so the complex is what makes hosting pay. ---- */
@@ -3755,11 +3777,6 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     { k: 'league', name: 'The league', open: () => !!S.lg, here: () => tab === 'events', go: 'data-tab="events"', title: 'The league', text: 'A match every week on a set schedule. Finish in the top two to move up.' }
   ];
   const openedNew = () => S && S.seen && !S.ob ? OPENED.filter(x => !S.seen[x.k] && x.open()) : [];
-  // HQ: one small card naming what has opened and not been visited, each with a button that goes there.
-  function openedCard() {
-    const L = openedNew().filter(x => !x.here()); if (!L.length || match || prepLesson()) return '';
-    return `<div id="openedcard"><h2>New for you</h2><div>${L.slice(0, 3).map(x => `<button class="btn small" ${x.go}>${x.name}<span aria-hidden="true"> ›</span></button>`).join('')}</div></div>`;
-  }
   const prepLesson = () => ui.tour >= 0;
   function tipFor() {
     if (!S || match || S.ob || !S.seen) return '';
@@ -3831,8 +3848,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const lockBox = (name, when) => `<div class="lockbox" role="group" aria-label="${esc(name)}, locked">${LOCK_SVG}<b>${esc(name)}</b><span>Opens: ${esc(when.charAt(0).toLowerCase() + when.slice(1))}</span></div>`;
   function deskHQ(P, next) {
     const prep = !S.tour && (prepping() || weekOn());
-    return `${P.cup}${P.review}${P.lost}${P.opened}${P.online}${prep ? P.main : `<div class="card hero">${next}</div>`}
-      <div class="drow"><div class="dcol">${P.prac}${P.daylog}${P.paper}${P.money}</div><div class="dcol">${P.books}${P.pnl}${P.rank}${P.save}</div></div>${P.news}`;
+    return `${P.cup}${P.review}${P.lost}${P.desk}${prep ? P.main : `<div class="card hero">${next}</div>`}${P.live}${P.prac}${P.daylog}${P.paper}${P.books}${P.pnl}${P.money}${P.rank}${P.save}${P.news}`;
   }
 
   // Fans sit beside the cash on every page, with what last week did to them.
@@ -3898,7 +3914,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       cx: !!ui.cxDone
     };
     const me = $('#me'); if (me) { me.hidden = !S || !!match || !!S.ob; me.classList.toggle('dot', !!(window.PBAuth && window.PBAuth.enabled && !window.PBAuth.user())); me.setAttribute('aria-current', String(tab === 'acct')); }
-    document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-current', String(b.dataset.tab === tab)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
+    document.querySelectorAll('#tabs button').forEach(b => { const tro = tab === 'hq' && ui.room === 'trophy'; b.setAttribute('aria-current', String(b.dataset.k === 'trophy' ? tro : b.dataset.tab === tab && !tro)); b.classList.toggle('dot', !!dots[b.dataset.tab] && b.dataset.tab !== tab); });
     const bm = ui.marker ? S.markers.find(x => x.id === ui.marker) : null;
     if (!bm) ui.marker = 0;
     view.innerHTML = match ? viewMatch() : S.ob === 'match' ? viewObMatch() : S.ob === 'drill' ? viewObDrill() : S.ob === 'color' ? viewObColor() : S.ob === 'name' ? viewObName() : S.ob === 'field' ? viewObField() : S.ob === 'save' ? viewObSave() : S.ob === 'pick' ? viewObPick() : bm ? viewMarker(bm) : tab === 'play' ? viewPlay() : tab === 'team' ? viewTeam() : tab === 'shop' ? (openStage() < 2 ? `<h2>Gear room</h2><div class="card soft lockbox"><div class="eyebrow">🔒 Locked</div><div><b>Win ${2 - openStage()} more match${2 - openStage() === 1 ? '' : 'es'}</b> to open the Gear room. A free marker comes with it.</div></div>` : viewShop()) : tab === 'events' ? dayBar() + viewEvents() : tab === 'acct' ? viewAccount() : tab === 'cx' ? viewComplex() : tab === 'own' ? viewOwner() : tab === 'fin' ? viewFin() : tab === 'lab' ? viewLab() : viewHQ();
@@ -4230,6 +4246,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     g.r.push({ n: rn, o: opp.name, a: m.score[0], b: m.score[1], w: m.won ? 1 : 0 });
     ids.forEach((id, i) => { const k = (lv.p3 || []).concat(m.points).reduce((x, pt) => x + pt.outs.filter(o => o.by === i).length, 0); if (k) g.tg[id] = (g.tg[id] || 0) + k; });
     if (!t.done) return;
+    S.lgLast = null;      // the season's front page has had its week
     const best = Object.keys(g.tg).sort((x, y) => g.tg[y] - g.tg[x])[0], p = best && byId(+best);
     S.paper = { wk: S.week || 1, k: t.league ? 'league' : t.single ? 'single' : t.friendly ? 'friendly' : t.host ? 'host' : t.step ? 'step' : 'major', ev: t.league ? DIV_NAME[t.tier] + ' League' : t.single ? 'Single match' : t.friendly ? 'Challenge' : tier.name, ti: t.tier, won: m.won ? 1 : 0, fin: rn, r: g.r.slice(-4), star: p ? { n: first(p.name), k: g.tg[best] } : null, champ: m.won ? '' : t.champ || '' };
   }
@@ -4246,9 +4263,19 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const pic = !P ? 'field' : big ? 'cup' : P.won ? 'fans' : 'coach', L = P && P.r[P.r.length - 1];
     const line = g => `${g.w ? 'Beat' : 'Lost to'} ${esc(g.o)} ${g.a}–${g.b}`;
     const cap = !P ? '' : big ? 'The trophy comes home.' : P.won ? 'The crowd got its money\'s worth.' : P.champ ? esc(P.champ) + ' won it.' : 'Back to work on Monday.';
-    return `<section class="paper" id="paper" aria-label="The Sunday Splat, your last event"><div class="pmast">The Sunday Splat</div><div class="pline"><span>${P ? 'Week ' + P.wk : 'First edition'}</span><span>${P ? esc(P.ev) : 'Coming soon'}</span></div>
-      <h2>${P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><figure><img src="img/hq-${pic}.jpg" alt="">${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>
-      <div>${P ? P.r.slice(deskOn ? -3 : -1).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') + (P.star ? `<p><b>Star of the day</b><br>${esc(P.star.n)}, ${P.star.k} tag${P.star.k === 1 ? '' : 's'}</p>` : '') : '<p>Play an event and make the front page.</p>'}</div></div></section>`;
+    // Inside the paper: him and his team. Every line is a fact from the save.
+    const z = S.lgLast, nth = n => ['1st', '2nd', '3rd', '4th', '5th'][n - 1], zh = z && (z.pos === 1 ? (z.div > 4 ? 'Kings of the World League!' : DIV_NAME[z.div] + ' League Champions!') : z.promo ? 'Going Up!' : 'Season ' + z.yr + ' Is Over');
+    const lead = z ? `<p><b>${nth(z.pos)} in the ${DIV_NAME[z.div]} League</b><br>${esc(S.name)} finished ${z.w}–${z.l}.</p><p>${z.promo ? '<b>Promoted.</b> Next stop, the ' + DIV_NAME[Math.min(5, z.div + 1)] + ' League.' : 'They stay in the ' + DIV_NAME[z.div] + ' League.'}${z.cash ? ' The prize is ' + money(z.cash) + '.' : ''}</p><p>Season ${z.yr + 1} starts now.</p>`
+      : P ? P.r.slice(deskOn ? -3 : -1).map(g => `<p><b>${esc(g.n)}</b><br>${line(g)}</p>`).join('') : '<p>Play an event and make the front page.</p>';
+    const star = P && P.star && S.players.find(p => first(p.name) === P.star.n) || S.players.slice().sort((a, b) => PB.ovr(b) - PB.ovr(a))[0], isStar = !!(P && P.star && first(star.name) === P.star.n), sc = carOf(star);
+    const L2 = lg(), me = yours().all, yp = me.pts, yt = me.tags, yo = me.outs;
+    const col = (h, b) => `<div class="pcol"><h3>${h}</h3>${b}</div>`;
+    const inside = `<div class="pinside">${col(isStar ? 'Star of the Day' : 'Player to Watch', `<div class="pstar">${figure(star, deskOn ? 130 : 84)}<div><b class="pn">${esc(star.name)}</b><p>${PB.SLOT_NAME[star.pref]}, age ${ageOf(star)}, rated ${PB.ovr(star)}.</p>${isStar ? `<p>${P.star.k} tag${P.star.k === 1 ? '' : 's'} at the last event.</p>` : ''}${sc.tags ? `<p>${sc.tags} tags in ${sc.m} match${sc.m === 1 ? '' : 'es'} for ${esc(S.name)}.</p>` : ''}</div></div>`)}
+      ${col('The Team', `<p><b>${S.wins}–${S.losses}</b> all time, rated ${teamRating()}.</p>${!L2 ? '' : L2.w + L2.l ? `<p><b>${nth(lgPos())}</b> in the ${DIV_NAME[L2.div]} League at ${L2.w}–${L2.l}.</p>` : `<p>A new season in the ${DIV_NAME[L2.div]} League.</p>`}${fansOn() ? `<p><b>${(S.fans || 0).toLocaleString('en-US')}</b> fans${S.fanD ? ', ' + (S.fanD > 0 ? 'up ' : 'down ') + Math.abs(S.fanD).toLocaleString('en-US') + ' on the week' : ''}.</p>` : ''}`)}
+      ${col(yp ? 'The Boss Plays Too' : 'Next Saturday', (yp ? `<p>You have <b>${yt}</b> tags in <b>${yp}</b> point${yp === 1 ? '' : 's'} played by hand${yo ? ', a KDR of ' + kdr(me) : ''}.</p>` : '') + (S.tour ? '' : `<p>${L2 && lgKind() === 'L' ? `<b>${esc(S.name)} vs ${esc(lgRival().name)}</b>${yp ? ' this Saturday' : ''}. ${lgRival().w + lgRival().l ? 'They are ' + lgRival().w + '–' + lgRival().l + '.' : ''}` : L2 ? '<b>' + esc(CAL_NAME[lgKind()]) + '</b> this Saturday.' : 'A tournament is open this Saturday.'}</p>`))}</div>`;
+    const ph = z ? (z.pos === 1 || z.promo ? 'cup' : 'field') : pic;
+    return `<section class="paper" id="paper" aria-label="The Sunday Splat, your last event"><div class="pmast">The Sunday Splat</div><div class="pline"><span>${z ? 'Season ' + z.yr + ' final' : P ? 'Week ' + P.wk : 'First edition'}</span><span>All the news about ${esc(S.name)}</span><span>${z ? DIV_NAME[z.div] + ' League' : P ? esc(P.ev) : 'Coming soon'}</span></div>
+      <h2>${z ? esc(zh) : P ? esc(paperHead(P)) : 'Who Is ' + esc(S.name) + '?'}</h2><div class="pbody"><figure><img src="img/hq-${ph}.jpg" alt="">${cap && !z ? `<figcaption>${cap}</figcaption>` : ''}</figure><div>${lead}</div></div>${inside}</section>`;
   }
   function bookMatch(m, opp) {
     const t = S.tour, lv = t.live || {}; delete t.live;
@@ -4383,10 +4410,10 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'live-ask': LV().choose(d.k); return;
       case 'live-offer': LV().offer(d.k); return;
       case 'board-cpu': board.cpu = !board.cpu; try { localStorage.setItem('paintball-manager-cpu', board.cpu ? '1' : '0'); } catch (e) { /* only for now */ } render(); return;
-      case 'rank': ui.rankTab = d.k; try { localStorage.setItem('paintball-manager-rank', d.k); } catch (e) { /* only for now */ } render(); return;
       case 'board-open': { const e = $('.lbtable'), y = e ? e.scrollTop : 0; ui.boardRow = ui.boardRow === d.k ? '' : d.k; render(); const f = $('.lbtable'); if (f) f.scrollTop = y; return; }
       case 'board-by': ui.boardBy = d.k; render(); return;
-      case 'room': ui.room = d.k; ui.ideaAt = 0; tab = 'hq'; render(); $('#view').scrollTop = 0; return;
+      case 'desk': ui.desk = ui.desk === d.k ? '' : d.k; render(); return;
+      case 'room': ui.room = d.k; ui.ideaAt = Math.max(0, d.k === 'office' ? meetingIdeas().findIndex(x => x.a.role === 'Coach' && x.a.act && x.a.act.type === 'slot') : 0); tab = 'hq'; render(); $('#view').scrollTop = 0; return;
       case 'cup-ok': S.newCup = null; break;
       case 'idea-next': { const n = meetingIdeas().length; ui.ideaAt = n ? ((ui.ideaAt || 0) + 1) % n : 0; render(); return; }
       case 'day-rest': S.players.filter(needsRest).forEach(p => setJob(p, 'rest')); break;
@@ -4735,7 +4762,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'host-set': if (!PB.HOST[d.k] || !PB.HOST[d.k][+d.v]) return; ui.host = Object.assign({}, PB.hostPick(ui.host), { [d.k]: +d.v }); break;
       case 'host-go': hostGo(+d.n); break;
       case 'lg-sp': lgSpecial(d.k); break;
-      case 'lg-ok': S.lgLast = null; ui.lgNew = 0; break;
+
       case 'week-end': endWeek(); save(); return;
       case 'plan': S.plan = d.k; break;
       case 'sim': simMatch(true); return;

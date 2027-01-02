@@ -1469,6 +1469,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
 - Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
 
+## HQ, his walk-through (1/1, branch hq-staff)
+- From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
+- Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone).
+- Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
+- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
+
 ## A scope, and auto-fire on a computer (branch `scope`, NOT released: waiting on his yes)
 - His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
 - arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100 and 120 ft. It never changes accuracy. Works in live matches too.
@@ -1485,5 +1492,5 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Thermal (`thermal`): their team orange, yours teal, the field dark. Cover still hides people.
 - Flash: clear or hot days outdoors, up to 25% more of their paint finds you while you look through 2x or more. Not for the red dot, a roof, or live matches.
 - Crosshairs: `PB.RETICLES`, six, free, one for the team (`S.reticle`).
-- Releasing this also releases the Lab tab and auto-fire on computers.
+- Releasing this also releases auto-fire on computers.
 - Tests: labtest.js; pictures: scope.py (controls), scopes2.py (each scope in a match, and the shop).

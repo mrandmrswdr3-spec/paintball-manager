@@ -24,7 +24,7 @@ async function boot(cols,save){const log=[],errs=[];
 (async()=>{
   let g=await boot(true);let s=g.S();s.mini={w:WK,tg:463};s.wins=2;s.losses=1;s.ob=0;s.t=Date.now()+5000;
   g=await boot(true,JSON.stringify(s));
-  g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(200);
+  g.click('[data-tab=hq]');await wait(200);
   ok(g.names()[0]==='Steady','titles: the biggest title is first, as before');
   ok(g.d.querySelectorAll('.lbhead button').length===5&&/1210/.test(g.card())&&/720/.test(g.card())&&/75%/.test(g.card()),'five columns, with the three mini-games added up');
   g.click('[data-act=board-by][data-k=win]');
@@ -45,19 +45,19 @@ async function boot(cols,save){const log=[],errs=[];
   const b2=g.d.createElement('button');b2.dataset.act='prac';b2.dataset.k='tg';g.d.querySelector('#app').appendChild(b2);b2.click();end(2,{level:3,hits:16});
   ok(g.S().pb.tg===521&&/best 521/.test(g.d.querySelector('#prac-stage').textContent),'a worse run does not replace it');
   // a server without the columns
-  g=await boot(false,JSON.stringify(s));g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(200);
+  g=await boot(false,JSON.stringify(s));g.click('[data-tab=hq]');await wait(200);
   ok(g.names().length===5,'without the score columns the rest of the leaderboard still works');
   g.click('[data-act=board-by][data-k=mini]');ok(g.names()[0]==='Mine'&&/not switched on yet/.test(g.card()),'and mini-games shows your own best and says why');
   ok(g.log.some(x=>x[0]==='POST')&&!g.log.some(x=>x[0]==='POST'&&'g_tg' in x[1]),'the team line never carries the new columns, so it cannot be refused over them');
   ok(!g.errs.length,'no page errors');
   /* crowns, prizes and the Monday reset */
   const bagN=x=>Object.values(x.bag||{}).reduce((a,n)=>a+n,0),pops=x=>{const e=x.d.querySelector('#pop');return e?e.textContent:''};
-  const hq=async mut=>{const base=JSON.parse(JSON.stringify(s));base.pb={};base.prac=null;base.crown=null;base.bag={};mut(base);base.t=Date.now()+9000;const x=await boot(true,JSON.stringify(base));x.click('[data-tab=hq]');if(!x.d.querySelector('#boardcard'))x.click('[data-act=rank][data-k=world]');await wait(1900);return x};
+  const hq=async mut=>{const base=JSON.parse(JSON.stringify(s));base.pb={};base.prac=null;base.crown=null;base.bag={};mut(base);base.t=Date.now()+9000;const x=await boot(true,JSON.stringify(base));x.click('[data-tab=hq]');await wait(1900);return x};
   ok(urls.some(u=>/updated_at=gte\.\d{4}-/.test(u)),'only scores from this week are asked for');
   g=await hq(x=>{x.mini={w:WK,tg:530,beat:800}});
   ok(g.S().crown.tg===1&&!g.S().crown.beat&&!g.S().crown.call,'ahead of every other team: the crown for that drill and no other');
   ok(bagN(g.S())===1&&g.S().mini.won.tg===1&&/Sharpshooter/.test(pops(g))&&/\+3 Accuracy/.test(pops(g)),'it comes with one part, a title and the boost');
-  let held=g.S();held.crown=null;held.t=Date.now()+9000;g=await boot(true,JSON.stringify(held));g.click('[data-tab=hq]');if(!g.d.querySelector('#boardcard'))g.click('[data-act=rank][data-k=world]');await wait(1900);
+  let held=g.S();held.crown=null;held.t=Date.now()+9000;g=await boot(true,JSON.stringify(held));g.click('[data-tab=hq]');await wait(1900);
   ok(g.S().crown.tg===1&&bagN(g.S())===1,'winning it back the same week brings the crown but not a second part');
   g=await hq(x=>{x.mini={w:WK,call:299}});ok(!(g.S().crown||{}).call,'a score under level 3 wears no crown, even in first');
   g=await hq(x=>{x.mini={w:WK,tg:500};x.crown={w:WK,tg:1}});ok(!g.S().crown.tg&&/You lost a crown/.test(pops(g)),'beaten: the crown goes and he is told');

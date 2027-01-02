@@ -4,6 +4,7 @@ const html=src('index.html').replace(/<script src="([a-z]+)\.js(\?v=\d+)?"><\/sc
 const store={};let skew=0;
 function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));for(const k in store)w.localStorage.setItem(k,store[k]);w.HTMLMediaElement.prototype.play=()=>Promise.resolve();const real=w.Date.now.bind(w.Date);w.Date.now=()=>real()+skew;}});
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
+const deskSay=g=>{let o='';const n=g.d.querySelectorAll('#staffdesk .dk').length;for(let i=0;i<n;i++){const b=g.d.querySelectorAll('#staffdesk .dk')[i];if(b.getAttribute('aria-expanded')==='false')b.click();o+=g.d.querySelector('.dkopen').textContent+' '}return o};
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let g=boot();const PB=g.w.PB;g.d.defaultView.__team='Kit Crew';g.click('[data-act=start]');
@@ -39,7 +40,7 @@ gearPage('shoe');ok(!g.has('[data-act=shoe-st]')&&!g.has('[data-act=shoe-sign]')
  // close the week
  g.click('[data-tab=events]');tips();g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]');tips();
  const s2=S();ok(s2.gear.lab&&s2.gear.lab.kit===1&&s2.gear.projs.kit.d<1&&(s2.pnl.items||[]).some(x=>x.c==='Gear partners'&&x.v===1500)&&s2.labDone.length===1&&s2.labDone[0].k==='kit','a week later uniform v1 is done, it is on the books, and the lab carries on');
- g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready: new patterns and \+5% merchandise/.test(g.text()),'HQ says so');
+ g.click('[data-tab=hq]');tips();ok(/Uniform v1 is ready: new patterns and \+5% merchandise/.test(deskSay(g)),'HQ says so');
  gearPage();g.click('[data-act=kit-slot][data-k=look]');tips();ok(g.d.querySelectorAll('[data-act=kit-pat][disabled]').length===3,'v1 unlocked Stripes and Hoops');
  g.click('[data-act=kit-pat][data-k=stripes]');tips();ok(S().kit.pat==='stripes','Stripes is picked');}
 // merchandise: +5% a version

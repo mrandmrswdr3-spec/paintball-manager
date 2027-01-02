@@ -32,7 +32,6 @@ async def main():
                         e=await pg.query_selector('[data-act=%s]'%s)
                         if e and await e.is_visible(): await e.click()
                 await pg.click('[data-tab=hq]')
-                await pg.evaluate("document.querySelector('[data-act=rank][data-k=world]').click()"); await pg.wait_for_timeout(400)
                 for k in ['titles','tg']:
                     await pg.evaluate("k=>document.querySelector('[data-act=board-by][data-k='+k+']').click()",k); await pg.wait_for_timeout(150)
                     print(nm,k,'buttons cut off',await pg.evaluate("[...document.querySelectorAll('.lbhead button')].some(b=>b.scrollWidth>b.clientWidth+1)"))

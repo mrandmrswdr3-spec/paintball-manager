@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 172.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 173.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -42,7 +42,7 @@ Useful places in `game.js`: `viewHQ`, `callsCard` (the day's choices on HQ), `vi
 - **The gold dot** shows only when there is something worth doing. Never on skipping a day.
 - **"The do is the plan."** On Team, tap what each player does, then Run the day; picks carry over. Training is a day, an event is its days, match on Saturday.
 - **Every stat easy to see** on the Team page without opening a card: today over his own limit (66/70) with a bar. Never the word "full".
-- **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. New for you goes at the very top. League and World share a card, with a CPU teams switch. No Next unlock card.
+- **HQ is the command centre: the hub, not the spokes.** Every way to spend the day is there, each saying how many days it uses, and choosing plays the day. One coach card. The staff's ideas are in his office. The Sunday Splat stays. Staff bring news and decisions as small cards under the coach. No trophies, no Play online bar and no Skip to Saturday bar on HQ. League and World are two boards, with a CPU teams switch. No Next unlock card.
 - **Work is the day job, not the core income.** Prizes, sponsors and the gate are what grow. A job pays the same in every league.
 - Never say "max". Mood is always on screen and green until it starts to count.
 - **Real limits.** One star skill a player, the other two lower. Camp and drills stop at a limit. Gear goes on top, past 100: that is the point of gear. Players are matched to spots, and learn a new one by playing it.
