@@ -1547,3 +1547,12 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 ## A recommendation is done where it is made (1/1/27, his bug)
 - He tapped Enter the World Cup on the scout's card and nothing happened: the scout never asked if it could be entered. `enterWhy(i, n)` is now the one answer, used by `enter` and by the scout (`PB.canEnter`). New acts in `doAct`: `sign`, `rest`, `staffup`. If a tap changes nothing, the card says why (`ui.deskNote`). ANY NEW ADVICE: only offer what can be done today, and do it from the card.
 - "It expands and contracts with what's actually there": no card for a staff member with nothing to decide, no Staff meeting card beside the staff cards, no fan event card once it is done. Saturday is one Play card across. Tests: desktest.js.
+
+## Nightly sweep, first run (branch `nightly-sweep`, 1/2/27, not released)
+- Swept v149 to v186. The old branch `cleanup` is redone here on today's code; that branch is no longer needed.
+- Gone: the old Gear room screens (`shopMarkers`, `shopParts`, `partsPanel`, `viewMarker`), the old week strip, other helpers nothing called, 13 button handlers with no button, two handlers a merge had left in twice (the second copy never ran), and about 80 style rules with no element. `sell-part` stays: the new Gear room draws it.
+- Kept although unused on main: `.hqshelf` and `.plans` (branch `rank-first` draws them), `PB.hornPoint` (a Horn Run tournament would need it).
+- Written once: `tire`, `aliveOn`, `insideAny`, `eyesOn` in engine.js; `partIx`, `mkRank`, `statCell`, `grewLine`, `ORD`, `freshUi` in game.js.
+- Faster: `ownBk` skips far bunkers before the slow sum. Same dice, same results: 1,272 runs (matches, coached points, 3D points) identical.
+- Fixed: the gold dot on the Gear tab led to a page with nothing marked. It now marks the gear specialist's button (`#bossgo`), or the Markers tab from another page. `hottest.js` checks it.
+- Listed, not changed: signing the scope company is not news in The Sunday Splat, though the other three partners are. `fps.html` (the first 3D prototype) is linked from nowhere.

@@ -761,8 +761,6 @@ function endMatch() {
   if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'), more = won && !!MATCH.more; bk.classList.add('go'); bk.textContent = more ? 'Next match' : MATCH.first ? (won ? 'Next' : 'Try again') : 'Back to the manager'; bk.href = more ? 'index.html?next=1' : 'index.html'; }
 }
 
-// On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.
-function onTarget(dir) { return aimedAt(dir) >= 0; }
 // How far along a line the first thing you can SEE is (reach if nothing). A bunker's solid shape is a plain box or drum, and
 // many are drawn smaller than that, so a line through an empty corner of the box carries on.
 const wd = new THREE.Vector3();
