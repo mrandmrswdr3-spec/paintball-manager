@@ -648,6 +648,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 187, t: 'The complex, rebuilt', d: 'Walk into a bigger locker room: every jersey under its own light, your real gear, and a lounge with film of your last game. Your own players train in the gym. The trophy room is a room again, and its walls are your live numbers. Building cards show what you have and what comes next.' },
     { v: 186, t: 'Your week in the paper', d: 'The Sunday Splat now covers everything: signings, retirements, sponsors, the Lab, buildings and fan events. The front page photo is your own team, holding the trophy when you win one. Your staff only recommend what you can do today, and the button does it right there.' },
     { v: 185, t: 'One Gear room', d: 'Uniform, shoes and masks now look and work like markers: arrows, bigger pictures, parts in the same place. Swipe to see each player\'s number on his jersey.' },
     { v: 184, t: 'Quicker mini-games', d: 'Levels are about a fifth shorter, so they get hard sooner. Snap shots and Call it out are one life now: one miss ends it. Rhythm run keeps three. On a computer or iPad the field is smaller, so it is easier to get round with a trackpad.' },
@@ -1652,6 +1653,18 @@
     { k: 'office', n: 'Office', t: 'Coach\'s office', ok: () => staffOpen(), why: 'Win the State Cup' },
     { k: 'trophy', n: 'Trophies', t: 'Trophy room', ok: () => true }
   ];
+  /* The film (1/1/27): the last point of the last match, for the screen in the locker room. A watched or simulated match hands
+     over its frames here; a 3D match writes its own as it is played (arena.js). Kept on this device only, never in the save. */
+  const FILM = 'paintball-manager-film', filmCh = v => String.fromCharCode(40 + Math.round(PB.clamp(v, 0, 1) * 80));
+  const filmGet = () => { try { const f = JSON.parse(localStorage.getItem(FILM) || 'null'); return f && f.v === 1 && f.slot === String(PBStore.slot) && Array.isArray(f.fr) && Array.isArray(f.bk) ? f : null; } catch (e) { return null; } };
+  const filmPack = (n, field, frames, dt) => ({ v: 1, slot: String(PBStore.slot), n, dt, bk: PB.bunkers(field && field.len ? field : null, n).map(b => [+b.x.toFixed(3), +b.y.toFixed(3), b.kind | 0]), fr: frames.map(f => f.pos.map((p, i) => filmCh(p[0]) + filmCh(p[1]) + (f.alive[i] ? 'a' : 'x')).join('')) });
+  function filmSave(m, opp, t) {
+    const P = m.points[m.points.length - 1], three = filmGet(); let f = P && P.frames && P.frames.length > 3 ? filmPack(t.n, t.field, P.frames, 0.5) : three && three.fresh ? three : null;
+    try { if (!f) { localStorage.removeItem(FILM); return; } delete f.fresh; f.cap = (m.won ? 'WON ' : 'LOST ') + m.score[0] + '–' + m.score[1] + '  v ' + opp.name; localStorage.setItem(FILM, JSON.stringify(f)); } catch (e) { /* no room: no film */ }
+  }
+  // The other channel: a made-up point between two even sides, as a video game.
+  let tvGame = null; const filmGame = () => { if (tvGame) return tvGame; const r = PB.rng(77), side = () => Array.from({ length: 5 }, () => ({ spd: 70, acc: 55, sta: 70, tw: 60, com: 60 })); let P = null; for (let i = 0; i < 12; i++) { const q = PB.simulatePoint(side(), side(), 'flank', 'rush', r); if (!P || q.frames.length > P.frames.length) P = q; } tvGame = Object.assign(filmPack(5, null, P.frames, 0.5), { game: 1, cap: 'PAINT BLASTER' }); return tvGame; };
+  const tvNow = () => ui.tv === 'game' || (!ui.tv && !filmGet()) ? 'game' : 'film';
   const roomNow = () => ROOMS.find(r => r.k === ui.cxRoom) || ROOMS[0], roomShown = () => roomNow().ok() ? roomNow().k : 'out';
   // Every title there is, smallest to biggest. The place in this list is the trophy's rank: its size, metal and shape.
   const TROPHY_ORDER = ['T0', 'town', 'T1', 'tri', 'T2', 'gate', 'border', 'T3', 'coast', 'T4', 'conti', 'champs', 'T5'];
@@ -1669,26 +1682,60 @@
   }
   const caseCups = c => TROPHY_ORDER.reduce((a, id, i) => a.concat(Array(Math.min(15, c.won[id] || 0)).fill(i)), []);
   const bestTitle = () => TROPHY_ORDER.reduce((a, id, i) => titleCount(id) > 0 ? i : a, -1);
-  const caseSel = () => { const C = trophyCases(); return ui.cxCase != null && C[ui.cxCase] ? ui.cxCase : -1; };   // -1: every season together
   const officeScreen = () => { const L = S.last && !S.last.scrim ? S.last : null; return L ? [(L.won ? 'WON ' : 'LOST ') + L.score[0] + '–' + L.score[1], 'v ' + L.opp, 'All time ' + (S.wins || 0) + '–' + (S.losses || 0)] : [(S.wins || 0) + '–' + (S.losses || 0), 'All-time record', lg() ? DIV_NAME[lg().div] + ' League' : S.name]; };
   const cx3 = { mod: null, busy: false, bad: false, r: null, sig: '', raf: 0, ang: 0.7, drag: null, rest: 0, last: 0, yaw: 0, dir: 1, goal: null, face: '', room: null, view: '' };
   const gymBoss = () => { const c = S.crew && S.crew.trainer, l = (S.staff && S.staff.trainer) || 0; return l > 0 ? { n: (c && c.n) || 'Trainer', lv: l } : null; };   // the athletic trainer runs the gym
-  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.players.map(p => [p.name, p.num])] : v === 'gym' ? [cxLv('gym'), gymBoss()] : v === 'trophy' ? [trophyCases(), bestTitle()]
+  const cx3Sig = v => JSON.stringify([v, S.color, S.name].concat(v === 'locker' ? [S.kit, S.gear, S.markers, S.players.map(p => [p.id, p.name, p.num]), tvNow(), (filmGet() || {}).cap] : v === 'gym' ? [cxLv('gym'), gymBoss(), S.kit, S.players.map(p => [p.id, p.name, p.num, !!p.inj])] : v === 'trophy' ? [CUPS.map(c => cupCount(c[0])), trophyWalls()]
     : [S.cx && S.cx.lv, cxJobs().map(j => j.k), Math.floor((S.fans || 0) / 20), S.sponsors, S.cx && S.cx.surface, v === 'office' ? [officeScreen(), bestTitle()] : 0]));
-  const cx3Drop = () => { const G = cx3.group; if (!G) return; if (G.parent) G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); cx3.group = null; };
+  const cx3Drop = () => { const G = cx3.group; if (cx3.shots) { cx3.shots.end(); cx3.shots = null; } if (cx3.got && cx3.got.drop) cx3.got.drop(); cx3.got = null; if (!G) return; if (G.parent) G.parent.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); cx3.group = null; };
   const OFFICE_AT = [0, 8.2, 32];
+  /* The two walls of the trophy room that show numbers: the team's on one, his own 3D record on the other. */
+  function trophyWalls() {
+    const y = yours(), a = y.all, b = S.pb || {}, games = (S.wins || 0) + (S.losses || 0), cr = p => p.car || {}, top = S.players.slice().sort((p, q) => (cr(q).tags || 0) - (cr(p).tags || 0))[0], n = v => Math.round(v).toLocaleString('en-US');
+    let run = 0; (S.form || []).slice().reverse().every(x => x && ++run); const sc = Math.round(PB.teamScore(S));
+    return [{ head: S.name, big: [(S.wins || 0) + '–' + (S.losses || 0), 'All-time record', games ? Math.round((S.wins || 0) / games * 100) + ' wins in every 100' : ''], rows: [['Team rating', n(sc)], ['Titles won', n(CUPS.reduce((t, c) => t + cupCount(c[0]), 0))], ['Fans', n(S.fans || 0)], ['Wins in a row', n(run)], [lg() ? DIV_NAME[lg().div] + ' League' : 'Players', lg() ? lg().w + '–' + lg().l : n(S.players.length)], ['Most tags: ' + lastName(top.name), n(cr(top).tags || 0)]] },
+      { head: 'You, in 3D', big: [kdr(a), 'KDR: tags for each time out', a.pts ? n(a.pts) + ' points played' : 'Play a match in 3D'], rows: [['Tags', n(a.tags)], ['Times out', n(a.outs)], ['Matches won', n(a.w) + ' of ' + n(a.m)], ['KDR v computer', kdr(y.c)], ['KDR v people', kdr(y.p)]].concat(['tg', 'call', 'beat'].map(k => [PRAC[k].b, b[k] || '–'])) }];
+  }
+  // The jobs for the gear camera: the real shoe, mask, markers and jerseys from the Gear room's own models.
+  function lockerShots(M) {
+    const T = M.T, face = { back: PB.kitOf(S) }, ix = (m, k) => Math.max(0, PB.CATALOG[k].findIndex(x => x.id === m[k])), J = [];
+    J.push({ key: 'shoe', w: 360, h: 268, rx: 0.3, build: () => { const g = new T.Group(); [-1, 1].forEach(s => { const x = M.gear[1](T, wearModel('shoe', '')), q = new T.Group(); q.add(x); q.rotation.y = -1.25 - s * 0.16; q.position.x = s * 4.6; g.add(q); }); return g; } });
+    J.push({ key: 'mask', w: 300, h: 300, ry: -0.72, build: () => M.gear[2](T, wearModel('mask', '')) });
+    const seen = {}; S.players.forEach(p => { const m = mkOf(p), k = gunKey(p); if (!m || seen[k]) return; seen[k] = 1; J.push({ key: 'gun' + k, w: 420, h: 292, ry: 0.35, rx: 0.12, build: () => M.gear[0](T, { bi: Math.max(0, PB.CATALOG.body.findIndex(x => x.id === m.model)), b: ix(m, 'barrel'), f: ix(m, 'feeder'), t: ix(m, 'trigger'), k: ix(m, 'tank'), s: 0, color: S.color, sel: '' }) }); });
+    S.players.forEach(p => J.push({ key: 'jersey' + p.id, w: 420, h: 480, ry: Math.PI, hide: ['stand'], build: () => M.gear[3](T, Object.assign(wearModel('kit', 'jersey'), { num: p.num || 1, name: lastName(p.name) })) }));
+    void face; return J;
+  }
+  const gunKey = p => { const m = mkOf(p); return m ? [m.model].concat(PB.PART_SLOTS.map(k => m[k])).join('') : ''; };
+  /* Pictures of each building at each level, for the cards: the same models as the big picture, taken one at a time while
+     nothing else is going on, and kept until the page is closed. */
+  const bld = { pics: new Map(), want: [], t: 0 };
+  const bldSig = (k, l) => [k, k === 'gym' ? Math.min(l, 18) : Math.min(l, 9), S.color, S.name, k === 'field' ? (S.cx && S.cx.surface) || '' : ''].join('|');
+  const bldImg = (k, l, cls) => { const g = bldSig(k, l), u = bld.pics.get(g); if (!u && !bld.want.some(w => w[2] === g)) bld.want.push([k, l, g]); return `<span class="shot ${cls || ''}" data-shot="${esc(g)}" ${u ? `style="background-image:url(${u})"` : ''}></span>`; };
+  function bldTake(k, l) {
+    const M = cx3.mod, T = M.T, r = cx3.r, W = 28, L = 38.2, big = Math.min(l, 3), inside = k === 'gym' && l > 0, stage = inside ? cx3.inside : cx3.scene, cam = new T.PerspectiveCamera(inside ? 60 : 38, 1.6, 0.1, 500); let G, got = null;
+    if (inside) { got = M.room(T, M.kit, 'gym', { color: S.color, name: S.name, gym: l, trainer: null, players: [], best: -1 }); G = got.g; cam.rotation.order = 'YXZ'; cam.position.set(got.cam.at[0], got.cam.at[1], got.cam.at[2]); cam.rotation.set(got.cam.pitch, 0, 0); }
+    else { const fld = k === 'field' || k === 'stands'; G = M.build(T, M.kit, { W, L, lv: { [k]: l, field: k === 'field' ? l : 0 }, jobs: {}, color: S.color, name: S.name, fans: 1e5, surface: S.cx && S.cx.surface, field: fld && (k !== 'field' || l > 0), sponsors: [] });
+      if (!l) { const at = { field: [0, 0], stands: [18, 0], conc: [25, 28], shop: [-25, 28], gym: [-26, -29] }[k], n = k === 'field' ? 12 : 6; if (k === 'field') M.kit.bx(G, W, 0.08, L, M.kit.tm('noise', 0x9a7f58, 4), 0, 0, 0); else M.kit.bx(G, n, 0.06, n * 0.7, M.kit.tm('noise', 0x9a7f58, 2), at[0], 0.03, at[1]); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(c => M.kit.bx(G, 0.14, 1.2, 0.14, 0xf2b705, at[0] + c[0] * (k === 'field' ? W : n) / 2, 0.6, at[1] + c[1] * (k === 'field' ? L : n * 0.7) / 2)); }
+      const V = { field: [[0, 0, 1], [17, 21, 33]], stands: l < 2 ? [[19, 1.5, 0], [2, 8, 15]] : l < 3 ? [[6, 2, 0], [-26, 17, 30]] : [[0, 3, 0], [26, 32, 50]], conc: big < 2 ? [[25, 1.3, 28], [20, 3.6, 20]] : big < 3 ? [[25, 1.6, 28], [19, 5, 17]] : [[32, 1.6, 26], [22, 9, 8]], shop: big < 2 ? [[-25, 1.4, 28], [-20, 3.6, 20]] : big < 3 ? [[-25, 1.8, 28], [-17, 5.5, 15]] : [[-27, 3, 28], [-16, 8, 8]], gym: [[-26, 1, -29], [-20, 4, -20]] }[k]; cam.position.set(V[1][0], V[1][1], V[1][2]); cam.lookAt(V[0][0], V[0][1], V[0][2]); }
+    M.kit.weld(G); const main = cx3.group, was = main && main.parent; if (was) was.remove(main); stage.add(G); const amb = cx3.hemi.intensity; cx3.hemi.intensity = inside ? got.cam.amb || 1.15 : 1.15; const pr = r.getPixelRatio(); r.setPixelRatio(1); r.setSize(480, 300, false); r.shadowMap.needsUpdate = true; cam.updateProjectionMatrix(); r.render(stage, cam); const url = r.domElement.toDataURL('image/jpeg', 0.86);
+    stage.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); if (was) was.add(main); cx3.hemi.intensity = amb; r.setPixelRatio(pr); r.setSize(cx3.w, cx3.hh, false); r.shadowMap.needsUpdate = true; return url;
+  }
+  function bldNext() {
+    const x = bld.want.shift(); if (!x) return; if (x[2] !== bldSig(x[0], x[1])) return;
+    let u = ''; try { u = bldTake(x[0], x[1]); } catch (e) { return; } bld.pics.set(x[2], u); document.querySelectorAll('[data-shot]').forEach(e => { if (e.dataset.shot === x[2]) { e.style.backgroundImage = 'url(' + u + ')'; e.classList.add('in'); } });
+  }
   function cx3Mount() {
     const host = document.getElementById('cx3d');
     if (!host) { if (cx3.raf) { cancelAnimationFrame(cx3.raf); cx3.raf = 0; } return; }
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798871222'), import('./stadium.js?v=1798871222'), import('./rooms.js?v=1798871222')])
-        .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798866634'), import('./stadium.js?v=1798866634'), import('./rooms.js?v=1798866634'), import('./figure3d.js?v=1798866634'), import('./marker3d.js?v=1798866634'), import('./shoe3d.js?v=1798866634'), import('./mask3d.js?v=1798866634'), import('./uni3d.js?v=1798866634'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0])
+        .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom, shoot: m[3].gearShots, figs: m[4].makeFigures(m[0], PB), studio: m[5].studio, gear: [m[5].buildMarker, m[6].buildShoe, m[7].buildMask, m[8].buildUni] }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
     }
-    const T = cx3.mod.T, kit = cx3.mod.kit, v = roomShown();
+    const T = cx3.mod.T, kit = cx3.mod.kit, v = host.dataset.room || roomShown();
     try {
       if (!cx3.r) {
         const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
@@ -1696,12 +1743,15 @@
         scene.add(new T.HemisphereLight(0xffffff, 0x54714f, 1.45)); const sun = new T.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-45, 80, 40); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
         const sc = sun.shadow.camera; sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 1; sc.far = 260; sc.updateProjectionMatrix(); scene.add(sun); scene.add(sun.target);
         const gt = kit.tex('grass').clone(); gt.needsUpdate = true; gt.repeat.set(60, 60); const ground = new T.Mesh(new T.PlaneGeometry(420, 420), new T.MeshLambertMaterial({ map: gt, color: 0x4f9648 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.receiveShadow = true; scene.add(ground);
-        const inside = new T.Scene(); inside.background = new T.Color(0x15181b); inside.add(new T.HemisphereLight(0xffffff, 0x8a7a68, 1.15));   // the rooms with no window
+        const inside = new T.Scene(); inside.background = new T.Color(0x15181b); inside.add(cx3.hemi = new T.HemisphereLight(0xffffff, 0x8a7a68, 1.15));   // the rooms with no window
         const cam = new T.PerspectiveCamera(40, 1.6, 0.1, 700); cam.rotation.order = 'YXZ'; cx3.r = r; cx3.scene = scene; cx3.inside = inside; cx3.cam = cam; cx3.group = null;
         const el = r.domElement; el.style.touchAction = 'pan-y'; el.setAttribute('aria-label', 'Your complex in 3D. Drag to look round.');
-        el.addEventListener('pointerdown', e => { cx3.drag = e.clientX; cx3.goal = null; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
-        el.addEventListener('pointermove', e => { if (cx3.drag == null) return; const dx = e.clientX - cx3.drag; cx3.drag = e.clientX; if (cx3.room) { const c = cx3.room; cx3.yaw = PB.clamp(cx3.yaw - dx * 0.005, -c.range, c.range); } else cx3.ang -= dx * 0.008; });
-        const end = () => { cx3.drag = null; cx3.rest = Date.now() + 6000; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+        el.addEventListener('pointerdown', e => { cx3.drag = e.clientX; cx3.from = e.clientX; cx3.goal = null; try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+        el.addEventListener('pointermove', e => { if (cx3.drag == null) return; const dx = e.clientX - cx3.drag; cx3.drag = e.clientX; if (cx3.room) { const c = cx3.aim || cx3.room; cx3.yaw = PB.clamp(cx3.yaw - dx * 0.005, c.yaw - c.range, c.yaw + c.range); } else cx3.ang -= dx * 0.008; });
+        const end = () => { cx3.drag = null; cx3.rest = Date.now() + 6000; }; el.addEventListener('pointercancel', end);
+        el.addEventListener('pointerup', e => { const tap = cx3.from != null && Math.abs(e.clientX - cx3.from) < 7; end(); const H = cx3.got && cx3.got.hits; if (!tap || !H || cx3.view !== 'locker') return;      // a tap on a locker walks up to it
+          const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 2 - 1, y = 1 - (e.clientY - b.top) / b.height * 2; let best = null; H.forEach(h => { const p = new T.Vector3(h.x, h.y, h.z).project(cx3.cam); if (p.z > 1) return; const d = Math.hypot((p.x - x) * 1.25, (p.y - y) * 0.6); if (d < 0.3 && (!best || d < best.d)) best = { d, h }; });
+          const q = best && S.players[best.h.i]; if (q) { ui.cxLock = q.id; cx3.goSpot = true; render(); } });
       }
       const el = cx3.r.domElement; if (el.parentNode !== host) { host.textContent = ''; host.appendChild(el); host.classList.add('on3d'); }
       const sig = cx3Sig(v);
@@ -1715,17 +1765,20 @@
         }
         if (v !== 'out') {
           const K0 = PB.kitOf(S);
-          const got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), trainer: gymBoss(), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], lens: PB.LENS[K0.lens].c, shell: K0.shell,
-            players: S.players.map(p => ({ n: lastName(p.name), num: p.num || 1 })), jersey: (c, w, h, p) => PB.jerseyDraw(c, w, h, K0, { back: true, num: p.num, name: p.n }),
-            cases: v === 'trophy' ? trophyCases().map(c => ({ t: c.t, s: c.s, cups: caseCups(c) })) : [] });
+          const got = cx3.got = cx3.mod.room(T, kit, v, { color: S.color, name: S.name, gym: cxLv('gym'), trainer: gymBoss(), best: bestTitle(), screen: v === 'office' ? officeScreen() : [], figs: cx3.mod.figs, kit: K0, film: v !== 'locker' ? null : tvNow() === 'game' ? filmGame() : filmGet(),
+            players: S.players.map(p => ({ id: p.id, n: lastName(p.name), num: p.num || 1, hurt: !!p.inj, gun: gunKey(p) })), jersey: (c, w, h, p) => PB.jerseyDraw(c, w, h, K0, { back: true, num: p.num, name: p.n }),
+            cups: v === 'trophy' ? CUPS.map(c => ({ src: 'img/cups/' + c[0] + '.webp', t: cupName(c[0]), n: cupCount(c[0]), h: c[2], ar: CUP_AR[c[0]] || 0.6 })) : [], walls: v === 'trophy' ? trophyWalls() : [] });
+          if (v === 'locker') { const put = got.put; cx3.shots = cx3.mod.shoot(T, cx3.mod.studio, lockerShots(cx3.mod), (k, c) => put(k, c)); }
           room = Object.assign({}, got.cam); if (v === 'office') { got.g.position.set(OFFICE_AT[0], OFFICE_AT[1], OFFICE_AT[2]); room.at = room.at.map((a, i) => a + OFFICE_AT[i]); }
           grp.add(got.g);
         }
         kit.weld(grp); cx3.stage = v === 'out' || v === 'office' ? cx3.scene : cx3.inside; cx3.stage.add(grp); cx3.group = grp; cx3.sig = sig; cx3.r.shadowMap.needsUpdate = true;
-        if (cx3.view !== v && room) { cx3.yaw = room.yaw; cx3.goal = null; cx3.dir = 1; cx3.rest = Date.now() + 2500; }
+        if (cx3.hemi) cx3.hemi.intensity = (room && room.amb) || 1.15;
+        if (cx3.view !== v && room) { cx3.yaw = room.yaw; cx3.pit = room.pitch; cx3.pos = room.at.slice(); cx3.aim = null; cx3.goal = null; cx3.dir = 1; cx3.rest = Date.now() + 2500; }
         cx3.view = v; cx3.room = room; { const n = cxLv('stands'), q = Math.min(3, n) * 8 + Math.min(6, Math.max(0, n - 3)) * 1.5; cx3.R = 44 + q; cx3.H = 22 + q * 0.62; }
       }
-      if (cx3.goCase && cx3.room && cx3.room.spots) { cx3.goal = cx3.room.spots[caseSel()]; cx3.rest = Date.now() + 12000; } cx3.goCase = false;
+      // walk to a place in the room: a player's locker, the screen, one wall of the trophy room, or back to the door
+      if (cx3.goSpot && cx3.room && cx3.room.spots) { const P = cx3.room.spots, i = v === 'locker' ? (ui.cxLock === 'tv' ? 'tv' : S.players.findIndex(p => p.id === ui.cxLock)) : ui.cxWall, a = P[i] || null; cx3.aim = a; cx3.goal = (a || cx3.room).yaw; cx3.rest = Date.now() + 9000; } cx3.goSpot = false;
       if (cx3.face && !cx3.room) { const A = { conc: 0.7, shop: -0.7, gym: -2.45, field: 0.35, stands: -1.1 }[cx3.face]; if (A != null) { cx3.goal = A; cx3.rest = Date.now() + 8000; } } cx3.face = '';
       const w = Math.max(240, Math.round(host.clientWidth || 360)), h = Math.round(w * (deskOn ? 0.6 : 0.78)); if (cx3.w !== w || cx3.hh !== h) { cx3.w = w; cx3.hh = h; cx3.r.setSize(w, h, false); el.style.width = '100%'; el.style.height = 'auto'; el.style.display = 'block'; cx3.cam.aspect = w / h; }
       if (!cx3.raf) { const loop = ts => { cx3.raf = requestAnimationFrame(loop); if (!document.getElementById('cx3d')) { cancelAnimationFrame(cx3.raf); cx3.raf = 0; return; }
@@ -1733,14 +1786,18 @@
         const fov = c ? c.fov : 40; if (cam.fov !== fov || cx3.asp !== cam.aspect) { cam.fov = fov; cx3.asp = cam.aspect; cam.updateProjectionMatrix(); }
         if (c) {
           if (cx3.goal != null) { cx3.yaw += (cx3.goal - cx3.yaw) * Math.min(1, dt * 4); if (Math.abs(cx3.goal - cx3.yaw) < 0.005) cx3.goal = null; }
-          else if (idle) { cx3.yaw += cx3.dir * dt * 0.06; if (Math.abs(cx3.yaw) > c.range * 0.8) cx3.dir = cx3.yaw > 0 ? -1 : 1; }
-          cam.position.set(c.at[0], c.at[1], c.at[2]); cam.rotation.set(c.pitch, -cx3.yaw, 0);
+          else if (idle && !cx3.aim) { cx3.yaw += cx3.dir * dt * 0.05; if (Math.abs(cx3.yaw) > Math.min(0.5, c.range * 0.8)) cx3.dir = cx3.yaw > 0 ? -1 : 1; }
+          const a = cx3.aim || c, e = Math.min(1, dt * 3.2); cx3.pos = cx3.pos.map((q, i) => q + (a.at[i] - q) * e); cx3.pit += (a.pitch - cx3.pit) * e;
+          cam.position.set(cx3.pos[0], cx3.pos[1], cx3.pos[2]); cam.rotation.set(cx3.pit, -cx3.yaw, 0);
         } else {
           if (cx3.goal != null) { let g = (cx3.goal - cx3.ang) % (Math.PI * 2); if (g > Math.PI) g -= Math.PI * 2; if (g < -Math.PI) g += Math.PI * 2; cx3.ang += g * Math.min(1, dt * 3); if (Math.abs(g) < 0.01) cx3.goal = null; }
           else if (idle) cx3.ang += dt * 0.1;
           cam.position.set(Math.sin(cx3.ang) * cx3.R, cx3.H, Math.cos(cx3.ang) * cx3.R); cam.lookAt(0, 3, 0);
         }
-        cx3.r.render(cx3.stage, cam); }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
+        if (cx3.got && cx3.got.tick) cx3.got.tick(dt, (cx3.clock = (cx3.clock || 0) + dt), cam.position, cx3.yaw);
+        cx3.r.render(cx3.stage, cam); cx3.n = (cx3.n || 0) + 1;
+        if (cx3.shots) { if (cx3.n % 4 === 0) { try { if (!cx3.shots.step()) cx3.shots = null; } catch (x) { cx3.shots.end(); cx3.shots = null; } } }      // one picture at a time, so the room never stops
+        else if (bld.want.length && ts - bld.t > 260 && cx3.drag == null) { bldNext(); bld.t = performance.now(); } }; cx3.last = 0; cx3.raf = requestAnimationFrame(loop); }
     } catch (e) { cx3.bad = true; }
   }
   /* The trophy room (12/31). The three cases and the thirteen trophies are pictures made for this game in Blender; a
@@ -1753,6 +1810,7 @@
     { name: 'champions\' case', y: [49.5, 80.16], x: [11.3, 22.9, 34.5, 65.5, 77.1, 88.7], unit: 26.97, mid: [50, 77.4], spots: { t2: 0, t3: 1, coast: 2, t4: 3, conti: 4, champs: 5, t0: 6, town: 7, t1: 8, tri: 9, gate: 10, border: 11 } }];
   const cupCount = k => /^t\d$/.test(k) ? (S.trophies || [])[+k[1]] || 0 : (S.steps || {})[k] || 0;
   const cupName = k => /^t\d$/.test(k) ? PB.TIERS[+k[1]].name : stepBy(k).name;
+  const CUP_AR = { t0: .79, town: .412, t1: .817, tri: .57, t2: .543, gate: .548, border: .534, t3: .615, coast: .643, t4: .683, conti: .568, champs: .511, t5: .618 };   // how wide each picture is for its height
   const inSeason = c => k => c.won[k.replace(/^t(\d)$/, 'T$1')] || 0;   // the seasons are kept in S.tlog by T0 to T5
   const cupsWon = () => CUPS.filter(c => cupCount(c[0]) > 0);
   const caseOf = list => { const top = Math.max(-1, ...list.map(c => CUPS.indexOf(c))); return top >= 9 ? 2 : top >= 4 ? 1 : 0; };
@@ -1776,16 +1834,15 @@
   const caseShow = (k, drop, list) => deskOn ? caseArt(k, drop, list) : caseShelves(k, drop, list);
   /* One trophy room (12/31): the shelf on HQ and the Trophies door at the Complex both open this. All of them, or one
      season with its record; the name plates; and the cards of players who retired from the team. */
-  const caseNow = () => { const i = caseSel(), c = trophyCases()[i], n = c ? inSeason(c) : cupCount; return { i, c, n, list: CUPS.filter(q => n(q[0]) > 0) }; };
-  const caseFrame = () => `<div class="caseframe">${caseShow(caseOf(cupsWon()), '', caseNow().list)}</div>`;
-  function caseBelow() {
-    const { i, c, n, list } = caseNow(), C = trophyCases(), all = CUPS.reduce((a, q) => a + n(q[0]), 0);
-    const tabs = C.length > 1 ? `<div class="casetabs"><button data-act="cx-case" data-i="-1" aria-pressed="${i < 0}">All</button>${C.map((q, k) => `<button data-act="cx-case" data-i="${k}" aria-pressed="${k === i}">${q.t}</button>`).join('')}</div>` : '';
-    return `<div class="card cxcard casecardbox"><div class="row"><h3>${c ? c.t : 'Trophy case'}</h3><b>${c && c.s ? c.s + ' · ' : ''}${all} won</b></div>${tabs}
-      <div class="plates">${(c ? list : CUPS).map(q => { const k = n(q[0]); return `<div class="plate${k ? ' won' : ''}"><b>${esc(cupName(q[0]))}</b><span>${k ? 'Won' + (k > 1 ? ' ×' + k : '') : 'Still to win'}</span></div>`; }).join('') || '<span class="muted">Nothing won that season.</span>'}</div></div>${retiredCards()}`;
-  }
+  const caseFrame = () => `<div class="caseframe">${caseShow(caseOf(cupsWon()), '', cupsWon())}</div>`;
+  /* The trophy room is a 3D room you look round (his call, 1/1/27: no seasons, no trophy card, and the wall itself is the
+     scoreboard). A device that cannot draw it gets the wall and the shelves as flat pictures. */
+  const no3d = () => cx3.bad || !window.WebGLRenderingContext;
+  const wallBtns = () => `<div class="roomgo">${[['', 'Trophies'], ['team', 'Team wall'], ['me', 'My wall']].map(x => `<button data-act="cx-wall" data-k="${x[0]}" aria-pressed="${(ui.cxWall || '') === x[0]}">${x[1]}</button>`).join('')}</div>`;
+  const trophyRoom = doors => { const A = window.PBAuth; if (A && A.enabled && A.user() && !board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
+    return no3d() ? `${doors ? `<div class="cxstage">${doors}</div>` : ''}${youWall()}${caseFrame()}` : `<div class="cxstage"><div class="site" id="cx3d" data-room="trophy"><div class="roomflat">…</div></div>${doors || ''}</div>${wallBtns()}`; };
   function viewTrophies() {
-    return `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Trophy room</h2><span class="tag gold">${cupsWon().length} of ${CUPS.length}</span></div>${youWall()}${caseFrame()}${caseBelow()}`;
+    return `<div class="roomhead"><button class="btn small ghost" data-act="room" data-k="">‹ HQ</button><h2>Trophy room</h2><span class="tag gold">${cupsWon().length} of ${CUPS.length}</span></div>${trophyRoom('')}${retiredCards()}`;
   }
   // The day he wins a new one: it drops onto its place, once, the next time he is at HQ. Never between rounds.
   function newCupCard() {
@@ -1832,11 +1889,13 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const pips = l => `<span class="pips" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`, mark = l => l > 3 ? `<b class="lvtag">Level ${l}</b>` : pips(l);
     // The picture, with the doors into each room along the bottom of it.
     const weekly = (cx().sold || []).reduce((a, x) => a + x.m, 0), fansWk = cxFans() + foodFans(), bits = [fansWk ? (fansWk > 0 ? '+' : '−') + Math.abs(fansWk) + ' fans a week' : '', weekly && cxLv('conc') ? 'food made ' + money(weekly) + ' last week' : ''].filter(Boolean).join(' · ');
-    const doors = `<div class="cxdoors">${ROOMS.map(r => `<button data-act="cx-room" data-k="${r.k}" aria-pressed="${r.k === v}" class="${r.ok() ? '' : 'shut'}">${r.ok() ? '' : '🔒 '}${r.n}</button>`).join('')}</div>`, art = v === 'trophy' || (v === 'office' && rm.ok());   // the trophy room and the office are the same rooms HQ opens
-    const stage = art ? `<div class="cxstage">${doors}</div>${v === 'trophy' ? youWall() + caseFrame() : viewOffice(true)}` : `<div class="cxstage"><div class="site" id="cx3d">${flatOnly && shown !== 'out' ? `<div class="roomflat">${rm.t}</div>` : flatOnly ? cxArt() : '<div class="roomflat">…</div>'}</div>${doors}</div>`;
+    const doors = `<div class="cxdoors">${ROOMS.map(r => `<button data-act="cx-room" data-k="${r.k}" aria-pressed="${r.k === v}" class="${r.ok() ? '' : 'shut'}">${r.ok() ? '' : '🔒 '}${r.n}</button>`).join('')}</div>`, art = v === 'office' && rm.ok();   // the office is the same room HQ opens
+    const stage = v === 'trophy' ? trophyRoom(doors) : art ? `<div class="cxstage">${doors}</div>${viewOffice(true)}` : `<div class="cxstage"><div class="site" id="cx3d">${flatOnly && shown !== 'out' ? `<div class="roomflat">${rm.t}</div>` : flatOnly ? cxArt() : '<div class="roomflat">…</div>'}</div>${doors}</div>`;
     // One tile a building: what it is, how far it has got, what is next.
-    const tile = k => { const l = cxLv(k), j = jobs.findIndex(x => x.k === k), why = cxWhyNot(k), can = !why;
-      return `<button class="cxtile${k === sel ? ' on' : ''}${l ? '' : ' lot'}" data-act="cx-sel" data-k="${k}" aria-pressed="${k === sel}"><svg viewBox="0 0 32 32" fill="none" stroke="#14171a" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${CX_ICON[k]}</svg><b>${CX[k].name.replace('Concessions', 'Food').replace('Home turf', 'Field').replace('Seating', 'Seats').replace('Pro shop', 'Shop')}</b>${mark(l)}<small class="${can ? 'can' : ''}">${j >= 0 ? `<span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span>` : shortK(cxCost(k, l))}</small></button>`; };
+    const pic3 = !flatOnly, short = k => CX[k].name.replace('Concessions', 'Food').replace('Home turf', 'Field').replace('Seating', 'Seats').replace('Pro shop', 'Shop');
+    const tile = k => { const l = cxLv(k), j = jobs.findIndex(x => x.k === k), can = !cxWhyNot(k);
+      return `<button class="cxtile${k === sel ? ' on' : ''}${l ? '' : ' lot'}" data-act="cx-sel" data-k="${k}" aria-pressed="${k === sel}">${pic3 ? bldImg(k, l) : `<span class="shot icon"><svg viewBox="0 0 32 32" fill="none" stroke="#14171a" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${CX_ICON[k]}</svg></span>`}<i class="lv">${l || '+'}</i>
+        <b>${short(k)}</b><small class="${can ? 'can' : ''}">${j >= 0 ? `<span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span>` : shortK(cxCost(k, l))}</small></button>`; };
     // The builders on one line: a hat each, and one more for hire.
     const hat = busy => `<svg class="bhat" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="10" fill="#e9b98f" stroke="#14171a" stroke-width="2"/><path d="M7 21a13 13 0 0 1 26 0z" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><rect x="4" y="20" width="32" height="4" rx="2" fill="${busy ? '#f2b705' : '#c9ced3'}" stroke="#14171a" stroke-width="2"/><circle cx="16" cy="27" r="1.5" fill="#14171a"/><circle cx="24" cy="27" r="1.5" fill="#14171a"/></svg>`;
     const builders = open ? `<div class="cxcrew">${Array.from({ length: crew }, (_, i) => hat(!!jobs[i])).join('')}<span><b>${crew - jobs.length} of ${crew}</b> builder${crew === 1 ? '' : 's'} free</span>${crew < MAX_BUILDERS ? `<button class="btn small ghost" data-act="cx-hire" ${S.cash < BUILDER_COST[crew] ? 'disabled' : ''}>Hire · ${shortK(BUILDER_COST[crew])}</button>` : ''}</div>` : '';
@@ -1851,20 +1910,25 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
           <div class="row"><small>${cl ? 'Train him' : 'Hire one'}: ${o[2] > o[1] ? `${FOOD[o[0].k].n} goes from <b>${o[1]}</b> to <b>${o[2]}</b> in 100 at the same price.${up > 0 ? ` The whole menu makes about <b>${money(up)}</b> more a week.` : ''} Or charge ${Math.round(((1 + CHEF_STEP * (cl + 1)) / (1 + CHEF_STEP * cl) - 1) * 100)}% more and sell the same.` : 'your prices are so low that it changes little. Raise them to cash in.'}</small><button class="btn small ${S.cash >= cc ? 'go' : ''}" data-act="chef-hire" ${S.cash < cc ? 'disabled' : ''}>${cl ? 'Train' : 'Hire'} · ${money(cc)}</button></div></div>`; })(); };
     const turfPart = () => cx().turf ? `<div class="row"><b>Surface</b><span style="display:flex;gap:6px">${['grass', 'turf'].map(q => `<button class="btn small ${(cx().surface || 'grass') === q ? 'go' : ''}" data-act="cx-surface" data-s="${q}">${q === 'grass' ? 'Grass' : 'Turf'}</button>`).join('')}</span></div>`
       : `<div class="cxnext"><div><small>Upgrade</small><b>Turf</b><span>+${TURF_FANS} fans a week</span></div><button class="btn ${S.cash >= TURF_COST ? 'go' : ''}" data-act="cx-turf" ${S.cash < TURF_COST ? 'disabled' : ''}>${S.cash < TURF_COST ? 'Need ' : ''}${money(TURF_COST)}</button></div>`;
+    // The card: what stands there now, what the next level looks like, and one button.
+    const side = (k, l, next) => `<div class="cxside${next ? ' next' : ''}">${pic3 ? bldImg(k, l) : ''}<small>${next ? (cxLv(k) ? 'Next' : 'Build') + ' · Level ' + l : l ? 'Now · Level ' + l : 'Now'}</small><h3>${l ? (l > 3 && next ? cxName(k, l).replace(/ · Level.*/, '') : CX[k].lv[Math.min(3, l) - 1]) : 'Empty lot'}</h3>
+      <ul>${(l ? (!next && k === 'field' && turfOn() ? '+' + cxFans() + ' fans a week' : CX[k].fx(l)) + (next && k === 'gym' && gymAdds(l) ? ' · Adds ' + gymAdds(l) : '') : CX[k].what).split(' · ').map(t => `<li>${t.charAt(0).toUpperCase() + t.slice(1)}</li>`).join('')}</ul></div>`;
     const card = k => { const l = cxLv(k), b = CX[k], why = cxWhyNot(k), j = jobs.findIndex(x => x.k === k);
-      return `<div class="card cxcard"><div class="row"><div><div class="eyebrow">${b.name}</div><h3>${l ? b.lv[Math.min(3, l) - 1] : 'Empty lot'}</h3></div>${mark(l)}</div>
-        <div class="${l ? '' : 'muted'}">${l ? (k === 'field' && turfOn() ? `+${cxFans()} fans a week` : b.fx(l)) : b.what}</div>
-        ${j >= 0 ? `<div class="cxnext busy"><div style="flex:1"><small>Building</small><b>${cxName(k, l + 1)}</b><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div></div>`
-        : `<div class="cxnext"><div><small>${l ? 'Next' : 'Build'} · ${span(cxMin(k, l))}</small><b>${cxName(k, l + 1)}</b><span>${b.fx(l + 1)}${k === 'gym' && gymAdds(l + 1) ? '<br>Adds ' + gymAdds(l + 1) : ''}</span></div><button class="btn ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button></div>`}
+      return `<div class="card cxcard"><div class="row"><h2>${b.name}</h2>${l ? `<span class="lvtag">Level ${l}</span>` : ''}</div>
+        <div class="cxtwo">${side(k, l)}${side(k, l + 1, true)}</div>
+        ${j >= 0 ? `<div class="cxwork"><div class="row"><b>Building</b><span data-cxclock="${j}">${clock(jobs[j].to - Date.now())}</span></div><div class="bbar"><i data-cxbar="${j}" style="width:${Math.max(3, Math.min(100, Math.round((Date.now() - jobs[j].at) / Math.max(1, jobs[j].to - jobs[j].at) * 100)))}%"></i></div></div>`
+        : `<div><button class="btn cxgo ${why ? '' : 'go'}" data-act="cx-build" data-k="${k}" ${why ? 'disabled' : ''}>${why || 'Build · ' + money(cxCost(k, l))}</button><div class="cxtime">Takes ${span(cxMin(k, l))}${why && !/^Need/.test(why) ? ' · ' + money(cxCost(k, l)) : ''}</div></div>`}
         ${k === 'field' && l ? turfPart() : ''}${k === 'gym' && l ? bossPart() : ''}${k === 'stands' ? gatePart() : ''}${k === 'conc' && l ? foodPart() : ''}</div>`; };
     const lock = r => `<div class="lockbox"><b>🔒 ${r.t}</b><span>${r.why}</span></div>`;
-    const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? caseBelow()
+    const below = !inRoom ? '' : !rm.ok() ? lock(rm) : v === 'trophy' ? retiredCards()
       : v === 'gym' ? card('gym')
-      : v === 'locker' ? `<div class="card cxcard"><div class="row"><h3>Locker room</h3><span class="muted">${S.players.length} of ${PB.MAX_ROSTER} lockers</span></div><div class="lockers">${S.players.map(p => `<button data-act="open-player" data-id="${p.id}"><b>${p.num || ''}</b>${esc(lastName(p.name))}</button>`).join('')}</div></div>`
+      : v === 'locker' ? (() => { const p = byId(ui.cxLock), m = p && mkOf(p), pl = `<div class="lockers">${S.players.map(q => `<button data-act="cx-lock" data-id="${q.id}" aria-pressed="${q.id === ui.cxLock}"><b>${q.num || ''}</b>${esc(lastName(q.name))}</button>`).join('')}</div>`;
+        return `<div class="roomgo"><button data-act="cx-lock" data-k="tv" aria-pressed="${ui.cxLock === 'tv'}">Lounge</button><button data-act="cx-tv" data-k="film" aria-pressed="${tvNow() === 'film'}">Last game's film</button><button data-act="cx-tv" data-k="game" aria-pressed="${tvNow() === 'game'}">Video game</button></div>
+          <div class="card cxcard">${p ? `<div class="row"><div><h2>${esc(p.name)}</h2><div class="muted">${PB.SLOT_NAME[p.pref]} · ${m ? esc(mkName(m)) : 'rental marker'}</div></div><button class="btn small go" data-act="open-player" data-id="${p.id}">His card</button></div>` : `<div class="row"><h2>Lockers</h2><span class="muted">${S.players.length} of ${PB.MAX_ROSTER}</span></div>`}${pl}</div>`; })()
       : '';
     const head = `<div class="row"><h2>Complex${info('complex')}</h2><span class="tag line">${(n => n + (n === 1 ? ' level' : ' levels') + ' built')(CX_ORDER.reduce((a, k) => a + cxLv(k), 0))}</span></div>`;
     const grounds = `<div class="cxtiles">${CX_ORDER.map(tile).join('')}</div>${builders}${banner}${card(sel)}`, foot = bits && !inRoom ? `<div class="muted" style="text-align:center">${bits}</div>` : '';
-    if (deskOn && art && v === 'office') return `${head}<div class="cxwide">${stage}</div>`;
+    if (deskOn && (art || v === 'trophy')) return `${head}<div class="cxwide">${stage}${v === 'trophy' ? below : ''}</div>`;
     if (deskOn) return `${head}<div class="drow"><div class="dcol dmain">${stage}${foot}</div><div class="dcol dside">${inRoom ? below : grounds}</div></div>`;
     return `${head}${stage}${inRoom ? below : grounds}${foot}`;
   }
@@ -4594,6 +4658,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       if (R() < (m.won ? 0.6 : 0.35) + 0.1 * PB.eLv(S.staff.coach)) { const k = ['spd', 'acc', 'sta'][Math.floor(R() * 3)]; if (p[k] < 97 && R() < potK(p, k)) { p[k]++; growth.push({ name: p.name, stat: k }); } }
     });
     rebuyPaint();
+    filmSave(m, opp, t);
     S.last = { opp: opp.name, score: m.score, won: m.won, cash, growth, round: rn, plan: S.plan, oppPlan, odds: oddsIn, hurt, saved, padded };
     save();
   }
@@ -4788,10 +4853,12 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'cx-sel': ui.cxSel = d.k; ui.cxDone = ''; ui.cxRoom = 'out'; cx3.face = d.k; break;
       case 'cx-surface': if (d.s === 'turf' && !cx().turf) return; cx().surface = d.s === 'turf' ? 'turf' : 'grass'; break;
       case 'cx-turf': if (!cxLv('field') || cx().turf || S.cash < TURF_COST) return; S.cash -= TURF_COST; book('out', 'Complex', 'Turf', TURF_COST); cx().turf = 'paid'; cx().surface = 'turf'; break;
-      case 'cx-room': if (!ROOMS.some(r => r.k === d.k)) return; ui.cxRoom = d.k; ui.cxDone = ''; if (d.k === 'gym') ui.cxSel = 'gym'; break;
+      case 'cx-room': if (!ROOMS.some(r => r.k === d.k)) return; ui.cxRoom = d.k; ui.cxDone = ''; ui.cxLock = null; ui.cxWall = ''; if (d.k === 'gym') ui.cxSel = 'gym'; break;
       case 'plan-set': { const L = plans(), x = L[+d.i]; if (!x || !planOk(byId(x.id), d.k)) return; x.k = d.k; x.me = 1; break; }
       case 'plan-auto': if (!planOn()) return; planNew(true); break;
-      case 'cx-case': ui.cxCase = +d.i; cx3.goCase = true; break;
+      case 'cx-wall': ui.cxWall = d.k; cx3.goSpot = true; break;
+      case 'cx-lock': ui.cxLock = d.k ? 'tv' : ui.cxLock === +d.id ? null : +d.id; cx3.goSpot = true; break;
+      case 'cx-tv': ui.tv = d.k === 'game' ? 'game' : 'film'; ui.cxLock = 'tv'; cx3.goSpot = true; break;
       case 'ads': { const i = +d.i; if (!ADS[i]) return; S.ads = i; break; }
       case 'kit-pat': { const x = PB.KIT_PATS.find(q => q.k === d.k); if (!x || x.lv > labLv('kit')) return; S.kit = Object.assign({}, S.kit, { pat: x.k }); break; }
       case 'kit-c2': if (PB.KIT_COLORS.indexOf(d.c) < 0) return; S.kit = Object.assign({}, S.kit, { c2: d.c }); break;

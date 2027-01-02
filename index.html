@@ -770,13 +770,14 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
 .cxdoors button.shut{color:#8b939a;font-size:13.5px}
 .cxdoors button[aria-pressed="true"]{color:#fff;border-top-color:var(--gold);background:#2a2f35}
 .cxtiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.cxtile{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);padding:7px 2px 8px;min-width:0}
-.cxtile svg{width:34px;height:34px}
-.cxtile b{font:700 16px/1 var(--cond)}
-.cxtile small{font:700 14px/1 var(--cond);color:var(--ink2);white-space:nowrap}
+.shot{display:block;background:#2a3138 center/cover no-repeat}.shot.in{animation:shotin .35s ease-out}@keyframes shotin{from{opacity:.2}to{opacity:1}}
+.cxtile{position:relative;display:flex;flex-direction:column;border:0;border-radius:12px;overflow:hidden;background:#fff;color:var(--ink);padding:0 0 9px;min-width:0;text-align:center;box-shadow:0 1px 2px rgba(20,23,26,.16),0 5px 14px rgba(20,23,26,.12);transition:transform .15s}
+.cxtile .shot{width:100%;aspect-ratio:1.12}.cxtile .shot.icon{display:grid;place-items:center;background:#e6e2d6}.cxtile svg{width:34px;height:34px}
+.cxtile .lv{position:absolute;top:5px;right:5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;display:grid;place-items:center;background:rgba(20,23,26,.82);color:#fff;font:700 15px/1 var(--cond);font-style:normal}
+.cxtile b{font:700 16px/1 var(--cond);margin-top:8px}
+.cxtile small{font:600 14px/1 var(--cond);color:var(--ink2);white-space:nowrap;margin-top:4px}
 .cxtile small.can{color:var(--good)}
-.cxtile.lot{background:#e9e3d2}.cxtile.lot svg{opacity:.45}
-.cxtile.on{background:#fff1c2;box-shadow:0 0 0 3px var(--gold)}
+.cxtile.on{box-shadow:0 0 0 3px var(--you),0 8px 18px rgba(20,23,26,.2);transform:translateY(-2px)}
 .pips{display:inline-flex;gap:3px}.pips i{width:11px;height:7px;border:1.5px solid var(--ink);border-radius:2px;background:#fff}.pips i.on{background:var(--gold)}
 .cxcard .pips i{width:20px;height:11px}
 .cxcrew{display:flex;align-items:center;gap:8px;font-size:15px}.cxcrew .bhat{width:30px;height:30px}.cxcrew .btn{margin-left:auto}
@@ -803,6 +804,24 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
 .gate{border-top:2px solid var(--line);padding-top:10px;display:grid;gap:7px}.gate .row b{text-align:right}
 .planwho{width:100%;min-height:42px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:700 17px/1.1 var(--body);padding:6px 8px}
 .planseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.planseg button{border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:700 16px/1 var(--cond);min-height:40px;padding:4px}.planseg button[aria-pressed="true"]{background:var(--gold)}.planseg button:disabled{opacity:.4}
+/* The complex's cards (1/1/27): soft edges, real pictures of the building now and next, one clear button. */
+.cxstage{border:0;border-radius:16px;box-shadow:0 2px 4px rgba(20,23,26,.2),0 10px 26px rgba(20,23,26,.2)}
+.cxcard{border:0;border-radius:16px;padding:16px;gap:14px;box-shadow:0 1px 2px rgba(20,23,26,.14),0 8px 24px rgba(20,23,26,.12)}
+.cxcard h2{font:400 20px/1.15 var(--display)}
+.cxcard .lvtag{padding:6px 11px;border-radius:999px;background:var(--ink);color:#fff;font:700 15px/1 var(--cond)}
+.cxtwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cxside{min-width:0;display:flex;flex-direction:column;gap:6px}.cxside .shot{aspect-ratio:1.5;border-radius:12px;margin-bottom:4px}
+.cxside small{font:700 14px/1 var(--cond);color:var(--ink2)}.cxside h3{font:700 19px/1.15 var(--body);margin:0}
+.cxside.next small{color:var(--you)}.cxside.next .shot{box-shadow:0 0 0 3px var(--you)}
+.cxside ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:15.5px;line-height:1.3;color:var(--ink2)}.cxside.next ul{color:var(--ink)}
+.cxcard .cxnext .btn{border:0;border-radius:12px;min-height:46px}
+.cxgo{width:100%;min-height:54px;border:0;border-radius:12px;font-size:16px}.cxgo.go{box-shadow:0 6px 16px color-mix(in srgb,var(--you) 38%,transparent)}.cxgo:disabled{opacity:1;background:#e4e0d4;color:#5b6168}
+.cxtime{text-align:center;margin-top:8px;font:600 15px/1 var(--cond);color:var(--ink2)}
+.cxwork{display:grid;gap:8px}.cxwork .bbar{height:12px;border-radius:6px}.cxwork .bbar i{border-right:0;background:var(--you)}
+.cxcard .btn.small,.cxcrew .btn.small{border-width:0;border-radius:10px}.cxcard .btn.small:not(.go),.cxcrew .btn.small{background:#e9e4d6;color:var(--ink)}
+.cxcard .lockers button,.cxcard .planseg button,.cxcard .planwho{border-color:transparent;background:#f0ebdd}.cxcard .lockers button[aria-pressed="true"]{background:var(--ink);color:#fff}.cxcard .planseg button[aria-pressed="true"]{background:var(--gold)}
+.roomgo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:12px;background:#e4dfd0}.roomgo button{border:0;border-radius:9px;background:none;color:var(--ink2);font:700 16px/1.05 var(--cond);min-height:42px;padding:4px 6px}.roomgo button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(20,23,26,.2)}
+.office{border:0;border-radius:16px;box-shadow:0 2px 4px rgba(20,23,26,.2),0 10px 26px rgba(20,23,26,.2)}.office img{border-bottom-width:0}.office .btn{border-width:0;border-radius:12px;min-height:48px}.office .btn.ghost{background:#2a3038}.office .choice{border-top:0;background:#20252c;border-radius:12px;padding:12px}
 </style>
 </head>
 <body>

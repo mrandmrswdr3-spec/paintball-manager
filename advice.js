@@ -159,9 +159,11 @@
     const tipLine = tip && S.players.length < PB.MAX_ROSTER ? ` Also, free agent ${tip.q.name} would start at ${PB.SLOT_NAME[PB.SLOTS[tip.i]]} for us (${Math.round(tip.a)} against ${Math.round(tip.b)}) for ${money(PB.recruitCost(tip.q))}.` : '';
     // Only what he can really enter today (PB.canEnter, set by the game), and the man he can really sign.
     const can = i => !PB.canEnter || PB.canEnter(i), open = PB.TIERS.map((q, i) => i).filter(can).sort((i, j) => (chance(j) >= 0.2) - (chance(i) >= 0.2) || PB.TIERS[j].prize - PB.TIERS[i].prize), days = i => PB.enterDays ? PB.enterDays(i) : 0, sign = tipLine && S.cash >= PB.recruitCost(tip.q) ? { label: 'Sign ' + tip.q.name + ' · ' + money(PB.recruitCost(tip.q)), act: { type: 'sign', id: tip.q.id } } : null;
+    // An invite to a big one (Regional Major and up) is always on the card, second in line, however long a shot it is.
+    const withTop = L => { const t = L.filter(i => i >= 3).sort((i, j) => j - i)[0]; return t == null || L.indexOf(t) < 2 ? L : [L[0], t].concat(L.slice(1).filter(i => i !== t)); };
     if (!S.tour && (!prepping(S) || PB.canEnter)) {
       const ev = i => ({ text: `${PB.TIERS[i].name}: about ${Math.round(chance(i) * 100)}% to win it, ${money(PB.TIERS[i].prize)} to the winner, ${money(PB.feeFor(S, i))} to enter.${days(i) ? ' Uses ' + days(i) + ' day' + (days(i) === 1 ? '' : 's') + '.' : ''}`, label: 'Enter the ' + PB.TIERS[i].name, act: { type: 'enter', tier: i } });
-      const picked = choices(S, out, `We rate ${Math.round(mine)}. ${PB.canEnter && sign ? 'Here is what I would look at.' : 'Here are the events I would look at.' + tipLine}`, (PB.canEnter ? (sign ? [Object.assign({ text: tipLine.replace(/^ Also, f/, 'F') }, sign)] : []).concat(open.map(ev)) : [ev(rec), rec < S.unlocked ? ev(S.unlocked) : null, rec > 0 ? ev(rec - 1) : null]).filter(o => o && (o.act.type === 'sign' || S.cash >= PB.feeFor(S, o.act.tier))));
+      const picked = choices(S, out, `We rate ${Math.round(mine)}. ${PB.canEnter && sign ? 'Here is what I would look at.' : 'Here are the events I would look at.' + tipLine}`, (PB.canEnter ? (sign ? [Object.assign({ text: tipLine.replace(/^ Also, f/, 'F') }, sign)] : []).concat(withTop(open).map(ev)) : [ev(rec), rec < S.unlocked ? ev(S.unlocked) : null, rec > 0 ? ev(rec - 1) : null]).filter(o => o && (o.act.type === 'sign' || S.cash >= PB.feeFor(S, o.act.tier))));
       if (picked) return picked;
       if (PB.canEnter) { const o = open.map(ev)[0]; if (o && !tipLine) return Object.assign(out, o); }
     }
