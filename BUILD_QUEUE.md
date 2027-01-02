@@ -1499,3 +1499,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
 - The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
+
+## Weekly MVPs, streaks and rivals (1/1/27, his idea)
+- Every tournament names an MVP each week: the best player in its final (`PB.mvpOf`: 10 a tag, 5 a point won, 15 for last one standing in a won point). His own comes from the final as played; the ones he skips play a final in the match sim. Regional and up only in finals week. League matches name one too, at a quarter of the pay. Not for challenges, single matches or hosted events, so it cannot be farmed.
+- An MVP gives fans, followers and fame by size of event (`PB.MVP`), 25% more for each week in a row, up to double. Computer players earn the same fame.
+- Rival: lose twice to a world team with the same player best on the field. The paper previews the league rematch; it draws extra fans, double for a win, and a win settles it. Dropped after 12 weeks without meeting. Local sides cannot be rivals.
+- His call: no trophy for it. It is a line on the player card.
+- In the paper: the rival story, then three MVPs with the rest behind a tap. Save: `S.mvp`, `S.riv`, `S.world.mvp`, and `mvp`, `mf`, `mv` in a player's `car`. All optional, so old saves need nothing.
+- First-guess numbers, not play-tested by a person. Test: `mvptest.js`.
