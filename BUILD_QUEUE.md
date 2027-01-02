@@ -1497,7 +1497,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
 - Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone).
 - Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
-- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- The season review is the front page of The Sunday Splat until the next event. Star, this Saturday and short team news run down the side, big numbers along the foot, and the photo takes whatever height is left so no column ends in a hole (his note, 1/1). Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
 
 - v178 (1/1/27): on a phone the Work box on the Team list is wider than the other four (his note from his phone: the pay ran out of it, with white space beside the names). Wider on a computer too. `fitNum` makes the pay shrink to fit the box however big it gets (his ask: "no matter what the numbers are, the numbers always shrink to the box"). Pictures: teampay.py.
@@ -1534,8 +1534,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - MINI-GAMES A FIFTH SHORTER (1/1 night, his ask: "harder, faster"): fewer tags or notes to a level (Snap shots 7 and 6 in turn, Rhythm run 11) and shorter waits in Call it out (first look 2.5 s). A given level is as hard as it was, so old scores still compare. His son's Rhythm run 2436 is real: he is a top Magic Tiles player, so leave Rhythm run's difficulty alone.
 - ONE LIFE in Snap shots and Call it out (his words: by round 50 or 60 "between all my lives" he was done with it); Rhythm run keeps 3. Smaller field on wide screens in both (trackpad on iPad and laptop): Snap shots 9 to 12 bunkers, no longer 15.
 
-
 ## One Gear room (1/1/27 late, by voice)
 - His words: "I love the way markers lay out. Wish the marker image was a little bigger. But when I hit uniforms, it completely changes... can markers, uniform, shoes, and mask all feel and function like markers?" Paint may stay a little different.
 - `frame()` in viewBay puts every tab in the same two columns. `viewWear` returns { top, side, end }. The arrows go from player to player (`wearers`, `ui.wearer`): still one set for the whole team. Parts show what changes as chips (`wearDelta`). Picture about a fifth bigger. Picture check: `tests/pictures/gearsame.py`.
 - The Gear room shows a bench player's main position, never "Bench" (182).
+
+## The Sunday Splat is the whole week (1/1/27, his ask)
+- "The paper should be the highlights of the entire game for that week." `inPaper(kind, headline, line)` in game.js logs a line in `S.wkNews`; the paper prints this week's and last week's, six on a computer and five on a phone, ranked by `PAPER_RANK`. Wired: retirements, signings, tryouts, sponsors, gear partners, camp, sponsor day, hosting, fan events, staff hired or moved up, players let go, buildings, and the Lab (`S.labDone`). ANY CHAT that adds something worth reporting: call `inPaper`, and add the kind to `PAPER_RANK`.
+- MVP: when one of his players is a tournament's MVP (`S.mvp`), the side column and the middle of the photo are his. Otherwise it is the Star of the Event, the most tags (`S.paper.star`).
+- The photo is his own team (`shotTake`): lifting the trophy they won, fists up after a win, heads down after a loss. New still poses in figure3d.js (`arms`: lift, cheer, cheerL, down, hips), with no marker. Matches never ask for them. No 3D on the device: the old set picture.
+
+## A recommendation is done where it is made (1/1/27, his bug)
+- He tapped Enter the World Cup on the scout's card and nothing happened: the scout never asked if it could be entered. `enterWhy(i, n)` is now the one answer, used by `enter` and by the scout (`PB.canEnter`). New acts in `doAct`: `sign`, `rest`, `staffup`. If a tap changes nothing, the card says why (`ui.deskNote`). ANY NEW ADVICE: only offer what can be done today, and do it from the card.
+- "It expands and contracts with what's actually there": no card for a staff member with nothing to decide, no Staff meeting card beside the staff cards, no fan event card once it is done. Saturday is one Play card across. Tests: desktest.js.

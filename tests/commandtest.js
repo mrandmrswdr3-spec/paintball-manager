@@ -38,10 +38,10 @@ const n0=(g.d.querySelector('.advice .eyebrow')||{textContent:''}).textContent;i
 let k=0;while(g.has('[data-act=advice-skip]')&&k++<15)g.click('[data-act=advice-skip]');ok(k<15,'Not now puts every idea away ('+k+')');
 hq();ok(!g.has('.office')&&g.has('#todayhq'),'the HQ tab leaves the office');
 // game day still has the coach
-reboot(base({day:6}));hq();ok(/Game day/.test(g.text())&&g.has('[data-act=room][data-k=office]')&&g.has('.call [data-tab=events]')&&!g.has('[data-act=runday]'),'Saturday: the match and the coach, nothing to run');
+reboot(base({day:6}));hq();ok(/Game day/.test(g.text())&&!/Staff meeting/.test(g.text())&&g.has('.call [data-tab=events]')&&!g.has('[data-act=runday]'),'Saturday: the match, nothing to run, and no empty staff card');
 ok(!g.has('.callweek'),'no day strip on HQ');
 // fans
-reboot(base());hq();ok(g.d.querySelectorAll('.call [data-act=fanev]').length===3,'the three fan events are right there');const f0=S().fans;g.click('.call [data-act=fanev]:not([disabled])');ok(S().fans>f0&&S().day===3,'a fan event from HQ: +'+(S().fans-f0)+' fans and a day used');tips();ok(/Done for this week/.test(g.text()),'and it is done for the week');
+reboot(base());hq();ok(g.d.querySelectorAll('.call [data-act=fanev]').length===3,'the three fan events are right there');const f0=S().fans;g.click('.call [data-act=fanev]:not([disabled])');ok(S().fans>f0&&S().day===3,'a fan event from HQ: +'+(S().fans-f0)+' fans and a day used');tips();ok(!g.has('.call[data-call=fans]'),'and it is done for the week: the card goes');
 ok(/900|9\d\d|1,\d{3}/.test(g.d.querySelector('#fans').textContent)&&!g.d.querySelector('#fans').hidden,'fans sit beside the cash');
 {const x=base({fanD:-85});reboot(x);hq();ok(/−85/.test(g.d.querySelector('#fans .down').textContent),'a losing week shows a minus');}
 {const x=base({trophies:[0,0,0,0,0,0],unlocked:0,fans:0,merch:0,lad:null});delete x.fanD;x.hired={coach:0,tech:0,scout:0,pit:0,mgr:0,trainer:0,field:0};x.staff=Object.assign({},x.hired);reboot(x);hq();ok(g.d.querySelectorAll('.call.locked,.coachcard.locked').length===2&&!g.has('[data-act=room][data-k=office]')&&!g.has('[data-act=fanev]'),'early on, staff and fans are locked with what opens them');}
@@ -67,4 +67,7 @@ reboot(base());hq();g.click('[data-tab=fin]');tips();ok(g.has('.bkrow')&&/The bo
 {reboot(base({trophies:[1,1,1,0,0,0],steps:{},newCup:'t2'}));hq();ok(g.d.querySelectorAll('.cupnew .cup.drop').length===1&&/State Cup/.test(g.d.querySelector('.cupnew').textContent)&&/oak case/.test(g.d.querySelector('.cupnew').textContent),'a new trophy drops in, and says he moved up to the oak case');g.click('[data-act=cup-ok]');ok(!g.has('.cupnew')&&!S().newCup,'once');}
 {const x=base({trophies:[0,0,0,0,0,0],unlocked:0,steps:{}});x.players.forEach(p=>{p.spd=p.acc=p.sta=95});const keep=JSON.stringify(x);let won=false;for(let n=0;n<8&&!won;n++){reboot(JSON.parse(keep));hq();g.click('[data-tab=events]');tips();const b=[...g.d.querySelectorAll('[data-act=enter]')].find(e=>!e.disabled&&e.dataset.i==='0');b.click();tips();let q=0;while(g.has('[data-act=sim]')&&q++<6){g.click('[data-act=sim]');g.click('[data-act=match-close]')}won=S().trophies[0]>0;}
  ok(won&&S().newCup==='t0','winning the Backyard Brawl for real puts its trophy up next');if(g.has('[data-act=finish]'))g.click('[data-act=finish]');g.click('[data-tab=hq]');ok(g.has('.cupnew .cup.drop'),'and it drops in back at HQ');}
+{// the paper is the week: real things done in the game are in it
+reboot(base({wkNews:null,labDone:[{k:'mask',f:'mask',lv:2}],labDry:0,fanEvWk:0}));hq();const P=()=>g.d.querySelector('#paper').textContent;ok(/Masks v2 is out/.test(P()),'the paper reports what the Lab finished');
+const fan=g.d.querySelector('[data-act=fanev]:not([disabled])');ok(!!fan,'a fan event to hold');const n=fan.querySelector('b').textContent;fan.click();tips();hq();ok(P().includes(n),'and the fan event he held: '+n)}
 ok(g.errs.length===0,'no page errors '+g.errs.join(' | '));
