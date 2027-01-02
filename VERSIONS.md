@@ -186,3 +186,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 178 | Jan 01 23:10 | Team list: wider pay box, and big pay shrinks to fit it |
 | 179 | Jan 01 23:21 | Team: gold at the limit, recruits open, a scout with more to say, careers stay put in name order |
 | 180 | Jan 01 23:33 | Scopes: red dot, 2x, 4x and thermal, six crosshairs, Lab upgrades; auto-fire switch on computers, off to start |
+| 181 | Jan 01 23:40 | Weekly MVPs, streaks and rivals in The Sunday Splat |
