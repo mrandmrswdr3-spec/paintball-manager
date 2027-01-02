@@ -1497,5 +1497,5 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - From your staff (`staffNews`, `staffDesk`): replaces the yellow tags and New for you. One small card a person, a tap opens his choice. The coach keeps his own card.
 - Trophy shelf off HQ. Trophy room is a side bar button (`.tro`, computer) and a button under League (phone).
 - Play online is now Play a live person, inside Play an event. Skip to Saturday moved to Team, under Run the day.
-- The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
+- The season review is the front page of The Sunday Splat until the next event. Star, this Saturday and short team news run down the side, big numbers along the foot, and the photo takes whatever height is left so no column ends in a hole (his note, 1/1). Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
