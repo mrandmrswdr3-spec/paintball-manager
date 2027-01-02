@@ -1048,6 +1048,12 @@
   PB.labOff = tech => 0.04 * PB.eLv(tech);
   PB.labPay = (lv, tech) => Math.round(PB.labCost(lv) * (1 - PB.labOff(tech)) / 10) * 10;
   PB.labTime = (lv, tech) => Math.max(1, PB.labWeeks(lv) - (tech >= 3 ? 1 : 0));
+  /* The Lab (1/1/27): research is paid by the week, not by the project. Every running project has a steady price a week
+     (its price over its weeks). Spend the total of those and everything goes at the pace and price it always did.
+     Each extra dollar buys less: twice the speed costs about three times as much a week. Going slow is cheaper. */
+  PB.LAB_POW = 0.6;
+  PB.labPace = (spend, steady) => spend > 0 && steady > 0 ? Math.pow(spend / steady, PB.LAB_POW) : 0;
+  PB.LAB_STEPS = (() => { const o = [0, 250, 500, 750]; for (let k = 1000; k < 1e6; k *= 10) [1, 1.5, 2, 3, 4, 5, 6, 8].forEach(x => o.push(k * x)); return o.concat(1e6); })();
   /* The team shoe (12/30). One pair for the whole team, built from parts like a marker is.
        sole   weight: S.gear.cleats, the old shoe levels at the old prices and the old +4 Speed each
        grip   spikes: how much of the mud they take away in the rain (S.gear.grip)
@@ -1066,6 +1072,7 @@
   PB.shoeSup = gear => shoeFx(gear, 'sup');
   // How many versions a partner has finished. The shoe has three things to research, and each one counts.
   PB.LAB_PARTS = { kit: ['kit', 'jersey', 'pants', 'pads'], shoe: ['shoe', 'grip', 'sup'], mask: ['mask', 'glare', 'fog', 'air'] };
+  PB.LAB_PARTS.mark = ['mark', 'scope'];
   PB.labVer = (gear, k) => (PB.LAB_PARTS[k] || [k]).reduce((a, f) => a + PB.labLv(gear, f), 0);
   /* The team mask (12/31), built like the shoe. Every mask is fully safe, so there is no protection part.
        weight  S.gear.mask, the old mask levels at the old prices and the old +4 Stamina each
@@ -1137,11 +1144,27 @@
       { id: 'k2', name: 'Carbon 68 tank', price: 600, sta: 4, wt: 1.9 },
       { id: 'k3', name: 'Carbon shorty tank', price: 700, sta: 0, wt: 1.2 },
       { id: 'k4', name: 'Pro ultralight 68 tank', price: 2000, sta: 5, wt: 1.3 }
+    ],
+    scope: [
+      { id: 's0', name: 'No scope', price: 0, zoom: 1, wt: 0 },
+      { id: 's1', name: 'Red dot', price: 150, zoom: 1.25, wt: 0.2 },
+      { id: 's2', name: 'Short scope', price: 500, zoom: 1.5, wt: 0.4 },
+      { id: 's3', name: 'Long scope', price: 1400, zoom: 2, wt: 0.7 }
     ]
   };
   PB.PART_SLOTS = ['barrel', 'feeder', 'trigger', 'tank'];
-  PB.SLOT_LABEL = { body: 'Marker', barrel: 'Barrel', feeder: 'Feeder', trigger: 'Trigger', tank: 'Air tank' };
-  PB.STOCK = { barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0' };
+  /* The scope (Connor's ask, 1/1/27). Bought for each marker in the Gear room, improved for the whole team in the Lab.
+     Shown padlocked and not for sale until a match can use it, so nobody pays for something that does nothing.
+     To switch it on: build the zoom in arena.js from `scope` on each of your players in the match pack (1 is no scope),
+     then set SCOPE_ON to true here. */
+  PB.SCOPE_ON = false;
+  PB.setScope = on => { PB.SCOPE_ON = !!on; PB.PART_SLOTS = ['barrel', 'feeder', 'trigger', 'tank'].concat(on ? ['scope'] : []); };
+  PB.setScope(PB.SCOPE_ON);
+  PB.scopeLab = lv => 1 + 0.5 * (1 - Math.pow(0.8, lv || 0));      // research stretches every scope, up to half again
+  PB.scopeZoom = (id, lv) => Math.round((1 + (((PB.ITEM[id] || {}).zoom || 1) - 1) * PB.scopeLab(lv)) * 100) / 100;
+  PB.scopeOf = (mk, gear) => PB.SCOPE_ON && mk ? PB.scopeZoom(mk.scope, PB.labLv(gear, 'scope')) : 1;
+  PB.SLOT_LABEL = { body: 'Marker', barrel: 'Barrel', feeder: 'Feeder', trigger: 'Trigger', tank: 'Air tank', scope: 'Scope' };
+  PB.STOCK = { barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0', scope: 's0' };
   PB.ITEM = {};
   Object.keys(PB.CATALOG).forEach(slot => PB.CATALOG[slot].forEach(it => { it.slot = slot; PB.ITEM[it.id] = it; }));
   PB.STOCK_WT = 6.6;          // rental pump with all stock parts
@@ -1152,7 +1175,7 @@
   const partNo = id => Math.max(0, parseInt(String(id || '').slice(1), 10) || 0);
   PB.airHold = mk => mk ? clamp(0.7 * partNo(mk.model) / 5 + 0.3 * partNo(mk.tank) / 4, 0, 1) : 0;
   PB.gunTier = mk => mk ? Math.min(5, partNo(mk.model)) : 0;
-  PB.newMarker = (id, pid, model) => ({ id, pid: pid || 0, model: model || 'm0', barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0' });
+  PB.newMarker = (id, pid, model) => ({ id, pid: pid || 0, model: model || 'm0', barrel: 'b0', feeder: 'f0', trigger: 't0', tank: 'k0', scope: 's0' });
   PB.markerStats = function (m) {
     const out = { acc: 0, rof: 0, run: 0, sta: 0, wt: 0, spd: 0 };
     if (!m) { out.wt = PB.STOCK_WT; return out; }
