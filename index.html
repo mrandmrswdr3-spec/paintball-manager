@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="172">
+<meta name="build" content="173">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paintball Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -65,7 +65,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #1b7fd4;outline-offse
 #cash{font:400 17px/1 var(--display);color:var(--ink);background:var(--gold);padding:7px 10px;border-radius:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 #view{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px;display:flex;flex-direction:column;gap:14px}
-#tabs{display:grid;grid-template-columns:repeat(6,1fr);background:var(--ink)}
+#tabs{display:grid;grid-template-columns:repeat(7,auto);background:var(--ink)}
 #tabs button{background:none;border:0;color:#aab1b5;font:700 14px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;padding:15px 4px 13px;border-top:4px solid transparent}
 #tabs button[aria-current="true"]{color:var(--paper);border-top-color:var(--you)}
 #tabs[hidden]{display:none}
@@ -351,13 +351,34 @@ body:not(.desk) .gearseg button{font-size:14px;letter-spacing:.02em;padding:10px
 .bkrow.net{border-top:2px solid var(--ink);margin-top:6px;padding-top:6px;font-weight:800;font-size:15px}
 .bkrow.net b{font-weight:800}
 .over{color:var(--bad)}
-.budrow{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px}
-.budbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
-.budbar i{display:block;height:100%;background:var(--good)}
-.budbar i.over{background:var(--bad)}
-.budset{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;text-align:center}
-.budset button{height:36px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:800 20px/1 var(--body);cursor:pointer}
-.budset button:disabled{opacity:.35}
+.soon{opacity:.6;cursor:default}
+/* The Lab: a blueprint table */
+.labpage{--bp:#123a5c;--bl:#8fc4ea;background:linear-gradient(rgba(143,196,234,.13) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(143,196,234,.13) 1px,transparent 1px) 0 0/22px 22px,var(--bp);color:#f2f7fb;margin:-16px;padding:16px;display:flex;flex-direction:column;gap:14px;flex:1 0 auto}
+.labpage .muted,.labpage .eyebrow{color:#bcd8ec}.labpage h2{color:inherit}
+.labpage #gearboss{color:var(--ink)}.labpage #gearboss .muted,.labpage #gearboss .eyebrow{color:var(--ink2)}
+.labtag{font:700 14px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:#bcd8ec;text-align:right}
+.labdial{border:2px solid var(--bl);border-radius:12px;background:#0d2c47;padding:12px 14px;display:grid;gap:10px}
+.labword{font:400 15px/1.1 var(--display);color:var(--gold);text-align:right}
+.labset{display:grid;grid-template-columns:54px 1fr 54px;align-items:center;text-align:center}
+.labset b{font:400 30px/1 var(--display)}
+.labset button{height:50px;border-radius:10px;border:3px solid var(--ink);background:var(--gold);color:#14181c;font:800 26px/1 var(--body);cursor:pointer}.labset button:disabled{opacity:.35}
+.labcurve{width:100%;max-height:120px}.labcurve .ln{fill:none;stroke:var(--bl);stroke-width:3}.labcurve .st{stroke:var(--bl);stroke-width:1.5;stroke-dasharray:4 4}.labcurve text{fill:#bcd8ec;font:700 12px/1 var(--cond)}.labcurve circle{fill:var(--gold);stroke:#14181c;stroke-width:2.5}
+.labwarn{background:#ffe2dc;color:#8c1d0c;border-radius:8px;padding:8px 10px;font-weight:600}
+.labgrid{display:grid;gap:14px}
+.labcard{border:2px solid rgba(143,196,234,.55);border-radius:12px;background:#0d2c47;padding:12px;display:grid;gap:10px;align-content:start}
+.labcard.on{border-color:var(--gold)}.labcard.offer{border:3px solid var(--gold)}
+.labpic{height:118px;display:grid;place-items:center;border:1px dashed rgba(143,196,234,.6);border-radius:8px;overflow:hidden;background:rgba(143,196,234,.08)}
+.labpic canvas,.labpic svg{height:106px;width:auto;max-width:100%}
+.labtracks{display:flex;gap:6px}.labtracks button{flex:1 1 0;min-width:0;border:2px solid var(--bl);border-radius:8px;background:none;color:#f2f7fb;padding:10px 2px;font:700 15px/1.1 var(--cond);display:grid;gap:3px;justify-items:center;cursor:pointer}
+.labtracks small{font:600 13px/1 var(--cond);color:#bcd8ec}
+.labtracks button[aria-pressed="true"]{background:var(--gold);border-color:#14181c;color:#14181c}.labtracks button[aria-pressed="true"] small{color:#14181c}
+.labbar{height:12px;border-radius:7px;background:#07192a;border:1.5px solid var(--bl);overflow:hidden}.labbar i{display:block;height:100%;background:var(--gold)}
+.labcard.locked .labpic{filter:grayscale(1) brightness(.55)}
+.lablock{display:flex;align-items:center;justify-content:center;gap:10px;font:700 15px/1.2 var(--cond);letter-spacing:.03em;text-transform:uppercase;color:#bcd8ec;padding:6px 0}.lablock svg{flex:none;width:26px;height:26px}
+.lablink{width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;border-color:#8fc4ea;background:#123a5c}.lablink span{display:block}.lablink .muted{color:#bcd8ec}
+.labpage h2,.labweeks{white-space:nowrap}.labpage h2 button{color:#bcd8ec;border-color:#bcd8ec}.labfair{background:none;color:#f2f7fb;border-color:var(--bl)}
+body.desk .labpage{margin:-22px -28px -30px;padding:22px 28px 30px}body.desk #view>.labpage{max-width:none}body.desk .labpage>*{width:100%;max-width:1010px;margin-left:auto;margin-right:auto}
+body.desk .labgrid{grid-template-columns:1fr 1fr}body.desk .labdial{grid-template-columns:1fr 1fr;align-items:center}body.desk .labdial .row,body.desk .labwarn{grid-column:1/-1}body.desk .labdial>.btn{grid-column:1/-1;justify-self:start}
 #pop{position:fixed;inset:0;z-index:60;background:rgba(10,12,14,.62);display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden}
 #pop[hidden]{display:none}
 .popcard{position:relative;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);padding:18px 16px 14px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:8px;animation:popin .22s cubic-bezier(.2,1.4,.4,1) both;max-height:86vh;overflow:auto}
@@ -374,8 +395,6 @@ body:not(.desk) .gearseg button{font-size:14px;letter-spacing:.02em;padding:10px
 #toast{animation:toastin .25s ease-out both}
 @keyframes toastin{from{transform:translateY(100%)}to{transform:translateY(0)}}
 .stars i{color:var(--line);font-style:normal}
-.labrow{border-top:1px dashed var(--line);padding-top:8px;align-items:center}
-.labrow .btn{flex:none}
 .fgrid .btn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;line-height:1.15;min-width:0}
 .fgrid .btn b{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fgrid .btn small{font-size:11px;opacity:.85;font-weight:500;white-space:nowrap}
@@ -426,7 +445,7 @@ label{font:700 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;
 .stat .track,.meter .track{background:#e3dcc8}
 .chip{background:#ede6d3}
 .mkhead{border-width:3px;border-radius:10px}
-#tabs button{font:400 min(11px,2.75vw)/1 var(--display);letter-spacing:0;padding:17px 0 15px}
+#tabs button{font:400 min(11px,2.6vw)/1 var(--display);letter-spacing:0;padding:17px 0 15px}
 #youtut{position:sticky;top:-16px;z-index:6;background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:16.5px;line-height:1.35}
 #youtut[hidden]{display:none}
 #youtut .tourskip{color:var(--ink);padding:2px 0}
@@ -777,6 +796,7 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
     <button data-tab="hq">HQ</button>
     <button data-tab="team">Team</button>
     <button data-tab="shop">Gear</button>
+    <button data-tab="lab">Lab</button>
     <button data-tab="events">Events</button>
     <button data-tab="cx">Complex</button>
     <button data-tab="fin">Finance</button>
@@ -784,12 +804,12 @@ body.desk #view[data-dtab="page"]>.office,body.desk #view[data-dtab="page"]>.roo
   <div id="sidesave" hidden></div>
   <button id="achline" data-act="ach-open" hidden></button>
 </div>
-<script src="engine.js?v=1798858712"></script>
-<script src="advice.js?v=1798858712"></script>
-<script src="storage.js?v=1798858712"></script>
-<script src="cloud.js?v=1798858712"></script>
-<script src="practice.js?v=1798858712"></script>
-<script src="live.js?v=1798858712"></script>
-<script src="game.js?v=1798858712"></script>
+<script src="engine.js?v=1798859925"></script>
+<script src="advice.js?v=1798859925"></script>
+<script src="storage.js?v=1798859925"></script>
+<script src="cloud.js?v=1798859925"></script>
+<script src="practice.js?v=1798859925"></script>
+<script src="live.js?v=1798859925"></script>
+<script src="game.js?v=1798859925"></script>
 </body>
 </html>

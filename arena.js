@@ -3,16 +3,16 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798858712';
-import { makeWarehouse } from './warehouse3d.js?v=1798858712';
-import { makeWest } from './west3d.js?v=1798858712';
-import { makeArmy } from './army3d.js?v=1798858712';
-import { makeRuin } from './ruin3d.js?v=1798858712';
-import { makeFigures } from './figure3d.js?v=1798858712';
-import { makeTimber } from './timber3d.js?v=1798858712';
-import { makeYard } from './yard3d.js?v=1798858712';
-import { makeAir } from './air3d.js?v=1798858712';
-import { buildComplex } from './stadium.js?v=1798858712';
+import { makeKit } from './kit3d.js?v=1798859925';
+import { makeWarehouse } from './warehouse3d.js?v=1798859925';
+import { makeWest } from './west3d.js?v=1798859925';
+import { makeArmy } from './army3d.js?v=1798859925';
+import { makeRuin } from './ruin3d.js?v=1798859925';
+import { makeFigures } from './figure3d.js?v=1798859925';
+import { makeTimber } from './timber3d.js?v=1798859925';
+import { makeYard } from './yard3d.js?v=1798859925';
+import { makeAir } from './air3d.js?v=1798859925';
+import { buildComplex } from './stadium.js?v=1798859925';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -88,7 +88,7 @@ function roster(n) {
     const p = id == null ? null : S.players.find(q => q.id === id); if (!p) return null;
     let st = { spd: p.spd || 50, acc: p.acc || 50, sta: p.sta || 50 }; const mk = (S.markers || []).find(m => m.pid === p.id) || null;
     try { const e = PB.effective(p, roles[i], S.gear || { cleats: 0, mask: 0 }, mk, (S.staff && S.staff.tech) || 0); if (e && e.spd > 0) st = e; } catch (e) { /* plain stats */ }
-    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airHold(mk), gun: PB.gunTier(mk), num: p.num, ln: String(p.name || '').split(' ').slice(1).join(' ') };
+    return { n: String(p.name || '').split(' ')[0] || PB.SLOT_NAME[roles[i]], st, air: PB.airHold(mk), gun: PB.gunTier(mk), scope: PB.scopeOf(mk, S.gear), num: p.num, ln: String(p.name || '').split(' ').slice(1).join(' ') };
   });
   const real = out.filter(Boolean), avg = k => real.length ? Math.round(real.reduce((t, p) => t + (p.st[k] || 50), 0) / real.length) : 50, base = { spd: avg('spd'), acc: avg('acc'), sta: avg('sta') };
   const air = real.length ? real.reduce((t, p) => t + p.air, 0) / real.length : 0.2, gun = real.length ? Math.round(real.reduce((t, p) => t + p.gun, 0) / real.length) : 1;
@@ -107,7 +107,7 @@ try {
 if (MATCH) {
   if (EASY[MATCH.easy]) easy = EASY[MATCH.easy];
   team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
-  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5), num: p.num | 0, ln: String(p.ln || '').slice(0, 16) }));
+  team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5), scope: +p.scope || 1, num: p.num | 0, ln: String(p.ln || '').slice(0, 16) }));
   const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
   try { const r = JSON.parse(localStorage.getItem(A_RESULT) || 'null'); if (r && r.mid === MATCH.mid && Array.isArray(r.points)) RES = r; } catch (e) { /* start fresh */ }
   if (!RES) RES = { v: 1, mid: MATCH.mid, points: [], sa: MATCH.sa | 0, sb: MATCH.sb | 0, done: false };
@@ -133,7 +133,9 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi)
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
 /* The scope: ZOOM times closer. G.zoom is how far up it is, 0 to 1. The dashes under the dot show how far paint drops at
    100 and 150 feet on full air: put the dash on him, not the middle. */
-const ZOOM = 2; let baseFov = 72, zoomNow = 0;
+// Until the shop sells them (PB.SCOPE_ON in engine.js) everybody has the 2x. After that it is the scope on his own marker, and none means none.
+let ZOOM = 2; const scopeFit = () => { const p = team.pl[G.slot] || {}; ZOOM = PB.SCOPE_ON ? clamp(+p.scope || 1, 1, 3) : 2; $('#sbtn').hidden = ZOOM <= 1; };
+let baseFov = 72, zoomNow = 0;
 const mag = () => 1 + (ZOOM - 1) * zoomNow;
 function lens() { const t = Math.tan(baseFov * Math.PI / 360) / mag(); camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); }
 function ticks() {
@@ -624,7 +626,7 @@ function newPoint() {
   X.ps.forEach((p, i) => { const f = F[i]; f.px = f.cx = f.x = wx(p.x); f.pz = f.cz = f.z = wz(p.y); f.lean = 0; f.leanTo = 0; f.leanUntil = 0; f.swerve = 0; f.moving = false;
     f.face = p.team === 0 ? 0 : Math.PI; f.dead = false; f.dieAt = 0; f.fall = 0; f.suppAt = 0; f.spot = false; f.spotAt = null; f.shotAt = null; f.g.visible = i !== G.slot; f.g.scale.set(1, 1, 1); f.g.rotation.set(0, f.face, 0); f.g.position.set(f.x, 0, f.z); f.sx = f.x; f.sz = f.z; f.fig.reset(); f.jersey.color.copy(f.color); });
   BALLS.forEach(killBall); setFlags();
-  Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, shake: 0, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
+  scopeFit(); Object.assign(H, { x: wx(me.x), z: wz(me.y), vx: 0, vz: 0, yaw: SIDE < 0 ? Math.PI : 0, pitch: 0, alive: true, paint: HOPPER, cool: 0, kick: 0, air: 1, shake: 0, tire: 0, speed: (4.3 + 2.4 * (team.pl[G.slot].st.spd || 50) / 99) * (G.wx === 'rain' ? PB.mudPace(team.pl[G.slot].st.spd || 50, team.pl[G.slot].st.grip) : 1) });   // in the mud you bog down exactly as the engine's players do
   G.mv = 0; G.tk = 0; G.ot = 0; G.runner = null; RAD.at = 0; RAD.callAt = 0; RAD.talkAt = 0; CALL.hidden = true;
   G.acc = 0; G.state = 'count'; G.count = 3; G.until = G.now + (G.horn ? 1.6 : 0.8); show(G.horn ? (hornMine() ? 'ATTACK' : 'DEFEND') : '3', G.horn ? (hornMine() ? 'Get the box to the gold ring' : 'Keep the box off the gold ring') : X.fl ? PB.MODES[X.fl.mode].line : WX[G.wx] ? WX[G.wx].tip : '', G.horn ? 1500 : 700); hud(true); grab(false);
 }
@@ -981,6 +983,7 @@ let AUTO = false; try { AUTO = localStorage.getItem('paintball-arena-auto') === 
 const scopeBtn = $('#sbtn');
 function scope(up) {
   if (up && (!H.alive || !playing())) return;
+  if (up && ZOOM <= 1) { show('NO SCOPE', 'Get one in the Gear room', 1100); return; }
   if (up && G.ran) { G.ask = G.now + 0.6; return; }   // asked for while running: it comes up if you stop right away
   if (!up) G.ask = 0; if (up) ticks();
   IN.scope = !!up; scopeBtn.classList.toggle('on', IN.scope);
@@ -1202,4 +1205,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798858712').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798859925').then(m => { PVP = m.start(window.__arena); }); }

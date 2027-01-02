@@ -8,18 +8,18 @@
 <link rel="icon" href="icon-192.png">
 <!-- every 3D file asked for at once, not one after another as each is read -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="modulepreload" href="arena.js?v=1798858712">
-<link rel="modulepreload" href="kit3d.js?v=1798858712">
-<link rel="modulepreload" href="paint3d.js?v=1798858712">
-<link rel="modulepreload" href="figure3d.js?v=1798858712">
-<link rel="modulepreload" href="warehouse3d.js?v=1798858712">
-<link rel="modulepreload" href="west3d.js?v=1798858712">
-<link rel="modulepreload" href="army3d.js?v=1798858712">
-<link rel="modulepreload" href="ruin3d.js?v=1798858712">
-<link rel="modulepreload" href="timber3d.js?v=1798858712">
-<link rel="modulepreload" href="yard3d.js?v=1798858712">
-<link rel="modulepreload" href="air3d.js?v=1798858712">
-<link rel="modulepreload" href="stadium.js?v=1798858712">
+<link rel="modulepreload" href="arena.js?v=1798859925">
+<link rel="modulepreload" href="kit3d.js?v=1798859925">
+<link rel="modulepreload" href="paint3d.js?v=1798859925">
+<link rel="modulepreload" href="figure3d.js?v=1798859925">
+<link rel="modulepreload" href="warehouse3d.js?v=1798859925">
+<link rel="modulepreload" href="west3d.js?v=1798859925">
+<link rel="modulepreload" href="army3d.js?v=1798859925">
+<link rel="modulepreload" href="ruin3d.js?v=1798859925">
+<link rel="modulepreload" href="timber3d.js?v=1798859925">
+<link rel="modulepreload" href="yard3d.js?v=1798859925">
+<link rel="modulepreload" href="air3d.js?v=1798859925">
+<link rel="modulepreload" href="stadium.js?v=1798859925">
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url("fonts/bungee-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
@@ -52,6 +52,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .scoped #cross::before,.scoped #cross::after{display:none}
 .scoped #cross.hit{border:3px solid var(--gold)}
 #sbtn{position:fixed;left:max(18px,env(safe-area-inset-left));top:calc(50% - 62px);width:66px;height:66px;border-radius:50%;background:rgba(20,23,26,.6);border:3px solid #fff;display:grid;place-items:center;font:400 11px/1 "Bungee","Arial Black",sans-serif;pointer-events:none}
+#sbtn[hidden]{display:none}
 #sbtn.on{background:#fff;color:var(--ink)}
 #paint{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(20,23,26,.72);border-radius:999px;padding:6px 14px;font:400 18px/1 "Bungee","Arial Black",sans-serif}
 #paint small{font:400 10px/1 "Bungee","Arial Black",sans-serif;opacity:.75;margin-left:12px;vertical-align:middle}
@@ -166,7 +167,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798858712"></script>
-<script type="module" src="arena.js?v=1798858712"></script>
+<script src="engine.js?v=1798859925"></script>
+<script type="module" src="arena.js?v=1798859925"></script>
 </body>
 </html>
