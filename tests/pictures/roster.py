@@ -15,8 +15,8 @@ async def main():
         async with async_playwright() as p:
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
             pg=await b.new_page(viewport={'width':390,'height':844}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
-            await pg.goto('http://127.0.0.1:8788/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-            await pg.fill('#team-name','Eat My Paint'); await pg.click('[data-act=start]'); await dismiss(pg)
+            await pg.goto('http://127.0.0.1:8788/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+            await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]'); await dismiss(pg)
             await pg.evaluate("""(K)=>{const S=JSON.parse(localStorage.getItem(K));S.trophies=[3,3,2,1,0,0];S.unlocked=4;S.cash=1126655;S.fans=9000;S.merch=2;S.wins=76;S.losses=31;S.day=3;S.week=9;S.open=0;S.openSeen=3;S.moodSeen=1;S.ach=S.ach||{};
               const base=S.players[0];const names=['Beck Lindqvist','Gus Brandt','Ruby Okafor','Finn Zhang','Ivy Zhang','Milo Reyes','Vee Byrne'];
               names.forEach((n,i)=>{const p=JSON.parse(JSON.stringify(base));p.id=100+i;p.name=n;p.mood=[82,55,38,20,60,45,90][i];p.health=[90,70,45,100,60,80,30][i];S.players.push(p);S.jobs[p.id]='work'});

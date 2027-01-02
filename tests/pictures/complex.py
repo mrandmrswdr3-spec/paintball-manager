@@ -17,8 +17,8 @@ async def main():
         async with async_playwright() as p:
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
             pg=await b.new_page(viewport={'width':390,'height':1500 if r_tall else 844} if MODE=='phone' else {'width':1440,'height':900}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:300])); pg.on('console',lambda m:errs.append(m.text[:300]) if m.type=='error' else None)
-            await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-            await pg.fill('#team-name','Eat My Paint'); await pg.click('[data-act=start]'); await clear(pg)
+            await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+            await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]'); await clear(pg)
             await pg.evaluate("""([K,LV])=>{const S=JSON.parse(localStorage.getItem(K));S.trophies=[3,3,2,1,1,LV>2?1:0];S.cash=3e6;S.steps={town:2,tri:2,gate:1,border:1,coast:1};S.unlocked=4;S.cash=126655;S.fans=[0,400,2500,9000][LV]||14000;S.merch=2;S.wins=76;S.losses=31;S.day=3;S.week=9;
               const base=S.players[0];['Beck Lindqvist','Gus Brandt','Ruby Okafor','Finn Zhang','Ivy Moss','Milo Reyes'].forEach((n,i)=>{const p=JSON.parse(JSON.stringify(base));p.id=100+i;p.name=n;p.num=0;S.players.push(p);S.jobs[p.id]='work'});
               S.cx={v:2,lv:{field:LV,stands:LV,conc:LV,gym:LV,shop:LV},jobs:LV==2?[{k:'shop',lv:3,at:Date.now()-6e6,to:Date.now()+9e6}]:[],crew:2,crowd:318,chef:LV>1?3:0,menu:[{k:'dog',d:LV>1?7.5:3},{k:'soda',d:1.5},{k:'nachos',d:9}],gate:LV>1?[{w:3,c:610,s:800,want:610},{w:7,c:800,s:800,want:1040}]:[],sold:[{k:'dog',d:4,n:90,m:270},{k:'soda',d:3,n:80,m:210}]};

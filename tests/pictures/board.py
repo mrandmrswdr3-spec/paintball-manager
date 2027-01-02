@@ -18,8 +18,8 @@ async def main():
                     if '/board?' in u and r.request.method=='GET': x=SC if 'g_tg' in u else ROWS
                     await r.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},body=json.dumps(x))
                 await pg.route('**/*supabase.co/**',sb)
-                await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-                await pg.fill('#team-name','Eat My Paint'); await pg.click('[data-act=start]')
+                await pg.goto('http://127.0.0.1:8791/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+                await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]')
                 for _ in range(6):
                     for s in ['ob-skip','ob-pick','tour-skip','tip-ok','toast-ok','pop-ok','news-ok']:
                         e=await pg.query_selector('[data-act=%s]'%s)

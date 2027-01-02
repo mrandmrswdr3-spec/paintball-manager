@@ -5,7 +5,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
 const week=(d)=>{const c=x=>{const b=d.querySelector(x);if(b&&!b.disabled){b.click();return true}};c('[data-tab=hq]');if(!d.querySelector('[data-act=runweek]'))c('[data-tab=team]');c('[data-act=runweek]');c('[data-tab=events]');c('[data-act=enter]');let g=0;while(d.querySelector('[data-act=sim]')&&g++<6){c('[data-act=sim]');c('[data-act=match-close]')}c('[data-act=finish]');c('[data-tab=hq]')};
 (async()=>{
  let w=mk(),d=w.document;const S=()=>JSON.parse(w.localStorage.getItem(KEY));
- await sleep(30);d.querySelector('#team-name').value='T';d.querySelector('[data-act=start]').click();d.querySelector('[data-act=ob-skip]').click();d.querySelector('[data-act=ob-pick]').click();d.querySelector('[data-act=tour-skip]').click();
+ await sleep(30);d.defaultView.__team='T';d.querySelector('[data-act=start]').click();d.querySelector('[data-act=ob-skip]').click();d.querySelector('[data-act=ob-pick]').click();d.querySelector('[data-act=tour-skip]').click();
  const V=()=>d.querySelector('#view').textContent.replace(/\s+/g,' ');
  console.log('new team: staff meeting on HQ:',/Staff meeting/.test(V()),'| weekly money card:',/Last week/.test(V()));
  d.querySelector('[data-tab=team]').click();[...d.querySelectorAll('[data-act=team-tab]')].find(b=>b.dataset.k==='staff').click();console.log('staff tab:',V().slice(V().indexOf('Staff')+0,150),'| hire buttons:',d.querySelectorAll('[data-act=hire]').length);

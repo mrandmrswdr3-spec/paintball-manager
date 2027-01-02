@@ -7,7 +7,7 @@ function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new Virtu
 const deskSay=g=>{let o='';const n=g.d.querySelectorAll('#staffdesk .dk').length;for(let i=0;i<n;i++){const b=g.d.querySelectorAll('#staffdesk .dk')[i];if(b.getAttribute('aria-expanded')==='false')b.click();o+=g.d.querySelector('.dkopen').textContent+' '}return o};
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
-let g=boot();const PB=g.w.PB;g.d.querySelector('#team-name').value='Lab Crew';g.click('[data-act=start]');
+let g=boot();const PB=g.w.PB;g.d.defaultView.__team='Lab Crew';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});
 const S=()=>JSON.parse(g.w.localStorage.getItem(K));
 const reboot=st=>{store[K]=JSON.stringify(st);g=boot()};

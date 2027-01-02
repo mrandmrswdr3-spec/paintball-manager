@@ -24,7 +24,7 @@ const tips=g=>{for(let i=0;i<6;i++)['[data-act=ob-skip]','[data-act=ob-pick]','[
 (async()=>{
   // a team on this device, made signed out
   const store={};let srv=server();let g=boot(srv,store);await sleep(60);
-  g.d.querySelector('#team-name').value='Bandits';g.click('[data-act=start]');tips(g);g.keep();
+  g.d.defaultView.__team='Bandits';g.click('[data-act=start]');tips(g);g.keep();
   ok(!!JSON.parse(store[K]).name,'set-up: a team is on this device');
   // signed in with Google, sign-in an hour old: the game renews it at start-up
   store[ACCT]=JSON.stringify({at:'at1',rt:'rt1',exp:Date.now()-5000,id:'u1',name:'Pat Example'});
@@ -51,7 +51,7 @@ const tips=g=>{for(let i=0;i<6;i++)['[data-act=ob-skip]','[data-act=ob-pick]','[
   // Not now puts the card away
   g.click('[data-tab=hq]');tips(g);g.click('[data-act=lost-ok]');ok(!g.has('#lostcard'),'Not now puts the card away');
   // signing in again (a username account here) clears it and labels the account
-  g.click('[data-tab=acct]');tips(g);srv.dead=false;g.d.querySelector('#acct-name').value='trayr';g.d.querySelector('#acct-pw').value='secret1';g.click('[data-act=acct-in]');await sleep(200);tips(g);
+  g.click('[data-tab=acct]');tips(g);srv.dead=false;g.click('[data-act=user-open]');g.d.querySelector('#acct-name').value='trayr';g.d.querySelector('#acct-pw').value='secret1';g.click('[data-act=acct-in]');await sleep(200);tips(g);
   t=g.text();ok(/Signed in as trayr/.test(t)&&/Username/.test(t)&&!/trayr@/.test(t),'a username account is labelled Username and shows no address');
   ok(!g.has('#lostnote'),'the signed-out note is gone');
   // another tab signs out: this page follows without a reload

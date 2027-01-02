@@ -11,7 +11,7 @@ async def main():
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); errs=[]; rows=[]
             m=await b.new_page(viewport={'width':390,'height':844}); m.on('pageerror',lambda e:errs.append(str(e)[:300]))
             await m.goto(U); await m.evaluate("localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}))"); await m.goto(U)
-            await m.fill('#team-name','Bayou Bandits'); await m.evaluate("document.querySelector('[data-act=start]').click()"); await m.evaluate(TIPS); await m.wait_for_timeout(300)
+            await m.evaluate('v=>{window.__team=v}','Bayou Bandits'); await m.evaluate("document.querySelector('[data-act=start]').click()"); await m.evaluate(TIPS); await m.wait_for_timeout(300)
             st=json.loads(await m.evaluate("localStorage.getItem('paintball-manager-v1')")); st.update(open=0,ob=0,wins=30,trophies=[2,1,1,0,0,0],unlocked=3,cash=60000,week=5,tut=True); st['staff']['coach']=2
             base=st['players'][0]; names=['Jackson Vance','Theo Park','Rosa Delgado','Gus Abara']
             for i,n in enumerate(names): st['players'].append({**json.loads(json.dumps(base)),'id':300+i,'name':n,'pref':'FMBM'[i],'spd':50+i*7,'acc':61-i*3,'sta':48+i*9})

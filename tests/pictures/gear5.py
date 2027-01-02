@@ -14,8 +14,8 @@ async def main():
             b=await p.chromium.launch(executable_path=EXE,args=ARGS)
             for nm,vp in [('phone',(390,844)),('small',(360,740)),('wide',(1440,900))]:
                 pg=await (await b.new_context(viewport={'width':vp[0],'height':vp[1]})).new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
-                await pg.goto('http://127.0.0.1:8797/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-                await pg.fill('#team-name','Splat Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
+                await pg.goto('http://127.0.0.1:8797/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+                await pg.evaluate('v=>{window.__team=v}','Splat Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
                 await pg.evaluate("K=>{const S=JSON.parse(localStorage.getItem(K));S.trophies=[1,1,1,1,1,1];S.steps={town:1,tri:1,gate:1};S.cash=30000;S.week=9;S.day=2;S.wins=20;S.fans=2400;S.merch=2;S.gear={cleats:2,mask:1,deal:{shoe:1},lab:{shoe:1,kit:1},projs:{shoe:{f:'shoe',w:1},mask:{f:'mask',w:1}}};localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('paintball-manager-news','999')}",K)
                 await pg.reload(); await pg.wait_for_timeout(700); await dismiss(pg); await pg.evaluate("document.querySelector('[data-tab=shop]').click()"); await dismiss(pg)
                 for i,n in enumerate(['markers','uniform','shoes','masks','paint']):
