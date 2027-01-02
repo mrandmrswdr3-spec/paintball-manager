@@ -34,7 +34,7 @@ async def main():
             await asyncio.gather(*[one(k) for k in ['tg','call','beat']])
             # the real game
             pg=await b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
-            await pg.goto('http://127.0.0.1:8792/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50); await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.click('[data-act=start]')
+            await pg.goto('http://127.0.0.1:8792/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50); await pg.evaluate('v=>{window.__team=v}','Eat My Paint'); await pg.evaluate("document.querySelector('[data-act=start]').click()")
             async def clear():
                 for _ in range(6):
                     for s in ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]','[data-act=tip-ok]','#toast [data-act=toast-ok]','[data-act=pop-ok]','[data-act=news-ok]']:
@@ -43,13 +43,13 @@ async def main():
                     await pg.wait_for_timeout(50)
             await clear()
             await pg.evaluate("K=>{const S=JSON.parse(localStorage.getItem(K));S.trophies=[3,3,2,1,0,0];S.unlocked=4;S.cash=99999;S.wins=76;S.day=3;S.week=9;S.staff.coach=2;S.hired={coach:2};S.players.forEach(p=>{S.jobs[p.id]='acc'});localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('paintball-manager-news','999')}",K)
-            await pg.reload(); await pg.wait_for_timeout(800); await clear(); await pg.click('[data-tab=team]'); await clear()
+            await pg.reload(); await pg.wait_for_timeout(800); await clear(); await pg.evaluate("document.querySelector('[data-tab=team]').click()"); await clear()
             async def open_():
                 await clear(); await pg.evaluate("document.querySelector('[data-act=drill-open]').click()"); await clear(); await pg.evaluate("document.querySelector('[data-act=day-drill][data-go=tg]').click()"); await clear(); await pg.wait_for_timeout(500)
             prac="K=>(JSON.parse(localStorage.getItem(K)).prac||null)"
-            await open_(); await pg.screenshot(path=OUT+'game-tg.png'); await pg.click('[data-act=prac-quit]'); print('X before starting: closed',await pg.query_selector('#prac') is None,'saved',await pg.evaluate(prac,K)); await clear()
-            await open_(); await pg.mouse.click(195,500); await pg.wait_for_timeout(1500); await pg.click('[data-act=prac-quit]'); await pg.wait_for_timeout(200)
+            await open_(); await pg.screenshot(path=OUT+'game-tg.png'); await pg.evaluate("document.querySelector('[data-act=prac-quit]').click()"); print('X before starting: closed',await pg.query_selector('#prac') is None,'saved',await pg.evaluate(prac,K)); await clear()
+            await open_(); await pg.mouse.click(195,500); await pg.wait_for_timeout(1500); await pg.evaluate("document.querySelector('[data-act=prac-quit]').click()"); await pg.wait_for_timeout(200)
             print('X mid-run: result',(await pg.inner_text('#prac-stage')).replace('\n',' | '),'saved',await pg.evaluate(prac,K)); await pg.screenshot(path=OUT+'game-res.png')
-            await pg.click('[data-act=prac-done]'); print('closed',await pg.query_selector('#prac') is None,'errors',errs); await b.close()
+            await pg.evaluate("document.querySelector('[data-act=prac-done]').click()"); print('closed',await pg.query_selector('#prac') is None,'errors',errs); await b.close()
     finally: srv.terminate()
 asyncio.run(main())

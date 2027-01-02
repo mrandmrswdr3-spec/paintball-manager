@@ -145,14 +145,11 @@
     const out = { role: 'Scout', who: PB.staffTitle('scout', lv) };
     const mine = PB.teamScore(S);
     const chance = i => Math.pow(PB.ratingOdds(mine, PB.TIERS[i].rating), Math.log2(PB.TIERS[i].size));
-    // Only what he can really enter today. PB.enterWhy comes from the game and knows invites, league weekends and money.
-    const no = i => PB.enterWhy ? PB.enterWhy(i) : '', can = []; for (let i = 0; i <= S.unlocked; i++) if (!no(i)) can.push(i);
-    const closed = PB.enterWhy && !prepping(S) && !S.tour && !can.length, pool = can.length ? can : PB.TIERS.map((_, i) => i).filter(i => i <= S.unlocked), topT = pool[pool.length - 1];
-    let rec = pool[0] || 0; pool.forEach(i => { if (chance(i) >= 0.2) rec = i; });
+    let rec = 0;
+    for (let i = 0; i <= S.unlocked; i++) if (chance(i) >= 0.2) rec = i;
     const t = PB.TIERS[rec];
     let text = `I would enter the ${t.name}. The field is around ${t.rating}, we are ${Math.round(mine)}, and I make it about ${Math.round(chance(rec) * 100)}% to win the whole thing.`;
-    if (closed) text = `Nothing to enter today. ${no(S.unlocked)}`;
-    else if (rec < topT) text += ` The ${PB.TIERS[topT].name} is a long shot at ${Math.round(chance(topT) * 100)}%.`;
+    if (rec < S.unlocked) text += ` The ${PB.TIERS[S.unlocked].name} is a long shot at ${Math.round(chance(S.unlocked) * 100)}%.`;
     // A free agent who would start for us, compared marker for marker.
     let tip = null;
     (S.market || []).forEach(q => S.lineup.forEach((id, i) => {
@@ -160,13 +157,18 @@
       if (a - b >= 3 && (!tip || a - b > tip.g)) tip = { g: a - b, q, i, a, b };
     }));
     const tipLine = tip && S.players.length < PB.MAX_ROSTER ? ` Also, free agent ${tip.q.name} would start at ${PB.SLOT_NAME[PB.SLOTS[tip.i]]} for us (${Math.round(tip.a)} against ${Math.round(tip.b)}) for ${money(PB.recruitCost(tip.q))}.` : '';
-    if (!prepping(S) && !S.tour && !closed) {
-      const ev = i => ({ text: `${PB.TIERS[i].name}: about ${Math.round(chance(i) * 100)}% to win it, ${money(PB.TIERS[i].prize)} to the winner, ${money(PB.feeFor(S, i))} to enter.`, label: 'Enter the ' + PB.TIERS[i].name, act: { type: 'enter', tier: i } });
-      const picked = choices(S, out, `We rate ${Math.round(mine)}. Here are the events I would look at.${tipLine}`, [ev(rec), rec < topT ? ev(topT) : null, pool.filter(i => i < rec).length ? ev(pool.filter(i => i < rec).pop()) : null].filter(o => o && S.cash >= PB.feeFor(S, o.act.tier)));
+    // Only what he can really enter today (PB.canEnter, set by the game), and the man he can really sign.
+    const can = i => !PB.canEnter || PB.canEnter(i), open = PB.TIERS.map((q, i) => i).filter(can).sort((i, j) => (chance(j) >= 0.2) - (chance(i) >= 0.2) || PB.TIERS[j].prize - PB.TIERS[i].prize), days = i => PB.enterDays ? PB.enterDays(i) : 0, sign = tipLine && S.cash >= PB.recruitCost(tip.q) ? { label: 'Sign ' + tip.q.name + ' · ' + money(PB.recruitCost(tip.q)), act: { type: 'sign', id: tip.q.id } } : null;
+    if (!S.tour && (!prepping(S) || PB.canEnter)) {
+      const ev = i => ({ text: `${PB.TIERS[i].name}: about ${Math.round(chance(i) * 100)}% to win it, ${money(PB.TIERS[i].prize)} to the winner, ${money(PB.feeFor(S, i))} to enter.${days(i) ? ' Uses ' + days(i) + ' day' + (days(i) === 1 ? '' : 's') + '.' : ''}`, label: 'Enter the ' + PB.TIERS[i].name, act: { type: 'enter', tier: i } });
+      const picked = choices(S, out, `We rate ${Math.round(mine)}. ${PB.canEnter && sign ? 'Here is what I would look at.' : 'Here are the events I would look at.' + tipLine}`, (PB.canEnter ? (sign ? [Object.assign({ text: tipLine.replace(/^ Also, f/, 'F') }, sign)] : []).concat(open.map(ev)) : [ev(rec), rec < S.unlocked ? ev(S.unlocked) : null, rec > 0 ? ev(rec - 1) : null]).filter(o => o && (o.act.type === 'sign' || S.cash >= PB.feeFor(S, o.act.tier))));
       if (picked) return picked;
+      if (PB.canEnter) { const o = open.map(ev)[0]; if (o && !tipLine) return Object.assign(out, o); }
     }
-    if (tipLine) return Object.assign(out, { text: text + tipLine, label: 'See recruits', act: { type: 'goto', tab: 'team', sub: 'recruits' } });
-    return Object.assign(out, { text, label: prepping(S) ? '' : closed ? 'See the calendar' : 'Pick a tournament', act: prepping(S) ? null : { type: 'goto', tab: 'events' } });
+    if (PB.canEnter && tipLine) text = tipLine.replace(/^ Also, f/, 'F'); else if (PB.canEnter && !open.length) text = `We rate ${Math.round(mine)}. Nothing for me to enter today.`;
+    if (sign) return Object.assign(out, { text: text + (PB.canEnter ? '' : tipLine) }, sign);
+    if (tipLine) return Object.assign(out, { text: PB.canEnter ? text : text + tipLine, label: 'See recruits', act: { type: 'goto', tab: 'team', sub: 'recruits' } });
+    return Object.assign(out, { text, label: prepping(S) || (PB.canEnter && !open.length) ? '' : 'Pick a tournament', act: prepping(S) || (PB.canEnter && !open.length) ? null : { type: 'goto', tab: 'events' } });
   }
 
   function manager(S) {
@@ -193,14 +195,14 @@
     const mine = PB.FATIGUE - lv, theirs = PB.FATIGUE - Math.min(3, Math.ceil(S.unlocked * 0.6)), t = PB.TIERS[S.unlocked];
     const text = mine <= theirs ? `Between points we lose ${mine} off every stat and ${t.name} teams lose ${theirs}. We are as fresh as anyone there.`
       : `Between points we lose ${mine} off every stat. Teams at the ${t.name} only lose ${theirs}. Their crews are better than ours.`;
-    return { role: 'Pit crew', who: PB.staffTitle('pit', lv), text, label: mine > theirs ? 'See staff' : '', act: mine > theirs ? { type: 'goto', tab: 'team', sub: 'staff' } : null };
+    return { role: 'Pit crew', who: PB.staffTitle('pit', lv), text, label: mine <= theirs ? '' : S.cash >= PB.staffCost('pit', lv) ? 'Upgrade the crew · ' + money(PB.staffCost('pit', lv)) : 'See staff', act: mine <= theirs ? null : S.cash >= PB.staffCost('pit', lv) ? { type: 'staffup', k: 'pit' } : { type: 'goto', tab: 'team', sub: 'staff' } };
   }
 
   // The unhappiest (or most worn out) player says what is bothering him.
   const SAY = { improve: 'I came here to get better. Let me train.', lux: 'Economy again?', play: 'I did not join this team to sit on the bench.', pos: 'Put me where I play best.', win: 'I am tired of losing.', gear: 'I cannot keep up with this marker.', train: 'We do not practice like a real team.', stage: 'I want to play the big events.', rest: 'I need a day off.' };
   function locker(S) {
-    const worn = S.players.filter(p => S.lineup.includes(p.id) && p.health != null && p.health < 40).sort((a, b) => a.health - b.health)[0];
-    if (worn) return { role: 'Locker room', who: worn.name, text: `"I am running on empty." ${first(worn.name)} is ${PB.healthLevel(worn.health).name.toLowerCase()} (health ${worn.health}) and plays ${-PB.healthLevel(worn.health).d} points worse. A rest day gives back ${PB.ENERGY.rest}.`, label: 'See ' + first(worn.name), act: { type: 'player', id: worn.id } };
+    const worn = S.players.filter(p => S.lineup.includes(p.id) && p.health != null && p.health < 40 && !(prepping(S) && (S.jobs || {})[p.id] === 'rest')).sort((a, b) => a.health - b.health)[0];
+    if (worn) return { role: 'Locker room', who: worn.name, text: `"I am running on empty." ${first(worn.name)} is ${PB.healthLevel(worn.health).name.toLowerCase()} (health ${worn.health}) and plays ${-PB.healthLevel(worn.health).d} points worse. A rest day gives back ${PB.ENERGY.rest}.`, label: prepping(S) ? 'Rest ' + first(worn.name) + ' today' : 'See ' + first(worn.name), act: prepping(S) ? { type: 'rest', id: worn.id } : { type: 'player', id: worn.id } };
     let low = null;
     S.players.forEach(p => {
       if (p.mood == null || p.mood >= 60) return;

@@ -1,7 +1,7 @@
 /* The Boneyard, the Tire Yard and the Pipe Works, drawn properly: junked cars, a light aeroplane, cabs and a helicopter; real
    tyre stacks and caged tanks; cast concrete pipe and steel silos. Dust, a tyre fire, welders and steam. Only looks live here:
    where each piece stands and how big it is still comes from the match engine. No real maker's vehicle is copied. */
-import { makePaint } from './paint3d.js?v=1798866634';
+import { makePaint } from './paint3d.js?v=1798871222';
 export function makeYard(THREE, KIT) {
 const { MAT, mat, bx, cy, tube, part, prism } = KIT, { rng, rgb, grime, fade, line, specks, board, pic, steel, rust, face, old, shadows, quads, tile, skyClouds, farGround, extrude, loft, tuft, cutout, fires, alive, flag, wave, rock, tyre, drumShape } = makePaint(THREE, KIT);
 const still = m => { m.castShadow = m.receiveShadow = false; return m; };

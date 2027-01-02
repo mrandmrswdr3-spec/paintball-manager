@@ -52,11 +52,12 @@ function sheet(kit, o, px) {
 
 /* ---- The body. Every part is skinned to the joints and shaded a little where the light would not reach. The shape is
    the same for every player, so it is built once for each level of detail and shared. ---- */
-/* v: '' is the player in a match. 'rack' and 'down' are for the rooms at the complex: no marker, no mask, no pods; his hands
+/* v: nothing is the player in a match. 'gymrack' and 'gymdown' are for the rooms at the complex: no marker, no mask, no pods; his hands
    are up at his shoulders holding a bar, or hang at his sides. */
 const SHAPE = {};
+// arms: 'lift' (both up, holding something), 'cheer' and 'cheerL' (a fist up), 'down', 'hips'. For still pictures: no marker in his hands. Left out, he is ready to play.
 function shape(level, v) {      // 2: seen up close. 1: fewer sides. 0: for ten a side, or a device that is struggling
-  const gym = v || '', id = level + gym; if (SHAPE[id]) return SHAPE[id]; const fine = level === 2;
+  const gym = /^gym/.test(v || '') ? v.slice(3) : '', pose = gym ? '' : v || '', memo = level + (v || ''); if (SHAPE[memo]) return SHAPE[memo]; const fine = level === 2;
   const P = [], N = [], U = [], C = [], SI = [], SW = [], IX = [], seg = [7, 9, 14][level], k = n => Math.max(2, Math.round(n * [0.42, 0.62, 1][level]));
   // pts: points in rows. bone(p) gives [joint, joint, how much of the second]; shade(p) 0 to 1. smoothN: no hard edges.
   const put = (pts, tri, uvs, bone, shade, hard) => {
@@ -107,7 +108,7 @@ function shape(level, v) {      // 2: seen up close. 1: fewer sides. 0: for ten 
   });
 
   /* Arms: both hands on the marker. The sleeve starts inside the shoulder and follows the joint. */
-  const GX = 0.1, GY = 1.415, arms = only('arms'), aw = p => { const t = smooth(0.02, -0.16, p.z) * 0.6 + smooth(1.43, 1.26, p.y) * 0.5; return [ID.torso, ID.arms, clamp(t, 0, 1)]; };
+  const GX = 0.1, GY = 1.415, arms = only(pose ? 'torso' : 'arms'), aw = pose ? only('torso') : p => { const t = smooth(0.02, -0.16, p.z) * 0.6 + smooth(1.43, 1.26, p.y) * 0.5; return [ID.torso, ID.arms, clamp(t, 0, 1)]; };
   const A = [[0, 0.045, 0.045], [0.1, 0.076, 0.082], [0.3, 0.068, 0.074], [0.5, 0.058, 0.064], [0.58, 0.056, 0.062], [0.8, 0.045, 0.048], [0.95, 0.036, 0.038], [1, 0.03, 0.032]];
   const arm = line => { limb(line, k(18), u => { const f = Math.sin(u * 44) * 0.004 * smooth(0.25, 0.6, u) + Math.sin(u * 27) * 0.002; return [tab(A, u, 1) + f, tab(A, u, 2) + f]; }, R.sleeve, aw, p => 0.78 + 0.22 * smooth(1.2, 1.36, p.y));
     const e = line[line.length - 1], q = line[line.length - 2], d = V(0, 0, 0).subVectors(e, q).normalize(); rod(e.clone().addScaledVector(d, -0.045), e.clone().addScaledVector(d, 0.006), 0.041, R.cuff, arms, 0, seg); };
@@ -115,19 +116,28 @@ function shape(level, v) {      // 2: seen up close. 1: fewer sides. 0: for ten 
   if (gym) { const up = gym === 'rack'; [1, -1].forEach(s => { const line = up ? [V(s * 0.155, 1.405, 0), V(s * 0.225, 1.345, -0.05), V(s * 0.285, 1.25, -0.15), V(s * 0.285, 1.33, -0.19), V(s * 0.272, 1.415, -0.18)] : [V(s * 0.155, 1.405, 0), V(s * 0.218, 1.32, 0), V(s * 0.24, 1.14, 0), V(s * 0.246, 1.0, -0.03), V(s * 0.246, 0.88, -0.055)];
       const wt = p => [ID.torso, ID.arms, up ? smooth(-0.02, -0.13, p.z) : smooth(1.42, 1.27, p.y)]; limb(line, k(18), u => { const f = Math.sin(u * 44) * 0.003 * smooth(0.25, 0.6, u); return [tab(A, u, 1) + f, tab(A, u, 2) + f]; }, R.sleeve, wt, p => 0.78 + 0.22 * smooth(1.2, 1.36, p.y));
       const e = line[4]; egg(e.x, e.y + (up ? 0.03 : -0.035), e.z, 0.036, 0.05, 0.042, R.glove, arms, k(6), 8); for (let i = 0; i < 4; i++) { const x = e.x + (i - 1.5) * 0.019; if (up) rod(V(x, e.y + 0.05, e.z - 0.03), V(x, e.y + 0.03, e.z - 0.05), 0.011, R.glove, arms, 0.4, 6); else rod(V(x, e.y - 0.06, e.z - 0.03), V(x, e.y - 0.095, e.z - 0.012), 0.011, R.glove, arms, 0.4, 6); } }); }
-  if (!gym) { arm([V(0.155, 1.405, 0.0), V(0.225, 1.33, -0.02), V(0.268, 1.19, -0.075), V(0.215, 1.215, -0.15), V(GX + 0.045, GY - 0.13, -0.2)]);
+  if (!v) {
+  arm([V(0.155, 1.405, 0.0), V(0.225, 1.33, -0.02), V(0.268, 1.19, -0.075), V(0.215, 1.215, -0.15), V(GX + 0.045, GY - 0.13, -0.2)]);
   arm([V(-0.155, 1.405, 0.0), V(-0.215, 1.32, -0.05), V(-0.2, 1.2, -0.165), V(-0.1, 1.215, -0.28), V(GX - 0.06, GY - 0.125, -0.36)]);
+  }
   // gloves: a palm, curled fingers round the grip, a thumb
   const hand = (h, s) => { egg(h.x + s * 0.014, h.y, h.z + 0.012, 0.034, 0.048, 0.04, R.glove, arms, k(6), 8); for (let i = 0; i < (fine ? 4 : 2); i++) { const y = h.y + 0.032 - i * (fine ? 0.02 : 0.036); rod(V(h.x + s * 0.03, y, h.z - 0.022), V(h.x - s * 0.03, y - 0.002, h.z - 0.034), fine ? 0.0105 : 0.018, R.glove, arms, 0.35, 6); } rod(V(h.x - s * 0.012, h.y + 0.03, h.z + 0.03), V(h.x - s * 0.03, h.y + 0.036, h.z - 0.014), 0.011, R.glove, arms, 0.4, 6); };
-  hand(hr, 1); hand(hl, -1); }
+  if (pose) {
+    const UP = [[0.155, 1.405, 0], [0.25, 1.49, -0.03], [0.315, 1.67, -0.06], [0.25, 1.86, -0.1], [0.175, 2.0, -0.12]], FIST = [[0.155, 1.405, 0], [0.25, 1.5, -0.02], [0.335, 1.67, -0.05], [0.345, 1.85, -0.07], [0.33, 2.02, -0.08]];
+    const LOW = [[0.155, 1.405, 0], [0.225, 1.3, 0.005], [0.258, 1.13, 0], [0.256, 0.98, -0.035], [0.24, 0.85, -0.07]], HIP = [[0.155, 1.405, 0], [0.25, 1.31, 0.02], [0.37, 1.15, 0.05], [0.3, 1.07, -0.02], [0.215, 1.0, -0.085]];
+    const side = { lift: [UP, UP], cheer: [FIST, LOW], cheerL: [LOW, FIST], down: [LOW, LOW], hips: [HIP, HIP] }[pose];
+    side.forEach((l, i) => { const s = i ? -1 : 1, q = l.map(p => V(p[0] * s, p[1], p[2])), e = q[4], d = V(0, 0, 0).subVectors(e, q[3]).normalize(); arm(q); hand(e.clone().addScaledVector(d, 0.035), s); });
+  } else if (!gym) { hand(hr, 1); hand(hl, -1); }
 
   /* The marker, held up to the mask: body, barrel, feed neck, loader, grip, regulator, tank into the shoulder. */
-  if (!gym) { box(0.034, 0.062, 0.25, GX, GY, -0.31, R.metal, arms); box(0.036, 0.014, 0.22, GX, GY + 0.036, -0.31, R.accent, arms); box(0.03, 0.03, 0.15, GX, GY - 0.045, -0.27, R.metal, arms);
+  if (!v) {
+  box(0.034, 0.062, 0.25, GX, GY, -0.31, R.metal, arms); box(0.036, 0.014, 0.22, GX, GY + 0.036, -0.31, R.accent, arms); box(0.03, 0.03, 0.15, GX, GY - 0.045, -0.27, R.metal, arms);
   rod(V(GX, GY + 0.008, -0.43), V(GX, GY + 0.008, -0.76), 0.0125, R.metal, arms); rod(V(GX, GY + 0.008, -0.68), V(GX, GY + 0.008, -0.79), 0.0165, R.metal, arms); rod(V(GX, GY + 0.008, -0.44), V(GX, GY + 0.008, -0.47), 0.0185, R.accent, arms);
   rod(V(GX, GY + 0.03, -0.31), V(GX, GY + 0.085, -0.31), 0.018, R.metal, arms);
   egg(GX, GY + 0.122, -0.285, 0.047, 0.048, 0.088, R.metal, arms, k(8), seg, 0.08); egg(GX, GY + 0.15, -0.28, 0.038, 0.026, 0.066, R.accent, arms, k(5), seg, 0.08);
   box(0.028, 0.11, 0.04, GX, GY - 0.11, -0.232, R.metal, arms, -0.2); rod(V(GX, GY - 0.04, -0.4), V(GX, GY - 0.155, -0.4), 0.016, R.metal, arms); box(0.008, 0.008, 0.07, GX, GY - 0.095, -0.28, R.metal, arms);
-  rod(V(GX, GY - 0.15, -0.215), V(GX + 0.012, GY - 0.11, -0.16), 0.016, R.metal, arms); rod(V(GX + 0.008, GY - 0.13, -0.19), V(GX + 0.035, GY - 0.045, 0.035), 0.044, R.belt, arms, 0.3, seg); }
+  rod(V(GX, GY - 0.15, -0.215), V(GX + 0.012, GY - 0.11, -0.16), 0.016, R.metal, arms); rod(V(GX + 0.008, GY - 0.13, -0.19), V(GX + 0.035, GY - 0.045, 0.035), 0.044, R.belt, arms, 0.3, seg);
+  }
 
   /* Head: a cloth wrap, and a full mask with the glass standing proud of it, a peak and ear covers. */
   const hd = only('head'), HY = 1.645;
@@ -150,7 +160,7 @@ function shape(level, v) {      // 2: seen up close. 1: fewer sides. 0: for ten 
 
   const g = new THREE.BufferGeometry(), at = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s));
   at('position', new Float32Array(P), 3); at('normal', new Float32Array(N), 3); at('uv', new Float32Array(U), 2); at('color', new Float32Array(C), 3); at('skinIndex', new Uint16Array(SI), 4); at('skinWeight', new Float32Array(SW), 4); g.setIndex(IX);
-  return (SHAPE[id] = g);
+  return (SHAPE[memo] = g);
 }
 
 /* ---- Poses: how far each joint is turned. Lean and look are forward and back, legs are forward swing and knee bend. ---- */
@@ -166,7 +176,7 @@ function running(ph, hard) {   // ph goes round once for every two steps
 /* One player. o: { chest, num, name, metal (the marker's colour, if it is not the usual grey) }. level: 2, 1 or 0, as in shape(). Returns the mesh, its material and sheet, and
    pose(dt, { speed, out, t, lean, steady }): metres a second, seconds since he was tagged, the game clock, how far he is leaning out. */
 function build(kit, o, level) {
-  const geo = shape(level, o.gym), tex = sheet(kit, o, level === 2 ? 512 : 256), mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+  const geo = shape(level, o.gym ? 'gym' + o.gym : o.arms), tex = sheet(kit, o, level === 2 ? 512 : 256), mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
   const b = {}, list = NAMES.map(n => { const q = new THREE.Bone(), j = J[n], up = j[3] ? J[j[3]] : null; q.name = n; q.position.set(j[0] - (up ? up[0] : 0), j[1] - (up ? up[1] : 0), j[2] - (up ? up[2] : 0)); b[n] = q; if (up) b[j[3]].add(q); return q; });
   const body = new THREE.SkinnedMesh(geo, mat); body.receiveShadow = true; body.add(b.hips); body.updateMatrixWorld(true); const sk = new THREE.Skeleton(list); body.bind(sk); body.boundingSphere = new THREE.Sphere(V(0, 0.95, 0), 1.35);
   const now = ZERO(); let ph = Math.random() * TAU, run = 0, spd = 0;
@@ -186,7 +196,8 @@ function build(kit, o, level) {
   };
   const reset = () => { run = 0; spd = 0; pose(0, { speed: 0, out: 0, t: 0 }); };
   reset();
-  return { body, mat, tex, pose, reset, setLevel(l) { body.geometry = shape(l, o.gym); }, bones: b,
+  return { body, mat, tex, pose, reset, setLevel(l) { body.geometry = shape(l, o.gym ? 'gym' + o.gym : o.arms); }, bones: b,
+    still(q) { KEYS.forEach(k => { now[k] = (q && q[k]) || 0; }); run = 0; apply(); body.updateMatrixWorld(true); },
     /* Any pose at all, for the rooms: the same numbers as AIM and OUTP, and hz, hy to move his hips (his feet stay where they are without them). */
     set(q) { KEYS.forEach(k => { now[k] = q[k] || 0; }); apply(); b.hips.position.z = q.hz != null ? q.hz : q.plant ? 0.4 * Math.sin((now.tL + now.tR) / 2) + 0.41 * Math.sin((now.tL + now.sL + now.tR + now.sR) / 2) : 0; if (q.hy != null) b.hips.position.y = q.hy; }, dispose() { mat.dispose(); tex.dispose(); sk.dispose(); } };   // the shape is shared, so it stays
 }
