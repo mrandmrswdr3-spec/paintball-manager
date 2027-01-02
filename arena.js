@@ -3,16 +3,16 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798867284';
-import { makeWarehouse } from './warehouse3d.js?v=1798867284';
-import { makeWest } from './west3d.js?v=1798867284';
-import { makeArmy } from './army3d.js?v=1798867284';
-import { makeRuin } from './ruin3d.js?v=1798867284';
-import { makeFigures } from './figure3d.js?v=1798867284';
-import { makeTimber } from './timber3d.js?v=1798867284';
-import { makeYard } from './yard3d.js?v=1798867284';
-import { makeAir } from './air3d.js?v=1798867284';
-import { buildComplex } from './stadium.js?v=1798867284';
+import { makeKit } from './kit3d.js?v=1798867982';
+import { makeWarehouse } from './warehouse3d.js?v=1798867982';
+import { makeWest } from './west3d.js?v=1798867982';
+import { makeArmy } from './army3d.js?v=1798867982';
+import { makeRuin } from './ruin3d.js?v=1798867982';
+import { makeFigures } from './figure3d.js?v=1798867982';
+import { makeTimber } from './timber3d.js?v=1798867982';
+import { makeYard } from './yard3d.js?v=1798867982';
+import { makeAir } from './air3d.js?v=1798867982';
+import { buildComplex } from './stadium.js?v=1798867982';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -131,7 +131,38 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd0f2); s
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.order = 'YXZ'; scene.add(camera);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
-function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w >= h ? 72 : 96; camera.updateProjectionMatrix(); }
+/* The scope on the marker of the player you took: GLASS.z times closer, GLASS.q how good the Lab has made it (0 to 1).
+   No scope, no zoom. A live match, or the 3D page with no match behind it, gives everybody the same one. G.zoom is how far
+   up it is. The ticks under the middle show how far paint drops at 100 and 150 feet on full air: put the tick on him. */
+const glassNow = () => MATCH && !PVP_ON ? MATCH.mine[G.slot] && MATCH.mine[G.slot].scope || null : PB.LIVE_SCOPE;
+let GLASS = PB.LIVE_SCOPE, ZOOM = 2; let baseFov = 72, zoomNow = 0;
+function glass() {      // at the start of a match, and every time it comes up
+  const g = glassNow(); document.body.classList.toggle('noscope', !g); if (!g) return false;
+  GLASS = g; ZOOM = clamp(+g.z || 2, 1.1, 4); const el = $('#scope'), dot = ZOOM < 1.6, q = clamp(+g.q || 0, 0, 1);
+  const r = dot ? 0.5 : (0.78 + 0.22 * q) * (ZOOM > 3 ? 0.92 : 1);
+  el.style.setProperty('--r', `min(${(44 * r).toFixed(1)}vh,${(46 * r).toFixed(1)}vw)`); el.style.setProperty('--soft', (5 + 40 * (1 - q)).toFixed(0) + 'px');      // plain glass is dim round the edge
+  el.classList.toggle('dot', dot); el.classList.toggle('hot', !!g.hot); el.querySelector('svg').innerHTML = (PB.RETICLES[MATCH && MATCH.ret] || PB.RETICLES[0]).d; return true;
+}
+/* Thermal: the field goes cold and dark, people glow. Their team hot, your own side cooler. It does not see through cover. */
+const HOT = [new THREE.MeshBasicMaterial({ color: 0x3fb6c9, fog: false }), new THREE.MeshBasicMaterial({ color: 0xffc23a, fog: false })], COLD = { on: false };
+function thermal(on) {
+  if (COLD.on !== on) {
+    COLD.on = on;
+    if (on) { Object.assign(COLD, { bg: scene.background.getHex(), fog: scene.fog.color.getHex(), hc: hemi.color.getHex(), hg: hemi.groundColor.getHex(), hi: hemi.intensity, si: sun.intensity }); scene.background.set(0x0b1030); scene.fog.color.set(0x0b1030); hemi.color.set(0x5a6cff); hemi.groundColor.set(0x1a1f55); hemi.intensity = 0.55; sun.intensity = 0.12; skyDome.material.color.set(0x141a48); }
+    else { scene.background.set(COLD.bg); scene.fog.color.set(COLD.fog); hemi.color.set(COLD.hc); hemi.groundColor.set(COLD.hg); hemi.intensity = COLD.hi; sun.intensity = COLD.si; skyDome.material.color.set(0xffffff); }
+  }
+  F.forEach((f, i) => { const want = on && !f.fall && !f.dead; if (!!f.hot === want) return; f.hot = want;
+    f.body.traverse(m => { if (!m.isMesh) return; if (want) { m.userData.cool = m.material; m.material = HOT[i < N ? 0 : 1]; } else if (m.userData.cool) { m.material = m.userData.cool; m.userData.cool = null; } }); });
+}
+// Sun on the glass gives you away: their paint finds you more often while you look through it, less with better glass.
+const flash = () => IN.scope && ZOOM >= 1.6 && !PVP_ON && (G.wx === 'clear' || G.wx === 'hot') && !skyIn ? 1 + 0.25 * (1 - clamp(+GLASS.q || 0, 0, 1)) : 1;
+const mag = () => 1 + (ZOOM - 1) * zoomNow;
+function lens() { const t = Math.tan(baseFov * Math.PI / 360) / mag(); camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); }
+function ticks() {
+  const px = window.innerHeight / 2 / (Math.tan(baseFov * Math.PI / 360) / ZOOM), el = $('#scope');
+  [[30.5, '--a'], [45.7, '--b']].forEach(o => el.style.setProperty(o[1], ((sag(o[0]) / o[0] - sag(BALL.zero) / BALL.zero) * px).toFixed(1) + 'px'));
+}
+function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = w >= h ? 72 : 96; lens(); }
 fit();
 // A phone that has just been turned reports its old size for a moment: measure again once it has settled.
 const refit = () => { fit(); radarFit(); setTimeout(() => { fit(); radarFit(); }, 150); setTimeout(() => { fit(); radarFit(); }, 500); };
@@ -259,7 +290,7 @@ if (Q < 2) setQ(Q);
 sun.castShadow = true; sun.shadow.mapSize.set(SHADOW, SHADOW); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun.target);
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;
 const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace;
-{ const dome = new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = 2; scene.add(dome); }
+let skyDome = null, skyIn = false; { const dome = skyDome = new THREE.Mesh(new THREE.SphereGeometry(270, 24, 12), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = 2; scene.add(dome); }
 const hexOf = n => '#' + ('00000' + n.toString(16)).slice(-6);
 function setSky(top, hor) { const g = skyC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, hexOf(top)); gr.addColorStop(0.27, hexOf(top)); gr.addColorStop(0.5, hexOf(hor)); gr.addColorStop(1, hexOf(hor)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyT.needsUpdate = true; }
 let FG = null;
@@ -338,7 +369,7 @@ function buildField(MAP, FIELD, n) {
   // the ground, the lines, and a start gate at each end in the two teams' colours
   const GW = W + 160, GL = L + 160, gt = tex(GK[0]).clone(); gt.anisotropy = Q === 0 ? 1 : 4; gt.needsUpdate = true; gt.repeat.set(GW / GK[2], GL / GK[2]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GL), new THREE.MeshLambertMaterial({ map: gt, color: GK[1] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.own = 1; ground.renderOrder = 1; FG.add(ground);   // the ground after what stands on it, the sky last: nothing hidden is painted first
-  setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
+  skyIn = !!K.indoor; setWeather(K.indoor ? 'clear' : FIELD.wx, K, ground);
   const flat = (w, d, x, z, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y || 0.012, z); FG.add(p); return p; };
   const lineM = hd.line();
   [[W, 0.14, 0, -L / 2], [W, 0.14, 0, L / 2], [0.14, L, -W / 2, 0], [0.14, L, W / 2, 0], [W, 0.1, 0, 0]].forEach(a => { const p = flat(a[0], a[1], a[2], a[3], lineM); planeUV(p.geometry, a[0], a[1], 1); p.receiveShadow = true; });
@@ -393,7 +424,7 @@ const figLevel = n => Math.min(Q, n > 5 ? 0 : n > 3 && SHADOW < 2048 ? 1 : 2);  
 lowerFigs = () => F.forEach(f => { f.lod = figLevel(N); f.fig.setLevel(f.lod); });
 // A player close to you is drawn finer, one across the field with fewer sides. Looked at four times a second.
 function nearFigs() {
-  const base = figLevel(N); F.forEach(f => { if (!f.g.visible) return; const d = f.g.position.distanceTo(camera.getWorldPosition(FIGV)), l = d > 26 || (f.lod === 0 && d > 23) ? 0 : d < 10 || (f.lod > base && d < 12) ? Math.min(Q, base + 1) : base; if (f.lod !== l) { f.lod = l; f.fig.setLevel(l); } });
+  const base = figLevel(N); F.forEach(f => { if (!f.g.visible) return; const d = f.g.position.distanceTo(camera.getWorldPosition(FIGV)) / mag(), l = d > 26 || (f.lod === 0 && d > 23) ? 0 : d < 10 || (f.lod > base && d < 12) ? Math.min(Q, base + 1) : base; if (f.lod !== l) { f.lod = l; f.fig.setLevel(l); } });
 }
 const FIGV = new THREE.Vector3();
 function makeFig(kit, o, n) {
@@ -605,7 +636,7 @@ function clearSpot(p) {
    the clock runs out the team with the flag wins, so somebody always has to come out. A tournament's own flag game stays as it is. */
 const modeNow = () => G.horn ? null : G.mode || (!PVP_ON && N >= 5 && G.field && G.field.forts ? 'ctf1' : null);
 function newPoint() {
-  if (!PVP_ON && G.home != null) { if (G.slot !== G.home) { G.slot = G.home; buildGun(team.pl[G.slot].gun | 0); } G.took = null; G.backAt = 0; G.pick = false; }   // every point starts as the player you picked
+  if (!PVP_ON && G.home != null) { if (G.slot !== G.home) { G.slot = G.home; buildGun(team.pl[G.slot].gun | 0); glass(); } G.took = null; G.backAt = 0; G.pick = false; }   // every point starts as the player you picked
   const r = (PB.TIERS0 || PB.TIERS)[G.level].rating, st = (a, b, c) => ({ spd: clamp(r + a, 1, 99), acc: clamp(r + b, 1, 99), sta: clamp(r + c, 1, 99) });
   const A = team.pl.map(p => p.st);
   if (MATCH) {   // the team you actually drew, as tired as the match has made both sides, playing the way they play
@@ -634,7 +665,7 @@ function setLevel(l) {
   G.level = clamp(l | 0, 0, 5); if (!MATCH && !PVP_ON) try { localStorage.setItem('paintball-arena-level', String(G.level)); } catch (e) { /* not kept */ }
   $('#m-lvname').textContent = LEVELS[G.level]; document.querySelectorAll('#m-lv button').forEach((b, i) => b.classList.toggle('go', i === G.level));
 }
-function startMatch(slot) { G.slot = G.home = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
+function startMatch(slot) { G.slot = G.home = clamp(slot | 0, 0, N - 1); buildGun(team.pl[G.slot].gun | 0); glass(); G.score = MATCH ? [RES.sa, RES.sb] : [0, 0]; G.tags = 0; G.pt = 0; $('#menu').hidden = true; $('#end').hidden = true; newPoint(); if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { document.body.classList.add('mouse'); grab(); } }
 
 const leanOf = o => { const m = (o || 0) * W; return Math.abs(m) > TUCK ? m - Math.sign(m) * TUCK : m; };
 function onShot(s) {
@@ -649,7 +680,7 @@ function onShot(s) {
     kind = 'atMe';
     const fl = d / AI_SPEED, still = Math.hypot(H.vx, H.vz) < 1.2;
     ax += H.vx * fl * 0.85; az += H.vz * fl * 0.85;                                   // every ball is thrown at where you are heading, so stopping or turning throws them off
-    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * foe().aim * (easy ? 1 : SHARP) * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
+    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * foe().aim * flash() * (easy ? 1 : SHARP) * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
     else if (!s.blk) { const r = Math.random();                                       // a miss, still real paint: over your head, short, or wide
       if (r < 0.35) ay = rnd(2.3, 3.4); else if (r < 0.55) { const sh = rnd(1.5, 4); ax -= ux * sh; az -= uz * sh; ay = 0.05; } else { const lat = H.vx * -uz + H.vz * ux;                                         // how fast you are crossing the shooter's line of fire
         const off = Math.abs(lat) > 1 ? -Math.sign(lat) * (rnd(0.9, 2.6) + Math.abs(lat) * fl * 0.85) : rnd(1.0, 2.4) * wide();   // crossing: the paint trails behind you. Otherwise: wide to one side
@@ -707,7 +738,8 @@ function pickMan(i) { if (G.pick && G.state === 'play' && X.winner < 0 && i !== 
 function takeOver(i) {
   const old = X.ps[G.slot], p = X.ps[i], f = F[i]; G.backAt = 0; G.pick = false; G.took = { slot: i, from: X.outs.length };
   old.you = old.free = false; F[G.slot].dead = true;
-  PB.takeOver(X, i); G.slot = i; buildGun(team.pl[i].gun | 0); f.g.visible = false;
+  PB.takeOver(X, i); G.slot = i; buildGun(team.pl[i].gun | 0); glass();      // his marker, so his scope, or none
+  f.g.visible = false;
   Object.assign(H, { x: f.x, z: f.z, vx: 0, vz: 0, yaw: f.g.rotation.y, pitch: 0, alive: true, paint: HOPPER, cool: 0.3, kick: 0, air: 1, shake: 0, tire: 0, speed: legs() }); pushOut(H, R_BODY + 0.04);
   G.yaw0 = H.yaw; sound('call', 0); show('YOU ARE ' + esc(F_NAME[i]).toUpperCase(), 'Last life this point', 1600); hud(true);
 }
@@ -781,8 +813,8 @@ function human(dt) {
   // moving
   let f = IN.f, s = IN.s; const k = IN.keys;
   if (k.w) f += 1; if (k.s) f -= 1; if (k.d) s += 1; if (k.a) s -= 1;
-  if (k.arrowleft || k.q) H.yaw += 2.2 * dt; if (k.arrowright || k.e) H.yaw -= 2.2 * dt;
-  if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt);
+  if (k.arrowleft) H.yaw += 2.2 * dt / mag(); if (k.arrowright) H.yaw -= 2.2 * dt / mag();
+  if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt / mag()); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt / mag());
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
   // Heat: a long run saps your legs (less so with good Stamina), and standing still for a couple of seconds brings them back.
   if (G.wx === 'hot') H.tire = clamp(H.tire + (Math.hypot(H.vx, H.vz) > 2 ? dt * (1 - 0.6 * (team.pl[G.slot].st.air || 0)) / (5 + 5 * (team.pl[G.slot].st.sta || 50) / 99) : -dt / 2.5), 0, 1);
@@ -790,6 +822,9 @@ function human(dt) {
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * spd, tvz = (-cy * f - sy * s) * spd, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
   H.x += H.vx * dt; H.z += H.vz * dt; pushOut(H, R_BODY + 0.04);
+  // the scope comes down by itself when you run: a quick step is fine, a run is not
+  G.ran = Math.hypot(H.vx, H.vz) > 2.5 ? (G.ran || 0) + dt : 0;
+  if (IN.scope && G.ran > 0.3) scope(false); else if (G.ask && G.now < G.ask && !G.ran) { G.ask = 0; scope(true); }
   // shooting. Running shakes your aim, and it takes a moment to settle once you stop (sooner with Accuracy).
   const mv = clamp(Math.hypot(H.vx, H.vz) / 4, 0, 1); H.shake = mv > H.shake ? mv : Math.max(mv, H.shake - dt / (BALL.settle * (1.4 - 0.8 * clamp(team.pl[G.slot].st.acc || 50, 1, 99) / 99)));
   H.cool -= dt;
@@ -802,7 +837,7 @@ function human(dt) {
      a held trigger: the pressure sags, and a ball fired on low pressure leaves slower (so it drops) and wanders more.
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
   const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
-  if (H.cool <= 0 && H.paint > 0 && (!PVP_ON || (PVP && PVP.armed)) && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
+  if (H.cool <= 0 && H.paint > 0 && (!PVP_ON || (PVP && PVP.armed)) && (IN.fire || k[' '] || k.f || ((IN.touch || (AUTO && !PVP_ON)) && on >= 0))) {
     H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
@@ -1001,14 +1036,29 @@ function radar() {
 const IN = { f: 0, s: 0, fire: false, keys: {}, stick: null, look: null, fireId: null };
 const SENS_TOUCH = 0.0055, SENS_MOUSE = 0.0024;
 const PITCH_MAX = 0.6;   // about 34 degrees up or down: the horizon never leaves the screen
-function look(dx, dy, k) { H.yaw -= dx * k; H.pitch = clamp(H.pitch - dy * k * 0.75, -PITCH_MAX, PITCH_MAX); }
+// Auto-fire on a computer: shoots when the crosshair is on somebody, as a phone always has. Off until you turn it on, and never in a live match.
+let AUTO = false; try { AUTO = localStorage.getItem('paintball-arena-auto') === '1'; } catch (e) { /* off */ }
+const scopeBtn = $('#sbtn');
+function scope(up) {
+  if (up && (!H.alive || !playing())) return;
+  if (up && !glass()) { show('NO SCOPE', 'Buy one in the Gear room', 1400); return; }
+  if (up && G.ran) { G.ask = G.now + 0.6; return; }   // asked for while running: it comes up if you stop right away
+  if (!up) G.ask = 0; if (up) ticks();
+  IN.scope = !!up; scopeBtn.classList.toggle('on', IN.scope);
+}
+// A tap puts it up or down. Held down, it stays up until you let go.
+const scopePress = () => { IN.scopeAt = performance.now(); IN.scopeUp = !IN.scope; scope(!IN.scope); };
+const scopeLift = () => { if (IN.scopeUp && performance.now() - IN.scopeAt > 400) scope(false); IN.scopeUp = false; };
+function look(dx, dy, k) { k /= mag(); H.yaw -= dx * k; H.pitch = clamp(H.pitch - dy * k * 0.75, -PITCH_MAX, PITCH_MAX); }
 const pad = $('#touch'), stickEl = $('#stick'), fireEl = $('#fire');
+const overScope = e => { const r = scopeBtn.getBoundingClientRect(); return r.width > 0 && Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.65; };
 const overFire = e => { const r = fireEl.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.7; };
 pad.addEventListener('pointerdown', e => {
   sound('', 0);   // wakes the sound up on the first touch
   if (e.pointerType === 'mouse') return;   // the mouse is handled for the whole page, below
   IN.touch = true; pad.setPointerCapture && pad.setPointerCapture(e.pointerId);
-  if (overFire(e)) { IN.fireId = e.pointerId; IN.fire = true; IN.fx = e.clientX; IN.fy = e.clientY; fireEl.classList.add('on'); }
+  if (overScope(e)) { IN.scopeId = e.pointerId; scopePress(); }
+  else if (overFire(e)) { IN.fireId = e.pointerId; IN.fire = true; IN.fx = e.clientX; IN.fy = e.clientY; fireEl.classList.add('on'); }
   else if (e.clientX < window.innerWidth * 0.45 && IN.stick == null) { IN.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; stickEl.style.display = 'block'; stickEl.style.left = (e.clientX - 60) + 'px'; stickEl.style.top = (e.clientY - 60) + 'px'; stickEl.firstElementChild.style.transform = ''; }
   else if (IN.look == null) IN.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
@@ -1022,6 +1072,7 @@ const lift = e => {
   if (e.pointerType === 'mouse') return;
   if (IN.stick && e.pointerId === IN.stick.id) { IN.stick = null; IN.f = IN.s = 0; stickEl.style.display = 'none'; }
   if (IN.look && e.pointerId === IN.look.id) IN.look = null;
+  if (e.pointerId === IN.scopeId) { IN.scopeId = null; scopeLift(); }
   if (e.pointerId === IN.fireId) { IN.fireId = null; IN.fire = false; fireEl.classList.remove('on'); }
 };
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
@@ -1052,6 +1103,11 @@ document.addEventListener('pointerdown', e => {
   document.body.classList.add('mouse'); grab(); if (playing()) IN.fire = true;
 });
 document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') IN.fire = false; });
+// The right button (two fingers on a trackpad) is the scope. With it held, the left button only sends plain mouse events.
+document.addEventListener('mousedown', e => { if (!playing() || !document.body.classList.contains('mouse') && e.button !== 2 || (e.target && e.target.closest && e.target.closest('a,button,.sheet'))) return;
+  if (e.button === 2) { document.body.classList.add('mouse'); scopePress(); } else if (e.button === 0 && (e.buttons & 2)) IN.fire = true; });
+document.addEventListener('mouseup', e => { if (e.button === 2) scopeLift(); else if (e.button === 0) IN.fire = false; });
+document.addEventListener('contextmenu', e => { if (inMatch()) e.preventDefault(); });
 // Some browsers only allow the capture from one kind of event, so the plain mouse events ask as well.
 ['mousedown', 'mouseup', 'click'].forEach(t => document.addEventListener(t, e => { if (e.button === 0 && !(e.target && e.target.closest && e.target.closest('a,button,.sheet'))) grab(); }));
 // A trackpad or mouse looks just by moving: no button held. Capturing the pointer hides it and stops it at no edge.
@@ -1067,9 +1123,9 @@ document.addEventListener('pointerlockchange', () => { IN.skip = 2; asking = fal
 // Two fingers on a trackpad would otherwise zoom the page or swipe back to the last page in the middle of a point.
 window.addEventListener('wheel', e => { if (!playing()) return; e.preventDefault(); if (!locked() && !e.ctrlKey && document.body.classList.contains('mouse')) look(-e.deltaX, -e.deltaY, SENS_MOUSE * 0.9); }, { passive: false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
-window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); if (G.pick && k >= '0' && k <= '9' && k.length === 1) { const b = PICK.querySelector('[data-k="' + (+k || 10) + '"]'); if (b) pickMan(+b.dataset.i); } IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); grab(true, e.repeat ? 300 : 30); } });
+window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); if (G.pick && k >= '0' && k <= '9' && k.length === 1) { const b = PICK.querySelector('[data-k="' + (+k || 10) + '"]'); if (b) pickMan(+b.dataset.i); } IN.keys[k] = true; if (k === 'q' && !e.repeat && playing()) scopePress(); if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); grab(true, e.repeat ? 300 : 30); } });
 PICK.addEventListener('click', e => { const b = e.target.closest('button'); if (b && pickMan(+b.dataset.i)) grab(); });
-window.addEventListener('keyup', e => { IN.keys[String(e.key).toLowerCase()] = false; });
+window.addEventListener('keyup', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = false; if (k === 'q') scopeLift(); });
 window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
 
 /* ---- Every frame ---- */
@@ -1080,6 +1136,9 @@ function frame(ts) {
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
   if (PVP) PVP.frame();
+  if (IN.scope && (!H.alive || !playing())) scope(false);
+  const zt = IN.scope ? 1 : 0; if (zoomNow !== zt) { zoomNow = Math.abs(zt - zoomNow) < 0.02 ? zt : zoomNow + (zt - zoomNow) * Math.min(1, dt * 18 * (zt ? (0.4 + 0.6 * (+GLASS.q || 0)) * (GLASS.lift || 1) : 1)); lens(); }
+  if (H.alive) vm.visible = zoomNow < 0.5; document.body.classList.toggle('scoped', zoomNow >= 0.5); if (GLASS.hot || COLD.on) thermal(!!GLASS.hot && zoomNow >= 0.5 && H.alive);
   if (!G.hold) weather(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive); const dt0 = G.pick ? 'TAKE OVER' : G.backAt ? 'OUT · BACK IN ' + Math.max(1, Math.ceil(G.backAt - G.now)) : 'OUT · WATCHING'; if ($('#dead').textContent !== dt0) $('#dead').textContent = dt0;
@@ -1108,7 +1167,7 @@ function advance(dt) {
   if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
     const sp = Math.min(1, Math.hypot(H.vx, H.vz) / 3); G.bob = (G.bob || 0) + dt * (3 + sp * 9); const turn = H.yaw - (G.yaw0 == null ? H.yaw : G.yaw0); G.yaw0 = H.yaw; G.sway = clamp((G.sway || 0) * Math.pow(0.002, dt) + clamp(turn, -0.15, 0.15) * 0.4, -0.05, 0.05);
     vm.position.set(Math.sin(G.bob * 0.5) * 0.005 * sp, -Math.abs(Math.sin(G.bob)) * 0.007 * sp, H.kick); vm.rotation.set(H.kick * 0.9, G.sway, 0);
-    const gap = Math.round(7 * H.shake + 14 * Math.pow(1 - H.air, 1.5)); if (gap !== G.gap) { G.gap = gap; $('#cross').style.setProperty('--g', gap + 'px'); }   // the crosshair opens when your paint will spray
+    const gap = Math.round(7 * H.shake + 14 * Math.pow(1 - H.air, 1.5)); if (gap !== G.gap) { G.gap = gap; ['#cross', '#scope'].forEach(q => $(q).style.setProperty('--g', gap + 'px')); }   // the crosshair opens when your paint will spray
     const av = Math.round(H.air * 50) / 50; if (av !== G.airShown) { G.airShown = av; const ab = $('#airbar'); ab.style.transform = 'scaleX(' + av + ')'; ab.className = av < 0.45 ? 'out' : av < 0.7 ? 'low' : ''; } }
   else if (G.backAt) vm.visible = false;
   else { camera.position.lerp(SPEC, Math.min(1, dt * 2)); camera.lookAt(0, 0, -2); vm.visible = false; }
@@ -1189,8 +1248,8 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   if (MATCH && WX[G.wx]) $('#m-note').textContent += ' · ' + PB.WX[G.wx].name.toUpperCase();
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
-    : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> looks</span><span><b>Space</b> shoots</span><span><b>Arrows</b> turn too</span>';
+  $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span><span><b>SCOPE</b> zooms in</span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
+    : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> looks</span><span><b>Space</b> shoots</span><span><b>Q</b> or right-click: scope</span><span><b>Arrows</b> turn too</span>';
   $('#e-again').addEventListener('click', () => startMatch(G.home));
   $('#e-next').addEventListener('click', () => { setLevel(G.level + 1); startMatch(G.home); });
   $('#m-lv').innerHTML = LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}">${i + 1}</button>`).join('');
@@ -1199,6 +1258,8 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   if (MATCH && MATCH.first) {      // his first time on the field: one button and how to move, nothing else
     document.querySelector('#menu h1').textContent = MATCH.first > 1 ? 'One more' : 'Tag all three'; $('#m-team').textContent = 'YOUR TURN'; $('#m-note').hidden = $('#m-detail').hidden = $('#m-diag').hidden = true; document.querySelector('#menu a.btn').textContent = '‹ Back';
     const mid = Math.max(0, PB.rolesFor(N).indexOf('M')); $('#m-pick').className = ''; $('#m-pick').style.display = 'block'; $('#m-pick').innerHTML = `<button class="btn go" data-i="${mid}" style="width:100%;min-height:72px;font-size:28px">GO</button>`; }
+  const au = $('#m-auto'), auT = () => { au.textContent = 'Auto-fire: ' + (AUTO ? 'on' : 'off'); }; au.hidden = coarse || PVP_ON; auT();
+  au.addEventListener('click', () => { AUTO = !AUTO; try { localStorage.setItem('paintball-arena-auto', AUTO ? '1' : '0'); } catch (e) { /* this time only */ } auT(); });
   $('#m-detail').textContent = 'Detail: ' + ['low', 'medium', 'full'][Q]; $('#m-detail').addEventListener('click', () => setQ((Q + 2) % 3));
   const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   if (!coarse) $('#m-diag').textContent = br + (/Electron/.test(ua) ? ' (in an app)' : '') + ' · ' + (framed ? 'inside a frame' : 'own tab') + ' · ' + (canvas.requestPointerLock ? 'aim capture ready' : 'no aim capture');
@@ -1206,4 +1267,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, pickMan, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798867284').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798867982').then(m => { PVP = m.start(window.__arena); }); }
