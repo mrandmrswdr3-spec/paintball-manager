@@ -24,7 +24,7 @@ async def main():
                 if first: await pg.keyboard.press('q'); await pg.wait_for_timeout(900); a=await pg.evaluate(S); ok(a['up'] and a['hot']>0,f'thermal is up {a}')
                 await pg.evaluate("()=>{const A=__arena;A.out(A.N)}"); 
                 for _ in range(40):
-                    await pg.wait_for_timeout(250); s=await pg.evaluate(S)
+                    await pg.wait_for_timeout(250); await pg.evaluate("()=>{if(__arena.G.pick)[1,2].some(i=>__arena.pickMan(i))}"); s=await pg.evaluate(S)
                     if s['slot']!=0: break
                 await pg.wait_for_timeout(300); s=await pg.evaluate(S)
                 ok(s['slot']!=0 and s['none']==(mate==0),f'{nm}: in the teammate, his scope {s}'); ok(s['hot']==0,'nobody left glowing')

@@ -1475,7 +1475,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 
 ## One takeover a point in 3D (1/1, released as 175)
 - His call: tagged out, you take over a teammate, once a point; after that you spectate. Unlimited was ruled out as unbalanced.
-- As built: 2.2 seconds out (`BACK_IN`), then the nearest teammate still in, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `nextMate`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
+- As built: 5 seconds out (`BACK_IN`; 2.2 in version 175, he asked for at least 5), then you pick from the teammates still in (`pickOpen`; 175 gave you the nearest). The pick is after the wait so he cannot pick a man who is then tagged. One man left: you get him without a pick. The point plays on while you choose, full hopper, his own marker and speed. While waiting you see only what your team can see. Next point starts as your own pick. All 3D modes; not in PvP. `pickOpen`, `takeOver` in arena.js, `PB.takeOver` in engine.js.
 - Your own record counts both lives (`me2`, `from` in the result).
 - hard3d.py, 120 points a level, average win over six levels: careful player 47% before, 44% after; rusher 54% before, 57% after. Within chance. Scripted players, not people.
 - Tests: pictures/second.py, recordtest.js.
@@ -1500,7 +1500,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - The season review is the front page of The Sunday Splat until the next event. Inside pages: star, team, next Saturday. Facts from the save only.
 - Money is one slim bar. League and World are two boards. Your own World row always comes from your team, so a new team shows at once.
 
-## A scope, and auto-fire on a computer (branch `scope`, released in 177 with the scopes)
+## A scope, and auto-fire on a computer (branch `scope`, released in 178 with the scopes)
 - His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
 - arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100 and 120 ft. It never changes accuracy. Works in live matches too.
 - Q and E used to turn you. Q is the scope now and E does nothing; the arrows still turn.
@@ -1508,7 +1508,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Talked about, NOT built: Shift to sprint, C to crouch.
 - Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person or on a real phone.
 
-## Scopes joined up (1/1/27 evening, released in 177; he said yes to this and to auto-fire as a switch that starts off)
+## Scopes joined up (1/1/27 evening, released in 178; he said yes to this and to auto-fire as a switch that starts off)
 - His words (by voice): "a way to equip the scope and upgrade the scope", "quality's better", "infrared version", "5 or 6 crosshair options", "lighter, smaller", then "rushers might just want a red dot, while people in the back might want a 4x zoom... customize the zoom to the person". This replaces the notes above about one 2x scope and about research stretching the zoom.
 - Shop (marker part `scope`): red dot 1.25x $150, 2x $500, 4x $1,400, Thermal 2x $3,500. First guesses. Zoom is for spotting, so the Accuracy on them is 1 or 2.
 - Lab (`gear.lab.scope`): `PB.scopeQ`, closing in on 1. Up to 40% lighter, wider and clearer view, quicker to raise, less flash. Never more zoom.
