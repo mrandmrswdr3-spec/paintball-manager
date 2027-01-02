@@ -45,17 +45,11 @@ g.click('[data-act=books][data-k=bs]');tips();
  ok(due&&num(due[0])>0&&ads&&num(ads[0])>0,'what is owed: wages '+due[0]+', adverts '+ads[0]);
  const own=[...g.d.querySelectorAll('.bkrow.two.tot b')].map(b=>num(b.textContent));
  ok(num(net[0])===own[0]-own[1],'net worth is what you own less what you owe: '+net[0]);}
-// budget
-g.click('[data-act=books][data-k=bud]');tips();
-{ok(g.d.querySelectorAll('[data-act=bud]').length===12&&/no budget|spent/.test(g.text()),'six budget lines, each with less and more');
- g.click('[data-act=bud][data-k=gear][data-d="1"]');tips();g.click('[data-act=bud][data-k=gear][data-d="1"]');tips();
- ok(S().budget.gear===500&&/\$300 left/.test(g.text()),'a $500 gear budget with $200 spent leaves $300');
- g.click('[data-act=bud][data-k=gear][data-d="-1"]');tips();g.click('[data-act=bud][data-k=gear][data-d="-1"]');tips();ok(S().budget.gear===0,'and can be taken back to none');
- g.click('[data-act=bud][data-k=gear][data-d="1"]');tips();
- // go over it
- g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving HQ closes the books');g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=gear][data-k=mask]');tips();
- g.click('[data-tab=hq]');tips();g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=bud]');tips();ok(/\$150 over/.test(g.text()),'spending $400 against a $250 budget shows $150 over');
- g.click('[data-act=books][data-k=""]');tips();ok(!g.has('.budrow')&&g.has('#todayhq'),'the back button returns to HQ');}
+// the Budget page is gone; research lives in the Lab
+ok(g.d.querySelectorAll('.seg [data-act=books]').length===3&&!g.has('[data-k=bud]')&&!('budget' in S()),'three pages, no Budget');
+// spend a little more, so this week and last week differ
+g.click('[data-tab=shop]');tips();ok(!g.has('.bkrow'),'leaving the books closes them');g.click('[data-act=bay-seg][data-k=mask]');tips();g.click('[data-act=gear][data-k=mask]');tips();
+g.click('[data-tab=hq]');tips();g.click('[data-act=books][data-k=pl]');tips();g.click('[data-act=books][data-k=""]');tips();ok(g.has('#todayhq'),'the back button returns to HQ');
 // a week later: last week and the season carry the numbers
 {let st=S();st.day=6;st.fans=1000;st.cx=st.cx||{lv:{}};st.cx.lv=Object.assign({},st.cx.lv,{conc:1});reboot(st);tips();const cashA=S().cash,wkA=JSON.parse(JSON.stringify(S().wk.items));g.click('[data-tab=events]');tips();const kind=['L','L','C','L','L','S','L','L','T','L','L','G'][S().lg.wk-1];
  if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');tips();

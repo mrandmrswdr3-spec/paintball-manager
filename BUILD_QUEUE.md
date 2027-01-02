@@ -1455,3 +1455,16 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Signing in with a trial team when the account already has one: the team with more matches stays, the other is kept as a backup (`mergeCloud`).
 - Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
 - Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).
+
+## Done 1/1/27: the Lab
+- His ask: the Budget page did nothing, so it goes. Research was spread over the gear tabs ("15 places to go"); it "almost deserves its own page", with everything he can research and develop. Diminishing returns on the spend.
+- New Lab tab: four labs (uniform, shoes, masks, markers), padlocked until each partner is won; sign there; tap what a lab works on, tap again to stop; one weekly dial with the curve drawn. Labs carry on to the next version until stopped.
+- Economics: progress a week = (spend / steady) ^ 0.6, where steady is the sum of each project's old price over its old weeks. So steady spend costs and takes what it did before. Twice the speed costs about 1.6 times as much a version; half the speed about 0.6 times. Money is shared between the running labs. Overflow goes into the next version.
+- Old saves: a project already paid for finishes at the next week's end, free. The weekly amount starts at $0. `S.budget` is dropped.
+- The specialist gives shop picks in the Gear room and research picks in the Lab.
+- Not play-tested by a person: whether the weekly amounts feel right over a season.
+
+## Scope, the shop and research half (1/1/27, Connor's ask)
+- Gear room: a fifth part on every marker. Red dot 1.25x $150, short scope 1.5x $500, long scope 2x $1,400. Each weighs something, so it costs a little Speed.
+- Lab: Scope is the marker lab's second track. It stretches every scope the team owns, by up to half again and less each time.
+- Both show a padlocked "Scope, soon" until the gameplay side builds the zoom and calls `PB.setScope(true)` by default (`PB.SCOPE_ON` in engine.js). Nobody can pay for something that does nothing.
