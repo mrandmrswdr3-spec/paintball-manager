@@ -25,15 +25,17 @@ base(1);{const t=boss('shoe');ok(/Run by Gus Hale/.test(t)&&/level 1/.test(t)&&/
 // find a week with rain at the next event: level 1 says nothing, level 2 does
 {const G2=()=>({cleats:2,mask:2,lab:{},projs:{},deal:{kit:1,shoe:1,mask:1}});const at=lv=>{for(let w=9;w<80;w++){base(lv,{week:w,gear:G2()});const t=boss('shoe');if(/Rain at/.test(t))return{w,t}}return null};const r=at(2);ok(r&&/(studs|spikes|claws)/i.test(r.t),'level 2: '+(r&&r.t.slice(0,170)));base(1,{week:r.w,gear:G2()});ok(!/Rain at/.test(boss('shoe')),'the same week, a beginner misses it');
  base(3,{week:r.w,gear:G2()});ok(/Rain at.*pants/.test(boss('kit')),'he covers the uniform too');}
-// level 3: shop finished, he reads the research
-{base(3,{gear:{cleats:4,mask:4,grip:3,sup:3,glare:3,fog:3,air:3,jersey:3,pants:3,pads:3,lab:{},projs:{},deal:{kit:1,shoe:1,mask:1}},fans:5000,merch:2});
- ['shoe','mask','kit'].forEach(k=>{const t=boss(k);ok(/research\./.test(t),k+': '+t.slice(0,150));const c=S().cash;g.click('#bossgo');tips();ok(S().gear.projs[k]&&S().cash===c-PB.labPay(0,3),'started, at his price of $'+PB.labPay(0,3));ok(/The lab is on it/.test(boss(k)),'then he says it is under way');});
+// level 3: shop finished, he sends you to the Lab, and runs that too
+{const full={cleats:4,mask:4,grip:3,sup:3,glare:3,fog:3,air:3,jersey:3,pants:3,pads:3,lab:{},projs:{},deal:{kit:1,shoe:1,mask:1}};base(3,{gear:full,fans:5000,merch:2});
+ ok(/next step up is the Lab/.test(boss('shoe')),'the shop is finished: '+boss('shoe').slice(0,140));g.click('#bossgo');tips();ok(g.has('.labpage'),'his button opens the Lab');
+ const say=()=>g.d.querySelector('#gearboss').textContent.replace(/\s+/g,' ');ok(/I want .* research/.test(say()),'in the Lab: '+say().slice(0,150));g.click('#bossgo');tips();ok(Object.keys(S().gear.projs).length===1,'started');
+ ok(/need money/.test(say()),'then he asks for money');g.click('#bossgo');tips();ok(S().rd>0,'and sets a steady amount: $'+S().rd);for(let i=0;i<3;i++){g.click('#bossgo');tips()}ok(Object.keys(S().gear.projs).length===4&&/Every lab is working/.test(say()),'four labs at work, and he is happy');
  base(2,{gear:{cleats:4,mask:4,grip:2,sup:2,lab:{},projs:{},deal:{shoe:1}}});ok(/Send me on a course/.test(boss('shoe')),'level 2 with an empty shop asks for training');}
 // short of money: he says what to save for and has no button
 base(2,{cash:100});ok(/Save \$/.test(boss('mask'))&&!g.has('#bossgo'),'no money: he tells you what to save for');
-base(2,{gear:{cleats:0,mask:0,deal:{}}});ok(/wants to sign with us/.test(boss('shoe')),'an unsigned partner comes first');g.click('#bossgo');tips();ok(S().gear.deal.shoe===1,'and he can sign it');
+base(2,{gear:{cleats:0,mask:0,deal:{}}});g.click('[data-tab=lab]');tips();ok(/wants to sign with us/.test(g.d.querySelector('#gearboss').textContent),'an unsigned partner comes first');g.click('#bossgo');tips();ok(S().gear.deal.kit===1,'and he can sign it');
 // markers and paint
-base(3);{const t=boss('mark');ok(/“/.test(t),'markers: '+t.slice(0,170));const b=JSON.stringify([S().markers,S().gear.projs]);if(g.has('#bossgo')){g.click('#bossgo');tips();ok(JSON.stringify([S().markers,S().gear.projs])!==b,'and the button does it');}}
+base(3);{const t=boss('mark');ok(/“/.test(t),'markers: '+t.slice(0,170));const b=JSON.stringify([S().markers,S().gear.projs]);if(g.has('#bossgo')&&!/Lab/.test(t)){g.click('#bossgo');tips();ok(JSON.stringify([S().markers,S().gear.projs])!==b,'and the button does it');}}
 {const t=boss('paint');if(t){ok(/paint/i.test(t),'paint: '+t.slice(0,150));if(g.has('#bossgo')){g.click('#bossgo');tips();ok(S().paint.use!=='prac','and it is loaded');}}}
 // his wage was missed
 base(2);{const st=S();st.staff.tech=0;reboot(st);tips();ok(/sitting out until his wage is paid/.test(boss('kit')),'unpaid: he is sitting out');}

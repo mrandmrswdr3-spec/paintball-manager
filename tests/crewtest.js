@@ -4,6 +4,7 @@ const html=src('index.html').replace(/<script src="([a-z]+)\.js(\?v=\d+)?"><\/sc
 const store={};let skew=0;
 function boot(){const errs=[];const dom=new JSDOM(html,{virtualConsole:new VirtualConsole(),runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:true}));w.matchMedia=()=>({matches:true});w.addEventListener('error',e=>errs.push(e.message));for(const k in store)w.localStorage.setItem(k,store[k]);w.HTMLMediaElement.prototype.play=()=>Promise.resolve();const real=w.Date.now.bind(w.Date);w.Date.now=()=>real()+skew;}});
   const w=dom.window,d=w.document;return {w,d,errs,click:s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()},has:s=>!!d.querySelector(s),text:()=>d.querySelector('#view').textContent,keep(){for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);store[k]=w.localStorage.getItem(k)}}};}
+const deskSay=g=>{let o='';const n=g.d.querySelectorAll('#staffdesk .dk').length;for(let i=0;i<n;i++){const b=g.d.querySelectorAll('#staffdesk .dk')[i];if(b.getAttribute('aria-expanded')==='false')b.click();o+=g.d.querySelector('.dkopen').textContent+' '}return o};
 const ok=(c,m)=>{if(!c)throw new Error('FAIL: '+m);console.log('ok  '+m)};
 const K='paintball-manager-v1';
 let g=boot();const PB=g.w.PB;g.d.defaultView.__team='Front Office';g.click('[data-act=start]');
@@ -51,7 +52,7 @@ const staffPage=()=>{g.click('[data-tab=team]');tips();g.click('[data-act=team-t
  if(kind==='L'){g.click('[data-act=lg-enter][data-n="3"]');g.click('[data-act=sim]');if(g.has('[data-act=match-close]'))g.click('[data-act=match-close]');tips();g.click('[data-act=finish]')}else g.click('[data-act=week-end]');tips();
  const s=S();ok(s.crew.trainer.lv===2&&s.crew.trainer.xp===0&&s.hired.trainer===2&&s.staff.trainer===2,'after enough paid weeks the trainer is level 2');
  ok(s.crew.coach.xp===1,'the coach has one more week behind him');
- g.click('[data-tab=hq]');tips();ok(/Moved up: Lee Park · athletic trainer level 2/.test(g.text()),'HQ says who moved up');
+ g.click('[data-tab=hq]');tips();ok(/Moved up: Lee Park · athletic trainer level 2/.test(deskSay(g)),'HQ says who moved up');
  ok(s.staffMarket.length===4&&s.staffMarket.map(c=>c.id).join()!==ids,'new people are looking for work this week');
  ok(s.pnl.items.some(x=>x.c==='Staff wages'),'wages are on the books');}
 // an old save with staff: everyone gets a name and keeps his level

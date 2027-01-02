@@ -5,7 +5,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
 (async()=>{
  let w=mk(),d=w.document;const S=()=>JSON.parse(w.localStorage.getItem(KEY));
  await sleep(30);d.defaultView.__team='T';d.querySelector('[data-act=start]').click();d.querySelector('[data-act=ob-skip]').click();d.querySelector('[data-act=ob-pick]').click();d.querySelector('[data-act=tour-skip]').click();
- d.querySelector('[data-act=runweek]').click();d.querySelector('[data-tab=events]').click();
+ d.querySelector('[data-tab=hq]').click();if(!d.querySelector('[data-act=runweek]'))d.querySelector('[data-tab=team]').click();d.querySelector('[data-act=runweek]').click();d.querySelector('[data-tab=events]').click();
  const b5=d.querySelector('[data-act=ev-n][data-n="5"]');console.log('with 4 players, the 5 v 5 size:',b5.textContent,'| disabled',b5.disabled);if(!b5.disabled||!/needs 5 players/.test(b5.textContent))throw new Error('FAIL: 5 v 5 should be locked and say it needs 5 players');
  d.querySelector('[data-tab=team]').click();console.log('team screen note:',[...d.querySelectorAll('#view .card')].map(c=>c.textContent).find(t=>/5-player lineup/.test(t)).replace(/\s+/g,' '));
  // sign a fifth and sixth player
@@ -26,6 +26,6 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
  s=S();const five=s.lineup5.map(id=>s.players.find(p=>p.id===id));
  console.log('after the event: record',s.wins+'-'+s.losses,'| result',s.tour.result,'| cash change',s.cash-cash0,'(3-player top prize',w.PB.TIERS[0].prize+', 5-player',Math.round(w.PB.TIERS[0].prize*1.5)+')');
  console.log('career recorded for all five:',five.every(p=>p.car&&p.car.m>0),'|',five.map(p=>p.name.split(' ')[0]+' '+p.car.tags+'/'+p.car.outs).join(' '),'| sixth player untouched:',!s.players.find(p=>!s.lineup5.includes(p.id)).car,'| health',five.map(p=>p.health).join(','));
- click('[data-act=finish]');click('[data-act=runweek]');click('[data-tab=events]');click('[data-act=ev-n][data-n="3"]');click('[data-act=enter][data-n="3"]');s=S();console.log('then a 3-player event: n',s.tour.n,'opponents',s.tour.entrants[1].players.length);
+ click('[data-act=finish]');click('[data-tab=hq]');if(!d.querySelector('[data-act=runweek]'))click('[data-tab=team]');click('[data-act=runweek]');click('[data-tab=events]');click('[data-act=ev-n][data-n="3"]');click('[data-act=enter][data-n="3"]');s=S();console.log('then a 3-player event: n',s.tour.n,'opponents',s.tour.entrants[1].players.length);
  click('[data-act=sim]');click('[data-act=match-close]');
  console.log('errors',errs);process.exit(0)})().catch(e=>{console.log('FAIL',e.stack.split('\n').slice(0,3).join(' '),errs);process.exit(1)});
