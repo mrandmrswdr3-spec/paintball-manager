@@ -1430,3 +1430,11 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - WHAT +3 IS WORTH (tests/boostodds.js, even teams): one crown 52 to 53% for a new team; at the top accuracy 52%, speed 51%, stamina nothing that can be measured. All three: 56% new, 53% top.
 - Scores come from the player's own device, so a cheater could take a crown.
 - TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
+
+## A scope, and auto-fire on a computer (branch `scope`, NOT released: waiting on his yes)
+- His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
+- arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100 and 120 ft. It never changes accuracy. Works in live matches too.
+- Q and E used to turn you. Q is the scope now and E does nothing; the arrows still turn.
+- Auto-fire: 3D menu, computers only, remembered on the device, never in a live match. Not measured: how much easier it makes a match.
+- Talked about, NOT built: Shift to sprint, C to crouch.
+- Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest. Full runall not run. Not played by a person or on a real phone.
