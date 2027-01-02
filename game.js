@@ -644,6 +644,7 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
+    { v: 177, t: 'A scope sponsor', d: 'Farwick Optics joins the Sponsors page. Sign them and scope research opens in the Lab. Coming soon, with the scope. In the Lab, whatever is yellow now says it is being researched.' },
     { v: 176, t: 'Maps worth holding', d: 'At 5 v 5 and up in 3D, Army has a concrete bunker, the Woods a log fort and the Old West a saloon. Walk in, shoot out of the window, and make them cross open ground. There is a flag in the middle: hang it at their end, or have it when the clock runs out.' },
     { v: 175, t: 'One more life', d: 'Tagged out in 3D? You jump into the nearest teammate and play on. Once a point. After that you watch. Not in games against a friend.' },
     { v: 174, t: 'A new HQ', d: 'Your staff now come to you: tap a card under the coach to hear them out. The Sunday Splat covers you and your team, season results too. League and World sit side by side, and the trophy room is in the side bar on a computer. On a phone it is under League.' },
@@ -2063,7 +2064,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const DESK = { mgr: ['Team manager', '#7a4bc2', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.500h6V4M8.500 10h7M8.500 14h7"/>'], tech: ['Gear specialist', '#1d6fd1', '<path d="M14.500 6.500a4.200 4.200 0 0 1 5.500-3l-3 3 .8 2.200 2.200.8 3-3a4.200 4.200 0 0 1-5.800 5.200L8.500 20.500a2.100 2.100 0 0 1-3-3L14 9a4 4 0 0 1 .5-2.500z" transform="translate(-2 0)"/>'],
     scout: ['Scout', '#0f766e', '<circle cx="7" cy="15" r="4"/><circle cx="17" cy="15" r="4"/><path d="M11 14h2M5 11.500 7 5h2.500v6M19 11.500 17 5h-2.500v6"/>'], pit: ['Pit crew', '#b45309', '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'],
     trainer: ['Athletic trainer', '#b91c1c', '<path d="M12 5v14M5 12h14"/>'], coach: ['Coach', '#17703c', '<path d="M4 10h10a5 5 0 1 1-4.600 7H4zM14 10V6h4"/>'], team: ['Locker room', '#4b5563', '<circle cx="12" cy="8" r="4"/><path d="M4.500 21a7.500 7.500 0 0 1 15 0"/>'] };
-  const OPEN_BY = { labs: 'tech', shoe: 'tech', labmask: 'tech', labmark: 'tech' };
+  const OPEN_BY = { labs: 'tech', shoe: 'tech', labmask: 'tech', labmark: 'tech', labscope: 'mgr' };
   function staffNews() {
     const at = {}, put = (k, self) => (k = self || hired(k) ? k : 'mgr', at[k]) || (at[k] = { k, info: [], go: [], ask: null });
     openedNew().filter(x => !x.here()).slice(0, 4).forEach(x => { const c = put(OPEN_BY[x.k] || 'mgr'); c.go.push(x); });
@@ -2766,7 +2767,14 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       return `<div class="card ${ok ? '' : 'soft'}"><div class="row"><h3>${esc(sp.name)}</h3>${on ? '<span class="tag you">Signed</span>' : ok ? '<span class="tag gold">Wants in</span>' : '<span class="tag line">Locked</span>'}</div>
         <div class="muted">${sp.pay ? 'Pays <b>' + money(sp.pay) + '</b> every week.' : 'Takes <b>' + Math.round(sp.disc * 100) + '% off</b> every marker and part.'}<br>${ok ? 'You won the ' + esc(PB.TIERS[sp.tier].name) + '.' : 'Win the ' + esc(PB.TIERS[sp.tier].name) + ' to unlock.'}</div>
         <button class="btn wide ${on ? 'ghost' : ''}" data-act="sponsor" data-id="${sp.id}" ${on || (ok && room) ? '' : 'disabled'}>${on ? 'Drop this sponsor' : !ok ? 'Not yet' : room ? 'Sign the deal' : 'No open slot'}</button></div>`;
-    }).join('');
+    }).join('') + scopeSponsor();
+  }
+  // The scope company. Signed here, like a sponsor, but it takes no slot and pays nothing: it opens scope research in the Lab.
+  function scopeSponsor() {
+    const on = signed('scope'), ok = labOpen('scope'), soon = !PB.SCOPE_ON;
+    return `<div class="card ${ok ? '' : 'soft'}" id="sp-scope"><div class="row"><h3>${esc(PB.LABS.scope.name)}</h3>${on ? '<span class="tag you">Signed</span>' : ok ? '<span class="tag gold">Wants in</span>' : `<span class="tag line">${soon ? '🔒 Soon' : 'Locked'}</span>`}</div>
+      <div class="muted">Unlocks <b>scope research</b>.${ok || soon ? '' : '<br>' + esc(labWhen('scope'))}</div>
+      ${on ? '<button class="btn wide ghost" data-tab="lab">The Lab</button>' : `<button class="btn wide" data-act="scope-sign" ${ok ? '' : 'disabled'}>${ok ? 'Sign the deal' : soon ? 'Coming soon' : 'Not yet'}</button>`}</div>`;
   }
 
   /* ---------- Marker builder: one marker, always in view, with what every part would change ---------- */
@@ -2923,7 +2931,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
         return `<div class="bayrow${fitted ? ' on' : ''}"><div><b>${esc(x.name)}</b><div>${fitted ? '<span class="muted">' + itemBits(x) + '</span>' : partDelta(m, seg, x)}</div>${have && !fitted ? `<button class="linkbtn" data-act="sell-part" data-part="${x.id}">Sell a spare for ${money(PB.sellFor(x, S.staff.tech, sponsorDisc()))}</button>` : ''}</div>${btn}</div>`;
       }).join('');
     }
-    list += labLink('mark');
+    list += labLink(seg === 'scope' ? 'scope' : 'mark');
     if (deskOn) return `<div class="bay"><div class="drow"><div class="dcol dmain">${top}${bench}</div><div class="dcol dside">${tabs}${list}</div></div></div>`;
     return `<div class="bay">${top}${bench}${tabs}${list}</div>`;
   }
@@ -2979,9 +2987,9 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const labLv = k => PB.labLv(S.gear, k), labTier = k => Math.min(PB.TIERS.length - 1, PB.LABS[k].tier + (late() ? (k === 'shoe' || k === 'mask' ? 1 : 2) : 0));
   // New teams: the uniform partner comes with the Tri-County Classic and the shoe partner with the State Cup (his call 12/30),
   // and the mask partner with the Regional Major (12/31).
-  const labOpen = k => PB.labVer(S.gear, k) > 0 || (k === 'kit' && late() ? stepPast(stepBy('tri')) : won(labTier(k)) || inDiv(labTier(k) + 1));
+  const labOpen = k => (k !== 'scope' || PB.SCOPE_ON) && (PB.labVer(S.gear, k) > 0 || (k === 'kit' && late() ? stepPast(stepBy('tri')) : won(labTier(k)) || inDiv(labTier(k) + 1)));
   const labWin = k => k === 'kit' && late() ? stepBy('tri').name : PB.TIERS[labTier(k)].name;
-  const labWhen = k => k !== 'mark' ? 'Opens when you win the ' + labWin(k) + '.' : labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
+  const labWhen = k => k !== 'mark' && k !== 'scope' ? 'Opens when you win the ' + labWin(k) + '.' : labTier(k) === 0 ? 'Opens when you win the ' + PB.TIERS[0].name + '.' : DIV_NAME[labTier(k) + 1] ? 'Opens in the ' + DIV_NAME[labTier(k) + 1] + ' League.' : 'Opens when you win the ' + PB.TIERS[labTier(k)].name + '.';
   const lastName = n => String(n).split(' ').slice(1).join(' ') || String(n);
   // Every player wears a number. Kept on the player; nobody on the team shares one.
   function ensureNums() {
@@ -3127,8 +3135,8 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   const labLeft = (k, pace) => { const o = labJob(k); return !o ? 0 : o.d >= 1 ? 1 : pace > 0 ? Math.max(1, Math.ceil((1 - o.d) * labTime(PB.labVer(S.gear, k)) / pace - 1e-9)) : 0; };
   const labStep = (v, up) => { const L = PB.LAB_STEPS; return up > 0 ? L.find(x => x > v) || v : L.slice().reverse().find(x => x < v) || 0; };
   const labFair = () => { const n = labSteady(); return PB.LAB_STEPS.find(x => x >= n * 0.98) || 0; };
-  const LAB_TRACK = { kit: 'Design', shoe: 'Speed', mask: 'Weight', mark: 'Accuracy' }, labTracks = k => k === 'mark' ? (PB.SCOPE_ON ? ['mark', 'scope'] : ['mark']) : WORN[k].rnd;
-  const trackName = (k, f) => f === k ? LAB_TRACK[k] : f === 'scope' ? 'Scope' : WORN[k].slots[f], trackGain = (k, f) => f === 'scope' ? 'long scope ' + PB.scopeZoom('s3', labLv(f)) + 'x to ' + PB.scopeZoom('s3', labLv(f) + 1) + 'x' : LAB_GAIN[f] || PB.LABS[k].gain;
+  const LAB_TRACK = { kit: 'Design', shoe: 'Speed', mask: 'Weight', mark: 'Accuracy', scope: 'Zoom' }, labTracks = k => k === 'mark' || k === 'scope' ? [k] : WORN[k].rnd;
+  const trackName = (k, f) => f === k ? LAB_TRACK[k] : WORN[k].slots[f], trackGain = (k, f) => f === 'scope' ? 'long scope ' + PB.scopeZoom('s3', labLv(f)) + 'x to ' + PB.scopeZoom('s3', labLv(f) + 1) + 'x' : LAB_GAIN[f] || PB.LABS[k].gain;
   const whenShort = k => labWhen(k).replace(/^Opens (when you )?/, '').replace(/\.$/, '');
   // A week in the Lab. Wages come first: if the money is not there for both, nobody works and nothing is charged.
   function labWeek() {
@@ -3154,6 +3162,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   // What the specialist would research next: most wins for the money, judged on a whole season's weather.
   function labPick(lv) {
     const un = PB.LAB_ORDER.find(k => labOpen(k) && !labReady(k));
+    if (un === 'scope') return { say: `${brand(un)} wants to sign with us, and it costs nothing. Say yes.`, btn: 'Sponsors', attr: 'data-act="new-go" data-k="sponsors"', go: 1 };
     if (un) return { say: `${brand(un)} wants to sign with us, and it costs nothing. Say yes.`, btn: 'Sign', attr: `data-act="${un}-sign"`, go: 1 };
     if (lv < 3) return { say: 'Send me on a course and I can pick the research too.', btn: 'Train him', attr: 'data-act="boss-staff"' };
     const list = []; PB.LAB_ORDER.filter(k => labReady(k) && !labJob(k)).forEach(k => labTracks(k).forEach(f => { if (f === 'scope') return;      // it helps his aim, not the computer's sums
@@ -3163,7 +3172,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const p = list.sort((a, b) => b.gain - a.gain)[0];
     if (labRuns().length && !S.rd) return { say: 'The labs are set. They need money to start.', btn: money(labFair()) + ' a week', attr: 'data-act="rd-fair"', go: 1 };
     if (p) return { say: `I want ${{ kit: 'uniform', shoe: 'shoe', mask: 'mask', mark: 'marker' }[p.k]} research: ${trackName(p.k, p.f).toLowerCase()}.`, why: p.why, btn: 'Start', attr: `data-act="rd-on" data-k="${p.k}" data-f="${p.f}"`, go: 1 };
-    return { say: 'Every lab is working.' };
+    return { say: labReady('scope') && !labJob('scope') ? 'Every other lab is working. Scopes are your call.' : 'Every lab is working.' };
   }
   // What a dollar buys, drawn: the line climbs fast, then flattens. The dot is where he is now.
   function labCurve() {
@@ -3175,19 +3184,22 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     const run = labRuns(), rd = S.rd || 0, pace = labPaceNow(), fair = labFair(), word = !run.length ? 'Pick something to work on' : !rd ? 'No money, no progress' : pace < 0.7 ? 'Slow and cheap' : pace < 1.4 ? 'Steady' : pace < 2.2 ? 'Fast' : 'Flat out';
     return `<div class="labdial"><div class="row"><span class="eyebrow">Spend a week</span><b class="labword">${word}</b></div>
       <div class="labset"><button data-act="rd" data-d="-1" aria-label="Spend less" ${rd ? '' : 'disabled'}>−</button><b class="num" id="rdnow">${money(rd)}</b><button data-act="rd" data-d="1" aria-label="Spend more">+</button></div>
+      <div class="labhow">Tap a part below to research it. <mark>Yellow</mark> is being researched, and all the yellow ones share this money. Tap it again to stop.</div>
       ${labCurve()}${run.length && rd !== fair ? `<button class="btn small labfair" data-act="rd-fair">Steady · ${money(fair)}</button>` : ''}
       ${S.labDry ? '<div class="labwarn">Last week there was not enough cash after wages, so nobody worked and nothing was charged.</div>' : run.length && rd && S.cash < rd + wageBill() ? '<div class="labwarn">Not enough cash for this and wages yet.</div>' : ''}</div>`;
   }
-  const labPic = k => k === 'kit' ? '<canvas data-kit="front" width="300" height="340"></canvas>' : k === 'shoe' ? '<canvas data-kit="shoe" width="440" height="230"></canvas>' : k === 'mask' ? maskArt() : markerArt(S.markers[0] || PB.newMarker(0, 0, 'm1'), '');
+  const SCOPE_ART = `<svg viewBox="0 0 260 110" role="img" aria-label="A scope"><g stroke="#0b0d0f" stroke-width="2"><rect x="92" y="74" width="14" height="18" fill="#2b3036"/><rect x="152" y="74" width="14" height="18" fill="#2b3036"/><rect x="72" y="90" width="114" height="9" rx="2" fill="#3b424a"/><rect x="60" y="38" width="140" height="34" rx="5" fill="#2b3036"/><path d="M66 38 48 26H20v58h28l18-12z" fill="#3b424a"/><path d="M194 38l14-8h30v50h-30l-14-8z" fill="#3b424a"/><rect x="118" y="20" width="24" height="18" rx="3" fill="#aab1b8"/><rect x="14" y="28" width="8" height="54" rx="3" fill="#8fc4ea"/><rect x="236" y="33" width="7" height="44" rx="3" fill="#8fc4ea"/></g><path d="M78 46h62" stroke="#aab1b8" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const labPic = k => k === 'kit' ? '<canvas data-kit="front" width="300" height="340"></canvas>' : k === 'shoe' ? '<canvas data-kit="shoe" width="440" height="230"></canvas>' : k === 'mask' ? maskArt() : k === 'scope' ? SCOPE_ART : markerArt(S.markers[0] || PB.newMarker(0, 0, 'm1'), '');
   function labPiece(k) {
     const L = PB.LABS[k], ver = PB.labVer(S.gear, k), open = labOpen(k), ready = labReady(k), o = labJob(k), kept = (S.gear.projs || {})[k], d = Math.min(1, (kept && kept.d) || 0), left = labLeft(k, labPaceNow());
     const top = `<div class="labpic">${labPic(k)}</div><div class="row"><div><h3>${L.what}</h3><span class="muted">${esc(L.name)}</span></div>${ready ? `<span class="tag gold">v${ver}</span>` : ''}</div>`;
-    if (!open) return `<div class="labcard locked" id="lab-${k}">${top}<div class="lablock">${LOCK_SVG}<span>Opens: ${esc(whenShort(k))}</span></div></div>`;
+    if (!open) return `<div class="labcard locked" id="lab-${k}">${top}<div class="lablock">${LOCK_SVG}<span>${k === 'scope' && !PB.SCOPE_ON ? 'Coming soon' : 'Opens: ' + esc(whenShort(k))}</span></div></div>`;
+    if (!ready && k === 'scope') return `<div class="labcard offer" id="lab-scope">${top}<div>They want to build for your team only.</div><button class="btn wide go" data-act="new-go" data-k="sponsors">Sign on the Sponsors page</button></div>`;
     if (!ready) return `<div class="labcard offer" id="lab-${k}">${top}<div>They want to build for your team only.</div><button class="btn wide go" data-act="${k}-sign">Sign · free</button></div>`;
     return `<div class="labcard${o ? ' on' : ''}" id="lab-${k}">${top}
-      <div class="labtracks">${labTracks(k).map(f => `<button data-act="rd-on" data-k="${k}" data-f="${f}" aria-pressed="${!!(o && o.f === f)}">${trackName(k, f)}<small>${labLv(f) ? '+' + labLv(f) : 'new'}</small></button>`).join('')}${k === 'mark' && !PB.SCOPE_ON ? '<button disabled class="soon">Scope<small>🔒 soon</small></button>' : ''}</div>
+      <div class="labtracks">${labTracks(k).map(f => `<button data-act="rd-on" data-k="${k}" data-f="${f}" aria-pressed="${!!(o && o.f === f)}">${trackName(k, f)}<small>${o && o.f === f ? (S.rd || o.d >= 1 ? 'Researching' : 'Needs money') : labLv(f) ? '+' + labLv(f) : 'new'}</small></button>`).join('')}</div>
       ${o || d ? `<div class="labbar" role="img" aria-label="${Math.round(d * 100)} percent done"><i style="width:${Math.round(d * 100)}%"></i></div>` : ''}
-      <div class="row"><span>${o ? esc(trackGain(k, o.f).replace(/^./, c => c.toUpperCase())) : 'Tap one to start'}</span>${o ? `<b class="labweeks">${left ? (d >= 1 ? 'Ready this week' : 'About ' + wks(left)) : 'Waiting'}</b>` : ''}</div></div>`;
+      <div class="row"><span>${o ? esc(trackGain(k, o.f).replace(/^./, c => c.toUpperCase())) : 'Tap one to research it'}</span>${o ? `<b class="labweeks">${left ? (d >= 1 ? 'Ready this week' : 'About ' + wks(left)) : 'Waiting'}</b>` : ''}</div></div>`;
   }
   function viewLab() {
     const any = PB.LAB_ORDER.some(labReady);
@@ -3771,6 +3783,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     { k: 'shoe', name: 'A shoe partner', open: () => labOpen('shoe') && !signed('shoe'), here: () => tab === 'lab', go: 'data-act="new-go" data-k="shoe"', title: 'A shoe partner', text: 'A company wants to build shoes for your team only.' },
     { k: 'labmask', name: 'A mask partner', open: () => labOpen('mask') && !signed('mask'), here: () => tab === 'lab', go: 'data-act="new-go" data-k="labmask"', title: 'A mask partner', text: 'A company wants to build masks for your team only.' },
     { k: 'labmark', name: 'A marker partner', open: () => labOpen('mark'), here: () => tab === 'lab', go: 'data-act="new-go" data-k="labmark"', title: 'A marker partner', text: 'Every version is more Accuracy for everyone.' },
+    { k: 'labscope', name: 'A scope sponsor', open: () => labOpen('scope') && !signed('scope'), here: () => tab === 'team' && ui.teamTab === 'sponsors' && !ui.player, go: 'data-act="new-go" data-k="sponsors"', title: 'A scope sponsor', text: 'Sign them here and scope research opens in the Lab.' },
     { k: 'books', name: 'The books', open: () => (S.week || 1) >= 2, here: () => tab === 'fin', go: 'data-act="books" data-k="pl"', title: 'The books', text: 'Where the money came from and where it went: this week, last week and the season.' },
     { k: 'league', name: 'The league', open: () => !!S.lg, here: () => tab === 'events', go: 'data-tab="events"', title: 'The league', text: 'A match every week on a set schedule. Finish in the top two to move up.' }
   ];
@@ -4559,7 +4572,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       case 'boss-paint': if (!PB.PAINT[d.k] || !buyPaint(d.k, 1)) return; S.paint.use = d.k; break;
       case 'kit-turn': mk3.ang = +d.i ? Math.PI - 0.25 : -0.25; mk3.rest = Date.now() + 6000; return;
       case 'shoe-lace': if (!PB.SHOE_LACES[+d.i]) return; wearSet('shoe', { lace: +d.i }); break;
-      case 'kit-sign': case 'shoe-sign': case 'mask-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', 'Partner parts, research and your own design are open.'], '🤝'); break; }
+      case 'kit-sign': case 'shoe-sign': case 'mask-sign': case 'scope-sign': { const q = act.split('-')[0]; if (!labOpen(q) || signed(q)) return; S.gear.deal = Object.assign({}, S.gear.deal, { [q]: 1 }); cheer(PB.LABS[q].name + ' signed', ['They only build for your team now.', q === 'scope' ? 'Scope research is open in the Lab.' : 'Partner parts, research and your own design are open.'], '🤝'); break; }
       case 'kit-buy': case 'shoe-buy': case 'mask-buy': { const q = act.split('-')[0], L = d.k === WORN[q].main ? null : WORN[q].slots[d.k] && WORN[q].T[d.k], i = +d.i; if (!L || !L[i] || i <= (S.gear[d.k] || 0) || (L[i].own && !signed(q))) return;
         const cost = wearStep(q, d.k, i); if (S.cash < cost) return; S.cash -= cost; S.gear[d.k] = i; book('out', WEAR, L[i].n, cost); sfx('bolt'); break; }
       case 'kit-sig': case 'shoe-sig': case 'mask-sig': { const q = act.split('-')[0]; if (!byId(+d.id) || PB.labVer(S.gear, q) < 1 || !(S.merch > 0)) return; S.gear.sig = Object.assign({}, S.gear.sig, { [q]: +d.id }); ui.sigOpen = ''; sfx('cash'); break; }

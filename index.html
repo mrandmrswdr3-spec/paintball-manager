@@ -364,6 +364,8 @@ body:not(.desk) .gearseg button{font-size:14px;letter-spacing:.02em;padding:10px
 .labset button{height:50px;border-radius:10px;border:3px solid var(--ink);background:var(--gold);color:#14181c;font:800 26px/1 var(--body);cursor:pointer}.labset button:disabled{opacity:.35}
 .labcurve{width:100%;max-height:120px}.labcurve .ln{fill:none;stroke:var(--bl);stroke-width:3}.labcurve .st{stroke:var(--bl);stroke-width:1.5;stroke-dasharray:4 4}.labcurve text{fill:#bcd8ec;font:700 12px/1 var(--cond)}.labcurve circle{fill:var(--gold);stroke:#14181c;stroke-width:2.5}
 .labwarn{background:#ffe2dc;color:#8c1d0c;border-radius:8px;padding:8px 10px;font-weight:600}
+.labhow{line-height:1.4}.labhow mark{background:var(--gold);color:#14181c;font-weight:700;border-radius:5px;padding:1px 6px}
+.labtracks button[aria-pressed="true"] small{font-weight:700;letter-spacing:-.01em}
 .labgrid{display:grid;gap:14px}
 .labcard{border:2px solid rgba(143,196,234,.55);border-radius:12px;background:#0d2c47;padding:12px;display:grid;gap:10px;align-content:start}
 .labcard.on{border-color:var(--gold)}.labcard.offer{border:3px solid var(--gold)}
@@ -378,7 +380,7 @@ body:not(.desk) .gearseg button{font-size:14px;letter-spacing:.02em;padding:10px
 .lablink{width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;border-color:#8fc4ea;background:#123a5c}.lablink span{display:block}.lablink .muted{color:#bcd8ec}
 .labpage h2,.labweeks{white-space:nowrap}.labpage h2 button{color:#bcd8ec;border-color:#bcd8ec}.labfair{background:none;color:#f2f7fb;border-color:var(--bl)}
 body.desk .labpage{margin:-22px -28px -30px;padding:22px 28px 30px}body.desk #view>.labpage{max-width:none}body.desk .labpage>*{width:100%;max-width:1010px;margin-left:auto;margin-right:auto}
-body.desk .labgrid{grid-template-columns:1fr 1fr}body.desk .labdial{grid-template-columns:1fr 1fr;align-items:center}body.desk .labdial .row,body.desk .labwarn{grid-column:1/-1}body.desk .labdial>.btn{grid-column:1/-1;justify-self:start}
+body.desk .labgrid{grid-template-columns:1fr 1fr}body.desk .labcard:last-child:nth-child(odd){grid-column:1/-1}body.desk .labdial{grid-template-columns:1fr 1fr;align-items:center}body.desk .labdial .row,body.desk .labwarn{grid-column:1/-1}body.desk .labdial>.btn,body.desk .labhow{grid-column:1/-1;justify-self:start}
 #pop{position:fixed;inset:0;z-index:60;background:rgba(10,12,14,.62);display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden}
 #pop[hidden]{display:none}
 .popcard{position:relative;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);padding:18px 16px 14px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:8px;animation:popin .22s cubic-bezier(.2,1.4,.4,1) both;max-height:86vh;overflow:auto}
