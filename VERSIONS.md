@@ -191,3 +191,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 183 | Jan 01 23:50 | Scope sponsor: sign Farwick Optics on the Sponsors page to open scope research; the Lab says Researching and explains the yellow |
 | 184 | Jan 02 00:00 | Mini-games: levels a fifth shorter, one life in Snap shots and Call it out, smaller field on computer and iPad |
 | 185 | Jan 02 00:15 | Gear room: uniform, shoes and masks look and work like markers; bigger pictures |
+| 186 | Jan 02 00:27 | The Sunday Splat covers your whole week with a photo of your team; staff recommendations work on the spot; the day panel shrinks to fit |
