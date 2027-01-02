@@ -131,7 +131,16 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd0f2); s
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.order = 'YXZ'; scene.add(camera);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
-function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w >= h ? 72 : 96; camera.updateProjectionMatrix(); }
+/* The scope: ZOOM times closer. G.zoom is how far up it is, 0 to 1. The ticks under the middle show how far paint drops at
+   100 and 120 feet on full air: put the tick on him, not the middle. */
+const ZOOM = 2; let baseFov = 72, zoomNow = 0;
+const mag = () => 1 + (ZOOM - 1) * zoomNow;
+function lens() { const t = Math.tan(baseFov * Math.PI / 360) / mag(); camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); }
+function ticks() {
+  const px = window.innerHeight / 2 / (Math.tan(baseFov * Math.PI / 360) / ZOOM), el = $('#scope');
+  [[30.5, '--a'], [36.6, '--b']].forEach(o => el.style.setProperty(o[1], ((sag(o[0]) / o[0] - sag(BALL.zero) / BALL.zero) * px).toFixed(1) + 'px'));
+}
+function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = w >= h ? 72 : 96; lens(); }
 fit();
 // A phone that has just been turned reports its old size for a moment: measure again once it has settled.
 const refit = () => { fit(); radarFit(); setTimeout(() => { fit(); radarFit(); }, 150); setTimeout(() => { fit(); radarFit(); }, 500); };
@@ -388,7 +397,7 @@ const figLevel = n => Math.min(Q, n > 5 ? 0 : n > 3 && SHADOW < 2048 ? 1 : 2);  
 lowerFigs = () => F.forEach(f => { f.lod = figLevel(N); f.fig.setLevel(f.lod); });
 // A player close to you is drawn finer, one across the field with fewer sides. Looked at four times a second.
 function nearFigs() {
-  const base = figLevel(N); F.forEach(f => { if (!f.g.visible) return; const d = f.g.position.distanceTo(camera.getWorldPosition(FIGV)), l = d > 26 || (f.lod === 0 && d > 23) ? 0 : d < 10 || (f.lod > base && d < 12) ? Math.min(Q, base + 1) : base; if (f.lod !== l) { f.lod = l; f.fig.setLevel(l); } });
+  const base = figLevel(N); F.forEach(f => { if (!f.g.visible) return; const d = f.g.position.distanceTo(camera.getWorldPosition(FIGV)) / mag(), l = d > 26 || (f.lod === 0 && d > 23) ? 0 : d < 10 || (f.lod > base && d < 12) ? Math.min(Q, base + 1) : base; if (f.lod !== l) { f.lod = l; f.fig.setLevel(l); } });
 }
 const FIGV = new THREE.Vector3();
 function makeFig(kit, o, n) {
@@ -744,8 +753,8 @@ function human(dt) {
   // moving
   let f = IN.f, s = IN.s; const k = IN.keys;
   if (k.w) f += 1; if (k.s) f -= 1; if (k.d) s += 1; if (k.a) s -= 1;
-  if (k.arrowleft || k.q) H.yaw += 2.2 * dt; if (k.arrowright || k.e) H.yaw -= 2.2 * dt;
-  if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt);
+  if (k.arrowleft) H.yaw += 2.2 * dt / mag(); if (k.arrowright) H.yaw -= 2.2 * dt / mag();
+  if (k.arrowup) H.pitch = Math.min(PITCH_MAX, H.pitch + 1.2 * dt / mag()); if (k.arrowdown) H.pitch = Math.max(-PITCH_MAX, H.pitch - 1.2 * dt / mag());
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
   // Heat: a long run saps your legs (less so with good Stamina), and standing still for a couple of seconds brings them back.
   if (G.wx === 'hot') H.tire = clamp(H.tire + (Math.hypot(H.vx, H.vz) > 2 ? dt * (1 - 0.6 * (team.pl[G.slot].st.air || 0)) / (5 + 5 * (team.pl[G.slot].st.sta || 50) / 99) : -dt / 2.5), 0, 1);
@@ -753,6 +762,9 @@ function human(dt) {
   const sy = Math.sin(H.yaw), cy = Math.cos(H.yaw), tvx = (-sy * f + cy * s) * spd, tvz = (-cy * f - sy * s) * spd, e = Math.min(1, dt * 12);
   H.vx += (tvx - H.vx) * e; H.vz += (tvz - H.vz) * e;
   H.x += H.vx * dt; H.z += H.vz * dt; pushOut(H, R_BODY + 0.04);
+  // the scope comes down by itself when you run: a quick step is fine, a run is not
+  G.ran = Math.hypot(H.vx, H.vz) > 2.5 ? (G.ran || 0) + dt : 0;
+  if (IN.scope && G.ran > 0.3) scope(false); else if (G.ask && G.now < G.ask && !G.ran) { G.ask = 0; scope(true); }
   // shooting. Running shakes your aim, and it takes a moment to settle once you stop (sooner with Accuracy).
   const mv = clamp(Math.hypot(H.vx, H.vz) / 4, 0, 1); H.shake = mv > H.shake ? mv : Math.max(mv, H.shake - dt / (BALL.settle * (1.4 - 0.8 * clamp(team.pl[G.slot].st.acc || 50, 1, 99) / 99)));
   H.cool -= dt;
@@ -765,7 +777,7 @@ function human(dt) {
      a held trigger: the pressure sags, and a ball fired on low pressure leaves slower (so it drops) and wanders more.
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
   const hold = team.pl[G.slot].air || 0; H.air += (1 - H.air) * (1 - Math.exp(-(1.2 + 1.8 * hold) * dt));
-  if (H.cool <= 0 && H.paint > 0 && (!PVP_ON || (PVP && PVP.armed)) && (IN.fire || k[' '] || k.f || (IN.touch && on >= 0))) {
+  if (H.cool <= 0 && H.paint > 0 && (!PVP_ON || (PVP && PVP.armed)) && (IN.fire || k[' '] || k.f || ((IN.touch || (AUTO && !PVP_ON)) && on >= 0))) {
     H.cool = 1 / (RATE * (G.wx === 'cold' ? COLD_FEED : 1)); H.paint--; G.used = (G.used || 0) + 1; H.kick = 0.05;   // cold paint feeds slowly
     const air = H.air; H.air = Math.max(0.2, H.air - (0.098 - 0.068 * hold));
     if (air < 0.5 && !G.airTold) { G.airTold = 1; show('LOW AIR', 'Fire in short bursts', 1500); }
@@ -964,14 +976,28 @@ function radar() {
 const IN = { f: 0, s: 0, fire: false, keys: {}, stick: null, look: null, fireId: null };
 const SENS_TOUCH = 0.0055, SENS_MOUSE = 0.0024;
 const PITCH_MAX = 0.6;   // about 34 degrees up or down: the horizon never leaves the screen
-function look(dx, dy, k) { H.yaw -= dx * k; H.pitch = clamp(H.pitch - dy * k * 0.75, -PITCH_MAX, PITCH_MAX); }
+// Auto-fire on a computer: shoots when the crosshair is on somebody, as a phone always has. Off until you turn it on, and never in a live match.
+let AUTO = false; try { AUTO = localStorage.getItem('paintball-arena-auto') === '1'; } catch (e) { /* off */ }
+const scopeBtn = $('#sbtn');
+function scope(up) {
+  if (up && (!H.alive || !playing())) return;
+  if (up && G.ran) { G.ask = G.now + 0.6; return; }   // asked for while running: it comes up if you stop right away
+  if (!up) G.ask = 0; if (up) ticks();
+  IN.scope = !!up; scopeBtn.classList.toggle('on', IN.scope);
+}
+// A tap puts it up or down. Held down, it stays up until you let go.
+const scopePress = () => { IN.scopeAt = performance.now(); IN.scopeUp = !IN.scope; scope(!IN.scope); };
+const scopeLift = () => { if (IN.scopeUp && performance.now() - IN.scopeAt > 400) scope(false); IN.scopeUp = false; };
+function look(dx, dy, k) { k /= mag(); H.yaw -= dx * k; H.pitch = clamp(H.pitch - dy * k * 0.75, -PITCH_MAX, PITCH_MAX); }
 const pad = $('#touch'), stickEl = $('#stick'), fireEl = $('#fire');
+const overScope = e => { const r = scopeBtn.getBoundingClientRect(); return r.width > 0 && Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.65; };
 const overFire = e => { const r = fireEl.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < r.width * 0.7; };
 pad.addEventListener('pointerdown', e => {
   sound('', 0);   // wakes the sound up on the first touch
   if (e.pointerType === 'mouse') return;   // the mouse is handled for the whole page, below
   IN.touch = true; pad.setPointerCapture && pad.setPointerCapture(e.pointerId);
-  if (overFire(e)) { IN.fireId = e.pointerId; IN.fire = true; IN.fx = e.clientX; IN.fy = e.clientY; fireEl.classList.add('on'); }
+  if (overScope(e)) { IN.scopeId = e.pointerId; scopePress(); }
+  else if (overFire(e)) { IN.fireId = e.pointerId; IN.fire = true; IN.fx = e.clientX; IN.fy = e.clientY; fireEl.classList.add('on'); }
   else if (e.clientX < window.innerWidth * 0.45 && IN.stick == null) { IN.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; stickEl.style.display = 'block'; stickEl.style.left = (e.clientX - 60) + 'px'; stickEl.style.top = (e.clientY - 60) + 'px'; stickEl.firstElementChild.style.transform = ''; }
   else if (IN.look == null) IN.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
@@ -985,6 +1011,7 @@ const lift = e => {
   if (e.pointerType === 'mouse') return;
   if (IN.stick && e.pointerId === IN.stick.id) { IN.stick = null; IN.f = IN.s = 0; stickEl.style.display = 'none'; }
   if (IN.look && e.pointerId === IN.look.id) IN.look = null;
+  if (e.pointerId === IN.scopeId) { IN.scopeId = null; scopeLift(); }
   if (e.pointerId === IN.fireId) { IN.fireId = null; IN.fire = false; fireEl.classList.remove('on'); }
 };
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
@@ -1015,6 +1042,11 @@ document.addEventListener('pointerdown', e => {
   document.body.classList.add('mouse'); grab(); if (playing()) IN.fire = true;
 });
 document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') IN.fire = false; });
+// The right button (two fingers on a trackpad) is the scope. With it held, the left button only sends plain mouse events.
+document.addEventListener('mousedown', e => { if (!playing() || !document.body.classList.contains('mouse') && e.button !== 2 || (e.target && e.target.closest && e.target.closest('a,button,.sheet'))) return;
+  if (e.button === 2) { document.body.classList.add('mouse'); scopePress(); } else if (e.button === 0 && (e.buttons & 2)) IN.fire = true; });
+document.addEventListener('mouseup', e => { if (e.button === 2) scopeLift(); else if (e.button === 0) IN.fire = false; });
+document.addEventListener('contextmenu', e => { if (inMatch()) e.preventDefault(); });
 // Some browsers only allow the capture from one kind of event, so the plain mouse events ask as well.
 ['mousedown', 'mouseup', 'click'].forEach(t => document.addEventListener(t, e => { if (e.button === 0 && !(e.target && e.target.closest && e.target.closest('a,button,.sheet'))) grab(); }));
 // A trackpad or mouse looks just by moving: no button held. Capturing the pointer hides it and stops it at no edge.
@@ -1030,8 +1062,8 @@ document.addEventListener('pointerlockchange', () => { IN.skip = 2; asking = fal
 // Two fingers on a trackpad would otherwise zoom the page or swipe back to the last page in the middle of a point.
 window.addEventListener('wheel', e => { if (!playing()) return; e.preventDefault(); if (!locked() && !e.ctrlKey && document.body.classList.contains('mouse')) look(-e.deltaX, -e.deltaY, SENS_MOUSE * 0.9); }, { passive: false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
-window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); grab(true, e.repeat ? 300 : 30); } });
-window.addEventListener('keyup', e => { IN.keys[String(e.key).toLowerCase()] = false; });
+window.addEventListener('keydown', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = true; if (k === 'q' && !e.repeat && playing()) scopePress(); if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); if (k !== 'escape') { document.body.classList.add('mouse'); grab(true, e.repeat ? 300 : 30); } });
+window.addEventListener('keyup', e => { const k = String(e.key).toLowerCase(); IN.keys[k] = false; if (k === 'q') scopeLift(); });
 window.addEventListener('blur', () => { IN.keys = {}; IN.fire = false; });
 
 /* ---- Every frame ---- */
@@ -1042,6 +1074,9 @@ function frame(ts) {
   if (msgT && performance.now() > msgT) { $('#msg').classList.remove('on'); msgT = 0; }
   if (!G.hold) advance(dt);
   if (PVP) PVP.frame();
+  if (IN.scope && (!H.alive || !playing())) scope(false);
+  const zt = IN.scope ? 1 : 0; if (zoomNow !== zt) { zoomNow = Math.abs(zt - zoomNow) < 0.02 ? zt : zoomNow + (zt - zoomNow) * Math.min(1, dt * 18); lens(); }
+  if (H.alive) vm.visible = zoomNow < 0.5; document.body.classList.toggle('scoped', zoomNow >= 0.5);
   if (!G.hold) weather(dt);
   document.body.classList.toggle('playing', playing() && H.alive);
   $('#dead').hidden = !(G.state === 'play' && !H.alive);
@@ -1148,16 +1183,21 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   if (MATCH && WX[G.wx]) $('#m-note').textContent += ' · ' + PB.WX[G.wx].name.toUpperCase();
   $('#m-pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startMatch(+b.dataset.i); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
-    : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> looks</span><span><b>Space</b> shoots</span><span><b>Arrows</b> turn too</span>';
+  $('#m-keys').innerHTML = coarse ? '<span>Left thumb <b>move</b></span><span>Right thumb <b>look</b></span><span>Aim at them: it <b>fires</b></span><span><b>SCOPE</b> zooms in</span>' + (window.innerHeight > window.innerWidth ? '<span><b>Sideways</b> is better</span>' : '')
+    : '<span><b>A W S D</b> move</span><span><b>Trackpad</b> looks</span><span><b>Space</b> shoots</span><span><b>Q</b> or right-click: scope</span><span><b>Arrows</b> turn too</span>';
   $('#e-again').addEventListener('click', () => startMatch(G.slot));
   $('#e-next').addEventListener('click', () => { setLevel(G.level + 1); startMatch(G.slot); });
   $('#m-lv').innerHTML = LEVELS.map((n, i) => `<button class="btn lv" data-l="${i}">${i + 1}</button>`).join('');
   $('#m-lv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLevel(+b.dataset.l); });
   setLevel(G.level);
+<<<<<<< HEAD
   if (MATCH && MATCH.first) {      // his first time on the field: one button and how to move, nothing else
     document.querySelector('#menu h1').textContent = MATCH.first > 1 ? 'One more' : 'Tag all three'; $('#m-team').textContent = 'YOUR TURN'; $('#m-note').hidden = $('#m-detail').hidden = $('#m-diag').hidden = true; document.querySelector('#menu a.btn').textContent = '‹ Back';
     const mid = Math.max(0, PB.rolesFor(N).indexOf('M')); $('#m-pick').className = ''; $('#m-pick').style.display = 'block'; $('#m-pick').innerHTML = `<button class="btn go" data-i="${mid}" style="width:100%;min-height:72px;font-size:28px">GO</button>`; }
+=======
+  const au = $('#m-auto'), auT = () => { au.textContent = 'Auto-fire: ' + (AUTO ? 'on' : 'off'); }; au.hidden = coarse || PVP_ON; auT();
+  au.addEventListener('click', () => { AUTO = !AUTO; try { localStorage.setItem('paintball-arena-auto', AUTO ? '1' : '0'); } catch (e) { /* this time only */ } auT(); });
+>>>>>>> origin/scope
   $('#m-detail').textContent = 'Detail: ' + ['low', 'medium', 'full'][Q]; $('#m-detail').addEventListener('click', () => setQ((Q + 2) % 3));
   const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   if (!coarse) $('#m-diag').textContent = br + (/Electron/.test(ua) ? ' (in an app)' : '') + ' · ' + (framed ? 'inside a frame' : 'own tab') + ' · ' + (canvas.requestPointerLock ? 'aim capture ready' : 'no aim capture');
