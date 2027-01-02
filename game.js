@@ -237,21 +237,44 @@
     let rating = 0; try { rating = Math.round(teamRating(3)); } catch (e) { rating = 0; }
     return { name: nameBad(S.name) ? 'Team' : String(S.name || 'Team').slice(0, 24), color: S.color, wins: S.wins || 0, losses: S.losses || 0, titles: (S.trophies || []).reduce((a, n) => a + (n || 0), 0), tier: best + 1, rating, week: S.week || 1 };
   }
-  // Best run in each mini-game, 100 points a level, so a coach's bonus or a better squad does not change it.
-  const scoreRow = () => { const b = S.best || {}; return { g_tg: b.tg || null, g_call: b.call || null, g_beat: b.beat || null }; };
+  /* ---- Mini-game scores (1/1/27). 100 points a level, so a coach's bonus or a better squad does not change them. The world
+     scores start again every Monday at midnight Central. S.mini is this week's: { w: which week, tg, call, beat, won: { tg: 1 } }.
+     S.pb is your best ever, and S.crown says which drills you lead the world in this week, as the rankings last had it. ---- */
+  const WK0 = Date.UTC(1970, 0, 5, 6), WKMS = 6048e5, wkNow = () => Math.floor((Date.now() - WK0) / WKMS), wkStart = () => new Date(WK0 + wkNow() * WKMS).toISOString();
+  const mini = () => S.mini && S.mini.w === wkNow() ? S.mini : { w: wkNow() };
+  const CROWN_MIN = 300, CROWN_UP = 3;      // clear level 3 to wear a crown; what it adds to the skill, for every player
+  const crowned = k => !!(S.crown && S.crown.w === wkNow() && S.crown[k]);
+  const scoreRow = () => { const b = mini(); return { g_tg: b.tg || null, g_call: b.call || null, g_beat: b.beat || null }; };
   const BOARD_MIN = 10;      // matches before a win % is ranked, so 1 win and no losses is not first in the world
   const board = { people: '', scores: '', state: '', rows: [], cpu: true };
   try { board.cpu = localStorage.getItem('paintball-manager-cpu') !== '0'; } catch (e) { /* on */ }
   // Computer teams fill out the ladder so there is always someone to climb past. Same list for everyone, tagged CPU.
   const CPU = PB.WORLD.map(t => ({ cpu: true, user_id: 'cpu' + t.i, world: t.i, name: t.name, tier: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6][t.i], titles: t.titles, wins: 4 + t.i * 3, losses: 8 + t.i, rating: PB.worldTeam(t.i, 3).rating, color: t.color }));
+  // Ahead of every other team this week? Then the crown is yours, and the first time each week it comes with a part.
+  function crownCheck() {
+    const u = window.PBAuth && PBAuth.user(); if (!S || S.ob || !u) return;
+    const m = mini(), c = { w: wkNow() }, was = S.crown && S.crown.w === c.w ? S.crown : {};
+    ['tg', 'call', 'beat'].forEach(k => { const mine = m[k] || 0, top = Math.max(0, ...board.rows.filter(r => !(r.user_id === u.id && (+r.slot || 1) === PBStore.slot)).map(r => r['g_' + k] || 0)); if (mine >= CROWN_MIN && (mine > top || (mine === top && was[k]))) c[k] = 1; });
+    if (['tg', 'call', 'beat'].every(k => !!c[k] === !!was[k])) return;
+    S.crown = c;
+    ['tg', 'call', 'beat'].forEach(k => {
+      if (c[k] && !was[k]) { const won = m.won || {}, it = won[k] ? null : giftPart(Math.max(3, partTier(m[k] / 100) + 1)); if (it) S.mini = Object.assign({}, mini(), { won: Object.assign({}, won, { [k]: 1 }) });
+        cheer(PRAC[k].title, [`First in the world at ${PRAC[k].n} this week.`, `+${CROWN_UP} ${STAT_LONG[PRAC[k].s]} for your whole team while you hold it.`, it ? 'Prize: ' + it.name + ', in your gear bag.' : ''], '👑'); }
+      else if (!c[k] && was[k]) cheer('You lost a crown', [`Another team beat your ${PRAC[k].n} score. Win it back before Monday.`], '👑');
+    });
+    save();
+  }
+  // A free part, better the higher the level: 1 to 4. It goes in the gear bag like one you bought.
+  const partTier = lv => lv >= 10 ? 4 : lv >= 7 ? 3 : lv >= 4 ? 2 : 1;
+  function giftPart(tier) { const sl = PB.PART_SLOTS[Math.floor(R() * PB.PART_SLOTS.length)], list = PB.CATALOG[sl].filter(x => x.price > 0), it = list[Math.min(list.length, tier) - 1]; S.bag[it.id] = (S.bag[it.id] || 0) + 1; return it; }
   async function boardLoad() {
     const A = window.PBAuth; if (!A || !A.user()) return;
     board.state = 'loading'; render();
     try {
       const ppl = A.people().then(x => { board.people = 'ok'; return Array.isArray(x) ? x : []; }, e => { board.people = e && e.status === 400 ? 'off' : 'err'; return []; });      // 400: no column for it yet
-      const got = await Promise.all([A.board(), A.scores().then(x => { board.scores = 'ok'; return x; }, e => { board.scores = e && e.status === 400 ? 'off' : 'err'; return []; })]);      // 400: the server has no score columns yet
+      const got = await Promise.all([A.board(), A.scores(wkStart()).then(x => { board.scores = 'ok'; return x; }, e => { board.scores = e && e.status === 400 ? 'off' : 'err'; return []; })]);      // 400: the server has no score columns yet
       const at = {}; got[1].forEach(r => { at[r.user_id + ':' + r.slot] = r; }); (await ppl).forEach(r => { const k = r.user_id + ':' + r.slot; at[k] = Object.assign({}, at[k], { you: r.you }); });
-      board.rows = got[0].map(r => Object.assign({}, r, at[r.user_id + ':' + r.slot])); board.state = 'ok';
+      board.rows = got[0].map(r => Object.assign({}, r, at[r.user_id + ':' + r.slot])); board.state = 'ok'; if (board.scores === 'ok') crownCheck();
     } catch (e) { board.state = 'err'; }
     render();
   }
@@ -298,20 +321,22 @@
     // Every score on one page (12/31): a team a row, a score a column, the best in each column in gold. A tap on a heading sorts by it.
     const isMe = r => r.user_id === u.id && (+r.slot || 1) === PBStore.slot, n = r => (r.wins || 0) + (r.losses || 0), pc = r => n(r) ? r.wins / n(r) : 0, ranked = r => n(r) >= BOARD_MIN;
     const PL = {}; peopleRows(u).forEach(x => { PL[x.id] = x; }); const per = r => r.cpu ? null : PL[r.user_id], kd = r => { const x = per(r); return x && x.all.pts >= PP_MIN ? ratioOf(x.all) : -1; };      // KDR is the person's, all his teams together
-    const game = k => r => isMe(r) ? (S.best || {})[k] || 0 : r['g_' + k] || 0;      // your own score comes from your team, so a new best shows at once
-    const mini = r => ['tg', 'call', 'beat'].reduce((n, k) => n + game(k)(r), 0);
+    const game = k => r => isMe(r) ? mini()[k] || 0 : r['g_' + k] || 0;      // your own score comes from your team, so a new best shows at once
+    const minis = r => ['tg', 'call', 'beat'].reduce((n, k) => n + game(k)(r), 0);
+    // Who leads each mini-game this week: the crown goes beside that team's total, and on the game itself when its name is tapped.
+    const lead = {}; ['tg', 'call', 'beat'].forEach(k => { lead[k] = Math.max(0, ...board.rows.map(game(k))); }); const crown = k => r => !r.cpu && game(k)(r) >= CROWN_MIN && game(k)(r) === lead[k] ? '👑' : '', crowns = r => ['tg', 'call', 'beat'].map(k => crown(k)(r)).join('');
     const title = (a, b) => b.tier - a.tier || b.titles - a.titles || b.wins - a.wins || b.rating - a.rating;
     const COLS = [['titles', 'Titles', r => r.titles || 0, title, 'Biggest title won first.'],
       ['win', 'Win %', r => ranked(r) ? Math.round(pc(r) * 100) : 0, (a, b) => ranked(b) - ranked(a) || pc(b) - pc(a) || b.wins - a.wins, `${BOARD_MIN} matches to be ranked.`],
       ['str', 'Rating', r => r.rating || 0, (a, b) => b.rating - a.rating, 'Team rating.']]
       .concat([['kdr', 'KDR', r => Math.max(0, Math.round(kd(r) * 100)), (a, b) => kd(b) - kd(a) || ((per(b) || {}).all || YOU0()).pts - ((per(a) || {}).all || YOU0()).pts, `Real people only, by tags for each time out in 3D. ${PP_MIN} points played to be ranked.`],
-        ['mini', 'Mini-games', mini, (a, b) => mini(b) - mini(a), 'Best Shots, Calls and Rhythm added up.']]);
+        ['mini', 'Mini-games', minis, (a, b) => minis(b) - minis(a), `This week: best Shots, Calls and Rhythm added up. Lead one and wear its crown: +${CROWN_UP} to that skill for your whole team. Starts again Monday.`]]);
     const by = COLS.find(c => c[0] === ui.boardBy) || COLS[0], all = (by[0] === 'kdr' ? board.rows.filter(r => per(r) && per(r).slot === (+r.slot || 1)) : board.rows.concat(board.cpu ? CPU : [])).sort((a, b) => by[3](a, b) || title(a, b));
     const top = {}; COLS.forEach(c => { top[c[0]] = Math.max(0, ...all.map(c[2])); });
     const mine = all.findIndex(isMe);
-    const cell = (c, r) => { const v = c[2](r), t = c[0] === 'kdr' ? (v ? (v / 100).toFixed(2) : per(r) && per(r).all.pts ? 'New' : '–') : v ? v + (c[0] === 'win' ? '%' : '') : c[0] === 'win' && n(r) ? 'New' : '–'; return `<span class="lbc${c === by ? ' by' : ''}${v && v === top[c[0]] ? ' top' : ''}${v ? '' : ' no'}">${t}</span>`; };
+    const cell = (c, r) => { const v = c[2](r), t = c[0] === 'kdr' ? (v ? (v / 100).toFixed(2) : per(r) && per(r).all.pts ? 'New' : '–') : v ? (c[0] === 'mini' ? crowns(r) : '') + v + (c[0] === 'win' ? '%' : '') : c[0] === 'win' && n(r) ? 'New' : '–'; return `<span class="lbc${c === by ? ' by' : ''}${v && v === top[c[0]] ? ' top' : ''}${v ? '' : ' no'}">${t}</span>`; };
     // A tap on a name: the person's tags, and each mini-game. Yours has the way to your wall.
-    const more = r => { const x = per(r) || { all: YOU0(), c: YOU0(), p: YOU0() }; return `<div class="lbmore"><span>${x.all.pts ? `<b>${x.all.tags}</b> tags · <b>${x.all.outs}</b> out · vs computer <b>${kdr(x.c)}</b> · vs people <b>${kdr(x.p)}</b>` : 'Has not played in 3D yet'}</span><span>${['tg', 'call', 'beat'].map(k => `${PRAC[k].b} <b>${game(k)(r) || '–'}</b>`).join(' · ')}</span>${isMe(r) ? '<button class="btn small ghost" data-act="room" data-k="trophy">See your wall</button>' : ''}</div>`; };
+    const more = r => { const x = per(r) || { all: YOU0(), c: YOU0(), p: YOU0() }; return `<div class="lbmore"><span>${x.all.pts ? `<b>${x.all.tags}</b> tags · <b>${x.all.outs}</b> out · vs computer <b>${kdr(x.c)}</b> · vs people <b>${kdr(x.p)}</b>` : 'Has not played in 3D yet'}</span><span>${['tg', 'call', 'beat'].map(k => `${PRAC[k].b} <b>${crown(k)(r)}${game(k)(r) || '–'}</b>`).join(' · ')}</span>${isMe(r) ? '<button class="btn small ghost" data-act="room" data-k="trophy">See your wall</button>' : ''}</div>`; };
     const row = (r, i) => `<div class="lbrow${isMe(r) ? ' me' : ''}"><span class="lbrank">${i + 1}</span><span class="lbname"><span class="lbdot" style="background:${/^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#888'}"></span>${r.cpu ? `<b>${esc(r.name)}</b><span class="tag line">CPU</span>` : `<button class="lbopen" data-act="board-open" data-k="${esc(keyOf(r))}" aria-expanded="${ui.boardRow === keyOf(r)}"><b>${esc(r.name)}</b></button>`}${!r.cpu && LV() && LV().has(keyOf(r)) && !LV().playing(keyOf(r)) ? `<button class="ontag" data-act="live-offer" data-k="${esc(keyOf(r))}" aria-label="${esc(r.name)} is on. Play live"><i class="ondot"></i>Play</button>` : `<small>${r.wins}–${r.losses}</small>`}</span>${COLS.map(c => cell(c, r)).join('')}${!r.cpu && ui.boardRow === keyOf(r) ? more(r) : ''}</div>`;
     const head = `<div class="row"><b>${mine < 0 ? 'World' : by[0] === 'kdr' ? (kd(all[mine]) < 0 ? 'You are not ranked yet' : 'You are ' + (mine + 1) + ' of ' + all.filter(r => kd(r) >= 0).length) : 'You are ' + (mine + 1) + ' of ' + all.length}</b>${by[0] === 'kdr' ? '' : `<button class="swbtn" role="switch" aria-checked="${board.cpu}" data-act="board-cpu">CPU teams<i></i></button>`}</div>`;
     const body = board.state === 'loading' && !board.rows.length ? '<div class="muted">Loading…</div>' : board.state === 'err' ? '<div class="muted">Could not reach the server. Try again in a bit.</div>'
@@ -357,7 +382,7 @@
   /* Your wall (1/1/27, his idea): your own 3D record hangs in the trophy room, above the case. Everything at once, nothing to tap. */
   function youWall() {
     const A = window.PBAuth; if (A && A.enabled && A.user() && !board.state && !ui.boardAsked) { ui.boardAsked = 1; setTimeout(boardLoad, 0); }
-    const y = yours(), a = y.all, L = people().filter(x => x.all.pts >= PP_MIN).sort((p, q) => ratioOf(q.all) - ratioOf(p.all)), at = L.findIndex(x => x.me), b = S.best || {};
+    const y = yours(), a = y.all, L = people().filter(x => x.all.pts >= PP_MIN).sort((p, q) => ratioOf(q.all) - ratioOf(p.all)), at = L.findIndex(x => x.me), b = S.pb || {};
     const rank = at >= 0 && L.length > 1 ? `${nth(at + 1)} of ${L.length} people` : a.pts < PP_MIN ? `${PP_MIN - a.pts} more point${PP_MIN - a.pts === 1 ? '' : 's'} to be ranked` : 'tags for each time out';
     const side = (n, x, none) => `<div class="frame"><small>${n}</small><b>${kdr(x)}</b><span>${x.pts ? `${x.tags} tags · ${x.outs} out<br>${x.w}–${x.m - x.w} record` : none}</span></div>`;
     return `<section class="youwall c${caseOf(cupsWon())}" id="youwall" aria-label="Your own record">
@@ -615,8 +640,9 @@
   /* ---------- What's new: shown once after an update, listing only what he has not seen yet ---------- */
   // Add new lines at the top with the next number. A player sees every line newer than the last one he dismissed.
   const NEWS = [
-    { v: 171, t: 'Quicker to start', d: 'New players open the link and match 1 is already on. A mini-game, a color, a name, then they are on the field in 3D. Signing in comes after match 4. A grown-up says yes to online play once for each team, not on every device.' },
-    { v: 171, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
+    { v: 172, t: 'Quicker to start', d: 'New players open the link and match 1 is already on. A mini-game, a color, a name, then they are on the field in 3D. Signing in comes after match 4. A grown-up says yes to online play once for each team, not on every device.' },
+    { v: 172, t: 'More live games', d: 'Challenge someone online to Death match, Capture the flag or President, 3 v 3 up to 10 v 10, with CPU players filling both teams. Going online now stays on until you turn it off.' },
+    { v: 171, t: 'Crowns', d: 'Lead the world in a mini-game and wear its crown: a title, a prize part and a boost for your whole team until someone beats you. Scores start again every Monday. Your own best now wins free parts. Coach\'s call is now Call it out: remember who is behind which bunker.' },
     { v: 170, t: 'Your stats are on the wall', d: 'Your own 3D record hangs in the trophy room now, so HQ is back to two rankings: League and World. World has a KDR column. Tap it to rank real people, and tap a name for more. Your numbers show to other signed-in players too.' },
     { v: 169, t: 'Getting in, and staying in', d: 'The first screen no longer gets stuck in a browser that cannot save. Signing out on one device leaves your other devices signed in.' },
     { v: 168, t: 'Smoother 3D, same look', d: 'The 3D match opens a little quicker and uses far less memory as you change maps. On a slower phone the picture softens a touch and the shadows stay, where they used to switch off for good.' },
@@ -981,7 +1007,9 @@
   // Why a team size cannot be entered yet ('' when it can), and the size picked on the Tournaments page.
   const sizeWhy = n => n === 3 ? '' : S.players.length < n ? 'needs ' + n + ' players' : !rung('t2') ? 'win the State Cup' : '';
   const evN = () => { const n = S.evN | 0; return PB.SIZES.indexOf(n) >= 0 && !sizeWhy(n) ? n : 3; };
-  const lineupStats = n => { const roles = PB.rolesFor(n || fmtN()); return lineupIds(n).map((id, i) => PB.effective(byId(id), roles[i], S.gear, mkOf(byId(id)), S.staff.tech)); };
+  const lineupStats = n => { const roles = PB.rolesFor(n || fmtN()); return lineupIds(n).map((id, i) => crownUp(PB.effective(byId(id), roles[i], S.gear, mkOf(byId(id)), S.staff.tech))); };
+  // A crown you hold lifts that skill in every match your team plays for real. Live matches read the plain skills, so they stay even.
+  const crownUp = e => { ['tg', 'call', 'beat'].forEach(k => { if (crowned(k)) { const q = PRAC[k].s; e[q] = Math.min(PB.TOP, e[q] + CROWN_UP); } }); return e; };
   const prizeOf = (i, n) => Math.round(PB.TIERS[i].prize * PB.sizePay(n));
   /* Days are the budget (12/28). A week has five days. Work, training and rest each take a day; a tournament below the
      grand ones, hosting, or a challenge can be played on any free day and takes the days listed here. The league match
@@ -1532,7 +1560,7 @@
     if (mk3.bad || !window.WebGLRenderingContext) return;
     if (!mk3.mod) {
       if (mk3.busy) return; mk3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798824452'), import('./shoe3d.js?v=1798824452'), import('./mask3d.js?v=1798824452'), import('./uni3d.js?v=1798824452')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./marker3d.js?v=1798826104'), import('./shoe3d.js?v=1798826104'), import('./mask3d.js?v=1798826104'), import('./uni3d.js?v=1798826104')])
         .then(m => { mk3.mod = { T: m[0], build: (T, o) => (o.kind === 'shoe' ? m[2].buildShoe : o.kind === 'mask' ? m[3].buildMask : o.kind === 'kit' ? m[4].buildUni : m[1].buildMarker)(T, o), studio: m[1].studio }; mk3.busy = false; mk3Mount(); })
         .catch(() => { mk3.bad = true; mk3.busy = false; });
       return;
@@ -1614,7 +1642,7 @@
     if (cx3.bad || !window.WebGLRenderingContext) return;
     if (!cx3.mod) {
       if (cx3.busy) return; cx3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798824452'), import('./stadium.js?v=1798824452'), import('./rooms.js?v=1798824452')])
+      Promise.all([import('./vendor/three.module.min.js'), import('./kit3d.js?v=1798826104'), import('./stadium.js?v=1798826104'), import('./rooms.js?v=1798826104')])
         .then(m => { cx3.mod = { T: m[0], kit: m[1].makeKit(m[0]), build: m[2].buildComplex, room: m[3].buildRoom }; cx3.busy = false; cx3Mount(); })
         .catch(() => { cx3.bad = true; cx3.busy = false; render(); });
       return;
@@ -1955,7 +1983,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
   /* ---- Team practice: once a week the whole team trains together. Play a drill until three misses; the farther you
      get the more points, with no top (12/30); or spin the wheel for fewer. Points fill each player's next +1 in that stat. The next point always
      costs more than the last, and much more once a stat is past what the team's division expects. ---- */
-  const PRAC = { tg: { n: 'Snap shots', b: 'Shots', s: 'acc' }, call: { n: "Coach's call", b: 'Calls', s: 'spd' }, beat: { n: 'Rhythm run', b: 'Rhythm', s: 'sta' } };
+  const PRAC = { tg: { n: 'Snap shots', b: 'Shots', s: 'acc', title: 'Sharpshooter' }, call: { n: 'Call it out', b: 'Calls', s: 'spd', title: 'Field general' }, beat: { n: 'Rhythm run', b: 'Rhythm', s: 'sta', title: 'Iron lungs' } };
   const PRAC_CAP = [62, 68, 74, 80, 86, 92];
   // What a run is worth: 40 to start, 65 for clearing level 1, then the same again for every level after it.
   const PRAC_LV = { tg: 10, call: 14, beat: 10 }, pracBase = (k, lv) => 40 + 25 * Math.min(1, lv) + PRAC_LV[k] * Math.max(0, lv - 1);
@@ -2008,10 +2036,14 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
       pracRun = window.PBPractice.spin(st, PRAC_WHEEL.map(x => ({ label: STATN[x[0]] + ' ' + x[1] })), i, () => { pracRun = null; pracResult('Wheel', w[0], w[1]); }, S.color);
     } else {
       pracRun = window.PBPractice.play(k, st, o, (lv, info) => { pracRun = null;
-        const n = k === 'tg' ? info.hits + ' tagged' : k === 'call' ? 'route of ' + info.best : info.got + ' on time';
-        const score = Math.round(lv * 100), was = (S.best || {})[k] || 0, top = score > was;
-        if (top) S.best = Object.assign({}, S.best, { [k]: score });
-        pracResult(`Level ${info.level} · ${n}<br>Score ${score} · ${top ? 'new best!' : 'best ' + was}`, PRAC[k].s, pracBase(k, lv) * (S.ob ? 2 : 1)); });
+        const n = k === 'tg' ? info.hits + ' tagged' : k === 'call' ? info.best + ' called' : info.got + ' on time';
+        // Your best ever pays a part for every new level it reaches. This week's best is what the world sees.
+        const score = Math.round(lv * 100), was = (S.pb || {})[k] || 0, top = score > was, up = Math.floor(score / 100) > Math.floor(was / 100), it = up ? giftPart(partTier(Math.floor(score / 100))) : null, wk = mini();
+        if (top) S.pb = Object.assign({}, S.pb, { [k]: score });
+        if (score > (wk[k] || 0)) S.mini = Object.assign({}, wk, { [k]: score });
+        pracResult(`Level ${info.level} · ${n}<br>Score ${score} · ${top ? 'new best!' : 'best ' + was}${it ? '<br>🎁 ' + esc(it.name) + ' · in your gear bag' : ''}`, PRAC[k].s, pracBase(k, lv) * (S.ob ? 2 : 1));
+        if (score >= CROWN_MIN && board.state !== 'loading') setTimeout(boardLoad, 0);      // did that run take a crown?
+      });
     }
   }
   /* Team is where a day is spent (12/28, Tray: "the do is the plan"). One card: today, three picture buttons that are the
@@ -2303,7 +2335,7 @@ const foodTag = x => { const q = foodSay(x); return `<span class="say ${q.c}">${
     if (fig3.raf || fig3.bad || !S || !(document.querySelector('[data-fig]') || fldDue())) return;
     if (!fig3.mod) {
       if (fig3.busy) return; fig3.busy = true;
-      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798824452'), import('./field3d.js?v=1798824452'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
+      Promise.all([import('./vendor/three.module.min.js'), import('./figure3d.js?v=1798826104'), import('./field3d.js?v=1798826104'), document.fonts ? document.fonts.load('400 40px Bungee').catch(() => 0) : 0]).then(m => { fig3.mod = { T: m[0], F: m[1].makeFigures(m[0], PB), K: m[2] }; fig3.busy = false; fig3Mount(); }).catch(fig3Fail);
       return;
     }
     clearTimeout(fig3.off);

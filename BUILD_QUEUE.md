@@ -1423,6 +1423,13 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Database: `alter table public.board add column if not exists you jsonb check (you is null or (jsonb_typeof(you) = 'array' and jsonb_array_length(you) = 10 and octet_length(you::text) < 200));`
 - The mini-game score columns (`g_tg`, `g_call`, `g_beat`) were added to the server on 1/1.
 - Tests: ranktest.js.
+## Crowns, prizes, Monday reset, Call it out (1/1, branch `drill-crowns`)
+- CALL IT OUT replaces Coach's call (key stays `call`, trains Speed): they peek for 3 s down to 0.9, 2 to 5 of them, two rounds a level; L3 the lady; L4 on they run to new bunkers. THE FIELD GROWS (his call: "Small to get you hooked. Bigger when you're getting good"): 9 bunkers, 12 from L5, 15 from L8, with up to 7 players; rows going back on a phone, columns on a computer. His idea ("remember which bunker they are behind").
+- SCORES: `S.mini` is this real week's (Monday midnight Central, 06:00 UTC), `S.pb` the best ever, old `S.best` no longer read. No database change: only board lines updated since Monday are asked for, and the first save of a week wipes that team's old scores.
+- PRIZES: personal best pays a part for each new level (L1-3 tier 1, L4-6 tier 2, L7-9 tier 3, L10 tier 4). First in the world (score 300 or more) is a crown, a title, one part a week a drill (tier 3 or 4), and +3 on that skill for the whole team in the team's own matches while held. Not in live 3D matches. NOT done, on purpose: a maxed player (breaks real limits), money.
+- WHAT +3 IS WORTH (tests/boostodds.js, even teams): one crown 52 to 53% for a new team; at the top accuracy 52%, speed 51%, stamina nothing that can be measured. All three: 56% new, 53% top.
+- Scores come from the player's own device, so a cheater could take a crown.
+- TO DO when live, he said yes: clear g_tg, g_call, g_beat for all teams once.
 
 ## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
 - Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
@@ -1443,7 +1450,7 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 - Matches 1 and 2 are practice. 3 and 4 are real wins 1 and 2, so Training and the Gear room open right after; one more win opens tournaments. Single matches on Events now go straight to 3D, with Watch it instead.
 - Easy on purpose: `EASY` in arena.js (`MATCH.easy` 0, 1, 2), only for the first three real matches. novice.py, a clumsy beginner: 57% of ordinary Backyard matches before; 92%, 82% and 91% on the three now (60 points each, so give or take).
 - No play to pick in the first four. Plans are met on Events.
-- Counting (option A, suggested to him, his answer still needed): asked on the save screen after match 4, two equal buttons, off until a yes. Privacy link under match 1 and on the save screen.
+- Counting (option A: built as suggested, and he released it that way): asked on the save screen after match 4, two equal buttons, off until a yes. Privacy link under match 1 and on the save screen.
 - A browser that cannot save: told right after match 1 (`nokeep`), and matches 3 and 4 are watched, because the 3D page is handed the match through storage.
 - Signing in with a trial team when the account already has one: the team with more matches stays, the other is kept as a backup (`mergeCloud`).
 - Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
