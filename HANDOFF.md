@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 183.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 187.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -19,7 +19,7 @@ A phone and computer game: run a tournament paintball team, and play its matches
 | `kit3d.js`, `marker3d.js`, `shoe3d.js`, `stadium.js` | 3D uniforms, markers, the shoe, the complex |
 | `pvp.html`, `pvp.js`, `net.js` | Play a friend, step 1. Read `PVP.md` |
 | `field3d.js` | The field behind the players on the Team page, by Home turf and seating level |
-| `rooms.js` | The rooms inside the complex: lockers, gym, office, trophies |
+| `rooms.js` | The rooms inside the complex: locker room and lounge, gym, trophy room. The screen in the lounge plays the last point of the last match (`filmSave` in `game.js`, `filmTick` in `arena.js`; on the device only) |
 | `practice.js` | Training drills |
 | `advice.js` | What the staff suggest |
 | `storage.js`, `cloud.js` | Saves on the device and the server |
