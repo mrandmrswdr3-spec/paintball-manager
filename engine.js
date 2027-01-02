@@ -217,11 +217,11 @@
      same. F.lay is which of the seeded layouts to use at each size: the best of 45 tried (open lanes, sight, stalls). piece is 'A' or 'B' (the map's two big pieces) or 'w' (a long wall). The rest is filled in round them from the
      map's seed, then every long open lane is found and blocked. 3 a side and the manager's own match never use any of this.
      A big field's len is its true length in home fields, and the engine keeps true distances on it (X.kx, X.asp). */
-  PB.BIG = { size: { 5: [1.25, 1.24], 7: [1.55, 1.36], 10: [1.95, 1.48] }, lanes: { 5: 1, 7: 2, 10: 2 }, cell: 10.5, gap: 1.9, up: 31, across: 33, wall: [2.0, 0.5], home: { 5: 28, 7: 13, 10: 5 } };   // metres: how far apart cover stands, the narrowest way through, the longest straight lane up the field and across it. lanes: how many pairs of shooting lanes
+  PB.BIG = { size: { 5: [1.25, 1.24], 7: [1.55, 1.36], 10: [1.95, 1.48] }, lanes: { 5: 1, 7: 2, 10: 2 }, cell: 10.5, gap: 1.9, up: 31, across: 33, wall: [2.0, 0.5], fort: { half: 2.45, slit: 0.42, thick: 0.28, deep: 1.7 }, home: { 5: 28, 7: 13, 10: 5 } };   // metres: how far apart cover stands, the narrowest way through, the longest straight lane up the field and across it. lanes: how many pairs of shooting lanes
   PB.bigField = function (F, n) {
     const Z = PB.BIG.size[n]; if (!Z) return F; F = F || PB.FIELD0; const plain = F === PB.FIELD0 || !!F.home;
     const w = Z[0] * (plain ? 1 : clamp(1 + (F.wid - 1.05) * 0.7, 0.92, 1.08)), l = Z[1] * (plain ? 1 : clamp(1 + (F.len - 1.1) * 0.5, 0.94, 1.08));
-    return Object.assign({}, F, { len: l, home: F.home, big: { w, l, lanes: PB.BIG.lanes[n], lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], bk: null } });
+    return Object.assign({}, F, { len: l, home: F.home, big: { w, l, lanes: PB.BIG.lanes[n], lay: plain ? PB.BIG.home[n] : F.lay && F.lay[n], n, bk: null } });
   };
   const inBox = (x, y, q, mx, my) => Math.abs(x - q.x) < q.hw + mx && Math.abs(y - q.y) < q.hh + my;
   function bigBunkers(F) {
@@ -230,11 +230,11 @@
     const kinds = F.kinds || BK, small = F.rk || [0, 1, 2, 3, 2, 1], sets = F.set || [], plan = F.plan || [[0.5, 0.5, 'w', 1], [0.28, 0.56, 'w', 0], [0.72, 0.6, 'w', 1], [0.12, 0.64, 'w', 1], [0.88, 0.7, 'w', 0], [0.5, 0.7, 'w', 0]];
     const size = (k, turn) => { let d; if (k === 'A' || k === 'B') { const e = sets[k === 'A' ? 0 : 1]; d = e ? [e[3], e[4], e[2]] : [2.6, 0.6, 0]; } else if (k === 'w') d = [Math.max(C.wall[0], kinds[0][0]), kinds[0][1], 0]; else d = [kinds[k][0], kinds[k][1], k];
       return { hx: (turn ? d[1] : d[0]) * U, hz: (turn ? d[0] : d[1]) * U, kind: d[2] }; };
-    let join = false, ends = false; const lanes = [];
+    let join = false, ends = false; const lanes = [], bare = [], n0 = G.n;
     // Shooting lanes: long, on an angle, kept clear, and held from cover at each end. None runs from end line to end line.
     const inLaneOne = (a, o) => { const x = o.mx, z = o.mz, d = o; for (let k = 0; k <= 40; k++) { const t = k / 40; if (Math.hypot(Math.max(0, Math.abs(a[0] + (a[2] - a[0]) * t - x) - d.hx), Math.max(0, Math.abs(a[1] + (a[3] - a[1]) * t - z) - d.hz)) < 1.1) return true; } return false; }, inLane = (x, z, d) => lanes.some(a => inLaneOne(a, { mx: x, mz: z, hx: d.hx, hz: d.hz }));
     // Metres from here on, 0 to W and 0 to L. A piece fits if everything already down, and its own other half, leaves a way through.
-    const clear = (x, z, d, g) => { if (!ends && inLane(x, z, d)) return false; if (x - d.hx < -0.2 || x + d.hx > W + 0.2 || z + d.hz > L * 0.905 || z - d.hz < L * 0.095) return false;
+    const clear = (x, z, d, g) => { if (!ends && inLane(x, z, d)) return false; if (bare.length && bare.some(b => Math.abs(x - b.x) < b.hx + d.hx && Math.abs(z - b.z) < b.hz + d.hz)) return false; if (x - d.hx < -0.2 || x + d.hx > W + 0.2 || z + d.hz > L * 0.905 || z - d.hz < L * 0.095) return false;
       const far = (ox, oz, oh, ov) => Math.max(Math.abs(x - ox) - oh - d.hx, Math.abs(z - oz) - ov - d.hz) >= g;
       const self = Math.hypot(x - W / 2, z - L / 2) < 0.05 || far(W - x, L - z, d.hx, d.hz); if (!self) return false; let n = 0;
       return out.every(q => far(q.mx, q.mz, q.hx, q.hz) || (join && ++n < 2 && !q.join && Math.max(Math.abs(x - q.mx) - q.hx - d.hx, Math.abs(z - q.mz) - q.hz - d.hz) > -0.3 && Math.max(Math.abs(x - q.mx) - q.hx - d.hx, Math.abs(z - q.mz) - q.hz - d.hz) < 0.08)); };   // join: it may butt up against one other piece, which makes a corner
@@ -243,7 +243,18 @@
       const one = (ox, oz, id) => out.push({ x: ox / W, y: oz / L, hw: d.hx / W, hh: d.hz / L, kind: d.kind, id, turn: turn ? 1 : 0, mx: ox, mz: oz, hx: d.hx, hz: d.hz, join });
       const i = out.length; one(x, z, 'g' + i); if (Math.hypot(x - W / 2, z - L / 2) >= 0.05) one(W - x, L - z, 'G' + i); return true; };
     const any = () => small[Math.floor(r() * small.length)];
-    for (let i = 0; i < G.lanes; i++) for (let t = 0; t < 30; t++) {
+    /* Strongholds: a walk-in position to hold from. Two thick front walls with a firing slit between them, a wall down each
+       side, open at the back, and bare ground out in front that a rush has to cross. F.forts: { at: { 5: [[x, y], ...], ... },
+       ground: metres kept bare in front, kinds: [front, side] }, for one half and turned round for the other. Maps without it are laid out exactly as before. */
+    if (F.forts) (F.forts.at[n0] || []).forEach((e, fi) => { const t = C.fort, cx = e[0] * W, cz = e[1] * L;
+      [1, -1].forEach(d => { const ox = d > 0 ? cx : W - cx, oz = d > 0 ? cz : L - cz;
+        [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sd, wing]) => { const hx = wing ? t.thick : (t.half - t.slit) / 2, hz = wing ? t.deep / 2 : t.thick, x = ox + sd * (wing ? t.half - t.thick : t.slit + hx), z = oz + d * (wing ? t.thick * 2 + hz : t.thick);
+          out.push({ x: x / W, y: z / L, hw: hx / W, hh: hz / L, kind: F.forts.kinds[wing], id: (d > 0 ? 'f' : 'F') + fi + sd + wing, turn: 0, mx: x, mz: z, hx, hz, fort: 1, side: sd, end: d }); });
+        (out.forts = out.forts || []).push({ x: ox / W, y: (oz + d * (t.deep + t.thick * 2) / 2) / L, hw: t.half / W, hh: (t.deep + t.thick * 2) / 2 / L, end: d > 0 ? 0 : 1 });
+        const g = F.forts.ground; bare.push({ x: ox, z: oz - d * g / 2, hx: t.half - 0.2, hz: g / 2 }, { x: ox, z: oz + d * (t.deep + 1.4), hx: t.half, hz: 1.2 }); }); });
+    // and a wall on the far side of it: the last cover before the dash, and the end of the view through the slit
+    if (F.forts) (F.forts.at[n0] || []).forEach(e => { for (let t = 0; t < 24; t++) { const d = size('w', 0); if (put(clamp(e[0] * W + (r() - 0.5) * (0.5 + t * 0.06), d.hx, W - d.hx), e[1] * L - F.forts.ground - d.hz - 0.1 - t * 0.15, 'w', 0, t < 12 ? C.gap : 1.3)) break; } });
+    for (let i = 0; i < G.lanes; i++) for (let t = 0; t < (F.forts ? 400 : 30); t++) {
       const sx = r() < 0.5 ? 1 : -1, x0 = W * (0.08 + 0.84 * (i + r()) / G.lanes), x1 = x0 + sx * (8 + r() * 11), z0 = L * (0.74 + r() * 0.1), z1 = L * (0.2 + r() * 0.12); if (x1 < 2.5 || x1 > W - 2.5 || x0 < 2.5 || x0 > W - 2.5) continue;
       const a = [x0, z0, x1, z1], b = [W - x0, L - z0, W - x1, L - z1], k = any(), q = any(), d = size(k, 0), e = size(q, 0); ends = true;
       const n = out.length, one = put(x0 - sx * (d.hx + 0.6), z0 - d.hz - 0.8, k, 0), two = one && put(x1 + sx * (e.hx + 0.6), z1 + e.hz + 0.8, q, 0); ends = false;
@@ -274,7 +285,7 @@
     out.posts = [1, -1].map(dir => { const P = []; out.forEach(q => { const y = q.y + dir * (q.hh + 0.75 / L); if (y < 0.03 || y > 0.97) return;
       (q.hx <= 1.9 ? [0] : [-(q.hx - 0.7), q.hx - 0.7]).forEach(o => { const x = q.x + o / W; if (x < 0.015 || x > 0.985 || out.some(c => inBox(x, y, c, mx, my))) return; P.push({ x, y, by: q }); }); }); return P; });
     // Set down by hand, not by ruler: small pieces stand a little crooked. Only for the eye, and never enough to matter to a shot.
-    out.forEach((q, i) => { const t = ((Math.sin(i * 12.9898 + W) * 43758.5453) % 1); q.tilt = t * Math.min(0.17, 0.15 / Math.max(q.hx, q.hz)); });
+    out.forEach((q, i) => { if (q.fort) return; const t = ((Math.sin(i * 12.9898 + W) * 43758.5453) % 1); q.tilt = t * Math.min(0.17, 0.15 / Math.max(q.hx, q.hz)); });
     out.lanes = lanes; out.kx = G.w; out.ky = G.l; out.big = 1; out.W = W; out.L = L;
     return (G.bk = out);
   }
@@ -505,7 +516,7 @@
         let r = FL.run[team]; if (r >= 0 && !ai(ps[r])) { drop(); r = -1; }
         if (r < 0) {
           const plan = (ps.find(p => p.alive && p.team === team) || {}).plan || 'hold';
-          const want = own > opp || (FL.mode === 'ctf1' ? t >= K.after[plan] * rT : t > X.ticks * K.late[plan]);
+          const want = own > opp || (FL.mode === 'ctf1' ? t >= (plan === 'hold' && X.bk.forts ? PB.FORT.send : K.after[plan]) * rT : t > X.ticks * K.late[plan]);
           if (want) { let bd = 99; ps.forEach((p, i) => { if (!ai(p) || p.carry != null) return; const d = D(p.x, p.y, f.x, f.y) + (FL.mode === 'ctf2' && p.role === 'B' ? 0.6 : 0); if (d < bd) { bd = d; r = i; } });
             if (r >= 0) { FL.run[team] = r; ps[r].fr = true; ps[r].settled = Math.max(ps[r].settled, K.rest * rT); } }
         }
@@ -532,8 +543,9 @@
     if (fmt.k) X0.kx = fmt.k;   // a wider field (7 and 10 a side): distances across it count for more
     if (F.big) { X0.kx = F.big.w; X0.ky = F.big.l; X0.asp = PB.GEO.asp * F.big.l;
       // Off the break each player runs to the free cover nearest the spot his plan wants, at his own end.
-      [0, 1].forEach(tm => { const used = [], D = (a, x, y) => Math.hypot((a.x - x) * X0.kx, (a.y - y) * X0.asp); ps.forEach(p => { if (p.team !== tm) return; let q = null, bd = 9;
-        X0.bk.posts[tm].forEach(b => { if ((tm === 0 ? b.y < 0.505 : b.y > 0.495) || used.some(u => D(u, b.x, b.y) < 0.11)) return; const d = D(b, p.tx, p.ty); if (d < bd) { bd = d; q = b; } });
+      [0, 1].forEach(tm => { const used = [], D = (a, x, y) => Math.hypot((a.x - x) * X0.kx, (a.y - y) * X0.asp); ps.forEach(p => { if (p.team !== tm) return; let q = null, bd = 9; if (p.plan === 'hold' && X0.bk.forts) p.ty = tm ? Math.min(p.ty, 1 - PB.FORT.line) : Math.max(p.ty, PB.FORT.line);   // his Fronts stay home and guard the sides
+       
+        X0.bk.posts[tm].forEach(b => { if ((tm === 0 ? b.y < 0.505 : b.y > 0.495) || used.some(u => D(u, b.x, b.y) < (X0.bk.forts && inFort(X0.bk, b) ? 0.06 : 0.11))) return; const d = D(b, p.tx, p.ty) - (p.plan === 'hold' && X0.bk.forts && inFort(X0.bk, b) ? PB.FORT.pull : 0); if (d < bd) { bd = d; q = b; } });
         if (q) { used.push(q); p.tx = q.x; p.ty = q.y; } }); }); }
     if (PB.MODES[mode]) flagInit(X0, mode);
     return X0;
@@ -554,6 +566,17 @@
       const sc = Math.abs(r - 0.24) + rand() * 0.12; if (sc < bs) { bs = sc; best = b; } });
     if (best) { s.tx = best.x; s.ty = best.y; s.moving = true; s.settled = 0; }
   }
+  // Is he inside a stronghold? Only the maps that have them (F.forts) ever say yes.
+  const inFort = (B, p) => { const T = B && B.forts; if (!T) return null; for (let i = 0; i < T.length; i++) { const f = T[i]; if (Math.abs(p.x - f.x) < f.hw && Math.abs(p.y - f.y) < f.hh + 0.6 / B.L) return f; } return null; };
+  // In front of it, where the walls and the slit face. From beside or behind, a stronghold is no help at all: that is how a flank beats it.
+  const ahead = (B, f, s) => (f.end ? s.y - f.y : f.y - s.y) * B.L > Math.abs(s.x - f.x) * B.W * 0.55;
+  // A hold team sits tight. If the other side takes the centre flag he still has to carry it past the strongholds to hang it, so they wait for him; but he wins the clock, so by `hunt` of it somebody has to go and get him.
+  const sits = (X, p) => !X.fl || (X.fl.mode === 'ctf1' && !(X.fl.f[0].by >= 0 && X.ps[X.fl.f[0].by].team !== p.team && X.t > X.ticks * PB.FORT.hunt));
+  PB.inFort = inFort;
+  /* What a stronghold is worth. safe: paint from out in front on a man inside. stay: the share of the clock a hold team sits
+     tight. inside, runner: point blank at the front, the chance of the man inside, who heard you coming, and of the man who ran at him. */
+  PB.FORT = { pull: 0.5, line: 0.77, stay: 0.6, lead: 2, sally: 0.8, hunt: 0.3, send: 24, carry: 1.6, safe: 0.22, lane: 2.1, inside: 0.8, runner: 0.25, behind: 0.72 };
+  // pull: how hard a hold team makes for one. line: nobody on a hold team sets up further forward. lead, sally: they come out two up, or this late in the clock. lane: paint from the slit on a man running in the open. behind: a man who got round the back, point blank. Centre flag: send: when a hold team sends its runner. hunt: the share of the clock after which they go and get a man who sits on it. carry: paint on him from a stronghold
   PB.pointRun = function (X, rand, stop) {
     const ps = X.ps, C = X.C, F = X.F, shots = X.shots, outs = X.outs;
     const count = t => ps.filter(p => p.alive && p.team === t).length, LOS = PB.LOS.on && !!X.bk;
@@ -598,6 +621,7 @@
         const own = count(team), opp = count(1 - team); if (!own || !opp) continue;
         const late = t > X.ticks * PB.PUSH.late, up = own > opp;
         if (!(up || late) || t < PB.PUSH.after * rT) continue;
+        if (X.bk.forts && own < opp + PB.FORT.lead && t < X.ticks * PB.FORT.sally && ps.some(p => p.alive && p.team === team && p.plan === 'hold' && sits(X, p))) continue;   // a hold team with a stronghold does not come out to chase one man: two up, or the clock nearly gone
         if (ps.some(p => p.alive && p.team === team && p.mark != null && ps[p.mark].alive)) continue;   // one runner at a time
         if (X.pushAt && X.pushAt[team] && t - X.pushAt[team] < PB.PUSH.gap * rT) continue;
         let best = null, bd = 9, mark = -1;
@@ -725,6 +749,7 @@
           if (!LOS) break;
           // Nobody in sight. He may put paint on a bunker to keep heads down, and if it stays that way he moves up.
           if (blocked >= 0 && rand() < PB.LOS.suppress) { const sp = PB.spots(s, X.bk), tx = ps[blocked].x - s.x, o = sp.length > 1 ? (Math.abs(sp[0] - tx) < Math.abs(sp[1] - tx) ? sp[0] : sp[1]) : 0; shots.push(o ? { t, from: si, to: blocked, hit: false, blk: 1, o } : { t, from: si, to: blocked, hit: false, blk: 1 }); if (s.you && s.balls > 0) s.balls--; }
+          if (s.plan === 'hold' && X.bk && X.bk.forts && !X.horn && t < X.ticks * PB.FORT.stay && sits(X, s)) continue;   // he has what he came for: let them cross the open ground
           if (!s.moving && !s.dug && !s.you && !s.job && !(X.fl && (s.fr || s.carry != null || (X.fl.mode === 'ctf2' && s.role === 'B')))) { s.blind = (s.blind || 0) + 1;
             if (X.bk && X.bk.big) { if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { bigUp(X, s, t, rand); s.blind = 0; } }
             else if (s.blind >= (PB.LOS.patience[s.plan] || 3) * rT) { const lim = s.team === 0 ? 0.5 - 0.07 : 0.5 + 0.07;
@@ -743,6 +768,7 @@
         const near = LOS && Math.hypot((s.x - g.x) * kx, (s.y - g.y) * asp) < PB.PUSH.near;
         const base = hitChance(s, g, count(s.team), count(g.team), C) * (LOS ? PB.LOS.k : 1) / rT * (kx > 1 ? clamp(1.5 - Math.abs(s.x - g.x) * kx * 0.75, 0.25, 1) : 1);   // on a wide field a shot right across it is a long one
         let pHit = near ? (s.mark === gi && !s.moving ? PB.PUSH.tag : Math.max(base, s.plan === 'rush' ? PB.PUSH.rush : PB.PUSH.back)) : Math.min(0.85, base);   // a rush team lives up close and wins more of these
+        if (X.bk && X.bk.forts) { const a = inFort(X.bk, s), b = inFort(X.bk, g); if (b && a !== b) { if (ahead(X.bk, b, s)) pHit = near ? Math.min(pHit, PB.FORT.runner) : pHit * PB.FORT.safe; else if (near) pHit = Math.max(pHit, PB.FORT.behind); } else if (a && !b) pHit = near ? Math.max(pHit, PB.FORT.inside) : g.moving ? pHit * PB.FORT.lane : pHit; if (b !== a && g.carry != null && s.plan === 'hold') pHit = Math.min(0.85, pHit * PB.FORT.carry); }
         if (RT && near) pHit = 1 - Math.pow(1 - pHit, 1 / rm);
         if (X.horn && !near) pHit = Math.min(0.85, pHit * (g.job === 'defuse' ? PB.HORN.open : gi === X.horn.who ? PB.HORN.load : 1));   // Horn Run: the man on the box stands in the open, and the man with it has his hands full
         const hit = g.free ? false : rand() < pHit;
