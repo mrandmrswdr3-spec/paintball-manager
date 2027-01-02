@@ -126,7 +126,7 @@ export function start(A, X) {
 <div id="fb-th">${MAPS.map(m => `<button data-t="${m.id}">${m.id === 'home' ? 'Air' : m.name}<i hidden></i></button>`).join('')}</div><div id="fb-tray"></div>
 <div class="wr"><canvas id="fb-c"></canvas><div class="tl"><button id="fb-turn" hidden>Turn</button><button id="fb-del" hidden>Remove pair</button><button id="fb-zoom">Zoom</button></div></div>
 <div class="ft"><div id="fb-st"><span></span><b></b></div><div class="ac"><button id="fb-undo">Undo</button><button id="fb-fix" class="go">Fix it</button><button id="fb-fill">Fill it for me</button><button id="fb-clear">Clear</button><button id="fb-look">See it in 3D</button><button class="go" id="fb-try">Play on it</button></div></div>`;
-  document.body.appendChild(el); const cv = $('#fb-c'), tray = $('#fb-tray'); document.querySelectorAll('.hud,#fire,#quit').forEach(e => { e.style.visibility = 'hidden'; });
+  document.body.appendChild(el); const cv = $('#fb-c'), tray = $('#fb-tray'); document.querySelectorAll('.hud,#fire,#quit,#sbtn').forEach(e => { e.style.visibility = 'hidden'; });
   function bar() {
     const s = note ? { t: note, bad: 1 } : status(); $('#fb-st').className = s.ok ? 'ok' : s.bad ? 'bad' : ''; $('#fb-st span').textContent = saved ? s.t : 'This device will not let the game save. Your field will be lost when you leave.'; $('#fb-st b').textContent = used() + ' / ' + O.per[n] + ' a side';
     $('#fb-turn').hidden = $('#fb-del').hidden = !sel || view !== 'plan'; if (sel) $('#fb-turn').hidden = !!partOf(P[sel[0]][0]).fort || view !== 'plan'; $('#fb-zoom').hidden = view !== 'plan'; $('#fb-zoom').textContent = zoom > 1 ? 'Zoom out' : 'Zoom in';
@@ -183,9 +183,10 @@ export function start(A, X) {
   const changed0 = () => { check(); bar(); draw(); };   // opened, not changed: nothing to save
   // The real field, seen from the air and turned slowly.
   const real = () => { const h = hf.l[n], ok = h.ok; h.ok = 1; A.G.state = 'menu'; A.setup(0, n); h.ok = ok; A.F.forEach(f => { f.g.visible = false; }); };
-  let t0 = 0; const turn = ts => { if (view !== '3d') return; t0 = t0 || ts; const a = (ts - t0) / 9000, R = A.L * 0.62; camera.position.set(Math.sin(a) * R * 0.9, A.L * 0.3, Math.cos(a) * R); camera.lookAt(0, 0, 0); requestAnimationFrame(turn); };
-  $('#fb-look').onclick = () => { view = view === 'plan' ? '3d' : 'plan'; sel = null; if (view === '3d') { real(); t0 = 0; A.vm.visible = false; requestAnimationFrame(turn); } bar(); draw(); };
-  $('#fb-try').onclick = () => { view = 'off'; real(); el.hidden = true; el.style.display = 'none'; A.F.forEach(f => { f.g.visible = true; }); A.vm.visible = true; document.querySelectorAll('.hud,#fire,#quit').forEach(e => { e.style.visibility = ''; }); const back = 'arena.html?build=1&n=' + n; $('#quit').href = $('#e-back').href = back; $('#e-back').textContent = '‹ Your field'; A.start(Math.max(0, PB.rolesFor(n).indexOf('M'))); };
+  let t0 = 0; const turn = ts => { if (view !== '3d') return; t0 = t0 || ts; const a = (ts - t0) / 9000, up = camera.aspect < 1, R = A.L * (up ? 0.52 : 0.55); camera.position.set(Math.sin(a) * R * 0.9, A.L * (up ? 0.95 : 0.52), Math.cos(a) * R);   // high enough to look over the stand roofs
+    camera.lookAt(0, 0, 0); requestAnimationFrame(turn); };
+  $('#fb-look').onclick = () => { view = view === 'plan' ? '3d' : 'plan'; sel = null; if (view === '3d') { real(); t0 = 0; A.G.noGun = true; requestAnimationFrame(turn); } bar(); draw(); };
+  $('#fb-try').onclick = () => { view = 'off'; A.G.noGun = false; real(); el.hidden = true; el.style.display = 'none'; A.F.forEach(f => { f.g.visible = true; }); A.vm.visible = true; document.querySelectorAll('.hud,#fire,#quit,#sbtn').forEach(e => { e.style.visibility = ''; }); const back = 'arena.html?build=1&n=' + n; $('#quit').href = $('#e-back').href = back; $('#e-back').textContent = '‹ Your field'; A.start(Math.max(0, PB.rolesFor(n).indexOf('M'))); };
   window.addEventListener('resize', () => draw());
   load(); trayOf('home'); changed0(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
   window.__builder = { add, fill, fix, get P() { return P; }, set P(v) { P = v; sel = null; changed(); }, get open() { return open; }, status, size: k => { n = k; load(); changed0(); }, theme: trayOf, real, TRAY, third, fits, used, hf };   // for the automated checks

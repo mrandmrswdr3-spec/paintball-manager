@@ -1,4 +1,4 @@
-/* Team practice: three short drills and a wheel. Each drill runs until three misses and hands back how
+/* Team practice: three short drills and a wheel. Each drill runs until you miss (three times in Rhythm run) and hands back how
    many levels were cleared.
    Nothing here touches the save; game.js turns the score into training points. */
 (function () {
@@ -53,15 +53,15 @@
   }
   const buzz = (o, p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not allowed here */ } };
 
-  /* ---- A run: every drill goes on until three misses, and gets harder with each level. o.pts(level) is what the run is
+  /* ---- A run: every drill goes on until the lives run out, and gets harder with each level. o.pts(level) is what the run is
      worth so far, shown live. bank() ends it early and keeps the points: that is the X. ---- */
-  function runOf(T, o, done, info) {
-    const r = { st: 'ready', lv: 0, part: 0, left: 3, hurt: -9999, upAt: -9999, note: '', run: 0, top: 0, runAt: -9999,
+  function runOf(T, o, done, info, lives = 3) {      // lives: 3 in Rhythm run, 1 in the other two
+    const r = { st: 'ready', lv: 0, part: 0, left: lives, hurt: -9999, upAt: -9999, note: '', run: 0, top: 0, runAt: -9999,
       prog() { return r.lv + clamp(r.part, 0, 1); },
       // A good one: the streak grows, and the sound climbs with it. pad: the bunker's own note instead.
       good(pad) { r.run++; r.top = Math.max(r.top, r.run); r.runAt = T.clock(); if (pad == null) snd(o, 'hit', r.run); else snd(o, 'pad', pad); buzz(o, 12); },
-      up(heal, note) { r.lv++; r.part = 0; r.upAt = T.clock(); r.note = note || ''; snd(o, 'up'); if (heal) r.left = Math.min(3, r.left + 1); },
-      miss() { if (r.st !== 'play') return; r.left--; r.run = 0; r.hurt = T.clock(); snd(o, 'bad'); buzz(o, [45, 30, 45]); if (r.left <= 0) { r.st = 'done'; snd(o, 'over'); setTimeout(end, 800); } },
+      up(heal, note) { r.lv++; r.part = 0; r.upAt = T.clock(); r.note = note || ''; snd(o, 'up'); if (heal) r.left = Math.min(lives, r.left + 1); },
+      miss() { if (r.st !== 'play') return; r.left--; r.run = 0; r.hurt = T.clock(); snd(o, 'bad'); buzz(o, [45, 30, 45]); if (r.left <= 0) { r.st = 'done'; snd(o, 'over'); setTimeout(end, lives === 1 ? 1400 : 800); } },
       bank() { if (r.st === 'ready') return false; r.st = 'done'; end(); return true; },
       hud() {
         const ctx = T.ctx, W = T.W, t = T.clock(), g = t - r.hurt;
@@ -69,7 +69,7 @@
         ctx.fillStyle = 'rgba(20,23,26,.82)'; ctx.fillRect(0, 0, W, 46); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(0, 46, W, 5); ctx.fillStyle = GOLD; ctx.fillRect(0, 46, W * clamp(r.part, 0, 1), 5);
         ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; font(ctx, 17, true); ctx.fillText('LEVEL ' + (r.lv + 1), 14, 24);
         ctx.textAlign = 'right'; ctx.fillStyle = GOLD; ctx.fillText('+' + o.pts(r.prog()), W - 14, 24);
-        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - 1) * 24, 23, 8, 0, 7); ctx.fillStyle = i < r.left ? o.you : 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = i < r.left ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); }
+        if (lives > 1) for (let i = 0; i < lives; i++) { ctx.beginPath(); ctx.arc(W / 2 + (i - (lives - 1) / 2) * 24, 23, 8, 0, 7); ctx.fillStyle = i < r.left ? o.you : 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = i < r.left ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); }
         if (r.run >= 5) { const k = 1 + 0.35 * Math.max(0, 1 - (t - r.runAt) / 160); ctx.textAlign = 'right'; font(ctx, (r.run >= 25 ? 26 : 21) * k, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = r.run + ' IN A ROW'; ctx.strokeText(w, W - 14, 72); ctx.fillStyle = r.run >= 25 ? '#ff8a3d' : r.run >= 10 ? GOLD : '#fff'; ctx.fillText(w, W - 14, 72); }
         const a = 1 - (t - r.upAt) / (r.note ? 1900 : 900); if (a > 0 && r.st === 'play') { ctx.globalAlpha = Math.min(1, a * 2); ctx.textAlign = 'center'; font(ctx, Math.min(40, W / 9), true); ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText('LEVEL ' + (r.lv + 1), W / 2, 112); ctx.fillStyle = GOLD; ctx.fillText('LEVEL ' + (r.lv + 1), W / 2, 112); if (r.note) { font(ctx, Math.min(22, W / 17), true); ctx.strokeText(r.note, W / 2, 148); ctx.fillStyle = '#fff'; ctx.fillText(r.note, W / 2, 148); } ctx.globalAlpha = 1; }
       } };
@@ -155,13 +155,13 @@
 
   /* ---- 1. Snap shots: players lean out with their markers up. Tap them. Leave the lady with the baby alone. ---- */
   function targets(host, o, done) {
-    const T = stage(host), ctx = T.ctx, PER = 8;      // tags to a level
+    const T = stage(host), ctx = T.ctx, PER = () => R.lv % 2 ? 6 : 7;      // tags to a level
     let next = 0, hits = 0, wrong = 0, last = -1, sinceFoe = 0, slow = 1, far = 1; const live = [], fx = [], bg = field(T, 0.2);   // slow: extra time for a mouse or trackpad, which is far slower than a thumb
-    const R = runOf(T, o, done, () => ({ hits, wrong }));
+    const R = runOf(T, o, done, () => ({ hits, wrong }), 1);
     // What each level brings in, on top of everything getting quicker.
     const NEW = { 1: 'THEY SPREAD OUT', 2: 'WATCH FOR FAKES', 3: 'TWO AT ONCE', 4: 'THEY BACK UP' };
-    // Three rows going back. A wide screen gets more bunkers: 6 on a phone, up to 15 on a computer.
-    const spots = () => { const W = T.W, H = T.H, cols = W < 600 ? 2 : clamp(Math.round(W / 300), 3, 5), out = []; for (let r = 0; r < 3; r++) { const z = [0.7, 0.85, 1][r], s = Math.min(W / cols * 0.42, H * 0.17) * z * far, wide = cols === 2 ? 0.46 : (0.84 + r * 0.03) * (cols - 1) / cols; for (let c = 0; c < cols; c++) out.push({ x: W * (0.5 + (c / (cols - 1) - 0.5) * wide + (r % 2 ? 0.02 : -0.02)), y: H * [0.42, 0.67, 0.95][r], s, k: KINDS[(r * 2 + c) % 5], col: VINYL[(r + c * 2) % 5] }); } return out; };
+    // Three rows going back. A wide screen gets more bunkers: 6 on a phone, 9 to 12 on a computer, kept close together so a trackpad can get round them.
+    const spots = () => { const W = T.W, H = T.H, cols = W < 600 ? 2 : clamp(Math.round(W / 360), 3, 4), fw = cols === 2 ? W : Math.min(W, H * 1.25), out = []; for (let r = 0; r < 3; r++) { const z = [0.7, 0.85, 1][r], s = Math.min(fw / cols * 0.42, H * 0.17) * z * far, wide = cols === 2 ? 0.46 : (0.84 + r * 0.03) * (cols - 1) / cols; for (let c = 0; c < cols; c++) out.push({ x: W / 2 + fw * ((c / (cols - 1) - 0.5) * wide + (r % 2 ? 0.02 : -0.02)), y: H * [0.42, 0.67, 0.95][r], s, k: KINDS[(r * 2 + c) % 5], col: VINYL[(r + c * 2) % 5] }); } return out; };
     const at = (m, S, t) => { const p = S[m.i]; if (!m.gone && t < m.t) { const f = 0.5 * Math.sin(Math.PI * clamp(1 - (m.t - t) / m.fake, 0, 1)); return { x: p.x - m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h: p.s * 1.42, f, side: -m.side }; }      // the fake: a peek out of the wrong side
       const q = m.gone ? Math.min(1, (m.goneAt + 420 - t) / 160) : Math.min(t - m.t, m.end - t) / 120, f = clamp(q, 0, 1), h = p.s * 1.42; return { x: p.x + m.side * p.s * (0.12 + 0.66 * f), y: p.y - p.s * 0.03, h, f, side: m.side }; };
     const person = (m, S, t) => { const a = at(m, S, t), lean = a.side * 0.1 * a.f; if (m.foe) player(ctx, a.x, a.y, a.h, o.them, a.side < 0, lean); else lady(ctx, a.x, a.y, a.h, m.v, a.side < 0, lean * 0.5); return a; };
@@ -177,7 +177,7 @@
       let best = null; for (const n of near) { best = up.find(m => seen(m, x + n[0], y + n[1])); if (best) break; }
       if (!best) { snd(o, 'wide'); fx.push({ x, y, t, k: 'miss' }); return; }
       { const a = at(best, S, t); best.hx = x - a.x; best.hy = y - a.y; best.side = a.side; } best.gone = true; best.goneAt = t;
-      if (best.foe) { hits++; best.hit = 1; R.good(); R.part += 1 / PER; if (R.part > 0.999) R.up(false, NEW[R.lv + 1]); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
+      if (best.foe) { hits++; best.hit = 1; R.good(); R.part += 1 / PER(); if (R.part > 0.999) R.up(false, NEW[R.lv + 1]); } else { wrong++; fx.push({ x, y, t, k: 'no' }); R.miss(); }
     });
     T.loop(() => {
       far += ((R.lv < 4 ? 1 : Math.max(0.64, 1 - 0.06 * (R.lv - 3))) - far) * 0.04;
@@ -202,9 +202,9 @@
         if (R.st !== 'ready') for (let c = 0; c < cols; c++) { const p = S[r * cols + c]; bunker(ctx, p.x, p.y, p.s, p.k, p.col); }
       }
       fx.forEach(f => { const a = 1 - (t - f.t) / (f.k === 'miss' ? 350 : 1200); if (a <= 0) return; ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        if (f.k === 'miss') splat(ctx, f.x, f.y, 9, o.you); else { font(ctx, 20, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = f.k === 'no' ? 'NOT HER! -1' : 'GOT AWAY! -1', x = clamp(f.x, 96, W - 96), y = f.y - 34 * (1 - a) - 30; ctx.strokeText(w, x, y); ctx.fillStyle = f.k === 'no' ? '#ff6b5e' : '#fff'; ctx.fillText(w, x, y); } ctx.globalAlpha = 1; });
+        if (f.k === 'miss') splat(ctx, f.x, f.y, 9, o.you); else { font(ctx, 20, true); ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; const w = f.k === 'no' ? 'NOT HER!' : 'GOT AWAY!', x = clamp(f.x, 96, W - 96), y = f.y - 34 * (1 - a) - 30; ctx.strokeText(w, x, y); ctx.fillStyle = f.k === 'no' ? '#ff6b5e' : '#fff'; ctx.fillText(w, x, y); } ctx.globalAlpha = 1; });
       while (fx.length && t - fx[0].t > 1300) fx.shift();
-      if (R.st === 'ready') { const h = Math.min(H * 0.3, W * 0.42), dx = Math.min(W * 0.25, 170); title(ctx, W, H, 'SNAP SHOTS', '3 lives. A getaway costs one.'); player(ctx, W / 2 - dx, H * 0.76, h, o.them, true); lady(ctx, W / 2 + dx, H * 0.76, h, 0); font(ctx, 18, true); ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = INK; [['TAG HIM', -dx], ['NOT HER', dx]].forEach(q => { ctx.strokeText(q[0], W / 2 + q[1], H * 0.81); ctx.fillStyle = '#fff'; ctx.fillText(q[0], W / 2 + q[1], H * 0.81); }); startHint(ctx, W, H); }
+      if (R.st === 'ready') { const h = Math.min(H * 0.3, W * 0.42), dx = Math.min(W * 0.25, 170); title(ctx, W, H, 'SNAP SHOTS', 'One getaway and it is over.'); player(ctx, W / 2 - dx, H * 0.76, h, o.them, true); lady(ctx, W / 2 + dx, H * 0.76, h, 0); font(ctx, 18, true); ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = INK; [['TAG HIM', -dx], ['NOT HER', dx]].forEach(q => { ctx.strokeText(q[0], W / 2 + q[1], H * 0.81); ctx.fillStyle = '#fff'; ctx.fillText(q[0], W / 2 + q[1], H * 0.81); }); startHint(ctx, W, H); }
       else R.hud();
     });
     return T;
@@ -215,21 +215,21 @@
   function calls(host, o, done) {
     const T = stage(host), ctx = T.ctx, bg = field(T, 0.2, true), PER = 2;      // rounds to a level
     let men = [], phase = '', at = 0, tIn = 0, best = 0, rounds = 0, runs = [], flash = null, call = null;
-    const R = runOf(T, o, done, () => ({ best }));
+    const R = runOf(T, o, done, () => ({ best }), 1);
     const NEW = { 2: 'NOT THE LADY', 3: 'NOW THEY RUN', 4: 'BIGGER FIELD', 7: 'BIGGER FIELD' };
     const SAY = { dorito: 'DORITO', can: 'CAN', brick: 'BRICK', temple: 'TEMPLE', wing: 'WING' };
     // The field grows: 9 bunkers, 12 from level 5, 15 from level 8. A tall screen gets rows going back, a wide one gets columns.
     // The size is set when a round is dealt and kept until the next, even if the phone is turned.
     let G = { c: 3, r: 3 }; const grow = () => { const x = R.lv >= 7 ? 2 : R.lv >= 4 ? 1 : 0; G = T.W > T.H * 1.1 ? { c: 3 + x, r: 3 } : { c: 3, r: 3 + x }; };
     const kind = i => KINDS[(Math.floor(i / G.c) * 2 + i % G.c + 1) % 5], rowName = i => ({ 3: ['BACK', 'MID', 'FRONT'], 4: ['DEEP', 'BACK', 'MID', 'FRONT'], 5: ['DEEP', 'BACK', 'MID', 'FRONT', 'CLOSE'] })[G.r][Math.floor(i / G.c)];
-    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * (1.5 + (G.c - 3) * 0.3)), out = [], top = { 3: 0.43, 4: 0.39, 5: 0.36 }[G.r], tall = { 3: 0.135, 4: 0.115, 5: 0.1 }[G.r]; for (let r = 0; r < G.r; r++) for (let c = 0; c < G.c; c++) { const u = r / (G.r - 1), z = 0.76 + 0.24 * u; out.push({ x: W / 2 + (c - (G.c - 1) / 2) * w * (0.99 / G.c) * z, y: H * (top + (0.915 - top) * (u * 0.9 + u * u * 0.1)), s: Math.min(w * 0.57 / G.c, H * tall) * z, k: kind(r * G.c + c), col: VINYL[(r * 3 + c * 2 + 1) % 5] }); } return out; };
-    const many = () => Math.min(G.c * G.r / 3 + 2, 2 + Math.floor((R.lv + 1) * 0.5)), peek = () => Math.max(900, 3000 * Math.pow(0.88, R.lv)), stride = () => Math.max(240, 800 * Math.pow(0.93, Math.max(0, R.lv - 3)));
+    const pads = () => { const W = T.W, H = T.H, w = Math.min(W, H * (1.25 + (G.c - 3) * 0.2)), out = [], top = { 3: 0.43, 4: 0.39, 5: 0.36 }[G.r], tall = { 3: 0.135, 4: 0.115, 5: 0.1 }[G.r]; for (let r = 0; r < G.r; r++) for (let c = 0; c < G.c; c++) { const u = r / (G.r - 1), z = 0.76 + 0.24 * u; out.push({ x: W / 2 + (c - (G.c - 1) / 2) * w * (0.99 / G.c) * z, y: H * (top + (0.915 - top) * (u * 0.9 + u * u * 0.1)), s: Math.min(w * 0.57 / G.c, H * tall) * z, k: kind(r * G.c + c), col: VINYL[(r * 3 + c * 2 + 1) % 5] }); } return out; };
+    const many = () => Math.min(G.c * G.r / 3 + 2, 2 + Math.floor((R.lv + 1) * 0.5)), peek = () => Math.max(900, 2500 * Math.pow(0.88, R.lv)), stride = () => Math.max(240, 800 * Math.pow(0.93, Math.max(0, R.lv - 3)));
     const foes = () => men.filter(m => m.foe), to = (ph, t) => { phase = ph; at = t; };
     const deal = t => {
       grow(); const ids = Array.from({ length: G.c * G.r }, (_, i) => i).sort(() => Math.random() - 0.5), n = many(), her = R.lv >= 2 && Math.random() < 0.6;
       men = ids.slice(0, n + (her ? 1 : 0)).map((i, k) => ({ pad: i, from: i, side: Math.random() < 0.5 ? -1 : 1, foe: k < n, v: Math.floor(Math.random() * 16), got: false }));
       runs = []; if (R.lv >= 3) { const c = 1 + Math.floor((R.lv - 3) / 2), pos = men.map(m => m.pad); let last = -1; for (let q = 0; q < c; q++) { const fs = pos.map((_, i) => i).filter(i => men[i].foe && (i !== last || n < 2)), i = fs[Math.floor(Math.random() * fs.length)], free = ids.filter(x => !pos.includes(x)); const b = free[Math.floor(Math.random() * free.length)]; runs.push({ m: men[i], a: pos[i], b }); pos[i] = b; last = i; } }
-      call = null; to('show', t + 450);
+      call = null; to('show', t + 300);
     };
     const miss = (i, t) => { flash = { i, t, ok: 0 }; R.miss(); to('reveal', t); };
     T.c.addEventListener('pointerdown', e => {
@@ -248,10 +248,10 @@
       if (R.st === 'play') {
         if (phase === 'show' && t >= at + peek()) { men.forEach(m => { m.from = m.pad; }); to(runs.length ? 'run' : 'dark', t + (runs.length ? 350 : 0)); }
         else if (phase === 'run' && t >= at + runs.length * (stride() + 120)) { runs.forEach(q => { q.m.pad = q.b; }); to('dark', t); }
-        else if (phase === 'dark' && t >= at + 350) { to('in', t); tIn = t; }
+        else if (phase === 'dark' && t >= at + 250) { to('in', t); tIn = t; }
         else if (phase === 'in' && t - tIn > 6000) miss(-1, t);
-        else if (phase === 'reveal' && t >= at + 1700) { R.part = rounds / PER; deal(t); }
-        else if (phase === 'won' && t >= at + (t - R.upAt < 2000 && R.note ? 1900 : 1000)) deal(t);
+        else if (phase === 'reveal' && t >= at + 1300) { R.part = rounds / PER; deal(t); }
+        else if (phase === 'won' && t >= at + (t - R.upAt < 2000 && R.note ? 1400 : 650)) deal(t);
       }
       const P = pads();      // after the phase has moved on: a new deal can be on a bigger field
       // Who can be seen right now, and how far out he is leaning.
@@ -266,7 +266,7 @@
         if (d.m.foe) player(ctx, d.x, d.y, d.h, o.them, d.flip, d.lean); else lady(ctx, d.x, d.y, d.h, d.m.v, d.flip, d.lean * 0.5);
         if (d.m.got && (phase === 'in' || phase === 'won' || phase === 'reveal')) splat(ctx, d.x, d.y - d.h * 0.5, d.h * 0.16, o.you);
       });
-      if (R.st === 'ready') { const h = Math.min(H * 0.28, W * 0.4); player(ctx, W / 2 + h * 0.34, H * 0.76, h, o.them, false, 0.08); bunker(ctx, W / 2 - h * 0.1, H * 0.77, h * 0.72, 'dorito', VINYL[1]); title(ctx, W, H, 'CALL IT OUT', 'Remember who is where. Tap their bunkers.'); startHint(ctx, W, H); return; }
+      if (R.st === 'ready') { const h = Math.min(H * 0.28, W * 0.4); player(ctx, W / 2 + h * 0.34, H * 0.76, h, o.them, false, 0.08); bunker(ctx, W / 2 - h * 0.1, H * 0.77, h * 0.72, 'dorito', VINYL[1]); title(ctx, W, H, 'CALL IT OUT', 'Remember who is where. One miss ends it.'); startHint(ctx, W, H); return; }
       const y = Math.max(76, H * 0.13), big = (w, yy, px, col) => { font(ctx, px, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(w, W / 2, yy); ctx.fillStyle = col; ctx.fillText(w, W / 2, yy); };
       if (t - R.upAt > (R.note ? 1900 : 900) && R.st === 'play') {
         const w = { show: 'WATCH', run: 'FOLLOW THEM', in: 'CALL IT OUT' }[phase]; if (w) big(w, y, 24, phase === 'in' ? GOLD : '#fff');
@@ -281,7 +281,7 @@
   /* ---- 3. Rhythm run: paint comes down the rows. Tap as it crosses the line, hold the long ones, leave the black ones.
      One row to start, then two, three and four. Faster each level. ---- */
   function rhythm(host, o, done) {
-    const T = stage(host), ctx = T.ctx, PER = 14;      // notes to a level
+    const T = stage(host), ctx = T.ctx, PER = 11;      // notes to a level
     let t0 = 0, got = 0, nt = 1600, lane = 0, lead = 1450, N = 1, Nf = 1, sinceBad = 0; const notes = [], held = {}, pop = [], shut = [0, 0, 0, 0];
     const R = runOf(T, o, done, () => ({ got }));
     const rowsAt = lv => lv >= 5 ? 4 : lv >= 3 ? 3 : lv >= 1 ? 2 : 1, BADFROM = 2;
@@ -298,7 +298,7 @@
     const time = () => T.clock() - t0;
     const good = () => { got++; R.good(); R.part += 1 / PER; if (R.part <= 0.999) return; const more = rowsAt(R.lv + 1) > N; R.up(true, more ? rowsAt(R.lv + 1) + ' ROWS' : R.lv + 1 === BADFROM ? 'LEAVE THE BLACK ONES' : '');
       // A new row: what was coming is cleared and there is a breath before the next paint.
-      if (more || R.lv === BADFROM) { N = rowsAt(R.lv); for (let i = notes.length - 1; i >= 0; i--) if (!notes[i].j) notes.splice(i, 1); nt = time() + 2100; } };
+      if (more || R.lv === BADFROM) { N = rowsAt(R.lv); for (let i = notes.length - 1; i >= 0; i--) if (!notes[i].j) notes.splice(i, 1); nt = time() + 1700; } };
     const press = (l, id) => {
       if (R.st === 'ready') { R.st = 'play'; t0 = T.clock(); return; }
       if (R.st !== 'play' || held[id]) return;

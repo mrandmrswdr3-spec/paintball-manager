@@ -183,3 +183,12 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 175 | Jan 01 21:43 | One takeover a point: tagged out in 3D, you jump into a teammate once, then watch |
 | 176 | Jan 01 22:47 | Strongholds and a centre flag on Army, Woods and Old West |
 | 177 | Jan 01 23:03 | Tagged out in 3D: five seconds out, then pick which teammate to take over |
+| 178 | Jan 01 23:10 | Team list: wider pay box, and big pay shrinks to fit it |
+| 179 | Jan 01 23:21 | Team: gold at the limit, recruits open, a scout with more to say, careers stay put in name order |
+| 180 | Jan 01 23:33 | Scopes: red dot, 2x, 4x and thermal, six crosshairs, Lab upgrades; auto-fire switch on computers, off to start |
+| 181 | Jan 01 23:40 | Weekly MVPs, streaks and rivals in The Sunday Splat |
+| 182 | Jan 01 23:44 | Gear room shows a bench player's main position |
+| 183 | Jan 01 23:50 | Scope sponsor: sign Farwick Optics on the Sponsors page to open scope research; the Lab says Researching and explains the yellow |
+| 184 | Jan 02 00:00 | Mini-games: levels a fifth shorter, one life in Snap shots and Call it out, smaller field on computer and iPad |
+| 185 | Jan 02 00:15 | Gear room: uniform, shoes and masks look and work like markers; bigger pictures |
+| 186 | Jan 02 00:27 | The Sunday Splat covers your whole week with a photo of your team; staff recommendations work on the spot; the day panel shrinks to fit |
