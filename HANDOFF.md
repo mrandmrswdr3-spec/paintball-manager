@@ -5,7 +5,7 @@ For live PvP, also read `HANDOFF-PVP.md`. `BUILD_QUEUE.md` is the full history (
 
 ## What it is
 A phone and computer game: run a tournament paintball team, and play its matches yourself in first-person 3D. Plain HTML and JavaScript, no build step, no framework. Free, played by the owner, his son and a few families. Direction: fun first, and it quietly teaches how money works. A store release may come later.
-- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 173.
+- Live: https://mrandmrswdr3-spec.github.io/paintball-manager/ (GitHub Pages, branch `main`). Version at handoff: 183.
 - Sign-in and saves: Supabase, Google or username and password. The key in `cloud.js` is the public one, meant to be there.
 
 ## Files
@@ -80,7 +80,7 @@ Roll back by releasing the earlier commit again. A roll-back does not undo a cha
 ## The Lab (1/1/27)
 - His call: everything research and development lives on one page with its own tab, and one chat owns it: look, economics, and keeping it all there. `viewLab` in `game.js`. The Gear room is only a shop; partners sign in the Lab. The Budget page is gone.
 - One amount a week (`S.rd`) pays for every running lab. `S.gear.projs[piece] = { f, d, off }`: what it works on, how much of the next version is done, stopped. Steady spend is the old price at the old pace; `PB.labPace` gives each extra dollar less. Wages are paid first.
-- **Scopes (Connor's ask): shop, Lab and match are joined, live since 180.** Branches `scope`, `lab` and `scope-shop` are finished; start from main. See the end of BUILD_QUEUE.md. Each of your players in the match pack carries `scope` from `PB.scopeOf`.
+- **Scopes (Connor's ask): shop, Lab and match are joined, live since 180.** Branches `scope`, `lab` and `scope-shop` are finished; start from main. See the end of BUILD_QUEUE.md. Each of your players in the match pack carries `scope` from `PB.scopeOf`. Scope research is its own lab (`gear.projs.scope`), opened by signing Farwick Optics (`gear.deal.scope`) on the Sponsors page from the National League: no slot, no pay.
 - Marketing and training budgets were talked about and dropped for now: adverts stay under Sponsors.
 
 ## Agreed next: living rivals, then contracts

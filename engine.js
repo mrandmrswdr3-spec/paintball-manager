@@ -1063,9 +1063,10 @@
     kit: { name: 'Kitforge Teamwear', what: 'Uniform', tier: 0, gain: '+5% merchandise money' },
     shoe: { name: 'Turfhawk Footwear', what: 'Shoes', tier: 1, stat: 'spd', gain: '+1 Speed for everyone' },
     mask: { name: 'Clearcrest Masks', what: 'Masks', tier: 2, stat: 'sta', gain: '+1 Stamina for everyone' },
-    mark: { name: 'Brasswing Airworks', what: 'Markers', tier: 3, stat: 'acc', gain: '+1 Accuracy for everyone' }
+    mark: { name: 'Brasswing Airworks', what: 'Markers', tier: 3, stat: 'acc', gain: '+1 Accuracy for everyone' },
+    scope: { name: 'Farwick Optics', what: 'Scopes', tier: 3, gain: 'every scope lighter, clearer and quicker' }      // signed on the Sponsors page, his call 1/1/27
   };
-  PB.LAB_ORDER = ['kit', 'shoe', 'mask', 'mark'];
+  PB.LAB_ORDER = ['kit', 'shoe', 'mask', 'mark', 'scope'];
   PB.labCost = lv => Math.round(1200 * Math.pow(1.5, lv) / 100) * 100;      // 1,200 · 1,800 · 2,700 · 4,100 · 6,100 · 9,100 ...
   PB.labWeeks = lv => Math.min(4, 1 + Math.floor(lv / 3));
   PB.LAB_MERCH = 0.05;
@@ -1098,7 +1099,7 @@
   PB.shoeSup = gear => shoeFx(gear, 'sup');
   // How many versions a partner has finished. The shoe has three things to research, and each one counts.
   PB.LAB_PARTS = { kit: ['kit', 'jersey', 'pants', 'pads'], shoe: ['shoe', 'grip', 'sup'], mask: ['mask', 'glare', 'fog', 'air'] };
-  PB.LAB_PARTS.mark = ['mark', 'scope'];
+  PB.LAB_PARTS.mark = ['mark']; PB.LAB_PARTS.scope = ['scope'];
   PB.labVer = (gear, k) => (PB.LAB_PARTS[k] || [k]).reduce((a, f) => a + PB.labLv(gear, f), 0);
   /* The team mask (12/31), built like the shoe. Every mask is fully safe, so there is no protection part.
        weight  S.gear.mask, the old mask levels at the old prices and the old +4 Stamina each
