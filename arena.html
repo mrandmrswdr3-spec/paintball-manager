@@ -8,18 +8,18 @@
 <link rel="icon" href="icon-192.png">
 <!-- every 3D file asked for at once, not one after another as each is read -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="modulepreload" href="arena.js?v=1798826104">
-<link rel="modulepreload" href="kit3d.js?v=1798826104">
-<link rel="modulepreload" href="paint3d.js?v=1798826104">
-<link rel="modulepreload" href="figure3d.js?v=1798826104">
-<link rel="modulepreload" href="warehouse3d.js?v=1798826104">
-<link rel="modulepreload" href="west3d.js?v=1798826104">
-<link rel="modulepreload" href="army3d.js?v=1798826104">
-<link rel="modulepreload" href="ruin3d.js?v=1798826104">
-<link rel="modulepreload" href="timber3d.js?v=1798826104">
-<link rel="modulepreload" href="yard3d.js?v=1798826104">
-<link rel="modulepreload" href="air3d.js?v=1798826104">
-<link rel="modulepreload" href="stadium.js?v=1798826104">
+<link rel="modulepreload" href="arena.js?v=1798858712">
+<link rel="modulepreload" href="kit3d.js?v=1798858712">
+<link rel="modulepreload" href="paint3d.js?v=1798858712">
+<link rel="modulepreload" href="figure3d.js?v=1798858712">
+<link rel="modulepreload" href="warehouse3d.js?v=1798858712">
+<link rel="modulepreload" href="west3d.js?v=1798858712">
+<link rel="modulepreload" href="army3d.js?v=1798858712">
+<link rel="modulepreload" href="ruin3d.js?v=1798858712">
+<link rel="modulepreload" href="timber3d.js?v=1798858712">
+<link rel="modulepreload" href="yard3d.js?v=1798858712">
+<link rel="modulepreload" href="air3d.js?v=1798858712">
+<link rel="modulepreload" href="stadium.js?v=1798858712">
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url("fonts/bungee-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2")}
@@ -38,22 +38,17 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #cross::before{left:calc(50% - 1px);top:0;width:2px;height:100%;background:linear-gradient(var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
 #cross::after{top:calc(50% - 1px);left:0;height:2px;width:100%;background:linear-gradient(90deg,var(--c) 11px,transparent 11px calc(100% - 11px),var(--c) calc(100% - 11px))}
 #cross.hit::before,#cross.hit::after{--c:var(--gold)}
-/* the scope: a round view, a fine cross, and two ticks for the drop at 100, 120 and 150 feet */
-#scope{--r:min(44vh,46vw);top:0;left:0;right:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 5px),#0b0d0f calc(var(--r) - 3px))}
+/* the scope: a round view, a red dot, three lines that stop short of it (and open when your paint will spray), and two
+   dashes for the drop at 100 and 150 feet. A hit flashes a gold ring. */
+#scope{--g:0px;--r:min(44vh,46vw);--m:calc(16px + 2*var(--g));top:0;left:0;right:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 5px),#0b0d0f calc(var(--r) - 3px))}
 .scoped #scope{display:block}
-#scope::before,#scope::after{content:"";position:absolute;background:rgba(11,13,15,.75)}
-#scope::before{left:calc(50% - .5px);width:1px;top:calc(50% - var(--r));height:calc(2*var(--r));}
-#scope::after{top:calc(50% - .5px);height:1px;left:calc(50% - var(--r));width:calc(2*var(--r))}
-#scope i{position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#e0245e}
+#scope::before{content:"";position:absolute;top:calc(50% - 1px);height:2px;left:calc(50% - var(--r));width:calc(2*var(--r));background:linear-gradient(90deg,#0b0d0f calc(50% - var(--m)),transparent calc(50% - var(--m)) calc(50% + var(--m)),#0b0d0f calc(50% + var(--m)))}
+#scope::after{content:"";position:absolute;left:calc(50% - 1px);width:2px;top:calc(50% + max(var(--c,30px) + 8px,var(--m)));bottom:calc(50% - var(--r));background:#0b0d0f}
+#scope i{position:absolute;left:calc(50% - 2.5px);top:calc(50% - 2.5px);width:5px;height:5px;border-radius:50%;background:#ff1f3d;box-shadow:0 0 0 .5px rgba(255,255,255,.6)}
 #scope b{position:absolute;height:2px;background:#0b0d0f;box-shadow:0 0 0 .5px rgba(255,255,255,.7)}
-#scope b::after{position:absolute;white-space:nowrap;top:-5px;font:700 11px/1 "Barlow Condensed",sans-serif;color:#0b0d0f;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff}
-#scope b:nth-of-type(1){top:calc(50% + var(--a,8px) - 1px);left:calc(50% - 9px);width:18px}
-#scope b:nth-of-type(1)::after{content:"100 ft";left:22px}
-#scope b:nth-of-type(2){top:calc(50% + var(--b,16px) - 1px);left:calc(50% - 6px);width:12px}
-#scope b:nth-of-type(2)::after{content:"120 ft";right:16px;white-space:nowrap}
-#scope b:nth-of-type(3){top:calc(50% + var(--c,30px) - 1px);left:calc(50% - 4px);width:8px}
-#scope b:nth-of-type(3)::after{content:"150 ft";left:18px}
-.scoped #cross{width:calc(12px + 2*var(--g));height:calc(12px + 2*var(--g));border:1.5px solid rgba(255,255,255,.9);border-radius:50%}
+#scope b:nth-of-type(1){top:calc(50% + var(--a,8px) - 1px);left:calc(50% - 8px);width:16px}
+#scope b:nth-of-type(2){top:calc(50% + var(--c,30px) - 1px);left:calc(50% - 5px);width:10px}
+.scoped #cross{width:20px;height:20px;border-radius:50%}
 .scoped #cross::before,.scoped #cross::after{display:none}
 .scoped #cross.hit{border:3px solid var(--gold)}
 #sbtn{position:fixed;left:max(18px,env(safe-area-inset-left));top:calc(50% - 62px);width:66px;height:66px;border-radius:50%;background:rgba(20,23,26,.6);border:3px solid #fff;display:grid;place-items:center;font:400 11px/1 "Bungee","Arial Black",sans-serif;pointer-events:none}
@@ -127,7 +122,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
 <canvas id="gl"></canvas>
 <div id="touch"></div>
 <div class="hud" id="flash"></div>
-<div class="hud" id="scope"><i></i><b></b><b></b><b></b></div>
+<div class="hud" id="scope"><i></i><b></b><b></b></div>
 <div class="hud" id="top"><span style="color:var(--you)" class="pips" id="pipA"></span><span id="score">0 – 0</span><span style="color:var(--them)" class="pips" id="pipB"></span></div>
 <div class="hud" id="cross"></div>
 <div class="hud" id="paint"><b></b><span id="balls">200</span><small>AIR</small><span id="air"><i id="airbar"></i></span></div>
@@ -171,7 +166,7 @@ body.hornmode #dead,body.hornmode #call{top:112px}
     <a class="btn" id="e-back" href="index.html" style="padding:9px">‹ Manager</a>
   </div>
 </div>
-<script src="engine.js?v=1798826104"></script>
-<script type="module" src="arena.js?v=1798826104"></script>
+<script src="engine.js?v=1798858712"></script>
+<script type="module" src="arena.js?v=1798858712"></script>
 </body>
 </html>

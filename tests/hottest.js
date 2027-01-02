@@ -6,7 +6,7 @@ function mk(local){const dom=new JSDOM(html,{virtualConsole:new VirtualConsole()
  const w=mk(),d=w.document;const click=s=>{const b=d.querySelector(s);if(!b)throw new Error('missing '+s);b.click()};const S=()=>JSON.parse(w.localStorage.getItem(KEY));
  const hot=(D)=>{D=D||d;const e=[...D.querySelectorAll('.hot')];return e.length?e.map(x=>x.textContent.replace(/\s+/g,' ').trim().slice(0,28)).join(' + '):'(nothing)'};
  const dots=(D)=>[...(D||d).querySelectorAll('#tabs button.dot')].map(b=>b.textContent).join(',')||'none';
- await sleep(30);d.querySelector('#team-name').value='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');
+ await sleep(30);d.defaultView.__team='T';click('[data-act=start]');click('[data-act=ob-skip]');click('[data-act=ob-pick]');
  console.log('during the first-week lesson:',hot());click('[data-act=tour-skip]');
  console.log('HQ prep week -> marked:',hot(),'| dots:',dots());
  click('[data-act=runweek]');console.log('HQ after prep -> marked:',hot(),'| dots:',dots());

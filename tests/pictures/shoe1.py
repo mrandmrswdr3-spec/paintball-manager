@@ -21,8 +21,8 @@ async def main():
                 async def shot(n,full=False):
                     await pg.evaluate("()=>{const v=document.querySelector('#view');v.scrollTop=0}"); await pg.wait_for_timeout(1500); await pg.screenshot(path=OUT+f'shoe-{n}-{nm}.png',full_page=full); print(nm,n,'3D',await pg.evaluate("!!document.querySelector('.mk3d.on3d')"),'sideways',await pg.evaluate("document.documentElement.scrollWidth-innerWidth"))
                 click=lambda s: pg.evaluate("s=>document.querySelector(s).click()",s)
-                await pg.goto('http://127.0.0.1:8796/index.html'); await pg.wait_for_timeout(500); await pg.click('[data-act=ok-notrack]')
-                await pg.fill('#team-name','Splat Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
+                await pg.goto('http://127.0.0.1:8796/index.html'); await pg.wait_for_timeout(500); await pg.wait_for_timeout(50)
+                await pg.evaluate('v=>{window.__team=v}','Splat Crew'); await pg.click('[data-act=start]'); await dismiss(pg)
                 await shop("S.trophies=[1,1,0,0,0,0];S.steps={town:1,tri:1};S.unlocked=2;S.cash=9000;S.week=9;S.day=2;S.wins=20;S.gear={cleats:1,mask:0}"); await shot('shelf')
                 await shop("S.trophies=[1,1,1,0,0,0];S.steps={town:1,tri:1,gate:1}"); await pg.evaluate("document.querySelector('#shoedeal')&&document.querySelector('#shoedeal').scrollIntoView({block:'center'})"); await pg.screenshot(path=OUT+f'shoe-offer-{nm}.png')
                 await click('[data-act=shoe-sign]'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+f'shoe-signed-{nm}.png'); await dismiss(pg)

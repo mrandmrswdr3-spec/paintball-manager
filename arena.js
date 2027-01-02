@@ -3,16 +3,16 @@
    field, moves you, and flies every paintball. It reads the manager's save for your team's colour, names and
    stats, and writes nothing to it. The 3D drawing is three.js (MIT licence, vendor/three-LICENSE.txt). */
 import * as THREE from './vendor/three.module.min.js';
-import { makeKit } from './kit3d.js?v=1798826104';
-import { makeWarehouse } from './warehouse3d.js?v=1798826104';
-import { makeWest } from './west3d.js?v=1798826104';
-import { makeArmy } from './army3d.js?v=1798826104';
-import { makeRuin } from './ruin3d.js?v=1798826104';
-import { makeFigures } from './figure3d.js?v=1798826104';
-import { makeTimber } from './timber3d.js?v=1798826104';
-import { makeYard } from './yard3d.js?v=1798826104';
-import { makeAir } from './air3d.js?v=1798826104';
-import { buildComplex } from './stadium.js?v=1798826104';
+import { makeKit } from './kit3d.js?v=1798858712';
+import { makeWarehouse } from './warehouse3d.js?v=1798858712';
+import { makeWest } from './west3d.js?v=1798858712';
+import { makeArmy } from './army3d.js?v=1798858712';
+import { makeRuin } from './ruin3d.js?v=1798858712';
+import { makeFigures } from './figure3d.js?v=1798858712';
+import { makeTimber } from './timber3d.js?v=1798858712';
+import { makeYard } from './yard3d.js?v=1798858712';
+import { makeAir } from './air3d.js?v=1798858712';
+import { buildComplex } from './stadium.js?v=1798858712';
 
 const PB = window.PB, $ = s => document.querySelector(s);
 const W0 = 28, L0 = W0 * PB.GEO.asp;                    // the home field in metres: the same shape the manager draws
@@ -42,6 +42,11 @@ const SKILL = [
   { aim: 3.5, react: 2, out: [4, 7], in: [3, 5], supp: 5, duck: 0.7, flank: 4 },
   { aim: 5.0, react: 2, out: [4, 6], in: [3, 5], supp: 4, duck: 0.55, flank: 3 },
   { aim: 7.0, react: 1, out: [3, 5], in: [2, 4], supp: 3, duck: 0.45, flank: 2 }];
+/* A new player's first three real matches (MATCH.easy 0, 1, 2 from the manager): they shoot straight less often, stand out in
+   the open longer and take longer to notice you, your paint has a little more reach, and your teammates leave you the tags. */
+const EASY = [{ aim: 0.04, react: 9, out: [9, 14], in: [3, 5], supp: 9, duck: 99, reach: 0.3, mate: 7 }, { aim: 0.1, react: 8, out: [8, 13], in: [3, 5], supp: 9, duck: 99, reach: 0.22, mate: 5 }, { aim: 0.22, react: 7, out: [7, 12], in: [4, 6], supp: 9, duck: 99, reach: 0.14, mate: 4 }];
+let easy = null;      // set once the match is read
+const foe = () => easy || SKILL[G.level], mates = () => easy ? Object.assign({}, MATES, { react: easy.mate }) : MATES;
 const MATES = { aim: 1, react: 3, out: [5, 8], in: [4, 6], supp: 6 };   // your two teammates snap shoot too
 /* Two people on one field (pvp.js, opened by pvp.html). Off unless the address says so. It never reads or writes the
    manager's save. SIDE is -1 for the friend who joins: he starts at the far end, looking back up the same field. */
@@ -100,6 +105,7 @@ try {
   }
 } catch (e) { /* no match: practice */ }
 if (MATCH) {
+  if (EASY[MATCH.easy]) easy = EASY[MATCH.easy];
   team.name = MATCH.team || team.name; team.color = MATCH.color || team.color; team.them = MATCH.them || team.them; team.mute = !!MATCH.mute; if (PB.PLANS[MATCH.plan]) team.plan = MATCH.plan;
   team.pl = MATCH.mine.map((p, i) => ({ n: String(p.n || 'Player ' + (i + 1)), st: p.st, air: typeof p.air === 'number' ? clamp(p.air, 0, 1) : 0.3, gun: clamp(p.gun | 0, 0, 5), num: p.num | 0, ln: String(p.ln || '').slice(0, 16) }));
   const T0 = PB.TIERS0 || PB.TIERS; let b = 0; T0.forEach((t, i) => { if (Math.abs(t.rating - MATCH.opp.rating) < Math.abs(T0[b].rating - MATCH.opp.rating)) b = i; }); team.level = b;   // they fight like the division their rating belongs to
@@ -125,14 +131,14 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fd0f2); s
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 300); camera.rotation.order = 'YXZ'; scene.add(camera);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x54714f, 2.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dc, 2.3); sun.position.set(-12, 30, 14); scene.add(sun);
-/* The scope: ZOOM times closer. G.zoom is how far up it is, 0 to 1. The ticks under the middle show how far paint drops at
-   100, 120 and 150 feet on full air: put the tick on him, not the middle. */
+/* The scope: ZOOM times closer. G.zoom is how far up it is, 0 to 1. The dashes under the dot show how far paint drops at
+   100 and 150 feet on full air: put the dash on him, not the middle. */
 const ZOOM = 2; let baseFov = 72, zoomNow = 0;
 const mag = () => 1 + (ZOOM - 1) * zoomNow;
 function lens() { const t = Math.tan(baseFov * Math.PI / 360) / mag(); camera.fov = Math.atan(t) * 360 / Math.PI; camera.updateProjectionMatrix(); }
 function ticks() {
   const px = window.innerHeight / 2 / (Math.tan(baseFov * Math.PI / 360) / ZOOM), el = $('#scope');
-  [[30.5, '--a'], [36.6, '--b'], [45.7, '--c']].forEach(o => el.style.setProperty(o[1], ((sag(o[0]) / o[0] - sag(BALL.zero) / BALL.zero) * px).toFixed(1) + 'px'));
+  [[30.5, '--a'], [45.7, '--c']].forEach(o => el.style.setProperty(o[1], ((sag(o[0]) / o[0] - sag(BALL.zero) / BALL.zero) * px).toFixed(1) + 'px'));
 }
 function fit() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = w >= h ? 72 : 96; lens(); }
 fit();
@@ -500,8 +506,8 @@ function balls(dt) {
       if (hitC) { burst(landOn(hitC, tmpA, b.vel, b.t), b.t, 5, sN); sound('splat', dist2me(p)); if (b.kind === 'me') scare(p, 3.2); killBall(b); break; }
       if (b.kind === 'me') {
         if (p.y < 2.4) scare(p, 1.3);
-        for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY) continue;
-          if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06)) {
+        for (let k = N; k < 2 * N && b.on; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || p.y > H_BODY || PVP && PVP.stale(k)) continue;
+          if (Math.hypot(p.x - f.x, p.z - f.z) < (f.moving ? R_BODY - 0.06 : R_BODY + 0.06) + (easy ? easy.reach : 0)) {
             if (Math.random() < (G.wx === 'cold' ? BOUNCE : 0) + (G.pg ? PB.PAINT[G.pg].bounce : 0)) { G.bounces = (G.bounces || 0) + 1; sound('splat', 0); show('BOUNCED', F_NAME[k] + ' stays in', 700); killBall(b); break; }   // cold paint, and cheap paint, does not always break
             if (PB.tagOut(X, k, G.slot)) { if (PVP) PVP.hit(k, G.slot); burst(p, b.t, 12); f.dieAt = G.now; G.tags++; flashHit(); sound('tag', 0); show(F_NAME[k] + ' OUT', '', 900); } killBall(b); } }
       } else if (b.kind === 'atMe' && H.alive && p.y > 0.1 && p.y < H_BODY && Math.hypot(p.x - H.x, p.z - H.z) < R_BODY) { killBall(b); youOut(b.by); }
@@ -515,7 +521,7 @@ const dist2me = p => Math.hypot(p.x - H.x, p.z - H.z);
 function scare(p, reach) {
   for (let k = N; k < 2 * N; k++) { const f = F[k]; if (!X.ps[k].alive || f.dead || G.now < f.suppAt || Math.hypot(p.x - f.x, p.z - f.z) > reach) continue;
     if (X.ps[k].moving) { PB.dive(X, k, rng); continue; }   // paint going past a runner
-    const n = SKILL[G.level].supp; if (PB.suppress(X, k, n)) f.suppAt = G.now + n * TICK + 1.2; }
+    const n = foe().supp; if (PB.suppress(X, k, n)) f.suppAt = G.now + n * TICK + 1.2; }
 }
 
 /* ---- Sound: small synthesised pops, nothing downloaded ---- */
@@ -609,7 +615,7 @@ function newPoint() {
     X = PB.pointInitK(A, MATCH.opp.players.map(p => p.st), team.plan, G.oppPlan, o, k);
   } else { const off = [[2, -1, 0], [0, 0, 0], [-2, 2, 0], [1, 1, -1], [-1, 0, 2]];   // practice: opponents as good as that division's teams
     X = PB.pointInit(A, A.map((_, i) => st(off[i % 5][0], off[i % 5][1], off[i % 5][2])), team.plan, ['rush', 'hold', 'flank'][Math.floor(Math.random() * 3)], G.field, G.horn ? null : G.mode); }
-  X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [MATES, SKILL[G.level]] }; if (PVP) PVP.point(X); X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
+  X.rt = { m: RT.m, T: RT.T, v: G.rv, sk: [mates(), foe()] }; if (PVP) PVP.point(X); X.ticks = Math.round(X.ticks * RT.T * (N > 5 ? 1.5 : 1));
   rng = PB.rng((Math.random() * 1e9) | 0);
   const me = X.ps[G.slot]; me.you = true; me.free = true;
   if (!PVP_ON) { X.rt.mix = [MATES_MIX, MIX[G.level]]; PB.mixInit(X, rng); }   // computer players who do not do the same thing every point
@@ -641,11 +647,12 @@ function onShot(s) {
     kind = 'atMe';
     const fl = d / AI_SPEED, still = Math.hypot(H.vx, H.vz) < 1.2;
     ax += H.vx * fl * 0.85; az += H.vz * fl * 0.85;                                   // every ball is thrown at where you are heading, so stopping or turning throws them off
-    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * SKILL[G.level].aim * SHARP * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
+    if (!s.blk && Math.random() < (s.ch || 0) * (still ? STILL : MOVING) * foe().aim * (easy ? 1 : SHARP) * (H.z * SIDE < -0.02 * L ? DEEP[G.level] : 1)) { ax += rnd(-0.12, 0.12); az += rnd(-0.12, 0.12); ay = rnd(0.9, 1.4); }   // a ball that will find you if you carry on
     else if (!s.blk) { const r = Math.random();                                       // a miss, still real paint: over your head, short, or wide
       if (r < 0.35) ay = rnd(2.3, 3.4); else if (r < 0.55) { const sh = rnd(1.5, 4); ax -= ux * sh; az -= uz * sh; ay = 0.05; } else { const lat = H.vx * -uz + H.vz * ux;                                         // how fast you are crossing the shooter's line of fire
         const off = Math.abs(lat) > 1 ? -Math.sign(lat) * (rnd(0.9, 2.6) + Math.abs(lat) * fl * 0.85) : rnd(1.0, 2.4) * wide();   // crossing: the paint trails behind you. Otherwise: wide to one side
-        ax += -uz * off; az += ux * off; ay = rnd(0.5, 2.2); } }
+        const o2 = off + (easy ? Math.sign(off) * 0.5 : 0);      // a new player's near misses really miss
+        ax += -uz * o2; az += ux * o2; ay = rnd(0.5, 2.2); } }
   } else if (s.hit) F[s.to].dieAt = G.now + d / AI_SPEED;
   else if (!s.blk) { const off = rnd(0.6, 1.7) * wide(); ax += -uz * off; az += ux * off; ay = rnd(0.6, 2.2); }
   fireBall(from, tmpA.set(ax, ay, az), AI_SPEED, s.from < N ? 0 : 1, kind, s.from, kind === 'fx' && s.hit ? s.to : -1);
@@ -653,7 +660,8 @@ function onShot(s) {
 }
 // One engine tick: tell it where you are, let everyone else think, then turn its shots into paintballs.
 function tick() {
-  if (PVP && PVP.tick(X)) { spot(); return; }   // the friend who joined: the other device runs the field
+  const flagsNews = () => { if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); } };
+  if (PVP && PVP.tick(X)) { spot(); flagsNews(); return; }   // the friend who joined: the other device runs the field
   const me = X.ps[G.slot];
   if (H.alive) { me.x = clamp(fx(H.x), 0.02, 0.98); me.y = clamp(fy(H.z), 0.02, 0.98); me.moving = Math.hypot(H.vx, H.vz) > 1.2; }
   const n0 = X.shots.length, paused = PB.pointRun(X, rng, () => true);
@@ -663,7 +671,7 @@ function tick() {
   if (X.shots.length > 4000) X.shots.length = 0;   // nothing reads old shots; keep the list short
   if (X.frames.length > 4) X.frames.length = 1;
   spot(); if (X.horn) hornNews();
-  if (X.fl) { for (; FLAGS.seen < X.fl.log.length; FLAGS.seen++) flagNote(X.fl.log[FLAGS.seen]); flagHud(); }
+  flagsNews();
   if (!paused || (PVP && PVP.done(X))) endPoint();
 }
 function youOut(by) {
@@ -690,7 +698,7 @@ function endMatch() {
   $('#e-title').textContent = won ? 'You win' : 'You lose'; $('#end').hidden = false;
   const nx = $('#e-next'), up = !MATCH && won && G.level < 5; nx.hidden = !up; if (up) nx.textContent = 'Next: ' + LEVELS[G.level + 1]; $('#e-again').classList.toggle('go', !up);
   $('#e-eye').textContent = (MATCH ? String(MATCH.label || 'Match').toUpperCase() : (G.horn ? 'HORN RUN · ' + MAPS[G.map].name.toUpperCase() + ' · ' : G.map || N !== 3 ? MAPS[G.map].name.toUpperCase() + ' · ' + N + ' V ' + N + ' · ' : '') + LEVELS[G.level].toUpperCase()) + ' · ' + $('#e-eye').textContent;
-  if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'), more = won && !!MATCH.more; bk.classList.add('go'); bk.textContent = more ? 'Next match' : 'Back to the manager'; bk.href = more ? 'index.html?next=1' : 'index.html'; }
+  if (MATCH) { $('#e-again').hidden = true; const bk = $('#e-back'), more = won && !!MATCH.more; bk.classList.add('go'); bk.textContent = more ? 'Next match' : MATCH.first ? (won ? 'Next' : 'Try again') : 'Back to the manager'; bk.href = more ? 'index.html?next=1' : 'index.html'; }
 }
 
 // On a phone, pointing at an opponent you have a clear line to fires the marker: aiming with a thumb is hard enough.
@@ -724,7 +732,7 @@ function aimedAt(dir) {
   for (let i = N; i < 2 * N; i++) {
     const f = F[i]; if (!X.ps[i].alive || f.dead || (f.dieAt && G.now >= f.dieAt)) continue;
     const px = f.x - H.x, py = 1.1 - EYE, pz = f.z - H.z, t = px * dir.x + py * dir.y + pz * dir.z; if (t < 1.5 || t > 60) continue;
-    if (Math.hypot(px - dir.x * t, pz - dir.z * t) > 0.5 || Math.abs(py - dir.y * t) > 0.85) continue;
+    if (Math.hypot(px - dir.x * t, pz - dir.z * t) > 0.5 + (easy ? easy.reach : 0) || Math.abs(py - dir.y * t) > 0.85) continue;
     const clear = wallAt(eye.set(H.x, EYE, H.z), dir, t) >= t;
     if (clear) return i;
   }
@@ -764,7 +772,7 @@ function human(dt) {
   // An opponent who is watching you does not stand there while you line him up: hold the crosshair on him too long and he ducks.
   const on = aimedAt(dir);
   for (let i = N; i < 2 * N; i++) { const f = F[i], p = X.ps[i]; if (i !== on || !(p.sawF > 0) || p.moving || p.pkOut === false) { f.aimed = 0; continue; }
-    f.aimed = (f.aimed || 0) + dt; if (f.aimed >= SKILL[G.level].duck && G.now >= f.suppAt) { const n = SKILL[G.level].in[1]; if (PB.suppress(X, i, n)) f.suppAt = G.now + n * TICK + 0.6; f.aimed = 0; } }
+    f.aimed = (f.aimed || 0) + dt; if (f.aimed >= foe().duck && G.now >= f.suppAt) { const n = foe().in[1]; if (PB.suppress(X, i, n)) f.suppAt = G.now + n * TICK + 0.6; f.aimed = 0; } }
   /* Air. Every ball takes a little pressure and the marker's regulator puts it back. A cheap marker cannot keep up with
      a held trigger: the pressure sags, and a ball fired on low pressure leaves slower (so it drops) and wanders more.
      hold is 0 for a rental on a steel tank and 1 for the best body and tank, which barely sags at all. */
@@ -1095,7 +1103,7 @@ function advance(dt) {
   if (H.alive) { camera.position.set(H.x, EYE, H.z); camera.rotation.set(H.pitch, H.yaw, 0); H.kick *= Math.pow(0.001, dt); vm.visible = true;
     const sp = Math.min(1, Math.hypot(H.vx, H.vz) / 3); G.bob = (G.bob || 0) + dt * (3 + sp * 9); const turn = H.yaw - (G.yaw0 == null ? H.yaw : G.yaw0); G.yaw0 = H.yaw; G.sway = clamp((G.sway || 0) * Math.pow(0.002, dt) + clamp(turn, -0.15, 0.15) * 0.4, -0.05, 0.05);
     vm.position.set(Math.sin(G.bob * 0.5) * 0.005 * sp, -Math.abs(Math.sin(G.bob)) * 0.007 * sp, H.kick); vm.rotation.set(H.kick * 0.9, G.sway, 0);
-    const gap = Math.round(7 * H.shake + 14 * Math.pow(1 - H.air, 1.5)); if (gap !== G.gap) { G.gap = gap; $('#cross').style.setProperty('--g', gap + 'px'); }   // the crosshair opens when your paint will spray
+    const gap = Math.round(7 * H.shake + 14 * Math.pow(1 - H.air, 1.5)); if (gap !== G.gap) { G.gap = gap; ['#cross', '#scope'].forEach(q => $(q).style.setProperty('--g', gap + 'px')); }   // the crosshair opens when your paint will spray
     const av = Math.round(H.air * 50) / 50; if (av !== G.airShown) { G.airShown = av; const ab = $('#airbar'); ab.style.transform = 'scaleX(' + av + ')'; ab.className = av < 0.45 ? 'out' : av < 0.7 ? 'low' : ''; } }
   else { camera.position.lerp(SPEC, Math.min(1, dt * 2)); camera.lookAt(0, 0, -2); vm.visible = false; }
 }
@@ -1184,6 +1192,9 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
   setLevel(G.level);
   const au = $('#m-auto'), auT = () => { au.textContent = 'Auto-fire: ' + (AUTO ? 'on' : 'off'); }; au.hidden = coarse || PVP_ON; auT();
   au.addEventListener('click', () => { AUTO = !AUTO; try { localStorage.setItem('paintball-arena-auto', AUTO ? '1' : '0'); } catch (e) { /* this time only */ } auT(); });
+  if (MATCH && MATCH.first) {      // his first time on the field: one button and how to move, nothing else
+    document.querySelector('#menu h1').textContent = MATCH.first > 1 ? 'One more' : 'Tag all three'; $('#m-team').textContent = 'YOUR TURN'; $('#m-auto').hidden = $('#m-note').hidden = $('#m-detail').hidden = $('#m-diag').hidden = true; document.querySelector('#menu a.btn').textContent = '‹ Back';
+    const mid = Math.max(0, PB.rolesFor(N).indexOf('M')); $('#m-pick').className = ''; $('#m-pick').style.display = 'block'; $('#m-pick').innerHTML = `<button class="btn go" data-i="${mid}" style="width:100%;min-height:72px;font-size:28px">GO</button>`; }
   $('#m-detail').textContent = 'Detail: ' + ['low', 'medium', 'full'][Q]; $('#m-detail').addEventListener('click', () => setQ((Q + 2) % 3));
   const ua = navigator.userAgent, br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   if (!coarse) $('#m-diag').textContent = br + (/Electron/.test(ua) ? ' (in an app)' : '') + ' · ' + (framed ? 'inside a frame' : 'own tab') + ' · ' + (canvas.requestPointerLock ? 'aim capture ready' : 'no aim capture');
@@ -1191,4 +1202,4 @@ function hornNote() { if (MATCH) return; const el = $('#m-note'); el.hidden = !G
 })();
 requestAnimationFrame(frame);
 window.__arena = { newPoint, show, G, H, F, IN, COL, BALLS, team, weather, WXS, wxLines, wxDots, hemi, human, start: startMatch, get X() { return X; }, get lockFails() { return lockFails; }, get lockRefused() { return lockRefused(); }, tick, advance, out: youOut, onShot, netBall, end: endMatch, THREE, TICK, setup, MAPS, get W() { return W; }, get L() { return L; }, get N() { return N; }, get names() { return F_NAME; }, buildGun, vm, renderer, scene, sun, get Q() { return Q; }, setQ, HZ, HB };   // for the automated checks
-if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798826104').then(m => { PVP = m.start(window.__arena); }); }
+if (PVP_ON) { $('#menu').hidden = true; import('./pvp.js?v=1798858712').then(m => { PVP = m.start(window.__arena); }); }

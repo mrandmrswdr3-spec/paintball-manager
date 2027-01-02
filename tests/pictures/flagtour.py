@@ -12,7 +12,7 @@ async def main(step):
             b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); errs=[]
             pg=await b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
             await pg.goto(U); await pg.evaluate("localStorage.setItem('paintball-manager-ok',JSON.stringify({v:2,t:'x',track:false}))"); await pg.goto(U)
-            await pg.fill('#team-name','Bayou Bandits'); await pg.evaluate(CLICK,'[data-act=start]')
+            await pg.evaluate('v=>{window.__team=v}','Bayou Bandits'); await pg.evaluate(CLICK,'[data-act=start]')
             for s in ('[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'): await pg.evaluate(CLICK,s)
             await pg.wait_for_timeout(500)
             async def tweak(js):

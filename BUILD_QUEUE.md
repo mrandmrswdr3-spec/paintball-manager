@@ -1433,8 +1433,32 @@ These replace "computer teams never change" above. The 24 team names stay; what 
 
 ## A scope, and auto-fire on a computer (1/1/27, released in 173)
 - His words (by voice, 1/1/27): "Connor really wanted a scope on the paintball gun... Maybe put auto fire on computer too." He is on a laptop trackpad, so Q as well as right-click (as in Combat Arms). He said yes to: right-click or Q, a phone button, running drops it, auto-fire switch off to start.
-- arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Ticks mark the real drop at 100, 120 and 150 ft (he asked for the 150). It never changes accuracy. Works in live matches too.
+- arena.js `scope`, `lens`, `ticks`: 2x zoom, dark outside the circle, looking slows to match. A tap toggles it, holding it lets go when you do. A step under 0.3 s does not drop it, a run does. Two dashes, no writing, mark the real drop at 100 and 150 ft. His look: no top line, the lines stop short of the middle, one red dot. It never changes accuracy. Works in live matches too.
 - Q and E used to turn you. Q is the scope now and E does nothing; the arrows still turn.
 - Auto-fire: 3D menu, computers only, remembered on the device, never in a live match. Not measured: how much easier it makes a match.
 - Talked about, NOT built: Shift to sprint, C to crouch.
 - Passed: `tests/pictures/scope.py` (real keys, mouse, touch), pvptest, bigmaptest, painttest, livelytest, horntest, ctftest, flanktest, full runall, opentest. Not played by a person or on a real phone.
+## Online stays on (1/1, after the first real match between two people, a Mac and an iPhone: it worked)
+- Going online is remembered for every account on the device, until somebody taps Go offline. Another tab on top no longer takes you offline. On the 3D field you show as In a match.
+- His next ask: more than 3 v 3 President: death match, a flag, a bomb, and how many live people. Limits, Supabase free plan (checked 1/1/27): 100 messages a second for the whole project, 200 connections. Today's match costs 10 x people x people a second, so 3 live people is the most. Pro allows 2,500 a second. The field itself stops at 10 v 10.
+- His report from that match: "he was behind a bunker, and I saw him fully out". Supabase's log shows the iPhone reconnecting mid-match. A player whose line goes quiet was drawn standing where he was last heard, and could be tagged there. Now after 0.6 s he is hidden, paint goes through him, and the screen says he is lagging. What is left is ordinary delay: about 0.15 s plus the ping.
+
+## More live games (1/1, his pick: "more games with 2 live people"; the bomb comes after)
+- Death match, Capture the flag (`ctf2`) and President, 3, 5, 7 or 10 a side, two live people and CPU players for the rest. Picked in the Challenge box (`choose` in live.js), last pick kept on the device. The address says `&game=dm&n=5`; the friend's device is told both in the first message.
+- The first device runs the flags with the engine's own rules and sends where they are and the last six flag events. First to two. Dead even when time runs out: a draw, nobody scores.
+- Always the home field and clear weather. 13 maps could be offered next, but the iPhone's drop is not explained yet.
+- Next: the bomb. Horn Run (`X.horn`) already has a box that is carried, set and shut off; it needs the same syncing as the flags.
+- Tests: `ONLY=games node pvptest.js`, one of them with `G=ctf7`.
+
+## Play first, sign in later (1/1)
+- His words: "you click the app and man, you start playing the game"; then "sim first, 1, 2, then prompt them into a 3v3 first person shooter... mini games to increase stats between matches... minimal on the reading, just the fun parts"; and his order: match 1 with nothing to pick, color, match 2, name, match 3, match 4, sign in.
+- The steps (`S.ob`, `S.obn` in game.js): match 1 watched, Snap shots (Accuracy), color, match 2 watched, Rhythm run (Stamina), name, match 3 in 3D, match 4 in 3D, save. `obDone` adds a free fourth player and opens HQ with no tour. Skip on a reload or after a loss still leads to the old pick and tour.
+- Match 1 starts by itself only on a device that never had the game (`fresh`, no consent record) and nobody is signed in or signing in. Anyone else without a team sees `viewSetup`: Play, or I already have a team.
+- Matches 1 and 2 are practice. 3 and 4 are real wins 1 and 2, so Training and the Gear room open right after; one more win opens tournaments. Single matches on Events now go straight to 3D, with Watch it instead.
+- Easy on purpose: `EASY` in arena.js (`MATCH.easy` 0, 1, 2), only for the first three real matches. novice.py, a clumsy beginner: 57% of ordinary Backyard matches before; 92%, 82% and 91% on the three now (60 points each, so give or take).
+- No play to pick in the first four. Plans are met on Events.
+- Counting (option A: built as suggested, and he released it that way): asked on the save screen after match 4, two equal buttons, off until a yes. Privacy link under match 1 and on the save screen.
+- A browser that cannot save: told right after match 1 (`nokeep`), and matches 3 and 4 are watched, because the 3D page is handed the match through storage.
+- Signing in with a trial team when the account already has one: the team with more matches stays, the other is kept as a backup (`mergeCloud`).
+- Later off the save screen: asked again five wins on (`stepCard1`). Play online is padlocked until sign-in. Grown-up check once per team (`S.live`).
+- Tests name their team with `window.__team` and do not auto-start. starttest.js, blockedtest.js, privtest.js; pictures start2.py (the whole path).

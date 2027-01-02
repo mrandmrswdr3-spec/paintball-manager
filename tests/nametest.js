@@ -23,7 +23,7 @@ ok(ids(PB.SPONSORS)==='["s0","s1","s2","s3","s4","s5"]','sponsor ids are unchang
 let seen=new Set();for(let s=1;s<=60;s++)PB.genOpponents(PB.rng(s),PB.TIERS[s%6],7,3).forEach(o=>seen.add(o.name));
 ok(seen.has('Bunker Badgers')&&seen.has('Squeegee Sharks')&&!OLD.some(n=>[...seen].some(x=>x.includes(n))),'opponents are drawn from the new names ('+seen.size+' different teams met)');
 // 3. A saved team that had met the old names: renamed on load, everything else untouched.
-let g=boot();g.d.querySelector('#team-name').value='Bunker Kings';g.click('[data-act=start]');
+let g=boot();g.d.defaultView.__team='Bunker Kings';g.click('[data-act=start]');
 ['[data-act=ob-skip]','[data-act=ob-pick]','[data-act=tour-skip]'].forEach(s=>{if(g.has(s))g.click(s)});g.keep();
 let st=JSON.parse(store[K]);
 ok(st.name==='Bunker Kings','a player may still call his own team what he likes');
