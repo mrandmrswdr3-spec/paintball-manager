@@ -1799,7 +1799,25 @@
   };
   // Fame is earned: tags, wins and titles, worth more in a higher division, plus what his followers add.
   PB.FAME = { win: 2, title: 20, div: [1, 1.3, 1.7, 2.2, 3, 4] };
-  PB.fame = (c, div, soc) => Math.round(((c.tags || 0) + PB.FAME.win * (c.w || 0) + PB.FAME.title * (c.tw || 0)) * PB.FAME.div[clamp(div | 0, 0, 5)] + Math.sqrt(soc || 0));
+  PB.fame = (c, div, soc) => Math.round(((c.tags || 0) + PB.FAME.win * (c.w || 0) + PB.FAME.title * (c.tw || 0)) * PB.FAME.div[clamp(div | 0, 0, 5)] + Math.sqrt(soc || 0) + (c.mf || 0));
+  /* The MVP of a tournament (1/1/27): the best player in its final. Points for every tag, for every point his team won, and a
+     big one for being the last of his team standing in a point they won. fame and fans go by how big the tournament is; lg is
+     the share a league match pays; each week in a row adds streak, up to cap times. rival: fans at a rematch, twice that for a win. */
+  PB.MVP = { tag: 10, pt: 5, last: 15, fame: [4, 8, 15, 25, 40, 150], fans: [10, 20, 40, 70, 110, 400], rival: [15, 25, 40, 60, 90, 130], lg: 0.25, streak: 0.25, cap: 4 };
+  PB.mvpPay = (k, tier, league, run) => Math.round(PB.MVP[k][clamp(tier | 0, 0, 5)] * (league ? PB.MVP.lg : 1) * (1 + PB.MVP.streak * clamp((run || 1) - 1, 0, PB.MVP.cap)));
+  // points: a finished match. n: how many a side; 0 to n-1 are the first team. side (0 or 1) looks at one team only.
+  PB.mvpOf = function (points, n, side) {
+    let best = null;
+    for (let i = side === 1 ? n : 0; i < (side === 0 ? n : 2 * n); i++) {
+      const tm = i < n ? 0 : 1; let k = 0, out = 0, sc = 0;
+      points.forEach(pt => {
+        const kills = pt.outs.filter(o => o.by === i).length, gone = pt.outs.some(o => o.who === i); k += kills; sc += kills * PB.MVP.tag; if (gone) out++;
+        if (pt.winner === tm) { sc += PB.MVP.pt; if (!gone && new Set(pt.outs.filter(o => o.who >= tm * n && o.who < (tm + 1) * n).map(o => o.who)).size === n - 1) sc += PB.MVP.last; }
+      });
+      if (!best || sc > best.sc || sc === best.sc && out < best.out) best = { i, side: tm, at: i - tm * n, k, out, sc };
+    }
+    return best;
+  };
 
   root.PB = PB;
   if (typeof module !== 'undefined' && module.exports) module.exports = PB;
