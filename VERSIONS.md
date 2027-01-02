@@ -190,3 +190,4 @@ Rolling back the game does not roll back the server tables or anyone's saved tea
 | 182 | Jan 01 23:44 | Gear room shows a bench player's main position |
 | 183 | Jan 01 23:50 | Scope sponsor: sign Farwick Optics on the Sponsors page to open scope research; the Lab says Researching and explains the yellow |
 | 184 | Jan 02 00:00 | Mini-games: levels a fifth shorter, one life in Snap shots and Call it out, smaller field on computer and iPad |
+| 185 | Jan 02 00:15 | Gear room: uniform, shoes and masks look and work like markers; bigger pictures |
